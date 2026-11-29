@@ -2046,7 +2046,6 @@ function commRenderizarHistoricoJogador() {
         lista.forEach(m => alvo.appendChild(commCriarElementoMensagem(m, false)));
     }
 
-    rolagemRenderizarNoHistorico(alvo);
     alvo.scrollTop = alvo.scrollHeight;
 }
 
@@ -2077,10 +2076,8 @@ function commRenderizarHistoricoMestre() {
         });
     }
 
-    rolagemRenderizarNoHistorico(alvo);
     alvo.scrollTop = alvo.scrollHeight;
     commAtualizarContadorExclusao();
-    rolagemAtualizarContadorExclusao();
 }
 
 // =====================================================
@@ -2649,12 +2646,12 @@ function rolagemAtualizarLista() {
     });
 
     rolagemRenderizarNoHistorico(
-        document.getElementById('comm-jogador-historico'),
+        document.getElementById('rolagem-jogador-historico'),
         lista
     );
 
     rolagemRenderizarNoHistorico(
-        document.getElementById('comm-master-historico'),
+        document.getElementById('rolagem-master-historico'),
         lista
     );
 }
@@ -2662,10 +2659,19 @@ function rolagemAtualizarLista() {
 function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values()]) {
     if (!alvo) return;
 
-    alvo.querySelectorAll('.comm-rolagem-registro').forEach(el => el.remove());
+    alvo.innerHTML = '';
 
     const recentes = [...lista].slice(-50);
-    const paraMestre = alvo.id === 'comm-master-historico';
+    const paraMestre = alvo.id === 'rolagem-master-historico';
+
+    if (!recentes.length) {
+        alvo.innerHTML = `
+            <p class="text-sm text-slate-400 text-center py-4">
+                Nenhuma rolagem registrada.
+            </p>
+        `;
+        return;
+    }
 
     recentes.forEach(rolagem => {
         const card = document.createElement('div');
@@ -2711,7 +2717,7 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
 }
 
 function rolagemAtualizarContadorExclusao() {
-    const selecionadas = document.querySelectorAll('#comm-master-historico .comm-rolagem-checkbox:checked');
+    const selecionadas = document.querySelectorAll('#rolagem-master-historico .comm-rolagem-checkbox:checked');
     const botao = document.getElementById('comm-excluir-rolagens');
     if (botao) botao.textContent = `EXCLUIR ROLAGENS (${selecionadas.length})`;
 }
@@ -2722,7 +2728,7 @@ async function rolagemExcluirSelecionadas() {
         return;
     }
 
-    const selecionadas = [...document.querySelectorAll('#comm-master-historico .comm-rolagem-checkbox:checked')];
+    const selecionadas = [...document.querySelectorAll('#rolagem-master-historico .comm-rolagem-checkbox:checked')];
     const ids = [...new Set(selecionadas.map(el => el.dataset.rolagemId).filter(Boolean))];
 
     if (!ids.length) {
@@ -2908,7 +2914,6 @@ async function rolagemExecutar(ehMestre) {
         return;
     }
 
-    // CORREÇÃO: se a fórmula estiver vazia, monta a partir dos selects
     let formulaParaUsar = campoFormula.value.trim();
 
     if (!formulaParaUsar) {
@@ -3022,7 +3027,7 @@ document.getElementById('rolagem-overlay')
     ?.addEventListener('click', rolagemFecharAnimacao);
 
 document.getElementById('comm-selecionar-rolagens')?.addEventListener('click', () => {
-    const caixas = [...document.querySelectorAll('#comm-master-historico .comm-rolagem-checkbox')];
+    const caixas = [...document.querySelectorAll('#rolagem-master-historico .comm-rolagem-checkbox')];
     const todasMarcadas = caixas.length > 0 && caixas.every(el => el.checked);
     caixas.forEach(el => el.checked = !todasMarcadas);
     rolagemAtualizarContadorExclusao();
