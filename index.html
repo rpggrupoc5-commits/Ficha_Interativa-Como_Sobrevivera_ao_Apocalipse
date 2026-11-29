@@ -1011,6 +1011,50 @@
             }
         }
 
+        /* BOTÃO DADOS DO WALK TALK */
+        .walkie-botao-dados {
+            background: linear-gradient(180deg, #a87932, #604019);
+            border: 2px solid #17120b;
+            border-radius: 7px;
+            color: #fff3d5;
+            font-family: 'Oswald', sans-serif;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 7px 8px;
+            min-width: 48px;
+            cursor: pointer;
+        }
+
+        /* JANELA SEPARADA DE ROLAGEM */
+        #rolagem-modal-jogador .comm-modal-card {
+            width: min(650px, 100%);
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        #rolagem-modal-jogador .rounded.border-amber-700 {
+            margin-top: 5px;
+            padding: 16px;
+        }
+
+        @media (max-width: 640px) {
+            #rolagem-modal-jogador {
+                padding: 6px;
+                align-items: flex-start;
+            }
+
+            #rolagem-modal-jogador .comm-modal-card {
+                width: 100%;
+                max-height: calc(100dvh - 12px);
+                padding: 12px;
+            }
+
+            #rolagem-modal-jogador .rolagem-select {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+
     </style>
 </head>
 <body>
@@ -1406,16 +1450,34 @@
                     <div class="walkie-antena"></div><div class="walkie-led" id="walkie-led"></div>
                     <div class="walkie-tela" id="walkie-tela"><div class="walkie-status">▮▮▮　BATERIA ▰</div><div class="walkie-screen-main" id="walkie-screen-main">SEM NOVAS<br>COMUNICAÇÕES</div><div class="walkie-screen-foot">CANAL SEGURO</div></div>
                     <button id="walkie-atender" class="walkie-atender" type="button">◉ ATENDER</button>
-                    <div class="walkie-botoes"><span>◀</span><span>OK</span><span>▶</span></div><div class="walkie-grade"></div><div class="walkie-marca">SOBREVIVER AO APOCALIPSE</div>
+                    <div class="walkie-botoes">
+                        <span>◀</span>
+                        <button id="walkie-dados" type="button" class="walkie-botao-dados">DADOS</button>
+                        <span>▶</span>
+                    </div>
+                    <div class="walkie-grade"></div><div class="walkie-marca">SOBREVIVER AO APOCALIPSE</div>
                 </div>
             </section>
         </div>
     </div>
 
+    <!-- MODAL DO CHAT -->
     <div id="comm-modal-jogador" class="comm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="comm-modal-titulo">
         <div class="comm-modal-card">
             <div class="flex justify-between items-center gap-3 border-b border-slate-700 pb-3"><div><h2 id="comm-modal-titulo" class="fonte-titulo text-2xl text-sky-200">CANAL DE COMUNICAÇÃO</h2><p class="text-xs text-slate-400">Mensagens recebidas e enviadas</p></div><button id="comm-fechar-modal" class="text-2xl text-slate-300 hover:text-white" aria-label="Fechar">×</button></div>
             <div id="comm-jogador-historico" class="comm-chat-list"></div>
+            <div class="border-t border-slate-700 pt-3"><textarea id="comm-jogador-texto" rows="2" maxlength="3000" placeholder="Digite uma resposta para o Mestre..." class="w-full rounded bg-slate-900 border border-slate-600 p-3 text-white"></textarea><div class="flex justify-end mt-2"><button id="comm-jogador-enviar" class="rounded bg-sky-700 hover:bg-sky-600 px-5 py-2 font-bold">ENVIAR</button></div></div>
+        </div>
+    </div>
+
+    <!-- MODAL DE ROLAGEM DE DADOS -->
+    <div id="rolagem-modal-jogador" class="comm-modal hidden" role="dialog" aria-modal="true">
+        <div class="comm-modal-card">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                <h2 class="fonte-titulo text-2xl text-amber-200">🎲 CENTRAL DE DADOS</h2>
+                <button id="rolagem-fechar-modal" type="button" class="text-2xl text-slate-300">×</button>
+            </div>
+
             <div class="rounded border border-amber-700 bg-black/30 p-3">
                 <h3 class="font-bold text-lg text-amber-200 mb-3">🎲 ROLAR DADOS</h3>
 
@@ -1469,7 +1531,6 @@
                     🎲 ROLAR DADOS
                 </button>
             </div>
-            <div class="border-t border-slate-700 pt-3"><textarea id="comm-jogador-texto" rows="2" maxlength="3000" placeholder="Digite uma resposta para o Mestre..." class="w-full rounded bg-slate-900 border border-slate-600 p-3 text-white"></textarea><div class="flex justify-end mt-2"><button id="comm-jogador-enviar" class="rounded bg-sky-700 hover:bg-sky-600 px-5 py-2 font-bold">ENVIAR</button></div></div>
         </div>
     </div>
 
