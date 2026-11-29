@@ -1994,9 +1994,14 @@ function commCriarElementoMensagem(m, paraMestre=false) {
     meta.className = 'comm-message-meta';
     let nomeExibir = m.senderName || (m.senderUid === 'MESTRE' ? 'Mestre' : 'Jogador');
     if (isMine && !paraMestre) nomeExibir = 'Você';
-    let destinatarioTxt = paraMestre ? ` ➔ ${m.recipientName || m.recipientUid}` : '';
+    const remetente = document.createElement('span');
+    const destinatario = paraMestre ? ` ➔ ${m.recipientName || m.recipientUid}` : '';
+    remetente.textContent = `${nomeExibir}${destinatario}`;
 
-    meta.innerHTML = `<span>${nomeExibir}${destinatarioTxt}</span> <span>${commFormatarHora(Number(m.criadoEmMs || Date.now()))}</span>`;
+    const horario = document.createElement('span');
+    horario.textContent = commFormatarHora(Number(m.criadoEmMs || Date.now()));
+
+    meta.append(remetente, horario);
     div.appendChild(meta);
 
     if (m.texto) {
@@ -3036,3 +3041,4 @@ document.getElementById('comm-selecionar-rolagens')?.addEventListener('click', (
 document.getElementById('comm-excluir-rolagens')?.addEventListener('click', rolagemExcluirSelecionadas);
 
 rolagemAtualizarDestinatariosMestre();
+
