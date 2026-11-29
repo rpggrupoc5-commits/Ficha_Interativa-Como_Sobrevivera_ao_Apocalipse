@@ -121,7 +121,7 @@
         .foto-personagem img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
         .texto-proporcao { position: absolute; bottom: 5px; background: rgba(0,0,0,0.8); color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; pointer-events: none; z-index: 10; }
 
-        button { 
+        button, .walkie-dados { 
             font-family: 'Oswald', sans-serif; 
             font-weight: 600; 
             letter-spacing: 1px; 
@@ -131,9 +131,9 @@
             transition: transform 0.1s, filter 0.2s, box-shadow 0.2s;
             border-radius: 4px;
         }
-        button:hover { filter: brightness(1.15); transform: scale(1.02); }
-        button:active { transform: scale(0.98); box-shadow: inset 0 3px 5px rgba(0,0,0,0.5); }
-        button:focus-visible { outline: 3px solid #d2b48c; outline-offset: 2px; }
+        button:hover, .walkie-dados:hover { filter: brightness(1.15); transform: scale(1.02); }
+        button:active, .walkie-dados:active { transform: scale(0.98); box-shadow: inset 0 3px 5px rgba(0,0,0,0.5); }
+        button:focus-visible, .walkie-dados:focus-visible { outline: 3px solid #d2b48c; outline-offset: 2px; }
 
         .btn-metal {
             background: linear-gradient(180deg, #4a3b32 0%, #2a211b 100%);
@@ -1011,48 +1011,32 @@
             }
         }
 
-        /* BOTÃO DADOS DO WALK TALK */
-        .walkie-botao-dados {
-            background: linear-gradient(180deg, #a87932, #604019);
-            border: 2px solid #17120b;
-            border-radius: 7px;
-            color: #fff3d5;
-            font-family: 'Oswald', sans-serif;
-            font-size: 12px;
-            font-weight: bold;
-            padding: 7px 8px;
-            min-width: 48px;
-            cursor: pointer;
+        /* JANELA SEPARADA DE ROLAGEM DO JOGADOR */
+        #rolagem-modal-jogador {
+            display: none;
         }
 
-        /* JANELA SEPARADA DE ROLAGEM */
+        #rolagem-modal-jogador:target {
+            display: flex;
+        }
+
         #rolagem-modal-jogador .comm-modal-card {
-            width: min(650px, 100%);
-            max-height: 92vh;
+            width: min(600px, 100%);
+            max-height: 90vh;
             overflow-y: auto;
         }
 
-        #rolagem-modal-jogador .rounded.border-amber-700 {
-            margin-top: 5px;
-            padding: 16px;
-        }
-
-        @media (max-width: 640px) {
-            #rolagem-modal-jogador {
-                padding: 6px;
-                align-items: flex-start;
-            }
-
-            #rolagem-modal-jogador .comm-modal-card {
-                width: 100%;
-                max-height: calc(100dvh - 12px);
-                padding: 12px;
-            }
-
-            #rolagem-modal-jogador .rolagem-select {
-                width: 100%;
-                min-width: 0;
-            }
+        .walkie-dados {
+            display: inline-block;
+            background: linear-gradient(#444d53, #15191d);
+            border: 2px solid #090b0d;
+            border-radius: 7px;
+            padding: 5px 8px;
+            min-width: 35px;
+            color: white;
+            text-decoration: none;
+            text-align: center;
+            font-size: 12px;
         }
 
     </style>
@@ -1452,7 +1436,7 @@
                     <button id="walkie-atender" class="walkie-atender" type="button">◉ ATENDER</button>
                     <div class="walkie-botoes">
                         <span>◀</span>
-                        <button id="walkie-dados" type="button" class="walkie-botao-dados">DADOS</button>
+                        <a href="#rolagem-modal-jogador" class="walkie-dados">DADOS</a>
                         <span>▶</span>
                     </div>
                     <div class="walkie-grade"></div><div class="walkie-marca">SOBREVIVER AO APOCALIPSE</div>
@@ -1470,12 +1454,13 @@
         </div>
     </div>
 
-    <!-- MODAL DE ROLAGEM DE DADOS -->
-    <div id="rolagem-modal-jogador" class="comm-modal hidden" role="dialog" aria-modal="true">
+    <!-- MODAL DE ROLAGEM DE DADOS (NOVO, CONTROLADO POR CSS :target) -->
+    <div id="rolagem-modal-jogador" class="comm-modal" role="dialog" aria-modal="true">
         <div class="comm-modal-card">
-            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
-                <h2 class="fonte-titulo text-2xl text-amber-200">🎲 CENTRAL DE DADOS</h2>
-                <button id="rolagem-fechar-modal" type="button" class="text-2xl text-slate-300">×</button>
+
+            <div class="flex justify-between items-center gap-3 border-b border-slate-700 pb-3">
+                <h2 class="fonte-titulo text-2xl text-amber-200">ROLAGEM DE DADOS</h2>
+                <a href="#walkie-area" class="text-2xl text-slate-300" aria-label="Fechar">×</a>
             </div>
 
             <div class="rounded border border-amber-700 bg-black/30 p-3">
