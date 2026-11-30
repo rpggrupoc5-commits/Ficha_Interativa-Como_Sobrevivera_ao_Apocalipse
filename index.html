@@ -707,12 +707,24 @@
         }
 
 
-        .rolagem-atributo-trigger { width:30px; min-height:28px; padding:3px 1px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #704b28; border-radius:5px; background:linear-gradient(180deg,#80603d,#332316); color:#fff1d1; font:700 8px 'Oswald',sans-serif; letter-spacing:0; white-space:nowrap; box-shadow:inset 0 1px #ffffff33,0 2px 4px #0008; }
-        .rolagem-atributo-trigger:hover { background:linear-gradient(180deg,#a27b4e,#55361f); }
+        .rolagem-atributo-trigger { width:44px; min-height:42px; padding:4px 2px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #704b28; border-radius:7px; background:linear-gradient(180deg,#80603d,#332316); color:#fff1d1; font:700 10px 'Oswald',sans-serif; letter-spacing:0; white-space:nowrap; box-shadow:inset 0 1px #ffffff33,0 2px 4px #0008; }
+        .rolagem-atributo-trigger:hover { background:linear-gradient(180deg,#a27b4e,#55361f); transform:translateY(-2px); }
+        .rolagem-atributo-jogue { color:#6c321d; font:700 8px/1.05 'Oswald',sans-serif; letter-spacing:.02em; }
+        .rolagem-atributo-jogue b { font-size:14px; display:inline-block; margin-top:2px; }
         .rolagem-atributo-trigger:focus-visible { outline:2px solid #e5bd70; outline-offset:2px; }
         .rolagem-atributo-card { width:min(420px,100%); max-height:90vh; }
         .rolagem-atributo-bonus { width:100%; box-sizing:border-box; border:1px solid #80613b; border-radius:8px; background:#0c120e; color:#fff1d1; padding:12px; font-size:18px; }
-        @media(max-width:420px){ .rolagem-atributo-trigger{width:29px;min-height:32px;font-size:7px}.rolagem-atributo-card{padding:14px} }
+        @media(max-width:640px){ .rolagem-atributo-trigger{width:42px;min-height:42px;font-size:9px}.rolagem-atributo-jogue{font-size:8px}.rolagem-atributo-card{padding:14px} }
+
+        .rolagem-status-animacao { border:2px solid; border-radius:12px; padding:10px 28px; font:900 clamp(1.5rem,5vw,2.4rem)/1 'Oswald',sans-serif; letter-spacing:.08em; text-align:center; box-shadow:0 0 24px currentColor, inset 0 0 18px #0007; animation:rolagem-status-entrada .45s cubic-bezier(.2,.8,.2,1) both; }
+        .rolagem-status-animacao.hidden { display:none; }
+        .rolagem-status-sucesso { color:#86efac; border-color:#22c55e; background:linear-gradient(135deg,#064e3b,#052e24); }
+        .rolagem-status-falha { color:#fca5a5; border-color:#ef4444; background:linear-gradient(135deg,#7f1d1d,#3f0d0d); }
+        @keyframes rolagem-status-entrada { from { opacity:0; transform:scale(.72) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+        .comm-rolagem-status { display:inline-flex; align-items:center; border:1px solid; border-radius:999px; padding:5px 12px; margin:6px 0; font:800 15px 'Oswald',sans-serif; letter-spacing:.06em; }
+        .comm-rolagem-status-sucesso { color:#86efac; background:#064e3b; border-color:#22c55e; }
+        .comm-rolagem-status-falha { color:#fecaca; background:#7f1d1d; border-color:#ef4444; }
+        @media(max-width:640px){ .rolagem-status-animacao{padding:9px 20px;font-size:1.7rem} }
 
         /* NOVA INTERFACE DAS ROLAGENS E ANIMACAO DOS DADOS */
         .rolagem-formula {
@@ -1400,33 +1412,33 @@
                     <section class="painel-papel flex flex-col">
                         <h3 class="titulo-painel">ATRIBUTOS</h3>
                         <div class="p-3 md:p-4 flex-1 flex flex-col gap-2 fonte-papel font-bold text-[#1a110a]">
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>Base</span><span>AÇÃO%</span><span></span></div>
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_44px] md:grid-cols-[minmax(0,1fr)_50px_60px_52px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>BASE</span><span>AÇÃO%</span><span class="rolagem-atributo-jogue">JOGUE<br><b>↓</b></span></div>
                             
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_44px] md:grid-cols-[minmax(0,1fr)_50px_60px_52px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-hand-fist"></i></div> FORÇA</span>
                                 <input type="number" id="forca" class="input-campo text-center w-full"><input type="number" id="forca-acao" class="input-campo text-center bg-black/10 w-full" readonly><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força AÇÃO%" data-dado="100" data-valor-id="forca-acao" data-percentual="true" aria-label="Rolar d100 de Força AÇÃO%">D100</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_44px] md:grid-cols-[minmax(0,1fr)_50px_60px_52px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-crosshairs"></i></div> DESTREZA</span>
                                 <input type="number" id="destreza" class="input-campo text-center w-full"><input type="number" id="destreza-acao" class="input-campo text-center bg-black/10 w-full" readonly><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza AÇÃO%" data-dado="100" data-valor-id="destreza-acao" data-percentual="true" aria-label="Rolar d100 de Destreza AÇÃO%">D100</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_44px] md:grid-cols-[minmax(0,1fr)_50px_60px_52px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-heart-pulse"></i></div> CONSTITUIÇÃO</span>
                                 <input type="number" id="constituicao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CON" data-rotulo="Constituição" data-dado="20" data-valor-id="constituicao" data-percentual="false" aria-label="Rolar d20 de Constituição">D20</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_44px] md:grid-cols-[minmax(0,1fr)_50px_60px_52px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-brain"></i></div> INTELIGÊNCIA</span>
                                 <input type="number" id="inteligencia" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="INT" data-rotulo="Inteligência" data-dado="20" data-valor-id="inteligencia" data-percentual="false" aria-label="Rolar d20 de Inteligência">D20</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_44px] md:grid-cols-[minmax(0,1fr)_50px_60px_52px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-eye"></i></div> PERCEPÇÃO</span>
                                 <input type="number" id="percepcao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="PER" data-rotulo="Percepção" data-dado="20" data-valor-id="percepcao" data-percentual="false" aria-label="Rolar d20 de Percepção">D20</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_44px] md:grid-cols-[minmax(0,1fr)_50px_60px_52px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-shield-halved"></i></div> VONTADE</span>
                                 <input type="number" id="vontade" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="VON" data-rotulo="Vontade" data-dado="20" data-valor-id="vontade" data-percentual="false" aria-label="Rolar d20 de Vontade">D20</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_44px] md:grid-cols-[minmax(0,1fr)_50px_60px_52px] gap-2 items-center pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-users"></i></div> CARISMA</span>
                                 <input type="number" id="carisma" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CAR" data-rotulo="Carisma" data-dado="20" data-valor-id="carisma" data-percentual="false" aria-label="Rolar d20 de Carisma">D20</button>
                             </div>
@@ -1605,6 +1617,7 @@
             <h2 id="rolagem-titulo" class="fonte-titulo text-3xl text-amber-100">ROLAGEM DE DADOS</h2>
             <div id="rolagem-dados-animacao" class="rolagem-dados-animacao"></div>
             <div id="rolagem-resultado-animacao" class="text-xl font-bold text-amber-100"></div>
+            <div id="rolagem-status-animacao" class="rolagem-status-animacao hidden" aria-live="polite"></div>
             <p class="rolagem-palco-hint">Clique nesta área para fechar a animação apenas na sua tela.</p>
         </div>
     </div>
