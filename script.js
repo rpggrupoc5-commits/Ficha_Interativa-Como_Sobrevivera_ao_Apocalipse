@@ -2573,16 +2573,32 @@ let rolagemAnimacaoAtual = null;
 
 function rolagemAtualizarDestinatariosMestre() {
     const select = document.getElementById('rolagem-destinatario-mestre');
-    if (!select) return;
+    if (select) {
+        select.innerHTML = '<option value="">Selecione um jogador</option>';
 
-    select.innerHTML = '<option value="">Selecione um jogador</option>';
+        commJogadores.forEach(jogador => {
+            const option = document.createElement('option');
+            option.value = jogador.uid;
+            option.textContent = jogador.nome || jogador.email || 'Jogador';
+            select.appendChild(option);
+        });
+    }
 
+    const filtro = document.getElementById('rolagem-filtro-mestre');
+    if (!filtro) return;
+
+    const valorAtual = filtro.value || 'todas';
+    filtro.replaceChildren(new Option('Todos', 'todas'));
     commJogadores.forEach(jogador => {
         const option = document.createElement('option');
         option.value = jogador.uid;
         option.textContent = jogador.nome || jogador.email || 'Jogador';
-        select.appendChild(option);
+        filtro.appendChild(option);
     });
+
+    if ([...filtro.options].some(option => option.value === valorAtual)) {
+        filtro.value = valorAtual;
+    }
 }
 
 function rolagemAtualizarPrivacidadeMestre() {
@@ -2736,8 +2752,16 @@ function rolagemAtualizarLista() {
 
     rolagemRenderizarNoHistorico(
         document.getElementById('rolagem-master-historico'),
-        lista
+        rolagemFiltrarListaMestre(lista)
     );
+
+    rolagemAtualizarContadorExclusao();
+}
+
+function rolagemFiltrarListaMestre(lista) {
+    const uidSelecionado = document.getElementById('rolagem-filtro-mestre')?.value || 'todas';
+    if (uidSelecionado === 'todas') return lista;
+    return lista.filter(rolagem => rolagem.remetenteUid === uidSelecionado);
 }
 
 function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values()]) {
@@ -3101,6 +3125,9 @@ async function rolagemExecutar(ehMestre) {
 document.getElementById('rolagem-privacidade-mestre')
     ?.addEventListener('change', rolagemAtualizarPrivacidadeMestre);
 
+document.getElementById('rolagem-filtro-mestre')
+    ?.addEventListener('change', rolagemAtualizarLista);
+
 document.getElementById('rolagem-executar-mestre')
     ?.addEventListener('click', () => rolagemExecutar(true));
 
@@ -3120,4 +3147,5 @@ document.getElementById('comm-selecionar-rolagens')?.addEventListener('click', (
 document.getElementById('comm-excluir-rolagens')?.addEventListener('click', rolagemExcluirSelecionadas);
 
 rolagemAtualizarDestinatariosMestre();
+
 
