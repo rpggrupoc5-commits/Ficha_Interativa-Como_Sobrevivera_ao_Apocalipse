@@ -2572,6 +2572,7 @@ let rolagemUnsubscribers = [];
 let rolagemAnimacaoAtual = null;
 let rolagemThreePromise = null;
 let rolagemThreeAtivo = null;
+let rolagemAtributoPendente = null;
 
 function rolagemAtualizarDestinatariosMestre() {
     const select = document.getElementById('rolagem-destinatario-mestre');
@@ -3218,10 +3219,10 @@ function rolagemIniciarListener() {
     rolagemUnsubscribers.push(unsubscribePublica, unsubscribePrivada);
 }
 
-async function rolagemExecutar(ehMestre) {
+async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtributo = null) {
     if (!usuarioAtual) {
         alert('Você precisa estar conectado para rolar os dados.');
-        return;
+        return false;
     }
 
     const prefixo = ehMestre ? 'mestre' : 'jogador';
@@ -3231,10 +3232,10 @@ async function rolagemExecutar(ehMestre) {
 
     if (!campoFormula || !botao) {
         alert('Não foi possível localizar os campos da rolagem.');
-        return;
+        return false;
     }
 
-    let formulaParaUsar = campoFormula.value.trim();
+    let formulaParaUsar = formulaSobrescrita ?? campoFormula.value.trim();
 
     if (!formulaParaUsar) {
         const selectQtd = document.getElementById(`rolagem-qtd-${prefixo}`);
@@ -3249,7 +3250,7 @@ async function rolagemExecutar(ehMestre) {
 
     if (!formulaParaUsar) {
         alert('Escolha uma quantidade e um tipo de dado, ou digite uma fórmula.');
-        return;
+        return false;
     }
 
     let resultado;
@@ -3259,7 +3260,7 @@ async function rolagemExecutar(ehMestre) {
     } catch (erro) {
         alert(erro.message);
         campoFormula.focus();
-        return;
+        return false;
     }
 
     let visibilidade = 'publica';
@@ -3281,7 +3282,7 @@ async function rolagemExecutar(ehMestre) {
 
             if (!destinatario) {
                 alert('Selecione o jogador que poderá ver esta rolagem.');
-                return;
+                return false;
             }
 
             visibilidade = 'privada';
@@ -3295,6 +3296,18 @@ async function rolagemExecutar(ehMestre) {
         if (privacidade === 'mestre') {
             visibilidade = 'privada';
         }
+    }
+
+    let expressaoRegistrada = formulaParaUsar;
+    if (contextoAtributo?.tipo === 'percentual') {
+        const base = Math.round(contextoAtributo.base);
+        const bonus = Number(contextoAtributo.bonus) || 0;
+        const alvo = Math.max(0, Math.min(100, base + bonus));
+        const sucesso = resultado.dados[0] <= alvo;
+        const bonusTexto = bonus === 0 ? '' : `${bonus > 0 ? '+' : ''}${bonus}`;
+        expressaoRegistrada = `${contextoAtributo.nome} ${base}%${bonusTexto}=${alvo} ${sucesso ? 'SUCESSO' : 'FALHA'} ${formulaParaUsar}`;
+    } else if (contextoAtributo?.nome) {
+        expressaoRegistrada = `${contextoAtributo.nome}: ${formulaParaUsar}`;
     }
 
     const nomeRemetente = ehMestre
@@ -3315,7 +3328,7 @@ async function rolagemExecutar(ehMestre) {
             visibilidade,
             allowedUids,
             dados: resultado.dados,
-            expressao: formulaParaUsar,
+            expressao: expressaoRegistrada,
             total: resultado.total,
             criadoEm: serverTimestamp(),
             fechada: false,
@@ -3323,14 +3336,87 @@ async function rolagemExecutar(ehMestre) {
             fechadaPor: null
         });
 
-        campoFormula.value = '';
+        if (formulaSobrescrita === null) campoFormula.value = '';
+        return true;
 
     } catch (erro) {
         console.error('Erro ao executar rolagem:', erro);
         alert(`Não foi possível realizar a rolagem: ${erro.message}`);
+        return false;
     } finally {
         botao.disabled = false;
         botao.textContent = '🎲 ROLAR DADOS';
+    }
+}
+
+function rolagemAbrirModalAtributo(evento) {
+    const botao = evento.target.closest?.('[data-rolagem-atributo]');
+    if (!botao) return;
+
+    const modal = document.getElementById('rolagem-atributo-modal');
+    const campoBonus = document.getElementById('rolagem-atributo-bonus');
+    const instrucao = document.getElementById('rolagem-atributo-instrucao');
+    const campoValor = document.getElementById(botao.dataset.valorId);
+    const percentual = botao.dataset.percentual === 'true';
+    const valorInformado = campoValor?.value?.trim();
+    const valor = valorInformado ? Number(valorInformado) : NaN;
+
+    rolagemAtributoPendente = {
+        nome: botao.dataset.nome,
+        rotulo: botao.dataset.rotulo,
+        lados: Number(botao.dataset.dado),
+        percentual,
+        valor
+    };
+
+    document.getElementById('rolagem-atributo-titulo').textContent =
+        `ROLAR ${rolagemAtributoPendente.rotulo.toUpperCase()} · D${rolagemAtributoPendente.lados}`;
+    instrucao.textContent = percentual
+        ? `Valor atual: ${Number.isFinite(valor) ? valor : 0}%. O bônus altera o limite: d100 igual ou abaixo do limite é sucesso.`
+        : `Será rolado 1d20 + bônus. Valor atual de ${rolagemAtributoPendente.rotulo}: ${Number.isFinite(valor) ? valor : 'não preenchido'}.`;
+    campoBonus.value = '0';
+    modal.classList.remove('hidden');
+    campoBonus.focus();
+}
+
+function rolagemFecharModalAtributo() {
+    document.getElementById('rolagem-atributo-modal')?.classList.add('hidden');
+    rolagemAtributoPendente = null;
+}
+
+async function rolagemConfirmarModalAtributo() {
+    const pendente = rolagemAtributoPendente;
+    const campoBonus = document.getElementById('rolagem-atributo-bonus');
+    const botao = document.getElementById('rolagem-atributo-confirmar');
+    if (!pendente || !campoBonus || !botao) return;
+
+    const bonus = Number(campoBonus.value || 0);
+    const maxBonus = pendente.percentual ? 100 : 999;
+    if (!Number.isInteger(bonus) || bonus < -maxBonus || bonus > maxBonus) {
+        alert(`Digite um bônus inteiro entre -${maxBonus} e ${maxBonus}.`);
+        campoBonus.focus();
+        return;
+    }
+    if (pendente.percentual && !Number.isFinite(pendente.valor)) {
+        alert('Preencha o valor do atributo antes de rolar o d100.');
+        return;
+    }
+
+    const formula = pendente.percentual || bonus === 0
+        ? `1d${pendente.lados}`
+        : `1d${pendente.lados}${bonus > 0 ? '+' : ''}${bonus}`;
+    const contexto = pendente.percentual
+        ? { tipo: 'percentual', nome: pendente.nome, base: pendente.valor, bonus }
+        : { tipo: 'atributo', nome: pendente.nome };
+
+    botao.disabled = true;
+    botao.textContent = 'ROLANDO...';
+    try {
+        const sucesso = await rolagemExecutar(modoAcesso === 'mestre', formula, contexto);
+        if (sucesso) rolagemFecharModalAtributo();
+    } finally {
+        botao.disabled = false;
+        botao.textContent = '🎲 ROLAR';
     }
 }
 
@@ -3345,6 +3431,14 @@ document.getElementById('rolagem-executar-mestre')
 
 document.getElementById('rolagem-executar-jogador')
     ?.addEventListener('click', () => rolagemExecutar(false));
+
+document.addEventListener('click', rolagemAbrirModalAtributo);
+document.getElementById('rolagem-atributo-confirmar')
+    ?.addEventListener('click', rolagemConfirmarModalAtributo);
+document.getElementById('rolagem-atributo-fechar')
+    ?.addEventListener('click', rolagemFecharModalAtributo);
+document.getElementById('rolagem-atributo-cancelar')
+    ?.addEventListener('click', rolagemFecharModalAtributo);
 
 document.getElementById('rolagem-overlay')
     ?.addEventListener('click', rolagemFecharAnimacao);
