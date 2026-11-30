@@ -742,10 +742,20 @@
         @media (prefers-reduced-motion: reduce) { .pv-status-linha { animation-duration:calc(var(--pv-speed) * 1.35); } }
 
 .acao-percentual, .esquiva-percentual { display:flex; align-items:baseline; justify-content:center; gap:2px; width:100%; min-width:0; box-sizing:border-box; white-space:nowrap; border-bottom:2px solid #3a2517; padding:0 1px 2px; }
+        .painel-atributos { container-type: inline-size; container-name: atributos; }
         @media (min-width: 641px) {
-            .linha-atributos, .linha-esquiva { grid-template-columns: minmax(0,1fr) 50px 76px 64px !important; }
-            .acao-percentual .input-campo, #esquiva.input-campo { width:3rem !important; flex:0 0 3rem !important; }
-            .acao-percentual, .esquiva-percentual { gap:3px; }
+            @container atributos (min-width: 460px) {
+                .linha-atributos, .linha-esquiva { grid-template-columns: minmax(0,1fr) 50px 76px 64px !important; }
+                .acao-percentual .input-campo, #esquiva.input-campo { width:3rem !important; flex:0 0 3rem !important; }
+                .acao-percentual, .esquiva-percentual { gap:3px; }
+            }
+            @container atributos (max-width: 459px) {
+                .linha-atributos, .linha-esquiva { grid-template-columns: minmax(0,1fr) 38px 68px 56px !important; }
+                .acao-percentual .input-campo, #esquiva.input-campo { width:2.6rem !important; flex:0 0 2.6rem !important; }
+                .acao-percentual, .esquiva-percentual { gap:3px; }
+                .linha-atributos > span:first-child { min-width:0; font-size:.78rem; }
+                .linha-atributos > span:first-child .icone-atributo { width:28px; height:28px; margin-right:6px; font-size:1rem; }
+            }
         }
         .acao-percentual .input-campo, #esquiva.input-campo { width:2rem !important; flex:0 0 2rem !important; text-align:center !important; padding:4px 0 4px !important; border-bottom:0 !important; }
         #esquiva.input-campo:focus { border-bottom:0 !important; }
@@ -1451,7 +1461,7 @@
                 </header>
                 
                 <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.4fr_1.1fr] gap-4">
-                    <section class="painel-papel flex flex-col">
+                    <section class="painel-papel painel-atributos flex flex-col">
                         <h3 class="titulo-painel">ATRIBUTOS</h3>
                         <div class="pv-card mx-3 mt-3 md:mx-4 md:mt-4 rounded-lg border-2 border-[#704b28] bg-gradient-to-br from-[#e8d2ad] to-[#c1a078] p-3 md:p-4 text-[#24170d] shadow-md fonte-papel">
                             <div class="flex items-center justify-center gap-2 mb-2 text-lg md:text-xl fonte-titulo uppercase tracking-wider">
