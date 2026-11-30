@@ -1,0 +1,262 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+
+    // Antes de publicar estas regras, confirme que a conta real do Mestre
+    // já confirmou o e-mail. Para uma implantação futura, prefira uma custom
+    // claim definida por um ambiente confiável no servidor.
+    function mestre() {
+      return logado()
+        && request.auth.token.email == "rpggrupoc5@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+
+    function camposFicha() {
+      return [
+        'nome', 'idade', 'nivel', 'exp', 'forca', 'destreza',
+        'forcaAcao', 'destrezaAcao', 'constituicao', 'inteligencia',
+        'percepcao', 'vontade', 'carisma', 'esquiva', 'movimentacao',
+        'diario', 'talentos', 'fotoPersonagem', 'itensMochila',
+        'itensEquipamento', 'altura', 'sexo', 'etnia', 'corPele',
+        'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc'
+      ];
+    }
+
+    function caminhoFicha(fichaId) {
+      return /databases/$(database)/documents/fichas/$(fichaId);
+    }
+
+    function caminhoAcesso(fichaId) {
+      return /databases/$(database)/documents/fichas/$(fichaId)/acessos/$(request.auth.uid);
+    }
+
+    function existeFicha(fichaId) {
+      return exists(caminhoFicha(fichaId));
+    }
+
+    function donoFicha(fichaId) {
+      return logado()
+        && (fichaId == request.auth.uid
+            || (existeFicha(fichaId)
+                && get(caminhoFicha(fichaId)).data.proprietarioUid == request.auth.uid));
+    }
+
+    function temAcessoConvidado(fichaId) {
+      return logado() && exists(caminhoAcesso(fichaId));
+    }
+
+    function convidadoPodeEditar(fichaId) {
+      return temAcessoConvidado(fichaId)
+        && get(caminhoAcesso(fichaId)).data.permissao == "editar";
+    }
+
+    function podeAcessarFicha(fichaId) {
+      return mestre() || donoFicha(fichaId) || temAcessoConvidado(fichaId);
+    }
+
+    function solicitacaoValida(fichaId, uidConvidado) {
+      return existeFicha(fichaId)
+        && request.auth.uid == uidConvidado
+        && request.resource.data.keys().hasAll(['uidConvidado', 'fichaId', 'status', 'criadoEm'])
+        && request.resource.data.keys().hasOnly(['uidConvidado', 'fichaId', 'status', 'criadoEm'])
+        && request.resource.data.uidConvidado == uidConvidado
+        && request.resource.data.fichaId == fichaId
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.criadoEm is string;
+    }
+
+    function comunicacaoValida() {
+      return request.resource.data.keys().hasAll([
+          'senderUid', 'senderName', 'recipientUid', 'recipientName', 'grupoId',
+          'tipo', 'texto', 'mediaPath', 'criadoEm', 'criadoEmMs', 'alertaAteMs',
+          'audioAbertoPor', 'statusArquivo'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'senderUid', 'senderName', 'recipientUid', 'recipientName', 'grupoId',
+          'tipo', 'texto', 'mediaPath', 'criadoEm', 'criadoEmMs', 'alertaAteMs',
+          'audioAbertoPor', 'statusArquivo'
+        ])
+        && request.resource.data.senderUid is string
+        && request.resource.data.senderName is string
+        && request.resource.data.senderName.size() <= 100
+        && request.resource.data.recipientUid is string
+        && request.resource.data.recipientName is string
+        && request.resource.data.recipientName.size() <= 100
+        && request.resource.data.grupoId is string
+        && request.resource.data.grupoId.size() <= 100
+        && request.resource.data.tipo == 'texto'
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() > 0
+        && request.resource.data.texto.size() <= 2000
+        && request.resource.data.mediaPath == null
+        && request.resource.data.criadoEm is timestamp
+        && request.resource.data.criadoEmMs is int
+        && request.resource.data.alertaAteMs is int
+        && request.resource.data.audioAbertoPor is list
+        && request.resource.data.audioAbertoPor.size() == 0
+        && request.resource.data.statusArquivo == 'pronto';
+    }
+
+    function listaDestinatariosRolagemValida() {
+      return request.resource.data.allowedUids is list
+        && request.resource.data.allowedUids.size() >= 1
+        && request.resource.data.allowedUids.size() <= 2
+        && request.resource.data.allowedUids[0] == request.auth.uid
+        && (request.resource.data.allowedUids.size() == 1
+            || (mestre()
+                && request.resource.data.allowedUids[1] is string
+                && request.resource.data.allowedUids[1] != request.auth.uid));
+    }
+
+    match /fichas/{fichaId} {
+      allow get: if mestre()
+        || (logado() && (fichaId == request.auth.uid
+            || resource.data.proprietarioUid == request.auth.uid))
+        || temAcessoConvidado(fichaId);
+
+      allow list: if mestre()
+        || (logado() && resource.data.proprietarioUid == request.auth.uid);
+
+      allow create: if mestre()
+        || (logado() && fichaId == request.auth.uid
+            && request.resource.data.keys().hasOnly(camposFicha()));
+
+      allow update: if mestre()
+        || (donoFicha(fichaId)
+            && request.resource.data.diff(resource.data)
+                .affectedKeys().hasOnly(camposFicha()))
+        || (convidadoPodeEditar(fichaId)
+            && request.resource.data.diff(resource.data)
+                .affectedKeys().hasOnly(camposFicha()));
+
+      allow delete: if mestre();
+
+      match /imagens/{imagemId} {
+        allow read: if podeAcessarFicha(fichaId);
+        allow write: if mestre()
+          || donoFicha(fichaId)
+          || convidadoPodeEditar(fichaId);
+      }
+
+      match /solicitacoes/{uidConvidado} {
+        allow create: if logado() && solicitacaoValida(fichaId, uidConvidado);
+
+        // Permite novo pedido somente depois de recusa ou revogação.
+        allow update: if mestre()
+          || (logado()
+              && resource.data.status in ['recusado', 'revogado']
+              && solicitacaoValida(fichaId, uidConvidado));
+
+        allow get: if logado() && request.auth.uid == uidConvidado;
+        allow list, delete: if mestre();
+      }
+
+      match /acessos/{uidConvidado} {
+        allow get: if logado() && request.auth.uid == uidConvidado;
+        allow read, write, delete: if mestre();
+      }
+    }
+
+    match /usuarios/{uid} {
+      allow get: if mestre() || (logado() && request.auth.uid == uid);
+      allow list: if mestre();
+
+      allow create, update: if logado()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'nome', 'atualizadoEm'])
+        && request.resource.data.keys().hasAll(['uid', 'email', 'nome', 'atualizadoEm'])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() <= 80
+        && request.resource.data.atualizadoEm is string
+        && request.resource.data.atualizadoEm.size() <= 40;
+
+      allow delete: if mestre();
+    }
+
+    match /convites/{token} {
+      allow read, write: if mestre();
+    }
+
+    match /comunicacoes/{docId} {
+      allow read: if mestre()
+        || (logado() && (
+          resource.data.recipientUid == request.auth.uid
+          || resource.data.senderUid == request.auth.uid
+        ));
+
+      allow create: if comunicacaoValida()
+        && (mestre()
+            ? request.resource.data.senderUid == 'MESTRE'
+              && request.resource.data.recipientUid != 'MESTRE'
+            : logado()
+              && request.resource.data.senderUid == request.auth.uid
+              && request.resource.data.recipientUid == 'MESTRE');
+
+      allow update: if false;
+      allow delete: if mestre();
+    }
+
+    match /rolagens/{rolagemId} {
+      function participanteAutorizado() {
+        return logado()
+          && resource.data.allowedUids is list
+          && request.auth.uid in resource.data.allowedUids;
+      }
+
+      allow get, list: if mestre()
+        || (logado() && resource.data.visibilidade == 'publica')
+        || participanteAutorizado();
+
+      allow create: if logado()
+        && request.resource.data.keys().hasOnly([
+          'remetenteUid', 'remetenteNome', 'visibilidade', 'allowedUids',
+          'dados', 'expressao', 'total', 'criadoEm', 'fechada', 'fechadaEm', 'fechadaPor'
+        ])
+        && request.resource.data.keys().hasAll([
+          'remetenteUid', 'remetenteNome', 'visibilidade', 'allowedUids',
+          'dados', 'expressao', 'total', 'criadoEm', 'fechada', 'fechadaEm', 'fechadaPor'
+        ])
+        && request.resource.data.remetenteUid == request.auth.uid
+        && request.resource.data.remetenteNome is string
+        && request.resource.data.remetenteNome.size() > 0
+        && request.resource.data.remetenteNome.size() <= 80
+        && request.resource.data.visibilidade in ['publica', 'privada']
+        && listaDestinatariosRolagemValida()
+        && request.resource.data.dados is list
+        && request.resource.data.dados.size() >= 1
+        && request.resource.data.dados.size() <= 30
+        && request.resource.data.expressao is string
+        && request.resource.data.expressao.size() > 0
+        && request.resource.data.expressao.size() <= 50
+        && request.resource.data.total is int
+        && request.resource.data.criadoEm is timestamp
+        && request.resource.data.fechada == false
+        && request.resource.data.fechadaEm == null
+        && request.resource.data.fechadaPor == null;
+
+      // Um resultado gerado no navegador ainda depende da confiança do grupo.
+      // Para garantir a aleatoriedade, calcule e grave a rolagem no servidor.
+      allow update: if (mestre()
+          || participanteAutorizado()
+          || (logado() && resource.data.visibilidade == 'publica'))
+        && resource.data.fechada == false
+        && request.resource.data.fechada == true
+        && request.resource.data.fechadaPor == request.auth.uid
+        && request.resource.data.fechadaEm is timestamp
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['fechada', 'fechadaEm', 'fechadaPor'])
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasAll(['fechada', 'fechadaEm', 'fechadaPor']);
+
+      allow delete: if mestre();
+    }
+  }
+}
+
