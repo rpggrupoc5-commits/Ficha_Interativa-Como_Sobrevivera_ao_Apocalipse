@@ -2635,7 +2635,7 @@ function rolagemInterpretarFormula(texto) {
         const restante = formula.slice(posicao);
 
         const correspondencia = restante.match(
-            /^([+-]?)(?:(\d{1,2})d(4|6|8|10|12|20|100)|(\d{1,4}))/i
+            /^([+-]?)(?:(\d{1,2})d(100|20|12|10|8|6|4)|(\d{1,4}))/i
         );
 
         if (!correspondencia) {
@@ -2700,7 +2700,7 @@ function rolagemCriarDadoVisual(lados, valor, rotulo = `D${lados}`) {
 
 function rolagemMostrarDadosVisuais(alvo, rolagem) {
     const resultados = Array.isArray(rolagem.dados) ? rolagem.dados : [];
-    const grupos = String(rolagem.expressao || '').match(/\d{1,2}d(?:4|6|8|10|12|20|100)/gi) || [];
+    const grupos = String(rolagem.expressao || '').match(/\d{1,2}d(?:100|20|12|10|8|6|4)/gi) || [];
     const ladosDosDados = [];
 
     grupos.forEach(grupo => {
