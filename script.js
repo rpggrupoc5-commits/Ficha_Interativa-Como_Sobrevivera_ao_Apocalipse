@@ -2897,6 +2897,7 @@ function rolagemMostrarAnimacao(rolagem) {
     const titulo = document.getElementById('rolagem-titulo');
     const palco = document.getElementById('rolagem-dados-animacao');
     const resultado = document.getElementById('rolagem-resultado-animacao');
+    const destaqueStatus = document.getElementById('rolagem-status-animacao');
 
     if (!overlay || !palco || !resultado) return;
     if (rolagem.fechada) return;
@@ -2912,6 +2913,17 @@ function rolagemMostrarAnimacao(rolagem) {
     rolagemAtivarDados3D(palco, rolagem.id);
 
     resultado.textContent = `${rolagem.expressao} — Total: ${rolagem.total}`;
+    const resultadoTeste = String(rolagem.expressao || '').match(/\b(SUCESSO|FALHA)\b/i)?.[1]?.toUpperCase();
+    if (destaqueStatus) {
+        if (resultadoTeste) {
+            const passou = resultadoTeste === 'SUCESSO';
+            destaqueStatus.textContent = passou ? '✓ SUCESSO!' : '✕ FALHA!';
+            destaqueStatus.className = `rolagem-status-animacao rolagem-status-${passou ? 'sucesso' : 'falha'}`;
+        } else {
+            destaqueStatus.textContent = '';
+            destaqueStatus.className = 'rolagem-status-animacao hidden';
+        }
+    }
 
     overlay.classList.remove('hidden');
     tocarSomDado();
@@ -3007,6 +3019,15 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
         const valores = document.createElement('div');
         valores.textContent = `Resultados: ${(rolagem.dados || []).join(' + ')}`;
 
+        const resultadoTeste = String(rolagem.expressao || '').match(/\b(SUCESSO|FALHA)\b/i)?.[1]?.toUpperCase();
+        let destaqueStatus = null;
+        if (resultadoTeste) {
+            const passou = resultadoTeste === 'SUCESSO';
+            destaqueStatus = document.createElement('div');
+            destaqueStatus.className = `comm-rolagem-status comm-rolagem-status-${passou ? 'sucesso' : 'falha'}`;
+            destaqueStatus.textContent = passou ? '✓ SUCESSO' : '✕ FALHA';
+        }
+
         const total = document.createElement('strong');
         total.textContent = `TOTAL: ${rolagem.total}`;
 
@@ -3016,7 +3037,9 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
             ? 'Animação encerrada'
             : 'Rolagem registrada';
 
-        card.append(remetente, formula, valores, total, estado);
+        card.append(remetente, formula);
+        if (destaqueStatus) card.appendChild(destaqueStatus);
+        card.append(valores, total, estado);
 
         if (paraMestre) {
             const selecao = document.createElement('label');
