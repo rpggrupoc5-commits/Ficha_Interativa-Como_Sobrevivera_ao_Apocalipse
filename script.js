@@ -1039,6 +1039,7 @@ const pesoEl = document.getElementById('peso-total');
 const pesoPersonagemEl = document.getElementById('peso-total-personagem');
 const pesoTotalGeralEl = document.getElementById('peso-total-geral');
 const pesoCofreEl = document.getElementById('peso-cofre');
+const espacosCofreEl = document.getElementById('espacos-cofre');
 const pesoPersonagemInput = document.getElementById('peso-personagem');
 
 function calcularPesoCofre(slotIgnorado = null) {
@@ -1073,6 +1074,7 @@ function recalcularPesoGeral() {
 
     const pesoCofre = calcularPesoCofre();
     if (pesoCofreEl) pesoCofreEl.innerText = pesoCofre.toFixed(2);
+    if (espacosCofreEl) espacosCofreEl.innerText = document.querySelectorAll('#cofre-grid .item-adicionado').length;
 
     let pesoEquip = 0;
     document.querySelectorAll('.slot-vazio.item-adicionado').forEach(item => {
@@ -1411,7 +1413,9 @@ btnTransferirCofre.onclick = () => {
 
     tocarSom(audioEntrarPainel);
     renderizarItem(destino, dados);
-    quadradoAtual.innerHTML = '<span class="text-2xl text-white/30 group-hover:text-amber-200 transition-colors">+</span>';
+    quadradoAtual.innerHTML = saiDoCofre
+        ? '<span class="text-2xl text-white/30 group-hover:text-amber-200 transition-colors">+</span>'
+        : '<span class="text-2xl text-black/20 group-hover:text-red-800 transition-colors">+</span>';
     quadradoAtual.classList.remove('item-adicionado');
     delete quadradoAtual.dataset.itemData;
     delete quadradoAtual.dataset.peso;
