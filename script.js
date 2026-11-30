@@ -292,8 +292,54 @@ const SAUDE_ATRIBUTOS = [
     ['movimentacao', 'Movimento']
 ];
 const SAUDE_ATRIBUTOS_IDS = SAUDE_ATRIBUTOS.map(([id]) => id);
+const SAUDE_ID_VENENO = '__estado_envenenado__';
 let condicoesSaude = [];
 let valoresBaseSaude = Object.create(null);
+
+function atualizarIndicadorPontosVida() {
+    const painel = document.getElementById('pv-status');
+    const nome = document.getElementById('pv-status-nome');
+    const percentualTexto = document.getElementById('pv-status-percentual');
+    const atualCampo = document.getElementById('pv-atual');
+    const maximoCampo = document.getElementById('pv-maximo');
+    if (!painel || !nome || !percentualTexto || !atualCampo || !maximoCampo) return;
+
+    const maximo = Number(maximoCampo.value);
+    const atualInformado = atualCampo.value.trim() !== '';
+    const maximoValido = Number.isFinite(maximo) && maximo > 0;
+    const atual = atualInformado ? Number(atualCampo.value) : NaN;
+    const proporcaoVida = maximoValido && Number.isFinite(atual)
+        ? Math.max(0, Math.min(atual, maximo)) / maximo
+        : null;
+    const percentual = proporcaoVida === null ? null : Math.round(proporcaoVida * 100);
+    const envenenado = Boolean(document.getElementById('pv-envenenado')?.checked);
+    let estado = { classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: 'Informe o PV máximo' };
+
+    if (envenenado) {
+        estado = { classe: 'pv-status-envenenado', rotulo: 'ENVENENADO', detalhe: percentual === null ? 'Estado de saúde ativo' : `${percentual}% dos PV` };
+    } else if (!maximoValido) {
+        estado = { classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: 'Informe o PV máximo' };
+    } else if (!atualInformado || !Number.isFinite(atual)) {
+        estado = { classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: 'Informe o PV atual' };
+    } else if (proporcaoVida > 0.75) {
+        estado = { classe: 'pv-status-bem', rotulo: 'BEM', detalhe: `${percentual}% dos PV` };
+    } else if (proporcaoVida > 0.5) {
+        estado = { classe: 'pv-status-atencao', rotulo: 'ATENÇÃO', detalhe: `${percentual}% dos PV` };
+    } else if (proporcaoVida > 0.25) {
+        estado = { classe: 'pv-status-cuidado', rotulo: 'CUIDADO', detalhe: `${percentual}% dos PV` };
+    } else {
+        estado = { classe: 'pv-status-perigo', rotulo: 'PERIGO', detalhe: `${percentual}% dos PV` };
+    }
+
+    painel.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-sem-dados');
+    painel.classList.add(estado.classe);
+    nome.textContent = estado.rotulo;
+    percentualTexto.textContent = estado.detalhe;
+}
+
+document.getElementById('pv-atual')?.addEventListener('input', atualizarIndicadorPontosVida);
+document.getElementById('pv-maximo')?.addEventListener('input', atualizarIndicadorPontosVida);
+document.getElementById('pv-envenenado')?.addEventListener('change', atualizarCondicoesSaudeDaTela);
 
 function somarModificadoresSaude(atributoId) {
     return condicoesSaude.reduce((total, condicao) => total +
@@ -329,6 +375,7 @@ function aplicarModificadoresSaude() {
             const base = obterValorBaseSaude(id);
             if (campo) campo.value = base === '' ? '' : String(Number(base) + somarModificadoresSaude(id));
         });
+    atualizarIndicadorPontosVida();
 }
 
 function iniciarEdicaoAtributoComCondicao(id, campo) {
@@ -371,7 +418,7 @@ function renderizarCondicoesSaude() {
     const lista = document.getElementById('condicoes-saude-lista');
     if (!lista) return;
     lista.innerHTML = '';
-    condicoesSaude.forEach(condicao => {
+    condicoesSaude.filter(condicao => condicao.id !== SAUDE_ID_VENENO).forEach(condicao => {
         const cartao = document.createElement('div');
         cartao.className = 'cartao-condicao-saude rounded border border-[#80613b] bg-[#ead8b8]/80 p-3';
         cartao.dataset.condicaoId = condicao.id;
@@ -414,6 +461,9 @@ function lerCondicoesSaudeDaTela() {
             valor: Number(linha.querySelector('.efeito-saude-valor')?.value || 0)
         })).filter(efeito => efeito.atributo && Number.isFinite(efeito.valor) && efeito.valor !== 0)
     }));
+    if (document.getElementById('pv-envenenado')?.checked) {
+        condicoesSaude.push({ id: SAUDE_ID_VENENO, nome: 'Envenenado', efeitos: [] });
+    }
     return condicoesSaude;
 }
 
@@ -424,7 +474,11 @@ function atualizarCondicoesSaudeDaTela() {
 }
 
 function carregarCondicoesSaude(condicoes = []) {
-    condicoesSaude = (Array.isArray(condicoes) ? condicoes : []).map((condicao, indice) => ({
+    const dados = Array.isArray(condicoes) ? condicoes : [];
+    const envenenado = dados.some(condicao => condicao.id === SAUDE_ID_VENENO);
+    const caixaEnvenenado = document.getElementById('pv-envenenado');
+    if (caixaEnvenenado) caixaEnvenenado.checked = envenenado;
+    condicoesSaude = dados.filter(condicao => condicao.id !== SAUDE_ID_VENENO).map((condicao, indice) => ({
         id: String(condicao.id || `condicao-${indice}-${Date.now()}`),
         nome: String(condicao.nome || ''),
         efeitos: Array.isArray(condicao.efeitos) ? condicao.efeitos
@@ -432,6 +486,7 @@ function carregarCondicoesSaude(condicoes = []) {
             .map(efeito => ({ atributo: efeito.atributo, valor: Number(efeito.valor) || 0 })) : []
     }));
     renderizarCondicoesSaude();
+    atualizarIndicadorPontosVida();
 }
 
 document.getElementById('adicionar-condicao-saude')?.addEventListener('click', () => {
