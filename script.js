@@ -6,7 +6,8 @@ import {
     signInAnonymously,
     onAuthStateChanged,
     signOut,
-    sendPasswordResetEmail
+    sendPasswordResetEmail,
+    sendEmailVerification
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
 import {
@@ -331,6 +332,53 @@ document.getElementById('btn-entrar').onclick = () => {
     });
 };
 
+document.getElementById('btn-enviar-verificacao')?.addEventListener('click', async () => {
+    const user = auth.currentUser;
+    const status = document.getElementById('verificacao-mestre-status');
+    const botao = document.getElementById('btn-enviar-verificacao');
+    if (!user || !status || !botao) return;
+
+    botao.disabled = true;
+    try {
+        await sendEmailVerification(user);
+        status.textContent = `Enviamos um link para ${user.email}. Abra o e-mail e clique nele; depois volte e escolha “JÁ CONFIRMEI”.`;
+    } catch (erro) {
+        console.error('Não foi possível enviar o e-mail de verificação:', erro);
+        status.textContent = erro.code === 'auth/too-many-requests'
+            ? 'Muitas tentativas. Aguarde um pouco e tente novamente.'
+            : `Não foi possível enviar o e-mail (${erro.code || 'erro'}). Confira a configuração de e-mail no Firebase.`;
+    } finally {
+        botao.disabled = false;
+    }
+});
+
+document.getElementById('btn-verificar-email')?.addEventListener('click', async () => {
+    const user = auth.currentUser;
+    const status = document.getElementById('verificacao-mestre-status');
+    const botao = document.getElementById('btn-verificar-email');
+    if (!user || !status || !botao) return;
+
+    botao.disabled = true;
+    try {
+        await user.reload();
+        if (user.emailVerified) {
+            await user.getIdToken(true);
+            window.location.reload();
+            return;
+        }
+        status.textContent = 'Ainda não encontramos a confirmação. Abra o link recebido por e-mail e tente novamente.';
+    } catch (erro) {
+        console.error('Não foi possível verificar o estado do e-mail:', erro);
+        status.textContent = 'Não foi possível consultar a confirmação. Tente novamente.';
+    } finally {
+        botao.disabled = false;
+    }
+});
+
+document.getElementById('btn-sair-verificacao')?.addEventListener('click', async () => {
+    await signOut(auth);
+});
+
 document.getElementById('btn-cadastrar').onclick = () => {
     tocarSom(audioClique);
     const email = document.getElementById('login-email').value;
@@ -364,8 +412,12 @@ onAuthStateChanged(auth, async (user) => {
     if (user) {
         const emailEhDoMestre = (user.email || '').trim().toLowerCase() === emailMestre.toLowerCase();
         if (emailEhDoMestre && user.emailVerified !== true) {
-            await signOut(auth);
-            alert('A conta do Mestre precisa confirmar o endereço de e-mail antes de acessar o painel.');
+            usuarioAtual = null;
+            document.getElementById('campos-login')?.classList.add('hidden');
+            document.getElementById('aviso-verificacao-mestre')?.classList.remove('hidden');
+            document.getElementById('mensagem-erro')?.classList.add('hidden');
+            telaLogin.classList.remove('hidden');
+            sitePrincipal.classList.add('hidden');
             return;
         }
 
@@ -408,6 +460,8 @@ onAuthStateChanged(auth, async (user) => {
             carregarDashboardJogador();
         }
     } else {
+        document.getElementById('campos-login')?.classList.remove('hidden');
+        document.getElementById('aviso-verificacao-mestre')?.classList.add('hidden');
         rolagemPararListener();
         usuarioAtual = null;
         if (ehConvite() && fichaSolicitada()) {
