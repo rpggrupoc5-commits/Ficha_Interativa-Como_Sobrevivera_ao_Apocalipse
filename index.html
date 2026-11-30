@@ -1215,9 +1215,17 @@
 
                             <!-- NOVO HISTÓRICO DE ROLAGENS DO MESTRE -->
                             <div class="rounded border border-amber-700 bg-black/30 p-3 mt-3">
-                                <h3 class="font-bold text-lg text-amber-200 mb-3">
-                                    🎲 HISTÓRICO DE ROLAGENS
-                                </h3>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                                    <h3 class="font-bold text-lg text-amber-200">
+                                        🎲 HISTÓRICO DE ROLAGENS
+                                    </h3>
+                                    <label class="flex items-center gap-2 text-sm text-amber-100">
+                                        Ver rolagens de:
+                                        <select id="rolagem-filtro-mestre" class="rounded bg-slate-900 border border-amber-700 p-2 text-sm text-white">
+                                            <option value="todas">Todos</option>
+                                        </select>
+                                    </label>
+                                </div>
                                 <div id="rolagem-master-historico" class="comm-chat-list">
                                     <p class="text-sm text-slate-400 text-center py-4">
                                         Nenhuma rolagem registrada.
@@ -1565,4 +1573,5 @@
     <script type="module" src="script.js"></script>
 </body>
 </html>
+
 
