@@ -302,10 +302,15 @@
         .comm-message button:hover {opacity: 1;}
         
         @media(max-width:640px){
-            .walkie-device{width:155px;min-height:315px;padding:14px 10px}.walkie-tela{height:120px}.walkie-screen-main{font-size:13px}.walkie-antena{height:62px;top:-60px}.comm-modal-card{padding:11px}.comm-chat-list{max-height:48vh}
+            .walkie-device{width:155px;min-height:315px;padding:14px 10px}.walkie-tela{height:120px}.walkie-screen-main{font-size:clamp(9px,2.5vw,11px);line-height:1.15;overflow-wrap:normal;word-break:normal;hyphens:none}.walkie-antena{height:62px;top:-60px}.comm-modal-card{padding:11px}.comm-chat-list{max-height:48vh}
             .comm-message {max-width: 95%; font-size: 15px;}
         }
 
+        .walkie-botoes{width:100%;box-sizing:border-box;align-items:center;gap:4px}
+        .walkie-botoes span{display:flex;align-items:center;justify-content:center;flex:0 0 32px;min-width:0;padding:5px 2px}
+        .walkie-botoes .walkie-dados{display:flex;flex:1 1 auto;min-width:0;align-items:center;justify-content:center;white-space:nowrap;word-break:keep-all;overflow:hidden;text-decoration:none;font-size:15px;letter-spacing:.04em}
+        @media(max-width:640px){.walkie-botoes span{flex-basis:28px}.walkie-botoes .walkie-dados{font-size:clamp(11px,3.2vw,14px);letter-spacing:0}}
+        
         /* Refinamento visual do rádio: estética de sobrevivência + chat moderno */
         .comm-modal-card{
             background:linear-gradient(145deg,#24251f 0%,#111510 55%,#090d0b 100%);
