@@ -277,6 +277,7 @@ window.abrirSeletor = function(callback) {
 
 const forca = document.getElementById('forca');
 const destreza = document.getElementById('destreza');
+const talentoEsquiva = document.getElementById('talento-esquiva');
 const forcaAcao = document.getElementById('forca-acao');
 const destrezaAcao = document.getElementById('destreza-acao');
 
@@ -293,6 +294,7 @@ const SAUDE_ATRIBUTOS = [
 ];
 const SAUDE_ATRIBUTOS_IDS = SAUDE_ATRIBUTOS.map(([id]) => id);
 const SAUDE_ID_VENENO = '__estado_envenenado__';
+const TALENTO_ID_ESQUIVA = '__talento_esquiva__';
 let condicoesSaude = [];
 let valoresBaseSaude = Object.create(null);
 
@@ -355,7 +357,7 @@ function obterValorBaseSaude(id) {
 }
 
 function configurarBasesSaude() {
-    SAUDE_ATRIBUTOS_IDS.filter(id => !['forca-acao', 'destreza-acao'].includes(id))
+    SAUDE_ATRIBUTOS_IDS.filter(id => !['forca-acao', 'destreza-acao', 'esquiva'].includes(id))
         .forEach(id => { valoresBaseSaude[id] = document.getElementById(id)?.value || ''; });
 }
 
@@ -369,12 +371,21 @@ function aplicarModificadoresSaude() {
     });
 
     SAUDE_ATRIBUTOS_IDS
-        .filter(id => !['forca-acao', 'destreza-acao'].includes(id))
+        .filter(id => !['forca-acao', 'destreza-acao', 'esquiva'].includes(id))
         .forEach(id => {
             const campo = document.getElementById(id);
             const base = obterValorBaseSaude(id);
             if (campo) campo.value = base === '' ? '' : String(Number(base) + somarModificadoresSaude(id));
         });
+
+    const campoEsquiva = document.getElementById('esquiva');
+    const destrezaBase = (destreza?.value || '').trim();
+    if (campoEsquiva) {
+        const multiplicador = talentoEsquiva?.checked ? 2 : 1;
+        campoEsquiva.value = destrezaBase === ''
+            ? ''
+            : String(Number(destrezaBase) * multiplicador + somarModificadoresSaude('esquiva'));
+    }
     atualizarIndicadorPontosVida();
 }
 
@@ -503,7 +514,11 @@ function calcular() {
 }
 if (forca) forca.addEventListener('input', calcular);
 if (destreza) destreza.addEventListener('input', calcular);
-SAUDE_ATRIBUTOS_IDS.filter(id => !['forca-acao', 'destreza-acao'].includes(id)).forEach(id => {
+if (talentoEsquiva) talentoEsquiva.addEventListener('change', () => {
+    calcular();
+    agendarAutosave();
+});
+SAUDE_ATRIBUTOS_IDS.filter(id => !['forca-acao', 'destreza-acao', 'esquiva'].includes(id)).forEach(id => {
     const campo = document.getElementById(id);
     if (campo) {
         campo.addEventListener('focus', () => iniciarEdicaoAtributoComCondicao(id, campo));
@@ -1596,7 +1611,10 @@ async function salvarFicha(opcoes = {}) {
         pontosVidaMaximo: document.getElementById('pv-maximo').value,
         condicoesSaude: lerCondicoesSaudeDaTela(),
         diario: document.getElementById('diario').value,
-        talentos: Array.from(document.querySelectorAll('#talentos input')).map(input => input.value),
+        talentos: [
+            ...Array.from(document.querySelectorAll('#talentos input')).map(input => input.value),
+            ...(talentoEsquiva?.checked ? [TALENTO_ID_ESQUIVA] : [])
+        ],
         pesoPersonagem: pesoPersonagemInput ? pesoPersonagemInput.value : '',
         fotoPersonagem: "",
         fotoPersonagemNome: "",
@@ -1758,13 +1776,15 @@ async function carregarFicha() {
     document.getElementById('pv-atual').value = d.pontosVidaAtual || '';
     document.getElementById('pv-maximo').value = d.pontosVidaMaximo || '';
     document.getElementById('diario').value = d.diario || '';
+    if (talentoEsquiva) talentoEsquiva.checked = (d.talentos || []).includes(TALENTO_ID_ESQUIVA);
     configurarBasesSaude();
     carregarCondicoesSaude(d.condicoesSaude || []);
     calcular();
     if (pesoPersonagemInput) pesoPersonagemInput.value = d.pesoPersonagem || '';
 
+    const talentosVisiveis = (d.talentos || []).filter(talento => talento !== TALENTO_ID_ESQUIVA);
     const camposTalentos = document.querySelectorAll('#talentos input');
-    camposTalentos.forEach((input, indice) => { input.value = (d.talentos || [])[indice] || ''; });
+    camposTalentos.forEach((input, indice) => { input.value = talentosVisiveis[indice] || ''; });
 
     if (d.fotoPersonagem && d.fotoPersonagem.includes('img')) {
         let fotoHTML = d.fotoPersonagem;

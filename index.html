@@ -742,11 +742,14 @@
         @media (prefers-reduced-motion: reduce) { .pv-status-linha { animation-duration:calc(var(--pv-speed) * 1.35); } }
 
         .esquiva-ajuda { position:relative; display:inline-flex; align-items:center; flex:0 0 auto; margin-left:1px; }
-        .esquiva-ajuda summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; color:#e6b52e; cursor:pointer; font-size:1rem; line-height:1; text-shadow:0 0 5px #5c3a21; }
+        .esquiva-ajuda summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; color:#b91c1c; cursor:pointer; font-size:1.3rem; line-height:1; text-shadow:0 1px 2px #3a110b; }
         .esquiva-ajuda summary::-webkit-details-marker { display:none; }
         .esquiva-ajuda summary:focus-visible { outline:2px solid #e6b52e; outline-offset:2px; border-radius:3px; }
         .esquiva-ajuda-balao { display:none; position:absolute; left:-64px; bottom:calc(100% + 10px); z-index:100; width:min(250px,70vw); padding:11px 13px; border:2px solid #9c6f24; border-radius:8px; background:linear-gradient(145deg,#f3dfb7,#d4b889); color:#1a110a; box-shadow:0 5px 16px #0009,inset 0 0 10px #fff5; font:600 16px/1.4 'Barlow Condensed',sans-serif; text-align:left; white-space:normal; }
         .esquiva-ajuda[open] .esquiva-ajuda-balao { display:block; }
+        .esquiva-label { gap:3px; }
+        .talento-esquiva { color:#1a110a; }
+
         .esquiva-ajuda-balao::after { content:""; position:absolute; left:69px; bottom:-9px; border-width:9px 9px 0; border-style:solid; border-color:#9c6f24 transparent transparent; }
 
         .acao-percentual, .esquiva-percentual { display:flex; align-items:baseline; justify-content:center; gap:2px; width:100%; min-width:0; box-sizing:border-box; white-space:nowrap; border-bottom:2px solid #3a2517; padding:0 1px 2px; }
@@ -1545,9 +1548,9 @@
                             </div>
                         </div>
                         <div class="bg-black/10 p-3 md:p-4 mt-auto linha-esquiva grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center font-bold text-[#1a110a] border-t-2 border-[#3a2517] fonte-papel">
-                            <span class="flex items-center gap-2 text-sm min-w-0"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA: <details class="esquiva-ajuda"><summary aria-label="Informações sobre como calcular a Esquiva" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><span class="esquiva-ajuda-balao">Sem o Talento, sua Esquiva equivale ao valor base de Destreza. Com o Talento, equivale ao dobro do valor base de Destreza.</span></details></span>
+                            <span class="esquiva-label flex flex-col items-start text-sm min-w-0"><span class="flex items-center gap-2"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA: <details class="esquiva-ajuda"><summary aria-label="Informações sobre como calcular a Esquiva" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><span class="esquiva-ajuda-balao">Sem o Talento, sua Esquiva equivale ao valor base de Destreza. Com o Talento, equivale ao dobro do valor base de Destreza.</span></details></span><label class="talento-esquiva inline-flex items-center gap-1 cursor-pointer text-xs leading-none"><input type="checkbox" id="talento-esquiva" class="accent-red-700 h-4 w-4"><span>Talento?</span></label></span>
                             <span></span>
-                            <span class="esquiva-percentual"><input type="number" id="esquiva" class="input-campo"><span>%</span></span>
+                            <span class="esquiva-percentual"><input type="number" id="esquiva" class="input-campo" readonly aria-label="Valor calculado da Esquiva"><span>%</span></span>
                             <button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="ESQ" data-rotulo="Esquiva" data-dado="100" data-valor-id="esquiva" data-percentual="true" aria-label="Rolar d100 de Esquiva">D100</button>
                             <span class="flex items-center gap-2 text-sm min-w-0"><i class="fa-solid fa-shoe-prints text-lg"></i> MOV:</span>
                             <input type="number" id="movimentacao" value="6" class="input-campo text-center">
