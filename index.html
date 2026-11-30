@@ -712,7 +712,20 @@
         }
 
 
-        .acao-percentual, .esquiva-percentual { display:flex; align-items:baseline; justify-content:center; gap:2px; width:100%; min-width:0; box-sizing:border-box; white-space:nowrap; border-bottom:2px solid #3a2517; padding:0 1px 2px; }
+                .pv-status { --pv-color:#8a8178; --pv-speed:2s; color:var(--pv-color); }
+        .pv-status-bem { --pv-color:#22c55e; --pv-speed:2.4s; }
+        .pv-status-atencao { --pv-color:#eab308; --pv-speed:1.8s; }
+        .pv-status-cuidado { --pv-color:#f97316; --pv-speed:1.2s; }
+        .pv-status-perigo { --pv-color:#ef4444; --pv-speed:.72s; }
+        .pv-status-envenenado { --pv-color:#c084fc; --pv-speed:.9s; }
+        .pv-status-sem-dados { --pv-color:#a8a29e; --pv-speed:2s; }
+        .pv-status-ecg { height:36px; overflow:hidden; }
+        .pv-status-linha { display:block; width:200%; height:100%; animation:pv-status-deslizar var(--pv-speed) linear infinite; }
+        .pv-status-linha path { fill:none; stroke:var(--pv-color); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 4px var(--pv-color)); }
+        @keyframes pv-status-deslizar { to { transform:translateX(-50%); } }
+        @media (prefers-reduced-motion: reduce) { .pv-status-linha { animation-duration:8s; } }
+
+.acao-percentual, .esquiva-percentual { display:flex; align-items:baseline; justify-content:center; gap:2px; width:100%; min-width:0; box-sizing:border-box; white-space:nowrap; border-bottom:2px solid #3a2517; padding:0 1px 2px; }
         .acao-percentual .input-campo, #esquiva.input-campo { width:2rem !important; flex:0 0 2rem !important; text-align:center !important; padding:4px 0 4px !important; border-bottom:0 !important; }
         #esquiva.input-campo:focus { border-bottom:0 !important; }
         .rolagem-atributo-trigger { width:56px; min-height:50px; padding:5px 3px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #704b28; border-radius:8px; background:linear-gradient(180deg,#80603d,#332316); color:#fff1d1; font:700 12px 'Oswald',sans-serif; letter-spacing:0; white-space:nowrap; box-shadow:inset 0 1px #ffffff33,0 2px 4px #0008; }
@@ -1432,6 +1445,21 @@
                                     <input type="number" id="pv-maximo" min="0" class="input-campo text-center w-16 md:w-20" inputmode="numeric" aria-label="Pontos de vida máximos">
                                 </label>
                             </div>
+                            <div id="pv-status" class="pv-status pv-status-sem-dados mt-3 rounded-lg border border-[#3a2517] bg-[#171411] p-2 md:p-3 text-white">
+                                <div class="flex items-center justify-between gap-3">
+                                    <strong id="pv-status-nome" class="fonte-titulo text-lg md:text-xl uppercase" aria-live="polite">PV NÃO DEFINIDO</strong>
+                                    <span id="pv-status-percentual" class="text-sm md:text-base">Informe o PV máximo</span>
+                                </div>
+                                <div class="pv-status-ecg mt-1" aria-hidden="true">
+                                    <svg class="pv-status-linha" viewBox="0 0 300 60" preserveAspectRatio="none">
+                                        <path d="M0 30 H30 L38 30 L47 17 L58 44 L68 22 L77 30 H105 L113 30 L122 8 L134 52 L145 24 L150 30 M150 30 H180 L188 30 L197 17 L208 44 L218 22 L227 30 H255 L263 30 L272 8 L284 52 L295 24 L300 30"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                            <label class="mt-2 flex items-center justify-center gap-2 text-sm md:text-base font-bold">
+                                <input type="checkbox" id="pv-envenenado" class="accent-purple-700">
+                                <span>Envenenado</span>
+                            </label>
                         </div>
                         <div class="p-3 md:p-4 flex-1 flex flex-col gap-2 fonte-papel font-bold text-[#1a110a]">
                             <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>BASE</span><span>AÇÃO%</span><span class="rolagem-atributo-jogue">JOGUE<br><b>↓</b></span></div>
