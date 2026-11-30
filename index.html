@@ -742,6 +742,11 @@
         @media (prefers-reduced-motion: reduce) { .pv-status-linha { animation-duration:calc(var(--pv-speed) * 1.35); } }
 
 .acao-percentual, .esquiva-percentual { display:flex; align-items:baseline; justify-content:center; gap:2px; width:100%; min-width:0; box-sizing:border-box; white-space:nowrap; border-bottom:2px solid #3a2517; padding:0 1px 2px; }
+        @media (min-width: 641px) {
+            .linha-atributos, .linha-esquiva { grid-template-columns: minmax(0,1fr) 50px 76px 64px !important; }
+            .acao-percentual .input-campo, #esquiva.input-campo { width:3rem !important; flex:0 0 3rem !important; }
+            .acao-percentual, .esquiva-percentual { gap:3px; }
+        }
         .acao-percentual .input-campo, #esquiva.input-campo { width:2rem !important; flex:0 0 2rem !important; text-align:center !important; padding:4px 0 4px !important; border-bottom:0 !important; }
         #esquiva.input-campo:focus { border-bottom:0 !important; }
         .rolagem-atributo-trigger { width:56px; min-height:50px; padding:5px 3px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #704b28; border-radius:8px; background:linear-gradient(180deg,#80603d,#332316); color:#fff1d1; font:700 12px 'Oswald',sans-serif; letter-spacing:0; white-space:nowrap; box-shadow:inset 0 1px #ffffff33,0 2px 4px #0008; }
@@ -1489,38 +1494,38 @@
                             </label>
                         </div>
                         <div class="p-3 md:p-4 flex-1 flex flex-col gap-2 fonte-papel font-bold text-[#1a110a]">
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>BASE</span><span>AÇÃO%</span><span class="rolagem-atributo-jogue">JOGUE<br><b>↓</b></span></div>
+                            <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>BASE</span><span>AÇÃO%</span><span class="rolagem-atributo-jogue">JOGUE<br><b>↓</b></span></div>
                             
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-hand-fist"></i></div> FORÇA</span>
                                 <input type="number" id="forca" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="forca-acao" class="input-campo text-center" readonly><span>%</span></span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força AÇÃO%" data-dado="100" data-valor-id="forca-acao" data-percentual="true" aria-label="Rolar d100 de Força AÇÃO%">D100</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-crosshairs"></i></div> DESTREZA</span>
                                 <input type="number" id="destreza" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="destreza-acao" class="input-campo text-center" readonly><span>%</span></span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza AÇÃO%" data-dado="100" data-valor-id="destreza-acao" data-percentual="true" aria-label="Rolar d100 de Destreza AÇÃO%">D100</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-heart-pulse"></i></div> CONSTITUIÇÃO</span>
                                 <input type="number" id="constituicao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CON" data-rotulo="Constituição" data-dado="20" data-valor-id="constituicao" data-percentual="false" aria-label="Rolar d20 de Constituição">D20</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-brain"></i></div> INTELIGÊNCIA</span>
                                 <input type="number" id="inteligencia" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="INT" data-rotulo="Inteligência" data-dado="20" data-valor-id="inteligencia" data-percentual="false" aria-label="Rolar d20 de Inteligência">D20</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-eye"></i></div> PERCEPÇÃO</span>
                                 <input type="number" id="percepcao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="PER" data-rotulo="Percepção" data-dado="20" data-valor-id="percepcao" data-percentual="false" aria-label="Rolar d20 de Percepção">D20</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-shield-halved"></i></div> VONTADE</span>
                                 <input type="number" id="vontade" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="VON" data-rotulo="Vontade" data-dado="20" data-valor-id="vontade" data-percentual="false" aria-label="Rolar d20 de Vontade">D20</button>
                             </div>
-                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center pb-1">
+                            <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-users"></i></div> CARISMA</span>
                                 <input type="number" id="carisma" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CAR" data-rotulo="Carisma" data-dado="20" data-valor-id="carisma" data-percentual="false" aria-label="Rolar d20 de Carisma">D20</button>
                             </div>
                         </div>
-                        <div class="bg-black/10 p-3 md:p-4 mt-auto grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center font-bold text-[#1a110a] border-t-2 border-[#3a2517] fonte-papel">
+                        <div class="bg-black/10 p-3 md:p-4 mt-auto linha-esquiva grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center font-bold text-[#1a110a] border-t-2 border-[#3a2517] fonte-papel">
                             <span class="flex items-center gap-2 text-sm min-w-0"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA:</span>
                             <span></span>
                             <span class="esquiva-percentual"><input type="number" id="esquiva" class="input-campo"><span>%</span></span>
