@@ -712,8 +712,10 @@
         }
 
 
-        .esquiva-percentual { display:flex; align-items:baseline; justify-content:center; gap:2px; width:100%; min-width:0; box-sizing:border-box; white-space:nowrap; border-bottom:2px solid #3a2517; padding:0 2px 2px; }
-        #esquiva.input-campo { width:2.25rem !important; flex:0 0 2.25rem !important; text-align:center !important; padding:4px 0 4px !important; border-bottom:0 !important; }
+        .acao-percentual { display:flex; align-items:baseline; justify-content:center; gap:2px; width:100%; min-width:0; box-sizing:border-box; white-space:nowrap; border-bottom:2px solid #3a2517; padding:0 1px 2px; }
+        .acao-percentual .input-campo { width:2rem; flex:0 0 2rem; padding:4px 0 4px; border-bottom:0; }
+.esquiva-percentual { display:inline-flex; align-items:baseline; gap:2px; flex:0 0 auto; width:max-content; white-space:nowrap; border-bottom:2px solid #3a2517; padding:0 2px 2px; }
+        #esquiva.input-campo { width:2.25rem !important; flex:0 0 2.25rem !important; text-align:right !important; padding:4px 0 4px !important; border-bottom:0 !important; }
         #esquiva.input-campo:focus { border-bottom:0 !important; }
         .rolagem-atributo-trigger { width:56px; min-height:50px; padding:5px 3px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #704b28; border-radius:8px; background:linear-gradient(180deg,#80603d,#332316); color:#fff1d1; font:700 12px 'Oswald',sans-serif; letter-spacing:0; white-space:nowrap; box-shadow:inset 0 1px #ffffff33,0 2px 4px #0008; }
         .rolagem-atributo-trigger:hover { background:linear-gradient(180deg,#a27b4e,#55361f); transform:translateY(-2px); }
@@ -1424,11 +1426,11 @@
                             
                             <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-hand-fist"></i></div> FORÇA</span>
-                                <input type="number" id="forca" class="input-campo text-center w-full"><input type="number" id="forca-acao" class="input-campo text-center bg-black/10 w-full" readonly><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força AÇÃO%" data-dado="100" data-valor-id="forca-acao" data-percentual="true" aria-label="Rolar d100 de Força AÇÃO%">D100</button>
+                                <input type="number" id="forca" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="forca-acao" class="input-campo text-center bg-black/10" readonly><span>%</span></span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força AÇÃO%" data-dado="100" data-valor-id="forca-acao" data-percentual="true" aria-label="Rolar d100 de Força AÇÃO%">D100</button>
                             </div>
                             <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-crosshairs"></i></div> DESTREZA</span>
-                                <input type="number" id="destreza" class="input-campo text-center w-full"><input type="number" id="destreza-acao" class="input-campo text-center bg-black/10 w-full" readonly><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza AÇÃO%" data-dado="100" data-valor-id="destreza-acao" data-percentual="true" aria-label="Rolar d100 de Destreza AÇÃO%">D100</button>
+                                <input type="number" id="destreza" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="destreza-acao" class="input-campo text-center bg-black/10" readonly><span>%</span></span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza AÇÃO%" data-dado="100" data-valor-id="destreza-acao" data-percentual="true" aria-label="Rolar d100 de Destreza AÇÃO%">D100</button>
                             </div>
                             <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-heart-pulse"></i></div> CONSTITUIÇÃO</span>
