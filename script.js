@@ -2765,8 +2765,8 @@ async function rolagemAtivarDados3D(alvo, idAnimacao) {
         luz.position.set(-3, 5, 7);
         cena.add(luz);
 
-        const camara = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
-        camara.position.set(0, 0, 4.2);
+        const camara = new THREE.OrthographicCamera(-1.55, 1.55, 1.55, -1.55, 0.1, 30);
+        camara.position.set(0, 0, 5);
 
         const objetos = dados.map((elemento, indice) => {
             const lados = Number(elemento.dataset.lados) || 6;
@@ -2775,21 +2775,17 @@ async function rolagemAtivarDados3D(alvo, idAnimacao) {
             else if (lados === 6) geometria = new THREE.BoxGeometry(1.45, 1.45, 1.45);
             else if (lados === 8) geometria = new THREE.OctahedronGeometry(1.05, 0);
             else if (lados === 10) {
-                const vertices = [0, 1, 0, 0, -1, 0];
-                for (let i = 0; i < 5; i++) {
-                    const anguloSuperior = (Math.PI * 2 * i) / 5;
-                    const anguloInferior = anguloSuperior + Math.PI / 5;
-                    vertices.push(Math.cos(anguloSuperior) * 0.78, 0.25, Math.sin(anguloSuperior) * 0.78);
-                    vertices.push(Math.cos(anguloInferior) * 0.78, -0.25, Math.sin(anguloInferior) * 0.78);
+                const vertices = [0, 1.15, 0, 0, -1.15, 0];
+                for (let i = 0; i < 10; i++) {
+                    const angulo = (Math.PI * i) / 5;
+                    const altura = i % 2 === 0 ? 0.18 : -0.18;
+                    vertices.push(Math.cos(angulo) * 0.82, altura, Math.sin(angulo) * 0.82);
                 }
                 const indices = [];
-                for (let i = 0; i < 5; i++) {
-                    const superior = 2 + i * 2;
-                    const inferior = superior + 1;
-                    const proximoSuperior = 2 + ((i + 1) % 5) * 2;
-                    const proximoInferior = proximoSuperior + 1;
-                    indices.push(0, superior, inferior, 0, inferior, proximoSuperior);
-                    indices.push(1, inferior, proximoSuperior, 1, proximoSuperior, proximoInferior);
+                for (let i = 0; i < 10; i++) {
+                    const atual = 2 + i;
+                    const proximo = 2 + ((i + 1) % 10);
+                    indices.push(0, atual, 1, 0, 1, proximo);
                 }
                 geometria = new THREE.PolyhedronGeometry(vertices, indices, 1, 0);
             } else if (lados === 12) geometria = new THREE.DodecahedronGeometry(1.02, 0);
@@ -2811,15 +2807,25 @@ async function rolagemAtivarDados3D(alvo, idAnimacao) {
             return {
                 elemento, grupo,
                 inicio: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6),
-                fim: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)
+                fim: new THREE.Euler(
+                    lados === 6 ? 0.55 : 0.32,
+                    lados === 6 ? 0.68 : 0.4,
+                    0.08
+                )
             };
         });
 
+        let larguraAnterior = 0;
+        let alturaAnterior = 0;
         const desenhar = () => {
             if (rolagemAnimacaoAtual !== idAnimacao) return;
             const caixa = alvo.getBoundingClientRect();
             if (!caixa.width || !caixa.height) return;
-            renderer.setSize(caixa.width, caixa.height, false);
+            if (caixa.width !== larguraAnterior || caixa.height !== alturaAnterior) {
+                larguraAnterior = caixa.width;
+                alturaAnterior = caixa.height;
+                renderer.setSize(larguraAnterior, alturaAnterior, false);
+            }
             renderer.setScissorTest(true);
             objetos.forEach(objeto => {
                 const area = objeto.elemento.getBoundingClientRect();
@@ -2828,7 +2834,11 @@ async function rolagemAtivarDados3D(alvo, idAnimacao) {
                 if (!area.width || !area.height) return;
                 renderer.setViewport(x, y, area.width, area.height);
                 renderer.setScissor(x, y, area.width, area.height);
-                camara.aspect = area.width / area.height;
+                const proporcao = area.width / area.height;
+                camara.left = -1.55 * proporcao;
+                camara.right = 1.55 * proporcao;
+                camara.top = 1.55;
+                camara.bottom = -1.55;
                 camara.updateProjectionMatrix();
                 objetos.forEach(outro => { outro.grupo.visible = outro === objeto; });
                 renderer.clear(true, true, true);
