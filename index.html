@@ -707,6 +707,13 @@
         }
 
 
+        .rolagem-atributo-trigger { width:30px; min-height:28px; padding:3px 1px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #704b28; border-radius:5px; background:linear-gradient(180deg,#80603d,#332316); color:#fff1d1; font:700 8px 'Oswald',sans-serif; letter-spacing:0; white-space:nowrap; box-shadow:inset 0 1px #ffffff33,0 2px 4px #0008; }
+        .rolagem-atributo-trigger:hover { background:linear-gradient(180deg,#a27b4e,#55361f); }
+        .rolagem-atributo-trigger:focus-visible { outline:2px solid #e5bd70; outline-offset:2px; }
+        .rolagem-atributo-card { width:min(420px,100%); max-height:90vh; }
+        .rolagem-atributo-bonus { width:100%; box-sizing:border-box; border:1px solid #80613b; border-radius:8px; background:#0c120e; color:#fff1d1; padding:12px; font-size:18px; }
+        @media(max-width:420px){ .rolagem-atributo-trigger{width:29px;min-height:32px;font-size:7px}.rolagem-atributo-card{padding:14px} }
+
         /* NOVA INTERFACE DAS ROLAGENS E ANIMACAO DOS DADOS */
         .rolagem-formula {
             width: 100%; box-sizing: border-box; padding: 12px;
@@ -1393,39 +1400,39 @@
                     <section class="painel-papel flex flex-col">
                         <h3 class="titulo-painel">ATRIBUTOS</h3>
                         <div class="p-3 md:p-4 flex-1 flex flex-col gap-2 fonte-papel font-bold text-[#1a110a]">
-                            <div class="grid grid-cols-[1fr_40px_40px] md:grid-cols-[1fr_50px_50px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>Base</span><span>AÇÃO%</span></div>
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>Base</span><span>AÇÃO%</span><span></span></div>
                             
-                            <div class="grid grid-cols-[1fr_40px_40px] md:grid-cols-[1fr_50px_50px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-hand-fist"></i></div> FORÇA</span>
-                                <input type="number" id="forca" class="input-campo text-center w-full"><input type="number" id="forca-acao" class="input-campo text-center bg-black/10 w-full" readonly>
+                                <input type="number" id="forca" class="input-campo text-center w-full"><input type="number" id="forca-acao" class="input-campo text-center bg-black/10 w-full" readonly><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força AÇÃO%" data-dado="100" data-valor-id="forca-acao" data-percentual="true" aria-label="Rolar d100 de Força AÇÃO%">D100</button>
                             </div>
-                            <div class="grid grid-cols-[1fr_40px_40px] md:grid-cols-[1fr_50px_50px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-crosshairs"></i></div> DESTREZA</span>
-                                <input type="number" id="destreza" class="input-campo text-center w-full"><input type="number" id="destreza-acao" class="input-campo text-center bg-black/10 w-full" readonly>
+                                <input type="number" id="destreza" class="input-campo text-center w-full"><input type="number" id="destreza-acao" class="input-campo text-center bg-black/10 w-full" readonly><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza AÇÃO%" data-dado="100" data-valor-id="destreza-acao" data-percentual="true" aria-label="Rolar d100 de Destreza AÇÃO%">D100</button>
                             </div>
-                            <div class="grid grid-cols-[1fr_40px_40px] md:grid-cols-[1fr_50px_50px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-heart-pulse"></i></div> CONSTITUIÇÃO</span>
-                                <input type="number" id="constituicao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span>
+                                <input type="number" id="constituicao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CON" data-rotulo="Constituição" data-dado="20" data-valor-id="constituicao" data-percentual="false" aria-label="Rolar d20 de Constituição">D20</button>
                             </div>
-                            <div class="grid grid-cols-[1fr_40px_40px] md:grid-cols-[1fr_50px_50px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-brain"></i></div> INTELIGÊNCIA</span>
-                                <input type="number" id="inteligencia" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span>
+                                <input type="number" id="inteligencia" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="INT" data-rotulo="Inteligência" data-dado="20" data-valor-id="inteligencia" data-percentual="false" aria-label="Rolar d20 de Inteligência">D20</button>
                             </div>
-                            <div class="grid grid-cols-[1fr_40px_40px] md:grid-cols-[1fr_50px_50px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-eye"></i></div> PERCEPÇÃO</span>
-                                <input type="number" id="percepcao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span>
+                                <input type="number" id="percepcao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="PER" data-rotulo="Percepção" data-dado="20" data-valor-id="percepcao" data-percentual="false" aria-label="Rolar d20 de Percepção">D20</button>
                             </div>
-                            <div class="grid grid-cols-[1fr_40px_40px] md:grid-cols-[1fr_50px_50px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-shield-halved"></i></div> VONTADE</span>
-                                <input type="number" id="vontade" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span>
+                                <input type="number" id="vontade" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="VON" data-rotulo="Vontade" data-dado="20" data-valor-id="vontade" data-percentual="false" aria-label="Rolar d20 de Vontade">D20</button>
                             </div>
-                            <div class="grid grid-cols-[1fr_40px_40px] md:grid-cols-[1fr_50px_50px] gap-2 items-center pb-1">
+                            <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_30px] md:grid-cols-[minmax(0,1fr)_50px_60px_34px] gap-2 items-center pb-1">
                                 <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-users"></i></div> CARISMA</span>
-                                <input type="number" id="carisma" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span>
+                                <input type="number" id="carisma" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CAR" data-rotulo="Carisma" data-dado="20" data-valor-id="carisma" data-percentual="false" aria-label="Rolar d20 de Carisma">D20</button>
                             </div>
                         </div>
                         <div class="bg-black/10 p-3 mt-auto flex flex-col md:flex-row justify-between items-center font-bold text-[#1a110a] border-t-2 border-[#3a2517] fonte-papel gap-2">
-                            <label class="flex items-center gap-2 text-sm w-full md:w-auto justify-between md:justify-start"><span><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA:</span> <div class="flex items-center"><input type="number" id="esquiva" class="input-campo w-16 text-center"> %</div></label>
+                            <label class="flex items-center gap-2 text-sm w-full md:w-auto justify-between md:justify-start"><span><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA:</span> <div class="flex items-center"><input type="number" id="esquiva" class="input-campo w-16 text-center"> % <button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="ESQ" data-rotulo="Esquiva" data-dado="100" data-valor-id="esquiva" data-percentual="true" aria-label="Rolar d100 de Esquiva">D100</button></div></label>
                             <label class="flex items-center gap-2 text-sm w-full md:w-auto justify-between md:justify-start"><span><i class="fa-solid fa-shoe-prints text-lg"></i> MOV:</span> <input type="number" id="movimentacao" value="6" class="input-campo w-16 md:w-12 text-center"></label>
                         </div>
                     </section>
@@ -1572,6 +1579,23 @@
                 </div>
             </div>
 
+        </div>
+    </div>
+
+    <div id="rolagem-atributo-modal" class="comm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="rolagem-atributo-titulo">
+        <div class="comm-modal-card rolagem-atributo-card">
+            <div class="flex justify-between items-center gap-3 border-b border-slate-700 pb-3">
+                <h2 id="rolagem-atributo-titulo" class="fonte-titulo text-xl text-amber-200">ROLAR ATRIBUTO</h2>
+                <button id="rolagem-atributo-fechar" type="button" class="text-2xl text-slate-300" aria-label="Fechar">×</button>
+            </div>
+            <p id="rolagem-atributo-instrucao" class="text-sm text-amber-100/80"></p>
+            <label class="flex flex-col gap-2 text-sm">Bônus (pode ser positivo ou negativo):
+                <input id="rolagem-atributo-bonus" class="rolagem-atributo-bonus" type="number" step="1" value="0" inputmode="numeric">
+            </label>
+            <div class="flex justify-end gap-2 pt-2">
+                <button id="rolagem-atributo-cancelar" type="button" class="btn-metal px-4 py-2">CANCELAR</button>
+                <button id="rolagem-atributo-confirmar" type="button" class="btn-perigo px-4 py-2">🎲 ROLAR</button>
+            </div>
         </div>
     </div>
 
