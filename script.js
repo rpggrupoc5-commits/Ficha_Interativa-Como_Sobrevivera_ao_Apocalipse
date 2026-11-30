@@ -280,12 +280,182 @@ const destreza = document.getElementById('destreza');
 const forcaAcao = document.getElementById('forca-acao');
 const destrezaAcao = document.getElementById('destreza-acao');
 
+const SAUDE_ATRIBUTOS = [
+    ['forca-acao', 'Força (AÇÃO%)'],
+    ['destreza-acao', 'Destreza (AÇÃO%)'],
+    ['constituicao', 'Constituição'],
+    ['inteligencia', 'Inteligência'],
+    ['percepcao', 'Percepção'],
+    ['vontade', 'Vontade'],
+    ['carisma', 'Carisma'],
+    ['esquiva', 'Esquiva (%)'],
+    ['movimentacao', 'Movimento']
+];
+const SAUDE_ATRIBUTOS_IDS = SAUDE_ATRIBUTOS.map(([id]) => id);
+let condicoesSaude = [];
+let valoresBaseSaude = Object.create(null);
+
+function somarModificadoresSaude(atributoId) {
+    return condicoesSaude.reduce((total, condicao) => total +
+        (condicao.efeitos || []).reduce((soma, efeito) =>
+            soma + (efeito.atributo === atributoId ? Number(efeito.valor || 0) : 0), 0), 0);
+}
+
+function obterValorBaseSaude(id) {
+    const campo = document.getElementById(id);
+    return Object.prototype.hasOwnProperty.call(valoresBaseSaude, id)
+        ? valoresBaseSaude[id]
+        : (campo?.value || '');
+}
+
+function configurarBasesSaude() {
+    SAUDE_ATRIBUTOS_IDS.filter(id => !['forca-acao', 'destreza-acao'].includes(id))
+        .forEach(id => { valoresBaseSaude[id] = document.getElementById(id)?.value || ''; });
+}
+
+function aplicarModificadoresSaude() {
+    [['forca-acao', forca], ['destreza-acao', destreza]].forEach(([id, campoBase]) => {
+        const campo = document.getElementById(id);
+        if (!campo) return;
+        campo.value = campoBase?.value
+            ? String(Number(campoBase.value) * 3 + somarModificadoresSaude(id))
+            : '';
+    });
+
+    SAUDE_ATRIBUTOS_IDS
+        .filter(id => !['forca-acao', 'destreza-acao'].includes(id))
+        .forEach(id => {
+            const campo = document.getElementById(id);
+            const base = obterValorBaseSaude(id);
+            if (campo) campo.value = base === '' ? '' : String(Number(base) + somarModificadoresSaude(id));
+        });
+}
+
+function iniciarEdicaoAtributoComCondicao(id, campo) {
+    campo.value = obterValorBaseSaude(id);
+}
+
+function registrarEdicaoAtributoComCondicao(id, campo) {
+    valoresBaseSaude[id] = campo.value.trim();
+    agendarAutosave();
+}
+
+function finalizarEdicaoAtributoComCondicao(id, campo) {
+    valoresBaseSaude[id] = campo.value.trim();
+    aplicarModificadoresSaude();
+    agendarAutosave();
+}
+
+function criarLinhaEfeitoSaude(efeito = {}) {
+    const linha = document.createElement('div');
+    linha.className = 'grid grid-cols-[minmax(0,1fr)_64px_36px] gap-2 items-center';
+    linha.innerHTML = `
+        <select class="efeito-saude-atributo min-w-0 rounded border border-[#80613b] bg-[#ead8b8] p-2 text-xs md:text-sm text-[#1a110a]" aria-label="Atributo afetado">
+            <option value="">Escolha o atributo</option>
+            ${SAUDE_ATRIBUTOS.map(([id, nome]) => `<option value="${id}">${nome}</option>`).join('')}
+        </select>
+        <input type="number" step="1" class="efeito-saude-valor rounded border border-[#80613b] bg-[#ead8b8] p-2 text-center text-sm text-[#1a110a]" placeholder="+/-" aria-label="Bônus ou penalidade">
+        <button type="button" class="remover-efeito-saude btn-cinza rounded px-2 py-2 text-xs" aria-label="Remover modificador">×</button>`;
+    linha.querySelector('.efeito-saude-atributo').value = efeito.atributo || '';
+    linha.querySelector('.efeito-saude-valor').value = Number.isFinite(Number(efeito.valor)) && efeito.valor !== undefined ? efeito.valor : '';
+    linha.querySelector('.efeito-saude-atributo').addEventListener('change', atualizarCondicoesSaudeDaTela);
+    linha.querySelector('.efeito-saude-valor').addEventListener('input', atualizarCondicoesSaudeDaTela);
+    linha.querySelector('.remover-efeito-saude').addEventListener('click', () => {
+        linha.remove();
+        atualizarCondicoesSaudeDaTela();
+    });
+    return linha;
+}
+
+function renderizarCondicoesSaude() {
+    const lista = document.getElementById('condicoes-saude-lista');
+    if (!lista) return;
+    lista.innerHTML = '';
+    condicoesSaude.forEach(condicao => {
+        const cartao = document.createElement('div');
+        cartao.className = 'cartao-condicao-saude rounded border border-[#80613b] bg-[#ead8b8]/80 p-3';
+        cartao.dataset.condicaoId = condicao.id;
+        cartao.innerHTML = `
+            <div class="flex items-center gap-2">
+                <input type="text" class="nome-condicao-saude input-campo min-w-0 flex-1" maxlength="80" placeholder="Ex.: Gripado, torção no pé, energético" aria-label="Nome da condição de saúde">
+                <button type="button" class="remover-condicao-saude btn-perigo rounded px-3 py-2 text-sm" aria-label="Remover condição">×</button>
+            </div>
+            <div class="efeitos-condicao-saude mt-3 space-y-2"></div>
+            <button type="button" class="adicionar-efeito-saude btn-metal mt-3 rounded px-3 py-2 text-xs">+ EFEITO EM ATRIBUTO</button>`;
+        const nome = cartao.querySelector('.nome-condicao-saude');
+        nome.value = condicao.nome || '';
+        nome.addEventListener('input', atualizarCondicoesSaudeDaTela);
+        cartao.querySelector('.remover-condicao-saude').addEventListener('click', () => {
+            lerCondicoesSaudeDaTela();
+            condicoesSaude = condicoesSaude.filter(item => item.id !== condicao.id);
+            renderizarCondicoesSaude();
+            aplicarModificadoresSaude();
+            agendarAutosave();
+        });
+        const efeitos = cartao.querySelector('.efeitos-condicao-saude');
+        (condicao.efeitos?.length ? condicao.efeitos : [{}]).forEach(efeito => efeitos.appendChild(criarLinhaEfeitoSaude(efeito)));
+        cartao.querySelector('.adicionar-efeito-saude').addEventListener('click', () => {
+            lerCondicoesSaudeDaTela();
+            efeitos.appendChild(criarLinhaEfeitoSaude());
+            atualizarCondicoesSaudeDaTela();
+        });
+        lista.appendChild(cartao);
+    });
+}
+
+function lerCondicoesSaudeDaTela() {
+    const lista = document.getElementById('condicoes-saude-lista');
+    if (!lista) return condicoesSaude;
+    condicoesSaude = [...lista.querySelectorAll('.cartao-condicao-saude')].map(cartao => ({
+        id: cartao.dataset.condicaoId,
+        nome: cartao.querySelector('.nome-condicao-saude')?.value.trim() || '',
+        efeitos: [...cartao.querySelectorAll('.efeitos-condicao-saude > div')].map(linha => ({
+            atributo: linha.querySelector('.efeito-saude-atributo')?.value || '',
+            valor: Number(linha.querySelector('.efeito-saude-valor')?.value || 0)
+        })).filter(efeito => efeito.atributo && Number.isFinite(efeito.valor) && efeito.valor !== 0)
+    }));
+    return condicoesSaude;
+}
+
+function atualizarCondicoesSaudeDaTela() {
+    lerCondicoesSaudeDaTela();
+    aplicarModificadoresSaude();
+    agendarAutosave();
+}
+
+function carregarCondicoesSaude(condicoes = []) {
+    condicoesSaude = (Array.isArray(condicoes) ? condicoes : []).map((condicao, indice) => ({
+        id: String(condicao.id || `condicao-${indice}-${Date.now()}`),
+        nome: String(condicao.nome || ''),
+        efeitos: Array.isArray(condicao.efeitos) ? condicao.efeitos
+            .filter(efeito => SAUDE_ATRIBUTOS_IDS.includes(efeito.atributo))
+            .map(efeito => ({ atributo: efeito.atributo, valor: Number(efeito.valor) || 0 })) : []
+    }));
+    renderizarCondicoesSaude();
+}
+
+document.getElementById('adicionar-condicao-saude')?.addEventListener('click', () => {
+    lerCondicoesSaudeDaTela();
+    condicoesSaude.push({ id: `condicao-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, nome: '', efeitos: [] });
+    renderizarCondicoesSaude();
+    aplicarModificadoresSaude();
+    document.querySelector('.cartao-condicao-saude:last-child .nome-condicao-saude')?.focus();
+    agendarAutosave();
+});
+
 function calcular() {
-    if (forca.value) forcaAcao.value = parseInt(forca.value) * 3;
-    if (destreza.value) destrezaAcao.value = parseInt(destreza.value) * 3;
+    aplicarModificadoresSaude();
 }
 if (forca) forca.addEventListener('input', calcular);
 if (destreza) destreza.addEventListener('input', calcular);
+SAUDE_ATRIBUTOS_IDS.filter(id => !['forca-acao', 'destreza-acao'].includes(id)).forEach(id => {
+    const campo = document.getElementById(id);
+    if (campo) {
+        campo.addEventListener('focus', () => iniciarEdicaoAtributoComCondicao(id, campo));
+        campo.addEventListener('input', () => registrarEdicaoAtributoComCondicao(id, campo));
+        campo.addEventListener('blur', () => finalizarEdicaoAtributoComCondicao(id, campo));
+    }
+});
 
 const telaLogin = document.getElementById('tela-login');
 const sitePrincipal = document.getElementById('site-principal');
@@ -685,7 +855,7 @@ async function solicitarAcesso() {
 
 function aplicarPermissoesNaTela() {
     const btnSalvar = document.getElementById('btn-salvar-ficha');
-    const inputsEditaveis = document.querySelectorAll('#area-ficha input, #area-ficha textarea');
+    const inputsEditaveis = document.querySelectorAll('#area-ficha input, #area-ficha textarea, #condicoes-saude-painel select');
     const slots = document.querySelectorAll('#area-ficha .slot-vazio, #area-ficha .foto-personagem');
 
     if (modoAcesso === "convidado-visualizar") {
@@ -694,6 +864,7 @@ function aplicarPermissoesNaTela() {
             el.disabled = true;
             el.classList.add('opacity-80', 'cursor-not-allowed');
         });
+        document.querySelectorAll('#condicoes-saude-painel button').forEach(el => { el.disabled = true; });
         slots.forEach(el => { el.onclick = null; el.style.pointerEvents = 'none'; });
         document.getElementById('btn-voltar-painel').classList.add('hidden');
     } else if (modoAcesso === "convidado-editar") {
@@ -1255,15 +1426,18 @@ async function salvarFicha(opcoes = {}) {
         exp: document.getElementById('exp').value,
         forca: forca.value,
         destreza: destreza.value,
-        forcaAcao: forcaAcao.value,
-        destrezaAcao: destrezaAcao.value,
-        constituicao: document.getElementById('constituicao').value,
-        inteligencia: document.getElementById('inteligencia').value,
-        percepcao: document.getElementById('percepcao').value,
-        vontade: document.getElementById('vontade').value,
-        carisma: document.getElementById('carisma').value,
-        esquiva: document.getElementById('esquiva').value,
-        movimentacao: document.getElementById('movimentacao').value,
+        forcaAcao: forca.value ? String(Number(forca.value) * 3) : '',
+        destrezaAcao: destreza.value ? String(Number(destreza.value) * 3) : '',
+        constituicao: obterValorBaseSaude('constituicao'),
+        inteligencia: obterValorBaseSaude('inteligencia'),
+        percepcao: obterValorBaseSaude('percepcao'),
+        vontade: obterValorBaseSaude('vontade'),
+        carisma: obterValorBaseSaude('carisma'),
+        esquiva: obterValorBaseSaude('esquiva'),
+        movimentacao: obterValorBaseSaude('movimentacao'),
+        pontosVidaAtual: document.getElementById('pv-atual').value,
+        pontosVidaMaximo: document.getElementById('pv-maximo').value,
+        condicoesSaude: lerCondicoesSaudeDaTela(),
         diario: document.getElementById('diario').value,
         talentos: Array.from(document.querySelectorAll('#talentos input')).map(input => input.value),
         pesoPersonagem: pesoPersonagemInput ? pesoPersonagemInput.value : '',
@@ -1424,7 +1598,12 @@ async function carregarFicha() {
     document.getElementById('carisma').value = d.carisma || '';
     document.getElementById('esquiva').value = d.esquiva || '';
     document.getElementById('movimentacao').value = d.movimentacao || 6;
+    document.getElementById('pv-atual').value = d.pontosVidaAtual || '';
+    document.getElementById('pv-maximo').value = d.pontosVidaMaximo || '';
     document.getElementById('diario').value = d.diario || '';
+    configurarBasesSaude();
+    carregarCondicoesSaude(d.condicoesSaude || []);
+    calcular();
     if (pesoPersonagemInput) pesoPersonagemInput.value = d.pesoPersonagem || '';
 
     const camposTalentos = document.querySelectorAll('#talentos input');
@@ -1937,7 +2116,7 @@ async function criarPDM() {
     if (nome === null) return;
     try {
         const novaFicha = doc(collection(db, 'fichas'));
-        await setDoc(novaFicha, { tipo: 'pdm', proprietarioUid: null, proprietarioNome: '', criadoPor: usuarioAtual.uid, nome: nome.trim() || 'Novo PDM', idade: '', altura: '', sexo: '', etnia: '', corPele: '', nivel: '1', exp: '', forca: '', destreza: '', forcaAcao: '', destrezaAcao: '', constituicao: '', inteligencia: '', percepcao: '', vontade: '', carisma: '', esquiva: '', movimentacao: '6', diario: '', talentos: [], pesoPersonagem: '', fotoPersonagem: '', itensMochila: [], itensEquipamento: [] });
+        await setDoc(novaFicha, { tipo: 'pdm', proprietarioUid: null, proprietarioNome: '', criadoPor: usuarioAtual.uid, nome: nome.trim() || 'Novo PDM', idade: '', altura: '', sexo: '', etnia: '', corPele: '', nivel: '1', exp: '', forca: '', destreza: '', forcaAcao: '', destrezaAcao: '', constituicao: '', inteligencia: '', percepcao: '', vontade: '', carisma: '', esquiva: '', movimentacao: '6', pontosVidaAtual: '', pontosVidaMaximo: '', condicoesSaude: [], diario: '', talentos: [], pesoPersonagem: '', fotoPersonagem: '', itensMochila: [], itensEquipamento: [] });
         await atualizarPainelMestre(); alert('PDM criado!');
     } catch (e) { console.error(e); alert(`Não foi possível criar o PDM: ${e.message}`); }
 }
@@ -3384,19 +3563,26 @@ function rolagemAbrirModalAtributo(evento) {
     const valorInformado = campoValor?.value?.trim();
     const valor = valorInformado ? Number(valorInformado) : NaN;
 
+    const atributoId = botao.dataset.valorId;
+    const bonusSaude = percentual ? 0 : somarModificadoresSaude(atributoId);
     rolagemAtributoPendente = {
         nome: botao.dataset.nome,
         rotulo: botao.dataset.rotulo,
         lados: Number(botao.dataset.dado),
         percentual,
-        valor
+        valor,
+        bonusSaude
     };
 
     document.getElementById('rolagem-atributo-titulo').textContent =
         `ROLAR ${rolagemAtributoPendente.rotulo.toUpperCase()} · D${rolagemAtributoPendente.lados}`;
     instrucao.textContent = percentual
-        ? `Valor atual: ${Number.isFinite(valor) ? valor : 0}%. O bônus altera o limite: d100 igual ou abaixo do limite é sucesso.`
-        : `Será rolado 1d20 + bônus. Valor atual de ${rolagemAtributoPendente.rotulo}: ${Number.isFinite(valor) ? valor : 'não preenchido'}.`;
+        ? `Valor atual: ${Number.isFinite(valor) ? valor : 0}%. Bônus e penalidades de saúde já estão incluídos; o bônus extra altera o limite do d100.`
+        : `Será rolado 1d20 + bônus adicional. Condições de saúde aplicadas automaticamente: ${bonusSaude >= 0 ? '+' : ''}${bonusSaude}. Valor efetivo de ${rolagemAtributoPendente.rotulo}: ${Number.isFinite(valor) ? valor : 'não preenchido'}.`;
+    const rotuloBonus = document.getElementById('rolagem-atributo-bonus-label');
+    if (rotuloBonus) rotuloBonus.textContent = percentual
+        ? 'Bônus extra no limite do d100 (pode ser positivo ou negativo):'
+        : 'Bônus adicional (condições de saúde são aplicadas automaticamente):';
     campoBonus.value = '0';
     modal.classList.remove('hidden');
     campoBonus.focus();
@@ -3413,10 +3599,16 @@ async function rolagemConfirmarModalAtributo() {
     const botao = document.getElementById('rolagem-atributo-confirmar');
     if (!pendente || !campoBonus || !botao) return;
 
-    const bonus = Number(campoBonus.value || 0);
+    const bonusDigitado = Number(campoBonus.value || 0);
     const maxBonus = pendente.percentual ? 100 : 999;
-    if (!Number.isInteger(bonus) || bonus < -maxBonus || bonus > maxBonus) {
+    if (!Number.isInteger(bonusDigitado) || bonusDigitado < -maxBonus || bonusDigitado > maxBonus) {
         alert(`Digite um bônus inteiro entre -${maxBonus} e ${maxBonus}.`);
+        campoBonus.focus();
+        return;
+    }
+    const bonus = bonusDigitado + (pendente.percentual ? 0 : Number(pendente.bonusSaude || 0));
+    if (!Number.isInteger(bonus) || bonus < -999 || bonus > 999) {
+        alert('A soma dos bônus ultrapassa o limite permitido.');
         campoBonus.focus();
         return;
     }

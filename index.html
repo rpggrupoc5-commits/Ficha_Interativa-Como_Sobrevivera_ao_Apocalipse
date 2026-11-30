@@ -1419,6 +1419,20 @@
                 <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.4fr_1.1fr] gap-4">
                     <section class="painel-papel flex flex-col">
                         <h3 class="titulo-painel">ATRIBUTOS</h3>
+                        <div class="pv-card mx-3 mt-3 md:mx-4 md:mt-4 rounded-lg border-2 border-[#704b28] bg-gradient-to-br from-[#e8d2ad] to-[#c1a078] p-3 md:p-4 text-[#24170d] shadow-md fonte-papel">
+                            <div class="flex items-center justify-center gap-2 mb-2 text-lg md:text-xl fonte-titulo uppercase tracking-wider">
+                                <i class="fa-solid fa-heart-pulse text-[#8a1313]"></i><span>Pontos de Vida</span>
+                            </div>
+                            <div class="flex items-center justify-center gap-3 md:gap-5">
+                                <label class="flex items-center gap-2 text-sm md:text-base">ATUAL
+                                    <input type="number" id="pv-atual" min="0" class="input-campo text-center w-16 md:w-20" inputmode="numeric" aria-label="Pontos de vida atuais">
+                                </label>
+                                <span class="text-xl fonte-titulo" aria-hidden="true">/</span>
+                                <label class="flex items-center gap-2 text-sm md:text-base">MÁXIMO
+                                    <input type="number" id="pv-maximo" min="0" class="input-campo text-center w-16 md:w-20" inputmode="numeric" aria-label="Pontos de vida máximos">
+                                </label>
+                            </div>
+                        </div>
                         <div class="p-3 md:p-4 flex-1 flex flex-col gap-2 fonte-papel font-bold text-[#1a110a]">
                             <div class="grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>BASE</span><span>AÇÃO%</span><span class="rolagem-atributo-jogue">JOGUE<br><b>↓</b></span></div>
                             
@@ -1460,6 +1474,15 @@
                             <input type="number" id="movimentacao" value="6" class="input-campo text-center">
                             <span></span>
                             <span></span>
+                        </div>
+                    
+                        <div id="condicoes-saude-painel" class="condicao-saude mx-3 mb-3 md:mx-4 md:mb-4 rounded-lg border-2 border-[#704b28] bg-black/10 p-3 md:p-4 text-[#1a110a] fonte-papel">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="fonte-titulo text-lg md:text-xl uppercase tracking-wide">Condição de Saúde</h4>
+                                <button type="button" id="adicionar-condicao-saude" class="btn-metal px-3 py-2 text-xs md:text-sm">+ ADICIONAR</button>
+                            </div>
+                            <p class="mt-1 mb-3 text-xs md:text-sm">Cadastre doenças, remédios, efeitos ou ferimentos. Os modificadores se somam automaticamente aos atributos e às rolagens.</p>
+                            <div id="condicoes-saude-lista" class="space-y-3"></div>
                         </div>
                     </section>
                     
@@ -1615,7 +1638,7 @@
                 <button id="rolagem-atributo-fechar" type="button" class="text-2xl text-slate-300" aria-label="Fechar">×</button>
             </div>
             <p id="rolagem-atributo-instrucao" class="text-sm text-amber-100/80"></p>
-            <label class="flex flex-col gap-2 text-sm">Bônus (pode ser positivo ou negativo):
+            <label class="flex flex-col gap-2 text-sm"><span id="rolagem-atributo-bonus-label">Bônus (pode ser positivo ou negativo):</span>
                 <input id="rolagem-atributo-bonus" class="rolagem-atributo-bonus" type="number" step="1" value="0" inputmode="numeric">
             </label>
             <div class="flex justify-end gap-2 pt-2">
