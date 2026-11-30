@@ -6,7 +6,8 @@ import {
     signInAnonymously,
     onAuthStateChanged,
     signOut,
-    sendPasswordResetEmail
+    sendPasswordResetEmail,
+    sendEmailVerification
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
 import {
@@ -331,6 +332,53 @@ document.getElementById('btn-entrar').onclick = () => {
     });
 };
 
+document.getElementById('btn-enviar-verificacao')?.addEventListener('click', async () => {
+    const user = auth.currentUser;
+    const status = document.getElementById('verificacao-mestre-status');
+    const botao = document.getElementById('btn-enviar-verificacao');
+    if (!user || !status || !botao) return;
+
+    botao.disabled = true;
+    try {
+        await sendEmailVerification(user);
+        status.textContent = `Enviamos um link para ${user.email}. Abra o e-mail e clique nele; depois volte e escolha “JÁ CONFIRMEI”.`;
+    } catch (erro) {
+        console.error('Não foi possível enviar o e-mail de verificação:', erro);
+        status.textContent = erro.code === 'auth/too-many-requests'
+            ? 'Muitas tentativas. Aguarde um pouco e tente novamente.'
+            : `Não foi possível enviar o e-mail (${erro.code || 'erro'}). Confira a configuração de e-mail no Firebase.`;
+    } finally {
+        botao.disabled = false;
+    }
+});
+
+document.getElementById('btn-verificar-email')?.addEventListener('click', async () => {
+    const user = auth.currentUser;
+    const status = document.getElementById('verificacao-mestre-status');
+    const botao = document.getElementById('btn-verificar-email');
+    if (!user || !status || !botao) return;
+
+    botao.disabled = true;
+    try {
+        await user.reload();
+        if (user.emailVerified) {
+            await user.getIdToken(true);
+            window.location.reload();
+            return;
+        }
+        status.textContent = 'Ainda não encontramos a confirmação. Abra o link recebido por e-mail e tente novamente.';
+    } catch (erro) {
+        console.error('Não foi possível verificar o estado do e-mail:', erro);
+        status.textContent = 'Não foi possível consultar a confirmação. Tente novamente.';
+    } finally {
+        botao.disabled = false;
+    }
+});
+
+document.getElementById('btn-sair-verificacao')?.addEventListener('click', async () => {
+    await signOut(auth);
+});
+
 document.getElementById('btn-cadastrar').onclick = () => {
     tocarSom(audioClique);
     const email = document.getElementById('login-email').value;
@@ -362,6 +410,17 @@ function fichaSolicitada() {
 
 onAuthStateChanged(auth, async (user) => {
     if (user) {
+        const emailEhDoMestre = (user.email || '').trim().toLowerCase() === emailMestre.toLowerCase();
+        if (emailEhDoMestre && user.emailVerified !== true) {
+            usuarioAtual = null;
+            document.getElementById('campos-login')?.classList.add('hidden');
+            document.getElementById('aviso-verificacao-mestre')?.classList.remove('hidden');
+            document.getElementById('mensagem-erro')?.classList.add('hidden');
+            telaLogin.classList.remove('hidden');
+            sitePrincipal.classList.add('hidden');
+            return;
+        }
+
         usuarioAtual = user;
         rolagemIniciarListener();
 
@@ -401,6 +460,8 @@ onAuthStateChanged(auth, async (user) => {
             carregarDashboardJogador();
         }
     } else {
+        document.getElementById('campos-login')?.classList.remove('hidden');
+        document.getElementById('aviso-verificacao-mestre')?.classList.add('hidden');
         rolagemPararListener();
         usuarioAtual = null;
         if (ehConvite() && fichaSolicitada()) {
@@ -527,9 +588,9 @@ async function verificarSolicitacaoExistente(fichaId) {
         const solSnap = await getDoc(doc(db, 'fichas', fichaId, 'solicitacoes', usuarioAtual.uid));
         if (solSnap.exists()) {
             const status = solSnap.data().status;
-            if (status === 'recusado') {
-                modoAcesso = "convidado-recusado";
-                mostrarTelaSolicitacao('recusado');
+            if (status === 'recusado' || status === 'revogado') {
+                modoAcesso = `convidado-${status}`;
+                mostrarTelaSolicitacao(status);
             } else {
                 mostrarTelaSolicitacao('pendente');
             }
@@ -583,9 +644,22 @@ function mostrarTelaSolicitacao(estado) {
             <div class="painel-papel p-6 rounded-lg w-[420px] max-w-full flex flex-col gap-4">
                 <h2 class="fonte-titulo text-3xl text-[#111] text-center">ACESSO RECUSADO</h2>
                 <p class="text-[#111] text-center font-bold">O mestre recusou sua solicitação de acesso a esta ficha.</p>
+                <button id="btn-solicitar-acesso" class="w-full btn-perigo p-3 rounded font-bold">SOLICITAR NOVAMENTE</button>
                 <button id="btn-voltar-login" class="w-full btn-metal p-3 rounded font-bold">SAIR</button>
             </div>
         `;
+        document.getElementById('btn-solicitar-acesso').onclick = () => { tocarSom(audioClique); solicitarAcesso(); };
+        document.getElementById('btn-voltar-login').onclick = () => { tocarSom(audioSairFicha); signOut(auth).then(() => window.location.reload()); };
+    } else if (estado === 'revogado') {
+        painel.innerHTML = `
+            <div class="painel-papel p-6 rounded-lg w-[420px] max-w-full flex flex-col gap-4">
+                <h2 class="fonte-titulo text-3xl text-[#111] text-center">ACESSO REVOGADO</h2>
+                <p class="text-[#111] text-center font-bold">O mestre revogou seu acesso. Você pode enviar uma nova solicitação.</p>
+                <button id="btn-solicitar-acesso" class="w-full btn-perigo p-3 rounded font-bold">SOLICITAR NOVAMENTE</button>
+                <button id="btn-voltar-login" class="w-full btn-metal p-3 rounded font-bold">SAIR</button>
+            </div>
+        `;
+        document.getElementById('btn-solicitar-acesso').onclick = () => { tocarSom(audioClique); solicitarAcesso(); };
         document.getElementById('btn-voltar-login').onclick = () => { tocarSom(audioSairFicha); signOut(auth).then(() => window.location.reload()); };
     }
 }
@@ -1426,9 +1500,9 @@ async function carregarFicha() {
 
 async function registrarContaJogador(user) {
     if (!user || !user.uid || !user.email) return;
-    const email = (user.email || '').trim().toLowerCase();
-    if (email === emailMestre.toLowerCase()) return;
-    const nome = (user.displayName || (email ? email.split('@')[0] : 'Jogador')).trim();
+    const email = (user.email || '').trim();
+    if (email.toLowerCase() === emailMestre.toLowerCase()) return;
+    const nome = (user.displayName || (email ? email.split('@')[0] : 'Jogador')).trim().slice(0, 80);
     await setDoc(doc(db, 'usuarios', user.uid), {
         uid: user.uid, email, nome, atualizadoEm: new Date().toISOString()
     }, { merge: true });
@@ -1994,9 +2068,14 @@ function commCriarElementoMensagem(m, paraMestre=false) {
     meta.className = 'comm-message-meta';
     let nomeExibir = m.senderName || (m.senderUid === 'MESTRE' ? 'Mestre' : 'Jogador');
     if (isMine && !paraMestre) nomeExibir = 'Você';
-    let destinatarioTxt = paraMestre ? ` ➔ ${m.recipientName || m.recipientUid}` : '';
+    const remetente = document.createElement('span');
+    const destinatario = paraMestre ? ` ➔ ${m.recipientName || m.recipientUid}` : '';
+    remetente.textContent = `${nomeExibir}${destinatario}`;
 
-    meta.innerHTML = `<span>${nomeExibir}${destinatarioTxt}</span> <span>${commFormatarHora(Number(m.criadoEmMs || Date.now()))}</span>`;
+    const horario = document.createElement('span');
+    horario.textContent = commFormatarHora(Number(m.criadoEmMs || Date.now()));
+
+    meta.append(remetente, horario);
     div.appendChild(meta);
 
     if (m.texto) {
@@ -2291,15 +2370,20 @@ async function commCarregarJogadores() {
 }
 
 async function commEnviarPara(destinatario, nomeDestinatario, texto, grupoId) {
+    const textoSeguro = String(texto || '').trim();
+    if (!textoSeguro || textoSeguro.length > 2000) {
+        throw new Error('A mensagem precisa ter entre 1 e 2.000 caracteres.');
+    }
+
     const agora=Date.now();
     const remetenteMestre=commEhMestre();
     const remetenteUid=remetenteMestre?'MESTRE':usuarioAtual.uid;
-    const remetenteNome=remetenteMestre?'Mestre':(usuarioAtual.displayName || usuarioAtual.email?.split('@')[0] || 'Jogador');
+    const remetenteNome=(remetenteMestre?'Mestre':(usuarioAtual.displayName || usuarioAtual.email?.split('@')[0] || 'Jogador')).slice(0, 100);
     await addDoc(collection(db,'comunicacoes'),{
         senderUid:remetenteUid, senderName:remetenteNome,
-        recipientUid:destinatario, recipientName:nomeDestinatario,
-        grupoId:grupoId || (destinatario==='MESTRE'?'privado_mestre':`privado_${destinatario}`),
-        tipo:'texto', texto:texto, mediaPath:null,
+        recipientUid:destinatario, recipientName:String(nomeDestinatario || '').slice(0, 100),
+        grupoId:String(grupoId || (destinatario==='MESTRE'?'privado_mestre':`privado_${destinatario}`)).slice(0, 100),
+        tipo:'texto', texto:textoSeguro, mediaPath:null,
         criadoEm:serverTimestamp(), criadoEmMs:agora,
         alertaAteMs:agora+30000, audioAbertoPor:[], statusArquivo:'pronto'
     });
@@ -3036,3 +3120,4 @@ document.getElementById('comm-selecionar-rolagens')?.addEventListener('click', (
 document.getElementById('comm-excluir-rolagens')?.addEventListener('click', rolagemExcluirSelecionadas);
 
 rolagemAtualizarDestinatariosMestre();
+
