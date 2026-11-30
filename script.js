@@ -1038,7 +1038,20 @@ const espacosEl = document.getElementById('espacos');
 const pesoEl = document.getElementById('peso-total');
 const pesoPersonagemEl = document.getElementById('peso-total-personagem');
 const pesoTotalGeralEl = document.getElementById('peso-total-geral');
+const pesoCofreEl = document.getElementById('peso-cofre');
+const espacosCofreEl = document.getElementById('espacos-cofre');
 const pesoPersonagemInput = document.getElementById('peso-personagem');
+
+function calcularPesoCofre(slotIgnorado = null) {
+    let total = 0;
+    document.querySelectorAll('#cofre-grid .item-adicionado').forEach(item => {
+        if (item === slotIgnorado) return;
+        const qtd = parseFloat(item.dataset.qtd) || 1;
+        const peso = parseFloat((item.dataset.peso || '0').toString().replace(',', '.')) || 0;
+        total += qtd * peso;
+    });
+    return total;
+}
 
 let quadradoAtual = null;
 let imagemAtualBase64 = null;
@@ -1059,9 +1072,14 @@ function recalcularPesoGeral() {
     });
     if (pesoEl) pesoEl.innerText = pesoItens.toFixed(2);
 
+    const pesoCofre = calcularPesoCofre();
+    if (pesoCofreEl) pesoCofreEl.innerText = pesoCofre.toFixed(2);
+    if (espacosCofreEl) espacosCofreEl.innerText = document.querySelectorAll('#cofre-grid .item-adicionado').length;
+
     let pesoEquip = 0;
     document.querySelectorAll('.slot-vazio.item-adicionado').forEach(item => {
         if (item.id === 'foto-personagem') return;
+        if (item.closest('#cofre-grid')) return;
         if (item.id.startsWith('inv-')) return;
         if (item.classList.contains('slot-bloqueado')) return;
 
@@ -1129,6 +1147,9 @@ const modalHTML = `
             </div>
 
             <label class="flex flex-col text-sm font-bold text-[#111]">Descrição:<textarea id="modal-desc" class="input-campo p-2 resize-none h-16"></textarea></label>
+            <div id="linha-transferencia-cofre" class="hidden">
+                <button id="btn-transferir-cofre" type="button" class="btn-metal w-full p-2 rounded font-bold"></button>
+            </div>
             <div class="flex justify-between mt-2 gap-2">
                 <button id="btn-excluir" class="btn-cinza p-2 rounded font-bold flex-1 hidden">Excluir</button>
                 <button id="btn-cancelar" class="btn-cinza p-2 rounded font-bold flex-1">Cancelar</button>
@@ -1170,6 +1191,8 @@ const inputDesc = document.getElementById('modal-desc');
 const btnExcluir = document.getElementById('btn-excluir');
 const btnCancelar = document.getElementById('btn-cancelar');
 const btnSalvarItem = document.getElementById('btn-salvar-item');
+const btnTransferirCofre = document.getElementById('btn-transferir-cofre');
+const linhaTransferenciaCofre = document.getElementById('linha-transferencia-cofre');
 const btnUpload = document.getElementById('btn-upload');
 
 const modalPesoTotalEl = document.getElementById('modal-peso-total');
@@ -1251,6 +1274,10 @@ function abrirModal(q, dados = null) {
     tocarSom(audioClique);
     quadradoAtual = q;
 
+    const isCofreItem = Boolean(q.closest('#cofre-grid'));
+    const podeTransferir = Boolean(dados && (q.closest('#inventario') || isCofreItem));
+    linhaTransferenciaCofre.classList.toggle('hidden', !podeTransferir);
+    if (podeTransferir) btnTransferirCofre.innerText = isCofreItem ? 'RETIRAR DO COFRE' : 'GUARDAR NO COFRE';
     const isMochilaSlot = (q.getAttribute('data-original') || '').includes('MOCHILA') || (q.innerText || '').includes('MOCHILA') || (dados && dados.tipo === 'mochila');
     const camposMochila = document.getElementById('campos-mochila');
 
@@ -1313,8 +1340,9 @@ btnExcluir.onclick = () => {
     }
 
     tocarSom(audioSairPainel);
-    if (quadradoAtual.id.startsWith('inv-')) {
-        quadradoAtual.innerHTML = '<span class="text-2xl text-black/20 group-hover:text-red-800 transition-colors">+</span>';
+    if (quadradoAtual.id.startsWith('inv-') || quadradoAtual.closest('#cofre-grid')) {
+        quadradoAtual.innerHTML = '<span class="text-2xl text-white/30 group-hover:text-amber-200 transition-colors">+</span>';
+        if (quadradoAtual.id.startsWith('inv-')) quadradoAtual.innerHTML = '<span class="text-2xl text-black/20 group-hover:text-red-800 transition-colors">+</span>';
     } else {
         const original = quadradoAtual.getAttribute('data-original') || '';
         quadradoAtual.innerHTML = original + '<span class="text-lg text-black/30"><i class="fa-solid fa-upload"></i></span>';
@@ -1325,6 +1353,73 @@ btnExcluir.onclick = () => {
     quadradoAtual.removeAttribute('data-peso');
     quadradoAtual.removeAttribute('data-qtd');
 
+    atualizarEstadoMochila();
+    recalcularPesoGeral();
+    modal.classList.add('hidden');
+    agendarAutosave();
+};
+
+btnTransferirCofre.onclick = () => {
+    if (!quadradoAtual || !quadradoAtual.dataset.itemData) return;
+    const dadosAntigos = JSON.parse(quadradoAtual.dataset.itemData);
+    const qtd = parseInt(inputQtd.value) || 0;
+    const pesoUnitario = parseFloat(inputPeso.value.replace(',', '.'));
+    if (!inputNome.value.trim() || qtd <= 0 || !Number.isFinite(pesoUnitario) || pesoUnitario < 0) {
+        alert("Confira o nome, a quantidade e o peso do item antes de transferir.");
+        return;
+    }
+    const dados = { ...dadosAntigos, img: imagemAtualBase64 || dadosAntigos.img || "", nome: inputNome.value.trim(), qtd, peso: pesoUnitario.toString(), desc: inputDesc.value };
+    if (dados.tipo === 'mochila' || dados.mochilaCapacidade) {
+        dados.mochilaCapacidade = parseInt(document.getElementById('modal-mochila-capacidade').value) || dados.mochilaCapacidade || 16;
+        dados.mochilaAtiva = document.getElementById('modal-mochila-ativa').checked;
+    }
+    const saiDoCofre = Boolean(quadradoAtual.closest('#cofre-grid'));
+    let destino = null;
+
+    if (saiDoCofre) {
+        if (dados.tipo === 'mochila' || dados.mochilaCapacidade) {
+            destino = document.querySelector('.slot-vazio.slot-mochila:not(.item-adicionado)');
+        } else {
+            if (!mochilaStatus) {
+                alert("Equipe e ative uma mochila antes de retirar itens para ela.");
+                return;
+            }
+            destino = Array.from(document.querySelectorAll('#inventario .slot-vazio:not(.slot-bloqueado)')).find(slot => !slot.classList.contains('item-adicionado'));
+        }
+        if (!destino) {
+            alert("Não há espaço livre na mochila para esse item.");
+            return;
+        }
+    } else {
+        destino = Array.from(document.querySelectorAll('#cofre-grid .slot-vazio')).find(slot => !slot.classList.contains('item-adicionado'));
+        if (!destino) {
+            alert("O cofre está cheio. Ele tem 12 espaços.");
+            return;
+        }
+        const pesoNovoCofre = calcularPesoCofre() + qtd * pesoUnitario;
+        if (pesoNovoCofre > 100) {
+            alert("O cofre comporta no máximo 100 kg. O peso ficaria em " + pesoNovoCofre.toFixed(2) + " kg.");
+            return;
+        }
+    }
+
+    if ((dados.tipo === 'mochila' || dados.mochilaCapacidade) && saiDoCofre) {
+        const itensNaMochila = document.querySelectorAll('#inventario .item-adicionado').length;
+        if (itensNaMochila > 0) {
+            alert("Esvazie a mochila antes de retirá-la do cofre.");
+            return;
+        }
+    }
+
+    tocarSom(audioEntrarPainel);
+    renderizarItem(destino, dados);
+    quadradoAtual.innerHTML = saiDoCofre
+        ? '<span class="text-2xl text-white/30 group-hover:text-amber-200 transition-colors">+</span>'
+        : '<span class="text-2xl text-black/20 group-hover:text-red-800 transition-colors">+</span>';
+    quadradoAtual.classList.remove('item-adicionado');
+    delete quadradoAtual.dataset.itemData;
+    delete quadradoAtual.dataset.peso;
+    delete quadradoAtual.dataset.qtd;
     atualizarEstadoMochila();
     recalcularPesoGeral();
     modal.classList.add('hidden');
@@ -1344,6 +1439,12 @@ btnSalvarItem.onclick = () => {
     if (!nome.trim()) return alert("Digite o nome.");
     if (qtd <= 0) return alert("Quantidade > 0.");
     if (inputPeso.value.trim() === "") return alert("Digite o peso.");
+    const pesoUnitario = parseFloat(pesoString);
+    if (!Number.isFinite(pesoUnitario) || pesoUnitario < 0) return alert("Digite um peso válido.");
+    if (quadradoAtual && quadradoAtual.closest('#cofre-grid')) {
+        const pesoNovoCofre = calcularPesoCofre(quadradoAtual) + qtd * pesoUnitario;
+        if (pesoNovoCofre > 100) return alert("O cofre comporta no máximo 100 kg. O peso atual é " + pesoNovoCofre.toFixed(2) + " kg.");
+    }
 
     tocarSom(audioEntrarPainel);
     const dados = { img: imagemAtualBase64, nome, qtd, peso: pesoString, desc: inputDesc.value };
@@ -1362,8 +1463,9 @@ btnSalvarItem.onclick = () => {
 };
 
 function renderizarItem(q, dados) {
+    const isCofre = Boolean(q.closest('#cofre-grid'));
     const isEquipamento = !q.id.startsWith('inv-');
-    const classeTexto = isEquipamento ? 'opacity-0 group-hover:opacity-100 transition-opacity' : 'opacity-100';
+    const classeTexto = isCofre ? 'opacity-100' : (isEquipamento ? 'opacity-0 group-hover:opacity-100 transition-opacity' : 'opacity-100');
 
     const qtd = parseFloat(dados.qtd) || 1;
     const pesoStr = (dados.peso || "0").toString().replace(',', '.');
@@ -1393,7 +1495,7 @@ function atualizarEstadoMochila() {
     mochilaCapacidade = 0;
     mochilaStatus = false;
 
-    const mochilaEl = document.querySelector('.slot-vazio.item-adicionado[data-item-data*="mochila"]');
+    const mochilaEl = Array.from(document.querySelectorAll('.slot-vazio.item-adicionado[data-item-data*="mochila"]')).find(el => !el.closest('#cofre-grid'));
 
     if (mochilaEl) {
         const dadosMochila = JSON.parse(mochilaEl.dataset.itemData);
@@ -1434,7 +1536,7 @@ if (gridInv) {
 const slotsEquipamento = document.querySelectorAll('.slot-vazio:not(#inventario .slot-vazio)');
 slotsEquipamento.forEach(slot => {
     if (!slot.classList.contains('foto-personagem')) {
-        slot.setAttribute('data-original', slot.innerHTML.split('<span')[0]);
+        if (!slot.hasAttribute('data-original')) slot.setAttribute('data-original', slot.innerHTML.split('<span')[0]);
         slot.removeAttribute('onclick');
         slot.onclick = () => {
             if (slot.classList.contains('item-adicionado')) abrirModal(slot, JSON.parse(slot.dataset.itemData));
