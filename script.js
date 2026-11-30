@@ -381,10 +381,11 @@ function aplicarModificadoresSaude() {
     const campoEsquiva = document.getElementById('esquiva');
     const destrezaBase = (destreza?.value || '').trim();
     if (campoEsquiva) {
-        const multiplicador = talentoEsquiva?.checked ? 2 : 1;
+        const multiplicador = talentoEsquiva?.checked ? 1.5 : 1;
+        const valorBaseEsquiva = Number(destrezaBase) * multiplicador;
         campoEsquiva.value = destrezaBase === ''
             ? ''
-            : String(Number(destrezaBase) * multiplicador + somarModificadoresSaude('esquiva'));
+            : String(valorBaseEsquiva + somarModificadoresSaude('esquiva'));
     }
     atualizarIndicadorPontosVida();
 }
@@ -3679,12 +3680,14 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
 
     let expressaoRegistrada = formulaParaUsar;
     if (contextoAtributo?.tipo === 'percentual') {
-        const base = Math.round(contextoAtributo.base);
+        const base = Number(contextoAtributo.base);
+        const baseTeste = Math.floor(base);
         const bonus = Number(contextoAtributo.bonus) || 0;
-        const alvo = Math.max(0, Math.min(100, base + bonus));
+        const alvo = Math.max(0, Math.min(100, baseTeste + bonus));
         const sucesso = resultado.dados[0] <= alvo;
+        const baseTexto = Number.isInteger(base) ? String(base) : String(base).replace('.', ',');
         const bonusTexto = bonus === 0 ? '' : `${bonus > 0 ? '+' : ''}${bonus}`;
-        expressaoRegistrada = `${contextoAtributo.nome} ${base}%${bonusTexto}=${alvo} ${sucesso ? 'SUCESSO' : 'FALHA'} ${formulaParaUsar}`;
+        expressaoRegistrada = `${contextoAtributo.nome} ${baseTexto}%${bonusTexto}=${alvo} ${sucesso ? 'SUCESSO' : 'FALHA'} ${formulaParaUsar}`;
     } else if (contextoAtributo?.nome) {
         expressaoRegistrada = `${contextoAtributo.nome}: ${formulaParaUsar}`;
     }
