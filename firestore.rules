@@ -21,6 +21,7 @@ service cloud.firestore {
         'nome', 'idade', 'nivel', 'exp', 'forca', 'destreza',
         'forcaAcao', 'destrezaAcao', 'constituicao', 'inteligencia',
         'percepcao', 'vontade', 'carisma', 'esquiva', 'movimentacao',
+        'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude',
         'diario', 'talentos', 'fotoPersonagem', 'itensMochila',
         'itensEquipamento', 'altura', 'sexo', 'etnia', 'corPele',
         'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc'
