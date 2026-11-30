@@ -2570,6 +2570,8 @@ let rolagensPublicas = new Map();
 let rolagensPrivadas = new Map();
 let rolagemUnsubscribers = [];
 let rolagemAnimacaoAtual = null;
+let rolagemThreePromise = null;
+let rolagemThreeAtivo = null;
 
 function rolagemAtualizarDestinatariosMestre() {
     const select = document.getElementById('rolagem-destinatario-mestre');
@@ -2677,6 +2679,208 @@ function rolagemInterpretarFormula(texto) {
     return { dados, total };
 }
 
+function rolagemCriarDadoVisual(lados, valor, rotulo = `D${lados}`) {
+    const dado = document.createElement('div');
+    dado.className = 'dado-animado';
+    dado.dataset.lados = String(lados);
+    dado.setAttribute('role', 'img');
+    dado.setAttribute('aria-label', `${rotulo}: resultado ${valor}`);
+
+    const numero = document.createElement('span');
+    numero.className = 'dado-valor';
+    numero.textContent = String(valor);
+    dado.appendChild(numero);
+
+    const tipo = document.createElement('span');
+    tipo.className = 'dado-tipo';
+    tipo.textContent = rotulo;
+    dado.appendChild(tipo);
+    return dado;
+}
+
+function rolagemMostrarDadosVisuais(alvo, rolagem) {
+    const resultados = Array.isArray(rolagem.dados) ? rolagem.dados : [];
+    const grupos = String(rolagem.expressao || '').match(/\d{1,2}d(?:4|6|8|10|12|20|100)/gi) || [];
+    const ladosDosDados = [];
+
+    grupos.forEach(grupo => {
+        const [quantidadeTexto, ladosTexto] = grupo.toLowerCase().split('d');
+        for (let i = 0; i < Number(quantidadeTexto); i++) ladosDosDados.push(Number(ladosTexto));
+    });
+
+    resultados.forEach((valor, indice) => {
+        const lados = ladosDosDados[indice] || 6;
+
+        if (lados === 100) {
+            const numero = Number(valor);
+            const dezenas = numero === 100 ? '00' : String(Math.floor(numero / 10) * 10).padStart(2, '0');
+            const unidades = numero === 100 ? '0' : String(numero % 10);
+            const par = document.createElement('div');
+            par.className = 'dado-duplo';
+            par.setAttribute('aria-label', `D100: dezenas ${dezenas}, unidades ${unidades}`);
+
+            const dadoDezenas = rolagemCriarDadoVisual(10, dezenas, 'D10');
+            const dadoUnidades = rolagemCriarDadoVisual(10, unidades, 'D10');
+            const legendaDezenas = document.createElement('span');
+            legendaDezenas.className = 'dado-papel';
+            legendaDezenas.textContent = 'DEZENAS';
+            const legendaUnidades = document.createElement('span');
+            legendaUnidades.className = 'dado-papel';
+            legendaUnidades.textContent = 'UNIDADES';
+            const colunaDezenas = document.createElement('div');
+            colunaDezenas.className = 'dado-duplo-coluna';
+            colunaDezenas.append(dadoDezenas, legendaDezenas);
+            const colunaUnidades = document.createElement('div');
+            colunaUnidades.className = 'dado-duplo-coluna';
+            colunaUnidades.append(dadoUnidades, legendaUnidades);
+            par.replaceChildren(colunaDezenas, colunaUnidades);
+            alvo.appendChild(par);
+            return;
+        }
+
+        alvo.appendChild(rolagemCriarDadoVisual(lados, valor));
+    });
+}
+
+async function rolagemAtivarDados3D(alvo, idAnimacao) {
+    try {
+        rolagemThreePromise ||= import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+        const THREE = await rolagemThreePromise;
+        if (rolagemAnimacaoAtual !== idAnimacao || document.getElementById('rolagem-overlay')?.classList.contains('hidden')) return;
+
+        const dados = [...alvo.querySelectorAll('.dado-animado')];
+        if (!dados.length) return;
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setClearColor(0x000000, 0);
+        renderer.autoClear = false;
+        renderer.domElement.className = 'rolagem-canvas-3d';
+        alvo.prepend(renderer.domElement);
+        alvo.classList.add('rolagem-com-3d');
+
+        const cena = new THREE.Scene();
+        cena.add(new THREE.HemisphereLight(0xffedcc, 0x332218, 2.1));
+        const luz = new THREE.DirectionalLight(0xffffff, 3.2);
+        luz.position.set(-3, 5, 7);
+        cena.add(luz);
+
+        const camara = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
+        camara.position.set(0, 0, 4.2);
+
+        const objetos = dados.map((elemento, indice) => {
+            const lados = Number(elemento.dataset.lados) || 6;
+            let geometria;
+            if (lados === 4) geometria = new THREE.TetrahedronGeometry(1, 0);
+            else if (lados === 6) geometria = new THREE.BoxGeometry(1.45, 1.45, 1.45);
+            else if (lados === 8) geometria = new THREE.OctahedronGeometry(1.05, 0);
+            else if (lados === 10) {
+                const vertices = [0, 1, 0, 0, -1, 0];
+                for (let i = 0; i < 5; i++) {
+                    const anguloSuperior = (Math.PI * 2 * i) / 5;
+                    const anguloInferior = anguloSuperior + Math.PI / 5;
+                    vertices.push(Math.cos(anguloSuperior) * 0.78, 0.25, Math.sin(anguloSuperior) * 0.78);
+                    vertices.push(Math.cos(anguloInferior) * 0.78, -0.25, Math.sin(anguloInferior) * 0.78);
+                }
+                const indices = [];
+                for (let i = 0; i < 5; i++) {
+                    const superior = 2 + i * 2;
+                    const inferior = superior + 1;
+                    const proximoSuperior = 2 + ((i + 1) % 5) * 2;
+                    const proximoInferior = proximoSuperior + 1;
+                    indices.push(0, superior, inferior, 0, inferior, proximoSuperior);
+                    indices.push(1, inferior, proximoSuperior, 1, proximoSuperior, proximoInferior);
+                }
+                geometria = new THREE.PolyhedronGeometry(vertices, indices, 1, 0);
+            } else if (lados === 12) geometria = new THREE.DodecahedronGeometry(1.02, 0);
+            else geometria = new THREE.IcosahedronGeometry(1.08, 0);
+            const paleta = [0xa83b25, 0x667c49, 0x3d6e86];
+            const material = new THREE.MeshStandardMaterial({
+                color: paleta[indice % paleta.length], roughness: 0.3, metalness: 0.28,
+                flatShading: true, side: THREE.DoubleSide
+            });
+            const malha = new THREE.Mesh(geometria, material);
+            const grupo = new THREE.Group();
+            grupo.add(malha);
+            const arestas = new THREE.LineSegments(
+                new THREE.EdgesGeometry(geometria),
+                new THREE.LineBasicMaterial({ color: 0xf0d5a0, transparent: true, opacity: 0.85 })
+            );
+            grupo.add(arestas);
+            cena.add(grupo);
+            return {
+                elemento, grupo,
+                inicio: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6),
+                fim: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)
+            };
+        });
+
+        const desenhar = () => {
+            if (rolagemAnimacaoAtual !== idAnimacao) return;
+            const caixa = alvo.getBoundingClientRect();
+            if (!caixa.width || !caixa.height) return;
+            renderer.setSize(caixa.width, caixa.height, false);
+            renderer.setScissorTest(true);
+            objetos.forEach(objeto => {
+                const area = objeto.elemento.getBoundingClientRect();
+                const x = area.left - caixa.left;
+                const y = caixa.height - (area.bottom - caixa.top);
+                if (!area.width || !area.height) return;
+                renderer.setViewport(x, y, area.width, area.height);
+                renderer.setScissor(x, y, area.width, area.height);
+                camara.aspect = area.width / area.height;
+                camara.updateProjectionMatrix();
+                objetos.forEach(outro => { outro.grupo.visible = outro === objeto; });
+                renderer.clear(true, true, true);
+                renderer.render(cena, camara);
+            });
+            renderer.setScissorTest(false);
+        };
+
+        const inicioMs = performance.now();
+        let quadro = 0;
+        const animar = agora => {
+            if (rolagemAnimacaoAtual !== idAnimacao) return;
+            const progresso = Math.min(1, (agora - inicioMs) / 1050);
+            const suavizado = 1 - Math.pow(1 - progresso, 3);
+            objetos.forEach(objeto => {
+                objeto.grupo.rotation.set(
+                    objeto.inicio.x + (objeto.fim.x + Math.PI * 8 - objeto.inicio.x) * suavizado,
+                    objeto.inicio.y + (objeto.fim.y + Math.PI * 6 - objeto.inicio.y) * suavizado,
+                    objeto.inicio.z + (objeto.fim.z + Math.PI * 4 - objeto.inicio.z) * suavizado
+                );
+            });
+            desenhar();
+            if (progresso < 1) quadro = requestAnimationFrame(animar);
+        };
+
+        const redimensionar = () => desenhar();
+        window.addEventListener('resize', redimensionar);
+        rolagemThreeAtivo = { renderer, cena, objetos, quadro, limpar: () => window.removeEventListener('resize', redimensionar) };
+        quadro = requestAnimationFrame(animar);
+        rolagemThreeAtivo.quadro = quadro;
+    } catch (erro) {
+        console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
+    }
+}
+
+function rolagemLimparDados3D() {
+    if (!rolagemThreeAtivo) return;
+    cancelAnimationFrame(rolagemThreeAtivo.quadro);
+    rolagemThreeAtivo.limpar();
+    rolagemThreeAtivo.objetos.forEach(({ grupo }) => {
+        grupo.traverse(objeto => {
+            objeto.geometry?.dispose();
+            if (Array.isArray(objeto.material)) objeto.material.forEach(material => material.dispose());
+            else objeto.material?.dispose();
+        });
+    });
+    rolagemThreeAtivo.renderer.dispose();
+    rolagemThreeAtivo.renderer.domElement.remove();
+    document.getElementById('rolagem-dados-animacao')?.classList.remove('rolagem-com-3d');
+    rolagemThreeAtivo = null;
+}
+
 function rolagemMostrarAnimacao(rolagem) {
     const overlay = document.getElementById('rolagem-overlay');
     const titulo = document.getElementById('rolagem-titulo');
@@ -2686,18 +2890,15 @@ function rolagemMostrarAnimacao(rolagem) {
     if (!overlay || !palco || !resultado) return;
     if (rolagem.fechada) return;
 
+    rolagemLimparDados3D();
     rolagemAnimacaoAtual = rolagem.id;
 
     titulo.textContent = `${rolagem.remetenteNome || 'Jogador'} está rolando os dados`;
 
     palco.innerHTML = '';
 
-    (rolagem.dados || []).forEach(valor => {
-        const dado = document.createElement('div');
-        dado.className = 'dado-animado';
-        dado.textContent = valor;
-        palco.appendChild(dado);
-    });
+    rolagemMostrarDadosVisuais(palco, rolagem);
+    rolagemAtivarDados3D(palco, rolagem.id);
 
     resultado.textContent = `${rolagem.expressao} — Total: ${rolagem.total}`;
 
@@ -2710,6 +2911,7 @@ function rolagemOcultarAnimacao() {
 
     if (overlay) overlay.classList.add('hidden');
 
+    rolagemLimparDados3D();
     rolagemAnimacaoAtual = null;
 }
 
