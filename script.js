@@ -1038,7 +1038,19 @@ const espacosEl = document.getElementById('espacos');
 const pesoEl = document.getElementById('peso-total');
 const pesoPersonagemEl = document.getElementById('peso-total-personagem');
 const pesoTotalGeralEl = document.getElementById('peso-total-geral');
+const pesoCofreEl = document.getElementById('peso-cofre');
 const pesoPersonagemInput = document.getElementById('peso-personagem');
+
+function calcularPesoCofre(slotIgnorado = null) {
+    let total = 0;
+    document.querySelectorAll('#cofre-grid .item-adicionado').forEach(item => {
+        if (item === slotIgnorado) return;
+        const qtd = parseFloat(item.dataset.qtd) || 1;
+        const peso = parseFloat((item.dataset.peso || '0').toString().replace(',', '.')) || 0;
+        total += qtd * peso;
+    });
+    return total;
+}
 
 let quadradoAtual = null;
 let imagemAtualBase64 = null;
@@ -1059,9 +1071,13 @@ function recalcularPesoGeral() {
     });
     if (pesoEl) pesoEl.innerText = pesoItens.toFixed(2);
 
+    const pesoCofre = calcularPesoCofre();
+    if (pesoCofreEl) pesoCofreEl.innerText = pesoCofre.toFixed(2);
+
     let pesoEquip = 0;
     document.querySelectorAll('.slot-vazio.item-adicionado').forEach(item => {
         if (item.id === 'foto-personagem') return;
+        if (item.closest('#cofre-grid')) return;
         if (item.id.startsWith('inv-')) return;
         if (item.classList.contains('slot-bloqueado')) return;
 
@@ -1313,8 +1329,9 @@ btnExcluir.onclick = () => {
     }
 
     tocarSom(audioSairPainel);
-    if (quadradoAtual.id.startsWith('inv-')) {
-        quadradoAtual.innerHTML = '<span class="text-2xl text-black/20 group-hover:text-red-800 transition-colors">+</span>';
+    if (quadradoAtual.id.startsWith('inv-') || quadradoAtual.closest('#cofre-grid')) {
+        quadradoAtual.innerHTML = '<span class="text-2xl text-white/30 group-hover:text-amber-200 transition-colors">+</span>';
+        if (quadradoAtual.id.startsWith('inv-')) quadradoAtual.innerHTML = '<span class="text-2xl text-black/20 group-hover:text-red-800 transition-colors">+</span>';
     } else {
         const original = quadradoAtual.getAttribute('data-original') || '';
         quadradoAtual.innerHTML = original + '<span class="text-lg text-black/30"><i class="fa-solid fa-upload"></i></span>';
@@ -1344,6 +1361,12 @@ btnSalvarItem.onclick = () => {
     if (!nome.trim()) return alert("Digite o nome.");
     if (qtd <= 0) return alert("Quantidade > 0.");
     if (inputPeso.value.trim() === "") return alert("Digite o peso.");
+    const pesoUnitario = parseFloat(pesoString);
+    if (!Number.isFinite(pesoUnitario) || pesoUnitario < 0) return alert("Digite um peso válido.");
+    if (quadradoAtual && quadradoAtual.closest('#cofre-grid')) {
+        const pesoNovoCofre = calcularPesoCofre(quadradoAtual) + qtd * pesoUnitario;
+        if (pesoNovoCofre > 100) return alert("O cofre comporta no máximo 100 kg. O peso atual é " + pesoNovoCofre.toFixed(2) + " kg.");
+    }
 
     tocarSom(audioEntrarPainel);
     const dados = { img: imagemAtualBase64, nome, qtd, peso: pesoString, desc: inputDesc.value };
@@ -1362,8 +1385,9 @@ btnSalvarItem.onclick = () => {
 };
 
 function renderizarItem(q, dados) {
+    const isCofre = Boolean(q.closest('#cofre-grid'));
     const isEquipamento = !q.id.startsWith('inv-');
-    const classeTexto = isEquipamento ? 'opacity-0 group-hover:opacity-100 transition-opacity' : 'opacity-100';
+    const classeTexto = isCofre ? 'opacity-100' : (isEquipamento ? 'opacity-0 group-hover:opacity-100 transition-opacity' : 'opacity-100');
 
     const qtd = parseFloat(dados.qtd) || 1;
     const pesoStr = (dados.peso || "0").toString().replace(',', '.');
@@ -1434,7 +1458,7 @@ if (gridInv) {
 const slotsEquipamento = document.querySelectorAll('.slot-vazio:not(#inventario .slot-vazio)');
 slotsEquipamento.forEach(slot => {
     if (!slot.classList.contains('foto-personagem')) {
-        slot.setAttribute('data-original', slot.innerHTML.split('<span')[0]);
+        if (!slot.hasAttribute('data-original')) slot.setAttribute('data-original', slot.innerHTML.split('<span')[0]);
         slot.removeAttribute('onclick');
         slot.onclick = () => {
             if (slot.classList.contains('item-adicionado')) abrirModal(slot, JSON.parse(slot.dataset.itemData));
