@@ -3828,6 +3828,22 @@ document.getElementById('rolagem-executar-jogador')
     ?.addEventListener('click', () => rolagemExecutar(false));
 
 document.addEventListener('click', rolagemAbrirModalAtributo);
+
+const ajudaEsquiva = document.getElementById('ajuda-esquiva');
+const resumoAjudaEsquiva = ajudaEsquiva?.querySelector('summary');
+document.getElementById('fechar-ajuda-esquiva')?.addEventListener('click', () => {
+    if (ajudaEsquiva) ajudaEsquiva.open = false;
+    resumoAjudaEsquiva?.focus();
+});
+document.addEventListener('click', (evento) => {
+    if (ajudaEsquiva?.open && !ajudaEsquiva.contains(evento.target)) ajudaEsquiva.open = false;
+});
+document.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape' && ajudaEsquiva?.open) {
+        ajudaEsquiva.open = false;
+        resumoAjudaEsquiva?.focus();
+    }
+});
 document.getElementById('rolagem-atributo-confirmar')
     ?.addEventListener('click', rolagemConfirmarModalAtributo);
 document.getElementById('rolagem-atributo-fechar')
