@@ -63,6 +63,8 @@ let tempoUltimoSomTecla = 0;
 const emailMestre = "rpggrupoc5@gmail.com";
 
 let armasFicha = [];
+let armaEmEdicaoId = null;
+let armaPendente = null;
 
 function criarIdArma() {
     return globalThis.crypto?.randomUUID?.() || `arma-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -87,6 +89,7 @@ function carregarArmasDaFicha(lista) {
     renderizarArmasFicha();
 }
 
+
 function renderizarArmasFicha() {
     const lista = document.getElementById('armas-lista');
     if (!lista) return;
@@ -103,103 +106,157 @@ function renderizarArmasFicha() {
         const card = document.createElement('article');
         card.className = 'arma-ficha-card';
         card.dataset.armaId = arma.id;
-        card.innerHTML = `
-            <div class="flex items-center justify-between gap-2 mb-2">
-                <label class="flex-1">Tipo de arma
-                    <select data-arma-campo="tipo" aria-label="Tipo de arma">
-                        <option value="fogo">Arma de fogo</option>
-                        <option value="branca">Arma branca</option>
-                    </select>
-                </label>
-                <button type="button" class="arma-remover btn-perigo rounded px-3 py-2 text-xs font-bold" aria-label="Remover arma">REMOVER</button>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <label class="col-span-2">Nome da arma
-                    <input data-arma-campo="nome" type="text" maxlength="60" placeholder="Ex.: Pistola 9 mm">
-                </label>
-                <label>Categoria
-                    <input data-arma-campo="categoria" type="text" maxlength="40" placeholder="Ex.: Semiautomática">
-                </label>
-                <label>Dano
-                    <input data-arma-campo="dano" type="text" maxlength="30" placeholder="Ex.: 1d6">
-                </label>
-                <label>Mov. gastos
-                    <input data-arma-campo="movimentosGastos" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
-                </label>
-                <label>Mov. por ataque
-                    <input data-arma-campo="movimentosAtaque" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
-                </label>
-            </div>
-            <div class="arma-municao-area mt-2 border-t border-[#80613d]/40 pt-2">
-                <span class="block mb-1 text-xs font-bold text-[#4a321f]">MUNIÇÃO</span>
-                <div class="arma-municao-controle">
-                    <button type="button" data-municao-ajuste="-1" aria-label="Diminuir munição">−</button>
-                    <input data-arma-campo="municao" type="number" min="0" step="1" inputmode="numeric" aria-label="Munição atual">
-                    <button type="button" data-municao-ajuste="1" aria-label="Adicionar munição">+</button>
-                </div>
-                <label class="mt-2">Capacidade do pente
-                    <input data-arma-campo="capacidade" type="number" min="0" step="1" inputmode="numeric" placeholder="Opcional">
-                </label>
-            </div>`;
-        card.querySelectorAll('[data-arma-campo]').forEach(campo => {
-            campo.value = arma[campo.dataset.armaCampo] ?? '';
-            campo.addEventListener('input', () => atualizarCampoArma(arma.id, campo.dataset.armaCampo, campo.value, false));
-            campo.addEventListener('change', () => atualizarCampoArma(arma.id, campo.dataset.armaCampo, campo.value, true));
-        });
-        const tipo = card.querySelector('[data-arma-campo="tipo"]');
-        tipo.value = arma.tipo;
-        tipo.addEventListener('change', () => {
-            atualizarCampoArma(arma.id, 'tipo', tipo.value, true);
-            renderizarArmasFicha();
-            agendarAutosave();
-        });
-        card.querySelector('.arma-municao-area').classList.toggle('hidden', arma.tipo !== 'fogo');
-        card.querySelectorAll('[data-municao-ajuste]').forEach(botao => {
-            botao.addEventListener('click', () => ajustarMunicaoArma(arma.id, Number(botao.dataset.municaoAjuste)));
-        });
-        card.querySelector('.arma-remover').addEventListener('click', () => {
+
+        const cabecalho = document.createElement('div');
+        cabecalho.className = 'flex items-start justify-between gap-2';
+        const resumo = document.createElement('div');
+        resumo.className = 'arma-resumo';
+        const titulo = document.createElement('div');
+        titulo.className = 'arma-resumo-titulo';
+        titulo.textContent = arma.nome || 'Arma sem nome';
+        const detalhes = document.createElement('div');
+        detalhes.className = 'arma-resumo-detalhes';
+        detalhes.textContent = [arma.tipo === 'fogo' ? 'Arma de fogo' : 'Arma branca', arma.categoria, arma.dano ? `Dano ${arma.dano}` : ''].filter(Boolean).join(' · ');
+        resumo.append(titulo, detalhes);
+
+        const acoes = document.createElement('div');
+        acoes.className = 'arma-ficha-acoes';
+        const editar = document.createElement('button');
+        editar.type = 'button';
+        editar.className = 'btn-metal rounded px-2 py-1 text-xs font-bold';
+        editar.textContent = 'EDITAR';
+        editar.setAttribute('aria-label', `Editar ${arma.nome || 'arma'}`);
+        editar.addEventListener('click', () => abrirModalArmaFicha(arma.id));
+        const remover = document.createElement('button');
+        remover.type = 'button';
+        remover.className = 'btn-perigo rounded px-2 py-1 text-xs font-bold';
+        remover.textContent = '×';
+        remover.setAttribute('aria-label', `Remover ${arma.nome || 'arma'}`);
+        remover.addEventListener('click', () => {
+            if (!confirm(`Remover ${arma.nome || 'esta arma'} do Arsenal?`)) return;
             armasFicha = armasFicha.filter(item => item.id !== arma.id);
             renderizarArmasFicha();
             agendarAutosave();
         });
-        atualizarBotoesMunicao(card, arma);
+        acoes.append(editar, remover);
+        cabecalho.append(resumo, acoes);
+        card.appendChild(cabecalho);
+
+        if (arma.tipo === 'fogo') {
+            const faixaMunicao = document.createElement('div');
+            faixaMunicao.className = 'arma-ficha-municao';
+            const rotulo = document.createElement('span');
+            rotulo.textContent = `MUNIÇÃO: ${arma.municao || 0}${arma.capacidade ? ` / ${arma.capacidade}` : ''}`;
+            const controles = document.createElement('div');
+            controles.className = 'arma-ficha-municao-controles';
+            const menos = document.createElement('button');
+            menos.type = 'button';
+            menos.textContent = '−';
+            menos.setAttribute('aria-label', `Diminuir munição de ${arma.nome || 'arma'}`);
+            menos.disabled = Number(arma.municao) <= 0;
+            menos.addEventListener('click', () => ajustarMunicaoArma(arma.id, -1));
+            const mais = document.createElement('button');
+            mais.type = 'button';
+            mais.textContent = '+';
+            mais.setAttribute('aria-label', `Adicionar munição a ${arma.nome || 'arma'}`);
+            mais.disabled = Number(arma.capacidade) > 0 && Number(arma.municao) >= Number(arma.capacidade);
+            mais.addEventListener('click', () => ajustarMunicaoArma(arma.id, 1));
+            controles.append(menos, mais);
+            faixaMunicao.append(rotulo, controles);
+            card.appendChild(faixaMunicao);
+        }
+
         lista.appendChild(card);
     });
 }
 
-function atualizarBotoesMunicao(card, arma) {
-    const atual = Math.max(0, Math.floor(Number(arma.municao) || 0));
-    const capacidade = Math.max(0, Math.floor(Number(arma.capacidade) || 0));
-    const diminuir = card.querySelector('[data-municao-ajuste="-1"]');
-    const aumentar = card.querySelector('[data-municao-ajuste="1"]');
-    if (diminuir) diminuir.disabled = atual <= 0;
-    if (aumentar) aumentar.disabled = capacidade > 0 && atual >= capacidade;
+function abrirModalArmaFicha(id = null) {
+    const modal = document.getElementById('modal-arma-ficha');
+    if (!modal) return;
+    const armaExistente = id ? armasFicha.find(item => item.id === id) : null;
+    armaEmEdicaoId = armaExistente?.id || null;
+    armaPendente = armaExistente
+        ? { ...armaExistente }
+        : normalizarArmaFicha({ tipo: 'fogo' });
+
+    document.getElementById('arma-modal-titulo').textContent = armaEmEdicaoId ? 'EDITAR ARMA' : 'ADICIONAR ARMA';
+    document.getElementById('arma-modal-nome').value = armaPendente.nome;
+    document.getElementById('arma-modal-tipo').value = armaPendente.tipo;
+    document.getElementById('arma-modal-categoria').value = armaPendente.categoria;
+    document.getElementById('arma-modal-dano').value = armaPendente.dano;
+    document.getElementById('arma-modal-movimentos-gastos').value = armaPendente.movimentosGastos;
+    document.getElementById('arma-modal-movimentos-ataque').value = armaPendente.movimentosAtaque;
+    document.getElementById('arma-modal-municao').value = armaPendente.municao;
+    document.getElementById('arma-modal-capacidade').value = armaPendente.capacidade || '';
+    atualizarModalArmaTipo();
+    atualizarModalArmaMunicao();
+    modal.classList.remove('hidden');
+    document.getElementById('arma-modal-nome').focus();
 }
 
-function atualizarCampoArma(id, campo, valor, validar) {
-    const arma = armasFicha.find(item => item.id === id);
-    if (!arma) return;
-    if (campo === 'tipo') {
-        arma.tipo = valor === 'branca' ? 'branca' : 'fogo';
-    } else if (campo === 'municao' || campo === 'capacidade') {
-        let numero = valor === '' ? 0 : Math.max(0, Math.floor(Number(valor) || 0));
-        if (campo === 'municao' && Number(arma.capacidade) > 0) numero = Math.min(numero, Number(arma.capacidade));
-        arma[campo] = numero;
-        if (campo === 'capacidade' && numero > 0 && Number(arma.municao) > numero) {
-            arma.municao = numero;
-            const cardAtual = document.querySelector(`[data-arma-id="${CSS.escape(id)}"]`);
-            const campoMunicao = cardAtual?.querySelector('[data-arma-campo="municao"]');
-            if (campoMunicao) campoMunicao.value = String(numero);
-        }
-        if (validar) {
-            const card = document.querySelector(`[data-arma-id="${CSS.escape(id)}"]`);
-            const input = card?.querySelector(`[data-arma-campo="${campo}"]`);
-            if (input) input.value = String(numero);
-            atualizarBotoesMunicao(card, arma);
-        }
-    } else {
-        arma[campo] = valor;
+function fecharModalArmaFicha() {
+    document.getElementById('modal-arma-ficha')?.classList.add('hidden');
+    armaEmEdicaoId = null;
+    armaPendente = null;
+}
+
+function atualizarModalArmaTipo() {
+    const fogo = document.getElementById('arma-modal-tipo')?.value === 'fogo';
+    document.getElementById('arma-modal-municao-area')?.classList.toggle('hidden', !fogo);
+}
+
+function atualizarModalArmaMunicao() {
+    const municao = document.getElementById('arma-modal-municao');
+    const capacidade = Number(document.getElementById('arma-modal-capacidade')?.value || 0);
+    const atual = Math.max(0, Math.floor(Number(municao?.value) || 0));
+    const menos = document.getElementById('arma-modal-municao-menos');
+    const mais = document.getElementById('arma-modal-municao-mais');
+    if (menos) menos.disabled = atual <= 0;
+    if (mais) mais.disabled = capacidade > 0 && atual >= capacidade;
+}
+
+function ajustarMunicaoNoModal(delta) {
+    const campo = document.getElementById('arma-modal-municao');
+    const capacidade = Math.max(0, Math.floor(Number(document.getElementById('arma-modal-capacidade')?.value) || 0));
+    if (!campo) return;
+    let atual = Math.max(0, Math.floor(Number(campo.value) || 0)) + delta;
+    atual = Math.max(0, atual);
+    if (capacidade > 0) atual = Math.min(atual, capacidade);
+    campo.value = String(atual);
+    atualizarModalArmaMunicao();
+}
+
+function salvarArmaDoModal() {
+    if (!armaPendente) return;
+    const nome = document.getElementById('arma-modal-nome').value.trim();
+    if (!nome) {
+        alert('Digite o nome da arma para salvar.');
+        document.getElementById('arma-modal-nome').focus();
+        return;
     }
+
+    const tipo = document.getElementById('arma-modal-tipo').value === 'branca' ? 'branca' : 'fogo';
+    const capacidade = Math.max(0, Math.floor(Number(document.getElementById('arma-modal-capacidade').value) || 0));
+    let municao = Math.max(0, Math.floor(Number(document.getElementById('arma-modal-municao').value) || 0));
+    if (capacidade > 0) municao = Math.min(municao, capacidade);
+    const arma = normalizarArmaFicha({
+        ...armaPendente,
+        id: armaEmEdicaoId || criarIdArma(),
+        nome,
+        tipo,
+        categoria: document.getElementById('arma-modal-categoria').value.trim(),
+        dano: document.getElementById('arma-modal-dano').value.trim(),
+        movimentosGastos: document.getElementById('arma-modal-movimentos-gastos').value,
+        movimentosAtaque: document.getElementById('arma-modal-movimentos-ataque').value,
+        municao: tipo === 'fogo' ? municao : armaPendente.municao,
+        capacidade: tipo === 'fogo' ? capacidade : armaPendente.capacidade
+    });
+
+    const indice = armasFicha.findIndex(item => item.id === arma.id);
+    if (indice >= 0) armasFicha[indice] = arma;
+    else armasFicha.push(arma);
+    fecharModalArmaFicha();
+    renderizarArmasFicha();
     agendarAutosave();
 }
 
@@ -211,19 +268,12 @@ function ajustarMunicaoArma(id, ajuste) {
     atual = Math.max(0, atual);
     if (capacidade > 0) atual = Math.min(atual, capacidade);
     arma.municao = atual;
-    const card = document.querySelector(`[data-arma-id="${CSS.escape(id)}"]`);
-    const campo = card?.querySelector('[data-arma-campo="municao"]');
-    if (campo) campo.value = String(atual);
-    if (card) atualizarBotoesMunicao(card, arma);
+    renderizarArmasFicha();
     agendarAutosave();
 }
 
 function adicionarArmaNaFicha() {
-    armasFicha.push(normalizarArmaFicha({ tipo: 'fogo' }));
-    renderizarArmasFicha();
-    const ultimaArma = document.querySelector('#armas-lista .arma-ficha-card:last-child [data-arma-campo="nome"]');
-    ultimaArma?.focus();
-    agendarAutosave();
+    abrirModalArmaFicha();
 }
 
 
@@ -1102,6 +1152,7 @@ function aplicarPermissoesNaTela() {
         });
         document.querySelectorAll('#condicoes-saude-painel button').forEach(el => { el.disabled = true; });
         document.querySelectorAll('#armas-lista button, #adicionar-arma-ficha').forEach(el => { el.disabled = true; });
+        document.querySelectorAll('#modal-arma-ficha input, #modal-arma-ficha select, #modal-arma-ficha button').forEach(el => { el.disabled = true; });
         slots.forEach(el => { el.onclick = null; el.style.pointerEvents = 'none'; });
         document.getElementById('btn-voltar-painel').classList.add('hidden');
     } else if (modoAcesso === "convidado-editar") {
@@ -1146,10 +1197,13 @@ function configurarAutosave() {
 
     document.querySelectorAll('#area-ficha input, #area-ficha textarea, #modal-item input, #modal-item textarea, #modal-foto input, #modal-foto textarea').forEach(el => {
         el.addEventListener('input', () => {
+            if (el.closest('#modal-arma-ficha')) return;
             tocarSomTecla();
             agendarAutosave();
         });
-        el.addEventListener('change', agendarAutosave);
+        el.addEventListener('change', () => {
+            if (!el.closest('#modal-arma-ficha')) agendarAutosave();
+        });
     });
 
     document.querySelectorAll('#area-ficha .slot-vazio, #area-ficha .foto-personagem').forEach(el => {
@@ -3984,6 +4038,25 @@ async function rolagemConfirmarModalAtributo() {
 }
 
 document.getElementById('adicionar-arma-ficha')?.addEventListener('click', adicionarArmaNaFicha);
+document.getElementById('arma-modal-salvar')?.addEventListener('click', salvarArmaDoModal);
+document.getElementById('arma-modal-cancelar')?.addEventListener('click', fecharModalArmaFicha);
+document.querySelectorAll('[data-fecha-modal-arma]').forEach(botao => botao.addEventListener('click', fecharModalArmaFicha));
+document.getElementById('arma-modal-tipo')?.addEventListener('change', atualizarModalArmaTipo);
+document.getElementById('arma-modal-municao-menos')?.addEventListener('click', () => ajustarMunicaoNoModal(-1));
+document.getElementById('arma-modal-municao-mais')?.addEventListener('click', () => ajustarMunicaoNoModal(1));
+document.getElementById('arma-modal-municao')?.addEventListener('input', atualizarModalArmaMunicao);
+document.getElementById('arma-modal-capacidade')?.addEventListener('input', () => {
+    const capacidade = Math.max(0, Math.floor(Number(document.getElementById('arma-modal-capacidade').value) || 0));
+    const municao = document.getElementById('arma-modal-municao');
+    if (capacidade > 0 && Number(municao.value) > capacidade) municao.value = String(capacidade);
+    atualizarModalArmaMunicao();
+});
+document.getElementById('modal-arma-ficha')?.addEventListener('click', evento => {
+    if (evento.target.id === 'modal-arma-ficha') fecharModalArmaFicha();
+});
+document.addEventListener('keydown', evento => {
+    if (evento.key === 'Escape' && !document.getElementById('modal-arma-ficha')?.classList.contains('hidden')) fecharModalArmaFicha();
+});
 
 document.getElementById('rolagem-privacidade-mestre')
     ?.addEventListener('change', rolagemAtualizarPrivacidadeMestre);
