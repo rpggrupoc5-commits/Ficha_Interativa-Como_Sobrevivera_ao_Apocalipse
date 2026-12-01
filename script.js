@@ -2607,6 +2607,7 @@ async function carregarSolicitacoesPendentes() {
 
         container.innerHTML = '';
 
+        atualizarContagemPedidosCentral('acessos', todas.length);
         if (todas.length === 0) {
             container.innerHTML = '<p class="text-[#111] text-lg font-bold">Nenhuma solicitação pendente no momento.</p>';
             return;
@@ -2758,6 +2759,7 @@ async function renderizarTransferenciasItensMestre(documentos) {
     const pendentes = documentos.map(documento => ({ id: documento.id, ...documento.data() }))
         .filter(pedido => pedido.status === 'pendente')
         .sort((a, b) => (a.criadoEm?.toMillis?.() || 0) - (b.criadoEm?.toMillis?.() || 0));
+    atualizarContagemPedidosCentral('transferencias', pendentes.length);
     if (contador) contador.textContent = pendentes.length + (pendentes.length === 1 ? ' pendente' : ' pendentes');
     lista.replaceChildren();
     if (!pendentes.length) {
@@ -4541,3 +4543,67 @@ function atualizarPosicaoRadio() {
 
 atualizarPosicaoRadio();
 walkieDesktopQuery.addEventListener?.('change', atualizarPosicaoRadio);
+
+function configurarAbasCentralMestre() {
+    const central = document.getElementById('dashboard-mestre');
+    const menu = central?.querySelector('.gm-tablist');
+    if (!menu) return;
+
+    const abas = Array.from(menu.querySelectorAll('[role="tab"]'));
+    function abrirAba(aba, foco) {
+        abas.forEach(botao => {
+            const selecionada = botao === aba;
+            botao.setAttribute('aria-selected', String(selecionada));
+            botao.tabIndex = selecionada ? 0 : -1;
+            document.getElementById(botao.getAttribute('aria-controls')).hidden = !selecionada;
+        });
+        if (foco) aba.focus({ preventScroll: true });
+        const deslocamento = aba.getBoundingClientRect().left - menu.getBoundingClientRect().left;
+        if (deslocamento < 0) menu.scrollLeft += deslocamento;
+        else if (deslocamento + aba.offsetWidth > menu.clientWidth) {
+            menu.scrollLeft += deslocamento + aba.offsetWidth - menu.clientWidth;
+        }
+    }
+
+    abas.forEach((aba, indice) => {
+        aba.addEventListener('click', () => abrirAba(aba, false));
+        aba.addEventListener('keydown', evento => {
+            const destino = {
+                ArrowRight: (indice + 1) % abas.length,
+                ArrowLeft: (indice + abas.length - 1) % abas.length,
+                Home: 0,
+                End: abas.length - 1
+            }[evento.key];
+            if (destino === undefined) return;
+            evento.preventDefault();
+            abrirAba(abas[destino], true);
+        });
+    });
+
+    central.querySelectorAll('[data-gm-open]').forEach(atalho => {
+        atalho.addEventListener('click', () => {
+            const aba = document.getElementById('gm-tab-' + atalho.dataset.gmOpen);
+            if (aba) abrirAba(aba, true);
+        });
+    });
+}
+
+function atualizarContagemPedidosCentral(tipo, quantidade) {
+    const status = document.getElementById('gm-status-pedidos');
+    const selo = document.querySelector('#gm-tab-pedidos [data-gm-count]');
+    if (!status || !selo) return;
+
+    status.dataset[tipo] = String(quantidade);
+    const acessos = status.dataset.acessos;
+    const transferencias = status.dataset.transferencias;
+    const total = Number(acessos || 0) + Number(transferencias || 0);
+    selo.hidden = total === 0;
+    selo.textContent = String(total);
+    if (total > 0) {
+        status.textContent = total === 1 ? '1 pedido pendente' : total + ' pedidos pendentes';
+    } else if (acessos !== undefined && transferencias !== undefined) {
+        status.textContent = 'Nenhum pedido pendente';
+    }
+}
+
+configurarAbasCentralMestre();

@@ -1382,7 +1382,110 @@
         .arma-modal-card label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:800;color:#4a321f;}
         .arma-modal-acoes{position:sticky;bottom:0;background:linear-gradient(transparent,#e5d0ac 24%);padding-top:14px;}
         @media(max-width:640px){.arma-modal{padding:10px;}.arma-modal-card{max-height:94dvh;border-radius:10px;}.arma-modal-card input,.arma-modal-card select{font-size:16px;}.armas-lista{max-height:280px;}}
-</style>
+
+        /* Central do Mestre */
+        #dashboard-mestre .gm-dashboard-shell {
+            display: block;
+            padding: 0 !important;
+            overflow: hidden;
+            background: radial-gradient(ellipse at top right, #203242, transparent 45%), #10161d;
+            border: 1px solid #435261;
+            border-radius: 16px;
+            box-shadow: 0 18px 60px #0009;
+            color: #e6eef7;
+        }
+        #dashboard-mestre .gm-dashboard-header {
+            min-height: clamp(170px, 25vw, 310px);
+            box-sizing: border-box;
+            margin: 0;
+            padding: clamp(18px, 4vw, 54px);
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-direction: row;
+            background: linear-gradient(90deg, #050a13f0, #07101b85 48%, #0c152322 75%), url('./central-mestre-radio.jpg') right 55% / cover;
+            border-bottom: 1px solid #506172 !important;
+        }
+        #dashboard-mestre .gm-dashboard-header h1 { color: #f2f7ff !important; font-size: clamp(1.65rem, 5vw, 3.8rem) !important; line-height: 1; }
+        #dashboard-mestre .gm-dashboard-header p { margin-top: 8px; color: #bfdbf0 !important; font-size: clamp(.85rem, 2vw, 1.1rem); }
+        #dashboard-mestre .gm-dashboard-header > div:last-child { width: auto; flex: none; }
+        #dashboard-mestre .gm-dashboard-header button { min-height: 44px; }
+        #dashboard-mestre .gm-tablist {
+            display: flex;
+            gap: 7px;
+            padding: 10px clamp(10px, 2vw, 24px);
+            overflow-x: auto;
+            background: #111922;
+            border-bottom: 1px solid #334454;
+            scrollbar-width: thin;
+        }
+        #dashboard-mestre [role="tab"] {
+            flex: 1 0 auto;
+            min-height: 46px;
+            padding: 8px 12px;
+            display: inline-flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            border: 1px solid #3c4a59;
+            border-radius: 7px;
+            color: #cfdae6;
+            background: linear-gradient(#23313e, #161f29);
+            font-weight: 700;
+        }
+        #dashboard-mestre [role="tab"]:hover, #dashboard-mestre .gm-overview-link:hover { border-color: #7ab7f3; }
+        #dashboard-mestre [role="tab"][aria-selected="true"] {
+            color: #fff;
+            background: linear-gradient(#224e78, #142d49);
+            border-color: #79baf7;
+            box-shadow: inset 0 -2px #83c4ff;
+        }
+        #dashboard-mestre .gm-tab-panel {
+            display: grid;
+            min-width: 0;
+            gap: 16px;
+            padding: clamp(12px, 2.5vw, 28px);
+        }
+        #dashboard-mestre [hidden] { display: none !important; }
+        #dashboard-mestre :is(button, [role="tabpanel"]):focus-visible { outline: 2px solid #9acaff; outline-offset: -3px; }
+        #dashboard-mestre .gm-overview-heading h2, #dashboard-mestre .gm-players-title h2 { font-size: clamp(1.5rem, 3vw, 2rem); color: #edf4fd !important; }
+        #dashboard-mestre .gm-overview-heading p { color: #c6d9eb; }
+        #dashboard-mestre .gm-tab-count { padding: 2px 7px; border-radius: 999px; background: #9e3f35; font-size: .78rem; }
+        #dashboard-mestre .gm-overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+            gap: 10px;
+        }
+        #dashboard-mestre .gm-overview-link {
+            display: grid;
+            grid-template-columns: 22px minmax(0, 1fr) 12px;
+            gap: 10px;
+            align-items: center;
+            min-height: 76px;
+            padding: 12px;
+            text-align: left;
+            background: linear-gradient(135deg, #233649, #18222d);
+            color: #f1f6fc;
+            border: 1px solid #43586e;
+            border-radius: 9px;
+        }
+        #dashboard-mestre .gm-overview-link i { color: #9cc8f1; }
+        #dashboard-mestre .gm-overview-link small { display: block; color: #c4d1de; }
+        #dashboard-mestre .gm-tab-panel > * { grid-column: 1 / -1 !important; min-width: 0; }
+        #dashboard-mestre .gm-players-title { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+        #dashboard-mestre .gm-roll-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: start; }
+        #dashboard-mestre .gm-roll-grid > div { min-width: 0; margin-top: 0; }
+        #dashboard-mestre #transferencias-itens-lista article p { color: #392719 !important; overflow-wrap: anywhere; }
+        #dashboard-mestre #transferencias-itens-lista article select { max-width: 100%; }
+        #dashboard-mestre .gm-comms-layout > * { min-width: 0; }
+        #dashboard-mestre .gm-comms-tools select, #dashboard-mestre .gm-roll-grid select { max-width: 100%; }
+        @media (max-width: 480px) {
+            #dashboard-mestre .gm-dashboard-header { background-position: 75% 55%; align-items: flex-end; gap: 6px; }
+            #dashboard-mestre .gm-dashboard-header button { font-size: 1rem; padding-inline: 12px; }
+            #dashboard-mestre .gm-tablist { gap: 5px; }
+            #dashboard-mestre [role="tab"] { font-size: .9rem; }
+        }
+    </style>
 </head>
 <body>
     <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4">
@@ -1438,51 +1541,36 @@
                 <div class="gm-dashboard-header flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 border-b-2 border-[#3a2517] pb-4">
                     <div>
                         <h1 class="fonte-titulo text-4xl md:text-5xl text-[#1a110a]">CENTRAL DO MESTRE</h1>
-                        <p class="text-[#3a2517] text-lg font-bold fonte-papel">Administração de personagens e PDMs.</p>
+                        <p class="text-[#3a2517] text-lg font-bold fonte-papel">Como Sobreviver ao Apocalipse</p>
                     </div>
                     <div class="flex flex-col md:flex-row gap-2 w-full md:w-auto">
-                        <button id="btn-criar-pdm-dashboard" class="fonte-titulo text-xl px-4 py-2 rounded btn-perigo w-full md:w-auto">+ CRIAR PDM</button>
                         <button id="btn-sair-mestre" class="fonte-titulo text-xl px-4 py-2 rounded btn-metal w-full md:w-auto">SAIR</button>
                     </div>
                 </div>
+                <div class="gm-tablist" role="tablist" aria-label="Ferramentas da Central do Mestre">
+                    <button type="button" role="tab" id="gm-tab-visao" aria-controls="gm-painel-visao" aria-selected="true" tabindex="0"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> <span>Visão geral</span></button>
+                    <button type="button" role="tab" id="gm-tab-comunicacao" aria-controls="gm-painel-comunicacao" aria-selected="false" tabindex="-1"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> <span>Comunicação</span></button>
+                    <button type="button" role="tab" id="gm-tab-jogadores" aria-controls="gm-painel-jogadores" aria-selected="false" tabindex="-1"><i class="fa-solid fa-users" aria-hidden="true"></i> <span>Jogadores</span></button>
+                    <button type="button" role="tab" id="gm-tab-pedidos" aria-controls="gm-painel-pedidos" aria-selected="false" tabindex="-1"><i class="fa-solid fa-inbox" aria-hidden="true"></i> <span>Pedidos</span><span class="gm-tab-count" data-gm-count hidden></span></button>
+                    <button type="button" role="tab" id="gm-tab-rolagens" aria-controls="gm-painel-rolagens" aria-selected="false" tabindex="-1"><i class="fa-solid fa-dice" aria-hidden="true"></i> <span>Rolagens</span></button>
+                    <button type="button" role="tab" id="gm-tab-loot" aria-controls="gm-painel-loot" aria-selected="false" tabindex="-1"><i class="fa-solid fa-box-open" aria-hidden="true"></i> <span>Gerador de itens</span></button>
+                </div>
+                <section class="gm-tab-panel" id="gm-painel-visao" role="tabpanel" aria-labelledby="gm-tab-visao" tabindex="0">
+                    <div class="gm-overview-heading"><h2 class="fonte-titulo">Visão geral</h2><p id="gm-status-pedidos" role="status">Consultando pedidos pendentes…</p></div>
                 <div class="gm-dashboard-stats flex flex-wrap gap-4 mb-6 text-[#1a110a] font-bold text-lg font-papel">
                     <span id="contador-fichas" class="bg-black/10 px-3 py-1 rounded border border-[#3a2517]">Fichas: —</span>
                     <span id="contador-pdms" class="bg-black/10 px-3 py-1 rounded border border-[#3a2517]">PDMs: —</span>
                     <span id="contador-contas" class="bg-black/10 px-3 py-1 rounded border border-[#3a2517]">Contas: —</span>
                 </div>
-                
-                <section class="gm-dashboard-card gm-dashboard-accounts mb-8 rounded-lg border-2 border-[#3a2517] bg-black/5 p-3 md:p-4">
-                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-[#3a2517] pb-2">
-                        <div>
-                            <h2 class="fonte-titulo text-3xl text-[#1a110a]">CONTAS DE JOGADORES</h2>
-                            <p class="text-base text-[#3a2517] font-bold fonte-papel">UIDs registrados automaticamente. Use COPIAR UID para vincular uma ficha.</p>
-                        </div>
-                        <button id="btn-atualizar-contas" class="px-4 py-2 rounded btn-metal font-bold text-base w-full md:w-auto">ATUALIZAR CONTAS</button>
+                    <div class="gm-overview-grid">
+                        <button type="button" class="gm-overview-link" data-gm-open="comunicacao"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span><strong>Comunicação</strong><small>Canal geral e conversas privadas</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="gm-overview-link" data-gm-open="jogadores"><i class="fa-solid fa-users" aria-hidden="true"></i><span><strong>Jogadores</strong><small>Fichas, contas e PDMs</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="gm-overview-link" data-gm-open="pedidos"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span><strong>Pedidos</strong><small>Acessos e transferências de itens</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="gm-overview-link" data-gm-open="rolagens"><i class="fa-solid fa-dice" aria-hidden="true"></i><span><strong>Rolagens</strong><small>Dados e histórico da mesa</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="gm-overview-link" data-gm-open="loot"><i class="fa-solid fa-box-open" aria-hidden="true"></i><span><strong>Gerador de itens</strong><small>Suprimentos e equipamentos</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                     </div>
-                    <div id="lista-contas-jogadores" class="flex flex-col gap-2"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando contas...</p></div>
                 </section>
-
-                <section class="gm-dashboard-card gm-dashboard-pending mb-8 rounded-lg border-2 border-[#8a1313] bg-red-900/10 p-3 md:p-4 shadow-[inset_0_0_20px_rgba(138,19,19,0.3)]">
-                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-[#8a1313] pb-2">
-                        <div>
-                            <h2 class="fonte-titulo text-3xl text-[#8a1313]">SOLICITAÇÕES DE ACESSO PENDENTES</h2>
-                            <p class="text-base text-[#3a2517] font-bold fonte-papel">Convidados que pediram acesso. Aprove ou recuse.</p>
-                        </div>
-                        <button id="btn-atualizar-solicitacoes" class="px-4 py-2 rounded btn-metal font-bold text-base w-full md:w-auto">ATUALIZAR</button>
-                    </div>
-                    <div id="solicitacoes-mestre" class="flex flex-col gap-2"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando solicitações...</p></div>
-                </section>
-
-                <section id="transferencias-itens-panel" class="gm-dashboard-card mb-8 rounded-lg border-2 border-amber-700 bg-amber-900/10 p-3 md:p-4">
-                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-amber-800 pb-2">
-                        <div><h2 class="fonte-titulo text-3xl text-amber-300">TRANSFERÊNCIAS DE ITENS</h2>
-                        <p class="text-base text-amber-100 font-bold fonte-papel">Revise quem envia, o item e o personagem destinatário. A aprovação move o item diretamente para o cofre.</p></div>
-                        <div class="flex items-center gap-3 w-full md:w-auto"><span id="transferencias-itens-contador" class="rounded-full bg-amber-900 px-3 py-1 text-sm font-bold text-white">0 pendentes</span>
-                        <button id="btn-atualizar-transferencias" type="button" class="px-4 py-2 rounded btn-metal font-bold text-base">ATUALIZAR</button></div>
-                    </div>
-                    <div id="transferencias-itens-lista" class="flex flex-col gap-3"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Aguardando solicitações...</p></div>
-                </section>
-
+                <section class="gm-tab-panel" id="gm-painel-comunicacao" role="tabpanel" aria-labelledby="gm-tab-comunicacao" tabindex="0" hidden>
                 <section id="central-comunicacao-mestre" class="mb-8 rounded-lg border-2 border-sky-900 bg-[#101820] p-3 md:p-4 text-slate-100 shadow-xl">
                     <div class="gm-comms-header flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-sky-700 pb-3 mb-3">
                         <div><h2 class="fonte-titulo text-3xl text-sky-200">CENTRAL DE COMUNICAÇÃO</h2><p class="text-sm text-slate-300">Envie mensagens privadas ou para vários sobreviventes. O histórico fica salvo.</p></div>
@@ -1504,6 +1592,124 @@
                                 <p class="text-xs text-slate-400 mt-2">Nesta versão gratuita, a central transmite mensagens de texto. Os alertas sonoros do rádio funcionam normalmente.</p>
                             </div>
 
+                            <div class="rounded border border-slate-700 bg-black/30 p-3">
+                                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-2"><h3 class="font-bold text-lg text-sky-100">REGISTRO DE COMUNICAÇÕES</h3><div class="flex gap-2 items-center"><select id="comm-master-filtro" class="rounded bg-slate-900 border border-slate-600 p-2 text-xs text-white"><option value="todas">Todas as conversas</option><option value="grupo_geral">Grupo Geral</option></select><button id="comm-master-atualizar" class="text-xs underline text-sky-300">Atualizar</button></div></div>
+                                <div class="flex flex-wrap gap-2 mb-2">
+                                    <button id="comm-selecionar-mensagens" type="button" class="rounded bg-slate-700 hover:bg-slate-600 px-3 py-2 text-sm font-bold text-white">SELECIONAR TODAS (MENSAGENS)</button>
+                                    <button id="comm-excluir-mensagens" type="button" class="rounded bg-red-800 hover:bg-red-700 px-3 py-2 text-sm font-bold text-white">EXCLUIR SELECIONADAS (0)</button>
+                                </div>
+
+                                <div id="comm-master-historico" class="comm-chat-list"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CONVERSAS ATIVAS DO MESTRE -->
+                    <div class="gm-conversations-section mt-5 border-t border-sky-800 pt-4">
+
+                        <div class="mb-3">
+                            <h3 class="font-bold text-xl text-sky-100">CONVERSAS ATIVAS</h3>
+                            <p class="text-sm text-slate-400">
+                                Selecione um jogador para abrir e continuar a conversa.
+                            </p>
+                        </div>
+
+                        <div class="comm-master-conversas">
+
+                            <!-- LISTA DE CONVERSAS -->
+                            <div class="comm-master-conversas-lista">
+                                <div class="font-bold text-sky-200 text-sm mb-3">
+                                    JOGADORES
+                                </div>
+
+                                <div id="comm-master-conversas-lista">
+                                    <p class="text-sm text-slate-400 text-center py-4">
+                                        Carregando conversas...
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- PAINEL DA CONVERSA -->
+                            <div class="comm-master-conversa-painel">
+
+                                <div class="p-3 border-b border-slate-700 bg-black/20">
+                                    <h4 id="comm-master-conversa-titulo"
+                                        class="font-bold text-lg text-sky-100">
+                                        Selecione uma conversa
+                                    </h4>
+                                </div>
+
+                                <div id="comm-master-conversa-historico"
+                                     class="comm-master-conversa-historico">
+                                    <p class="text-slate-400 text-center py-8">
+                                        Selecione um jogador para visualizar as mensagens.
+                                    </p>
+                                </div>
+
+                                <!-- CAMPO FIXO DE RESPOSTA -->
+                                <div class="comm-master-conversa-composer">
+
+                                    <textarea
+                                        id="comm-master-resposta-texto"
+                                        rows="2"
+                                        maxlength="2000"
+                                        placeholder="Digite sua resposta..."
+                                        disabled></textarea>
+
+                                    <div class="flex justify-end mt-2">
+                                        <button
+                                            id="comm-master-resposta-enviar"
+                                            type="button"
+                                            disabled
+                                            class="rounded bg-sky-700 hover:bg-sky-600 px-5 py-2 font-bold">
+                                            ENVIAR RESPOSTA
+                                        </button>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                </section>
+                <section class="gm-tab-panel" id="gm-painel-jogadores" role="tabpanel" aria-labelledby="gm-tab-jogadores" tabindex="0" hidden>
+                <div class="gm-dashboard-cards-title gm-players-title"><h2 class="fonte-titulo">Fichas e PDMs</h2><button id="btn-criar-pdm-dashboard" class="fonte-titulo text-xl px-4 py-2 rounded btn-perigo w-full md:w-auto">+ CRIAR PDM</button></div>
+                <div id="cards-mestre" class="gm-dashboard-cards grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando fichas...</p></div>
+                <section class="gm-dashboard-card gm-dashboard-accounts mb-8 rounded-lg border-2 border-[#3a2517] bg-black/5 p-3 md:p-4">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-[#3a2517] pb-2">
+                        <div>
+                            <h2 class="fonte-titulo text-3xl text-[#1a110a]">CONTAS DE JOGADORES</h2>
+                            <p class="text-base text-[#3a2517] font-bold fonte-papel">UIDs registrados automaticamente. Use COPIAR UID para vincular uma ficha.</p>
+                        </div>
+                        <button id="btn-atualizar-contas" class="px-4 py-2 rounded btn-metal font-bold text-base w-full md:w-auto">ATUALIZAR CONTAS</button>
+                    </div>
+                    <div id="lista-contas-jogadores" class="flex flex-col gap-2"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando contas...</p></div>
+                </section>
+                </section>
+                <section class="gm-tab-panel" id="gm-painel-pedidos" role="tabpanel" aria-labelledby="gm-tab-pedidos" tabindex="0" hidden>
+                <section class="gm-dashboard-card gm-dashboard-pending mb-8 rounded-lg border-2 border-[#8a1313] bg-red-900/10 p-3 md:p-4 shadow-[inset_0_0_20px_rgba(138,19,19,0.3)]">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-[#8a1313] pb-2">
+                        <div>
+                            <h2 class="fonte-titulo text-3xl text-[#8a1313]">SOLICITAÇÕES DE ACESSO PENDENTES</h2>
+                            <p class="text-base text-[#3a2517] font-bold fonte-papel">Convidados que pediram acesso. Aprove ou recuse.</p>
+                        </div>
+                        <button id="btn-atualizar-solicitacoes" class="px-4 py-2 rounded btn-metal font-bold text-base w-full md:w-auto">ATUALIZAR</button>
+                    </div>
+                    <div id="solicitacoes-mestre" class="flex flex-col gap-2"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando solicitações...</p></div>
+                </section>
+
+                <section id="transferencias-itens-panel" class="gm-dashboard-card mb-8 rounded-lg border-2 border-amber-700 bg-amber-900/10 p-3 md:p-4">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-amber-800 pb-2">
+                        <div><h2 class="fonte-titulo text-3xl text-amber-300">TRANSFERÊNCIAS DE ITENS</h2>
+                        <p class="text-base text-amber-100 font-bold fonte-papel">Revise quem envia, o item e o personagem destinatário. A aprovação move o item diretamente para o cofre.</p></div>
+                        <div class="flex items-center gap-3 w-full md:w-auto"><span id="transferencias-itens-contador" class="rounded-full bg-amber-900 px-3 py-1 text-sm font-bold text-white">0 pendentes</span>
+                        <button id="btn-atualizar-transferencias" type="button" class="px-4 py-2 rounded btn-metal font-bold text-base">ATUALIZAR</button></div>
+                    </div>
+                    <div id="transferencias-itens-lista" class="flex flex-col gap-3"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Aguardando solicitações...</p></div>
+                </section>
+                </section>
+                <section class="gm-tab-panel" id="gm-painel-rolagens" role="tabpanel" aria-labelledby="gm-tab-rolagens" tabindex="0" hidden>
+                    <div class="gm-roll-grid">
                             <div class="rounded border border-amber-700 bg-black/30 p-3 mt-3">
                                 <h3 class="font-bold text-lg text-amber-200 mb-3">🎲 ROLAGEM DE DADOS</h3>
 
@@ -1579,96 +1785,19 @@
                                         </select>
                                     </label>
                                 </div>
+                                <div class="flex flex-wrap gap-2 mb-2">
+                                    <button id="comm-selecionar-rolagens" type="button" class="rounded bg-slate-700 hover:bg-slate-600 px-3 py-2 text-sm font-bold text-white">SELECIONAR TODAS (ROLAGENS)</button>
+                                    <button id="comm-excluir-rolagens" type="button" class="rounded bg-red-800 hover:bg-red-700 px-3 py-2 text-sm font-bold text-white">EXCLUIR ROLAGENS (0)</button>
+                                </div>
                                 <div id="rolagem-master-historico" class="comm-chat-list">
                                     <p class="text-sm text-slate-400 text-center py-4">
                                         Nenhuma rolagem registrada.
                                     </p>
                                 </div>
                             </div>
-
-                            <div class="rounded border border-slate-700 bg-black/30 p-3">
-                                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-2"><h3 class="font-bold text-lg text-sky-100">REGISTRO DE COMUNICAÇÕES</h3><div class="flex gap-2 items-center"><select id="comm-master-filtro" class="rounded bg-slate-900 border border-slate-600 p-2 text-xs text-white"><option value="todas">Todas as conversas</option><option value="grupo_geral">Grupo Geral</option></select><button id="comm-master-atualizar" class="text-xs underline text-sky-300">Atualizar</button></div></div>
-                                <div class="flex flex-wrap gap-2 mb-2">
-                                    <button id="comm-selecionar-mensagens" type="button" class="rounded bg-slate-700 hover:bg-slate-600 px-3 py-2 text-sm font-bold text-white">SELECIONAR TODAS (MENSAGENS)</button>
-                                    <button id="comm-excluir-mensagens" type="button" class="rounded bg-red-800 hover:bg-red-700 px-3 py-2 text-sm font-bold text-white">EXCLUIR SELECIONADAS (0)</button>
-                                </div>
-                                <div class="flex flex-wrap gap-2 mb-2">
-                                    <button id="comm-selecionar-rolagens" type="button" class="rounded bg-slate-700 hover:bg-slate-600 px-3 py-2 text-sm font-bold text-white">SELECIONAR TODAS (ROLAGENS)</button>
-                                    <button id="comm-excluir-rolagens" type="button" class="rounded bg-red-800 hover:bg-red-700 px-3 py-2 text-sm font-bold text-white">EXCLUIR ROLAGENS (0)</button>
-                                </div>
-                                <div id="comm-master-historico" class="comm-chat-list"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- CONVERSAS ATIVAS DO MESTRE -->
-                    <div class="gm-conversations-section mt-5 border-t border-sky-800 pt-4">
-
-                        <div class="mb-3">
-                            <h3 class="font-bold text-xl text-sky-100">CONVERSAS ATIVAS</h3>
-                            <p class="text-sm text-slate-400">
-                                Selecione um jogador para abrir e continuar a conversa.
-                            </p>
-                        </div>
-
-                        <div class="comm-master-conversas">
-
-                            <!-- LISTA DE CONVERSAS -->
-                            <div class="comm-master-conversas-lista">
-                                <div class="font-bold text-sky-200 text-sm mb-3">
-                                    JOGADORES
-                                </div>
-
-                                <div id="comm-master-conversas-lista">
-                                    <p class="text-sm text-slate-400 text-center py-4">
-                                        Carregando conversas...
-                                    </p>
-                                </div>
-                            </div>
-
-                            <!-- PAINEL DA CONVERSA -->
-                            <div class="comm-master-conversa-painel">
-
-                                <div class="p-3 border-b border-slate-700 bg-black/20">
-                                    <h4 id="comm-master-conversa-titulo"
-                                        class="font-bold text-lg text-sky-100">
-                                        Selecione uma conversa
-                                    </h4>
-                                </div>
-
-                                <div id="comm-master-conversa-historico"
-                                     class="comm-master-conversa-historico">
-                                    <p class="text-slate-400 text-center py-8">
-                                        Selecione um jogador para visualizar as mensagens.
-                                    </p>
-                                </div>
-
-                                <!-- CAMPO FIXO DE RESPOSTA -->
-                                <div class="comm-master-conversa-composer">
-
-                                    <textarea
-                                        id="comm-master-resposta-texto"
-                                        rows="2"
-                                        maxlength="2000"
-                                        placeholder="Digite sua resposta..."
-                                        disabled></textarea>
-
-                                    <div class="flex justify-end mt-2">
-                                        <button
-                                            id="comm-master-resposta-enviar"
-                                            type="button"
-                                            disabled
-                                            class="rounded bg-sky-700 hover:bg-sky-600 px-5 py-2 font-bold">
-                                            ENVIAR RESPOSTA
-                                        </button>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </section>
-
+                <section class="gm-tab-panel" id="gm-painel-loot" role="tabpanel" aria-labelledby="gm-tab-loot" tabindex="0" hidden>
                 <section class="gm-dashboard-loot mb-8 rounded-lg border-2 border-[#3a2517] bg-black/5 p-3 md:p-4">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-[#3a2517] pb-2">
                         <div>
@@ -1691,9 +1820,7 @@
                         <div id="loot-conteudo"></div>
                     </div>
                 </section>
-
-                <div class="gm-dashboard-cards-title mb-3 border-b-2 border-[#3a2517] pb-2"><h2 class="fonte-titulo text-4xl text-[#1a110a]">FICHAS E PDMs</h2></div>
-                <div id="cards-mestre" class="gm-dashboard-cards grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando fichas...</p></div>
+                </section>
             </div>
         </section>
 
