@@ -1146,6 +1146,29 @@
         }
 
 
+        @media (max-width: 1023px) {
+            main.ficha-layout-desktop {
+                display: grid !important;
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-areas:
+                    "cabecalho"
+                    "atributos"
+                    "equipamento"
+                    "inventario"
+                    "talentos"
+                    "diario";
+                gap: 16px;
+            }
+            main.ficha-layout-desktop > header { grid-area: cabecalho; }
+            main.ficha-layout-desktop > .layout-superior-ficha,
+            main.ficha-layout-desktop > .layout-inferior-ficha,
+            main.ficha-layout-desktop .painel-coluna-direita { display: contents !important; }
+            main.ficha-layout-desktop .painel-atributos { grid-area: atributos; }
+            main.ficha-layout-desktop .painel-equipamento { grid-area: equipamento; }
+            main.ficha-layout-desktop .painel-inventario { grid-area: inventario; }
+            main.ficha-layout-desktop .painel-talentos { grid-area: talentos; }
+            main.ficha-layout-desktop .painel-diario { grid-area: diario; }
+        }
         /* Layout amplo: distribui os cinco painéis em três colunas, sem alterar o celular. */
         @media (min-width: 1024px) {
             main.ficha-layout-desktop {
@@ -1153,8 +1176,8 @@
                 grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.1fr);
                 grid-template-areas:
                     "cabecalho cabecalho cabecalho"
-                    "atributos equipamento inventario"
-                    "talentos equipamento diario";
+                    "atributos equipamento direita"
+                    "talentos equipamento direita";
                 align-items: stretch;
                 gap: 12px;
             }
@@ -1163,9 +1186,16 @@
             main.ficha-layout-desktop > .layout-inferior-ficha { display: contents !important; }
             main.ficha-layout-desktop .painel-atributos { grid-area: atributos; }
             main.ficha-layout-desktop .painel-equipamento { grid-area: equipamento; min-height: 100%; }
-            main.ficha-layout-desktop .painel-inventario { grid-area: inventario; }
+            main.ficha-layout-desktop .painel-coluna-direita {
+                grid-area: direita;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                min-height: 100%;
+            }
+            main.ficha-layout-desktop .painel-inventario { flex: 0 0 auto; }
             main.ficha-layout-desktop .painel-talentos { grid-area: talentos; min-height: 360px; }
-            main.ficha-layout-desktop .painel-diario { grid-area: diario; min-height: 420px; }
+            main.ficha-layout-desktop .painel-diario { flex: 1 1 auto; min-height: 320px; }
             main.ficha-layout-desktop .painel-diario > div { flex: 1 1 auto; min-height: 0; }
             main.ficha-layout-desktop .cofre-panel {
                 display: flex;
@@ -1186,7 +1216,7 @@
         #walkie-desktop-slot { display:none; }
         @media (min-width: 1024px) {
             #walkie-area-home { display:none; }
-            #walkie-desktop-slot { display:flex; flex:1 0 auto; align-items:center; justify-content:center; margin-top:auto; padding:16px 4px 8px; border-top:1px solid rgba(92,58,33,.45); }
+            #walkie-desktop-slot { display:flex; flex:0 0 auto; align-items:flex-start; justify-content:flex-start; margin-top:0; padding:8px 4px 0; border-top:0; }
             #walkie-area.walkie-desktop-layout { width:100%; max-width:none; margin:0; padding:0; justify-content:center; }
             #walkie-area.walkie-desktop-layout .walkie-device { width:min(190px,100%); min-height:360px; }
         }
@@ -1661,6 +1691,7 @@
                         </section>
                     </section>
                     
+                    <div class="painel-coluna-direita">
                     <section class="painel-papel painel-inventario flex flex-col">
                         <h3 class="titulo-painel">INVENTÁRIO DA MOCHILA</h3>
                         <div class="p-3 md:p-4 flex-1 flex flex-col">
@@ -1678,11 +1709,13 @@
                             <div id="walkie-desktop-slot" aria-label="Rádio comunicador"></div>
                         </div>
                     </section>
+                    <section class="painel-papel painel-diario flex flex-col"><h3 class="titulo-painel">DIÁRIO</h3><div class="p-3 md:p-4 flex-1"><textarea id="diario" class="input-campo w-full h-full resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></div></section>
+                    </div>
                 </div>
                 
                 <div class="layout-inferior-ficha grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4">
                     <section class="painel-papel painel-talentos flex flex-col"><h3 class="titulo-painel">TALENTOS</h3><div class="p-3 md:p-4 flex-1"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 fonte-papel font-bold" id="talentos"></div></div></section>
-                    <section class="painel-papel painel-diario flex flex-col"><h3 class="titulo-painel">DIÁRIO</h3><div class="p-3 md:p-4 flex-1"><textarea id="diario" class="input-campo w-full h-full resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></div></section>
+
                 </div>
             </main>
             <div id="walkie-area-home">
