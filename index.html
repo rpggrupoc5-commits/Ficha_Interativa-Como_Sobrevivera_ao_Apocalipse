@@ -1145,6 +1145,44 @@
             font-size: 12px;
         }
 
+
+        /* Layout amplo: distribui os cinco painéis em três colunas, sem alterar o celular. */
+        @media (min-width: 1024px) {
+            main.ficha-layout-desktop {
+                display: grid !important;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.1fr);
+                grid-template-areas:
+                    "cabecalho cabecalho cabecalho"
+                    "atributos equipamento inventario"
+                    "talentos equipamento diario";
+                align-items: stretch;
+                gap: 12px;
+            }
+            main.ficha-layout-desktop > header { grid-area: cabecalho; }
+            main.ficha-layout-desktop > .layout-superior-ficha,
+            main.ficha-layout-desktop > .layout-inferior-ficha { display: contents !important; }
+            main.ficha-layout-desktop .painel-atributos { grid-area: atributos; }
+            main.ficha-layout-desktop .painel-equipamento { grid-area: equipamento; min-height: 100%; }
+            main.ficha-layout-desktop .painel-inventario { grid-area: inventario; }
+            main.ficha-layout-desktop .painel-talentos { grid-area: talentos; min-height: 360px; }
+            main.ficha-layout-desktop .painel-diario { grid-area: diario; min-height: 420px; }
+            main.ficha-layout-desktop .painel-diario > div { flex: 1 1 auto; min-height: 0; }
+            main.ficha-layout-desktop .cofre-panel {
+                display: flex;
+                flex: 1 1 auto;
+                flex-direction: column;
+                min-height: 0;
+                margin-bottom: 16px;
+            }
+            main.ficha-layout-desktop .cofre-grid {
+                flex: 1 1 auto;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-rows: repeat(4, minmax(72px, 1fr));
+                align-content: stretch;
+                min-height: 0;
+            }
+            main.ficha-layout-desktop .cofre-slot { aspect-ratio: auto; min-height: 0; }
+        }
         #walkie-desktop-slot { display:none; }
         @media (min-width: 1024px) {
             #walkie-area-home { display:none; }
@@ -1467,7 +1505,7 @@
                 </div>
             </div>
             
-            <main class="max-w-[1500px] mx-auto flex flex-col gap-4 px-2 relative z-10">
+            <main class="ficha-layout-desktop max-w-[1500px] mx-auto flex flex-col gap-4 px-2 relative z-10">
                 <header class="painel-papel p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center flex-wrap gap-4 border-b-4 border-[#3a2517]">
                     <div class="flex flex-col xl:flex-row items-center gap-4 w-full xl:w-auto">
                         <h1 class="fonte-titulo text-4xl leading-none text-[#8a1313] drop-shadow-sm text-center xl:text-left">COMO SOBREVIVER AO<br><span class="text-5xl">APOCALIPSE</span></h1>
@@ -1486,7 +1524,7 @@
                     </div>
                 </header>
                 
-                <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.4fr_1.1fr] gap-4">
+                <div class="layout-superior-ficha grid grid-cols-1 lg:grid-cols-[1fr_1.4fr_1.1fr] gap-4">
                     <section class="painel-papel painel-atributos flex flex-col">
                         <h3 class="titulo-painel">ATRIBUTOS</h3>
                         <div class="pv-card mx-3 mt-3 md:mx-4 md:mt-4 rounded-lg border-2 border-[#704b28] bg-gradient-to-br from-[#e8d2ad] to-[#c1a078] p-3 md:p-4 text-[#24170d] shadow-md fonte-papel">
@@ -1582,7 +1620,7 @@
                         </div>
                     </section>
                     
-                    <section class="painel-papel flex flex-col">
+                    <section class="painel-papel painel-equipamento flex flex-col">
                         <h3 class="titulo-painel">EQUIPAMENTO</h3>
                         <div class="equip-grid p-3 md:p-4 flex-1">
                             <div class="slot-vazio slot-cabeca rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-helmet-safety text-2xl mb-1 opacity-50"></i>CABEÇA</div>
@@ -1623,7 +1661,7 @@
                         </section>
                     </section>
                     
-                    <section class="painel-papel flex flex-col">
+                    <section class="painel-papel painel-inventario flex flex-col">
                         <h3 class="titulo-painel">INVENTÁRIO DA MOCHILA</h3>
                         <div class="p-3 md:p-4 flex-1 flex flex-col">
                             <div class="inventario-grid grid grid-cols-4 gap-2 mb-4" id="inventario"></div>
@@ -1642,9 +1680,9 @@
                     </section>
                 </div>
                 
-                <div class="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4">
-                    <section class="painel-papel flex flex-col"><h3 class="titulo-painel">TALENTOS</h3><div class="p-3 md:p-4 flex-1"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 fonte-papel font-bold" id="talentos"></div></div></section>
-                    <section class="painel-papel flex flex-col"><h3 class="titulo-painel">DIÁRIO</h3><div class="p-3 md:p-4 flex-1"><textarea id="diario" class="input-campo w-full h-full resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></div></section>
+                <div class="layout-inferior-ficha grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4">
+                    <section class="painel-papel painel-talentos flex flex-col"><h3 class="titulo-painel">TALENTOS</h3><div class="p-3 md:p-4 flex-1"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 fonte-papel font-bold" id="talentos"></div></div></section>
+                    <section class="painel-papel painel-diario flex flex-col"><h3 class="titulo-painel">DIÁRIO</h3><div class="p-3 md:p-4 flex-1"><textarea id="diario" class="input-campo w-full h-full resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></div></section>
                 </div>
             </main>
             <div id="walkie-area-home">
