@@ -1356,59 +1356,63 @@ if (pesoPersonagemInput) pesoPersonagemInput.addEventListener('input', recalcula
 
 const modalHTML = `
     <div id="modal-item" class="fixed inset-0 bg-black/80 z-50 flex justify-center items-center overflow-y-auto p-3 sm:p-4 hidden">
-        <div class="painel-papel p-4 sm:p-6 rounded-lg w-full max-w-[400px] max-h-[calc(100vh-1.5rem)] flex flex-col gap-3 relative overflow-y-auto overscroll-contain" style="max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);">
-            <h3 class="fonte-titulo text-2xl text-[#111] border-b border-black/30 pb-2 mb-2">DADOS DO ITEM</h3>
-            <div class="flex gap-4">
-                <div id="modal-preview" class="w-24 h-24 rounded flex flex-col justify-center items-center relative overflow-hidden text-black/30 border-2 border-dashed border-[#3a2e27] bg-black/10">
-                    <i class="fa-solid fa-camera text-2xl mb-1"></i>
-                    <span class="text-[9px] font-bold text-center leading-tight">SEM IMAGEM</span>
+        <div class="painel-papel p-4 sm:p-5 rounded-lg w-full max-w-[780px] max-h-[calc(100vh-1.5rem)] grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 relative overflow-y-auto overscroll-contain" style="max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);">
+            <h3 class="fonte-titulo text-2xl text-[#111] border-b border-black/30 pb-2 mb-1 md:col-span-2">DADOS DO ITEM</h3>
+
+            <div class="flex min-w-0 flex-col gap-3">
+                <div class="flex gap-4">
+                    <div id="modal-preview" class="w-24 h-24 shrink-0 rounded flex flex-col justify-center items-center relative overflow-hidden text-black/30 border-2 border-dashed border-[#3a2e27] bg-black/10">
+                        <i class="fa-solid fa-camera text-2xl mb-1"></i>
+                        <span class="text-[9px] font-bold text-center leading-tight">SEM IMAGEM</span>
+                    </div>
+                    <div class="flex-1 min-w-0 flex flex-col gap-2">
+                        <label class="flex flex-col text-sm font-bold text-[#111]">Nome do Item:<input type="text" id="modal-nome" class="input-campo p-2"></label>
+                        <button id="btn-upload" class="btn-metal p-2 rounded font-bold transition text-sm"><i class="fa-solid fa-camera"></i> Escolher Imagem</button>
+                    </div>
                 </div>
-                <div class="flex-1 flex flex-col gap-2">
-                    <label class="flex flex-col text-sm font-bold text-[#111]">Nome do Item:<input type="text" id="modal-nome" class="input-campo p-2"></label>
-                    <button id="btn-upload" class="btn-metal p-2 rounded font-bold transition text-sm"><i class="fa-solid fa-camera"></i> Escolher Imagem</button>
+                <div class="flex gap-2">
+                    <label class="flex flex-col text-sm font-bold text-[#111] flex-1">Quantidade:<input type="number" id="modal-qtd" value="1" class="input-campo p-2"></label>
+                    <label class="flex flex-col text-sm font-bold text-[#111] flex-1">Peso Unit. (kg):<input type="text" id="modal-peso" class="input-campo p-2" placeholder="Ex: 0.5"></label>
+                </div>
+                <div class="text-right font-bold text-sm text-[#8a1313]">
+                    Peso Total: <span id="modal-peso-total">0.00</span> kg
+                </div>
+                <div id="campos-mochila" class="hidden flex-col gap-2 border-t border-b border-[#3a2517] py-2">
+                    <label class="flex flex-col text-sm font-bold text-[#111]">Capacidade (Slots):
+                        <select id="modal-mochila-capacidade" class="input-campo p-2">
+                            <option value="4">4 Slots</option>
+                            <option value="8">8 Slots</option>
+                            <option value="12">12 Slots</option>
+                            <option value="16">16 Slots</option>
+                        </select>
+                    </label>
+                    <label class="flex items-center gap-2 text-sm font-bold text-[#111] cursor-pointer">
+                        <input type="checkbox" id="modal-mochila-ativa" class="w-5 h-5 accent-[#a81c1c]">
+                        Mochila Ativa (Habilitar inventário)
+                    </label>
+                </div>
+                <label class="flex flex-col text-sm font-bold text-[#111]">Descrição:<textarea id="modal-desc" class="input-campo p-2 resize-none h-14"></textarea></label>
+            </div>
+
+            <div class="flex min-w-0 flex-col justify-center gap-3">
+                <div id="linha-transferencia-cofre" class="hidden">
+                    <button id="btn-transferir-cofre" type="button" class="btn-metal w-full p-2 rounded font-bold"></button>
+                </div>
+                <div id="transferencia-jogador-campos" class="hidden rounded border-2 border-amber-800 bg-amber-50/90 p-3">
+                    <label class="flex flex-col gap-1 text-sm font-bold text-[#211b17]">Escolha o personagem que vai receber:
+                        <select id="transferencia-jogador-destino" class="input-campo p-2">
+                            <option value="">Carregando personagens...</option>
+                        </select>
+                    </label>
+                    <p class="mt-1 text-sm leading-snug text-[#3a2517]">O item só será movido depois que o Mestre aprovar. Salve as alterações do item antes de enviar o pedido.</p>
+                    <button id="btn-solicitar-transferencia" type="button" class="mt-2 w-full rounded border border-amber-900 bg-amber-800 p-2 font-bold text-white hover:bg-amber-900">SOLICITAR TRANSFERÊNCIA AO MESTRE</button>
                 </div>
             </div>
-            <div class="flex gap-2">
-                <label class="flex flex-col text-sm font-bold text-[#111] flex-1">Quantidade:<input type="number" id="modal-qtd" value="1" class="input-campo p-2"></label>
-                <label class="flex flex-col text-sm font-bold text-[#111] flex-1">Peso Unit. (kg):<input type="text" id="modal-peso" class="input-campo p-2" placeholder="Ex: 0.5"></label>
-            </div>
 
-            <div class="text-right font-bold text-sm text-[#8a1313] mt-1">
-                Peso Total: <span id="modal-peso-total">0.00</span> kg
-            </div>
-
-            <div id="campos-mochila" class="hidden flex-col gap-2 border-t border-b border-[#3a2517] py-2 my-1">
-                <label class="flex flex-col text-sm font-bold text-[#111]">Capacidade (Slots):
-                    <select id="modal-mochila-capacidade" class="input-campo p-2">
-                        <option value="4">4 Slots</option>
-                        <option value="8">8 Slots</option>
-                        <option value="12">12 Slots</option>
-                        <option value="16">16 Slots</option>
-                    </select>
-                </label>
-                <label class="flex items-center gap-2 text-sm font-bold text-[#111] cursor-pointer">
-                    <input type="checkbox" id="modal-mochila-ativa" class="w-5 h-5 accent-[#a81c1c]">
-                    Mochila Ativa (Habilitar inventário)
-                </label>
-            </div>
-
-            <label class="flex flex-col text-sm font-bold text-[#111]">Descrição:<textarea id="modal-desc" class="input-campo p-2 resize-none h-16"></textarea></label>
-            <div id="linha-transferencia-cofre" class="hidden">
-                <button id="btn-transferir-cofre" type="button" class="btn-metal w-full p-2 rounded font-bold"></button>
-            </div>
-            <div id="transferencia-jogador-campos" class="hidden rounded border-2 border-amber-800 bg-amber-50/90 p-3">
-                <label class="flex flex-col gap-1 text-sm font-bold text-[#211b17]">Escolha o personagem que vai receber:
-                    <select id="transferencia-jogador-destino" class="input-campo p-2">
-                        <option value="">Carregando personagens...</option>
-                    </select>
-                </label>
-                <p class="mt-1 text-sm leading-snug text-[#3a2517]">O item só será movido depois que o Mestre aprovar. Salve as alterações do item antes de enviar o pedido.</p>
-                <button id="btn-solicitar-transferencia" type="button" class="mt-2 w-full rounded border border-amber-900 bg-amber-800 p-2 font-bold text-white hover:bg-amber-900">SOLICITAR TRANSFERÊNCIA AO MESTRE</button>
-            </div>
-            <div class="flex justify-between mt-2 gap-2">
-                <button id="btn-excluir" class="btn-cinza p-2 rounded font-bold flex-1 hidden">Excluir</button>
-                <button id="btn-cancelar" class="btn-cinza p-2 rounded font-bold flex-1">Cancelar</button>
-                <button id="btn-salvar-item" class="btn-perigo p-2 rounded font-bold flex-1">Salvar</button>
+            <div class="flex flex-wrap justify-between gap-2 md:col-span-2">
+                <button id="btn-excluir" class="btn-cinza p-2 rounded font-bold flex-1 min-w-[90px] hidden">Excluir</button>
+                <button id="btn-cancelar" class="btn-cinza p-2 rounded font-bold flex-1 min-w-[90px]">Cancelar</button>
+                <button id="btn-salvar-item" class="btn-perigo p-2 rounded font-bold flex-1 min-w-[90px]">Salvar</button>
             </div>
         </div>
     </div>
