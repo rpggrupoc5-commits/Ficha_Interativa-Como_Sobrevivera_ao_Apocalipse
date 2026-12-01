@@ -1719,11 +1719,20 @@ function renderizarItem(q, dados) {
 
     q.innerHTML = `
         ${dados.img ? `<img src="${dados.img}" style="width:100%;height:100%;object-fit:contain;position:absolute;top:0;left:0;padding:4px;z-index:1;">` : ''}
-        <div class="text-[10px] font-bold bg-black/40 text-white px-1 rounded leading-tight w-full absolute bottom-0 left-0 z-10 text-center ${classeTexto}">
-            ${dados.nome} <br>
-            <span class="text-gray-300">Qtd: ${dados.qtd}</span> |
-            <span class="text-gray-300">${pesoTotal}kg</span>
-        </div>
+        ${isEquipamento || isCofre
+            ? `<div class="text-[10px] font-bold bg-black/40 text-white px-1 rounded leading-tight w-full absolute bottom-0 left-0 z-10 text-center ${classeTexto}">
+                ${dados.nome} <br>
+                <span class="text-gray-300">Qtd: ${dados.qtd}</span> |
+                <span class="text-gray-300">${pesoTotal}kg</span>
+            </div>`
+            : `<div class="item-legenda ${classeTexto}">
+                <span class="item-legenda-nome">${dados.nome}</span>
+                <span class="item-legenda-detalhes">
+                    <span>Qtd: ${dados.qtd}</span>
+                    <span aria-hidden="true">•</span>
+                    <span>${pesoTotal} kg</span>
+                </span>
+            </div>`}
         <div class="absolute inset-0 bg-black/80 text-white text-[10px] p-1 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-center items-center pointer-events-none z-20">
             <span class="font-bold mb-1">EDITAR</span>
             ${dados.desc ? `<span class="italic text-gray-300 truncate w-full text-center">"${dados.desc}"</span>` : ''}
