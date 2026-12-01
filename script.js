@@ -225,6 +225,15 @@ function ajustarMunicaoNoModal(delta) {
     campo.value = String(atual);
     atualizarModalArmaMunicao();
 }
+function limitarMunicaoModal() {
+    const campo = document.getElementById('arma-modal-municao');
+    const capacidade = Math.max(0, Math.floor(Number(document.getElementById('arma-modal-capacidade')?.value) || 0));
+    if (!campo) return;
+    let atual = Math.max(0, Math.floor(Number(campo.value) || 0));
+    if (capacidade > 0) atual = Math.min(atual, capacidade);
+    campo.value = String(atual);
+    atualizarModalArmaMunicao();
+}
 
 function salvarArmaDoModal() {
     if (!armaPendente) return;
@@ -4045,12 +4054,9 @@ document.getElementById('arma-modal-tipo')?.addEventListener('change', atualizar
 document.getElementById('arma-modal-municao-menos')?.addEventListener('click', () => ajustarMunicaoNoModal(-1));
 document.getElementById('arma-modal-municao-mais')?.addEventListener('click', () => ajustarMunicaoNoModal(1));
 document.getElementById('arma-modal-municao')?.addEventListener('input', atualizarModalArmaMunicao);
-document.getElementById('arma-modal-capacidade')?.addEventListener('input', () => {
-    const capacidade = Math.max(0, Math.floor(Number(document.getElementById('arma-modal-capacidade').value) || 0));
-    const municao = document.getElementById('arma-modal-municao');
-    if (capacidade > 0 && Number(municao.value) > capacidade) municao.value = String(capacidade);
-    atualizarModalArmaMunicao();
-});
+document.getElementById('arma-modal-municao')?.addEventListener('change', limitarMunicaoModal);
+document.getElementById('arma-modal-capacidade')?.addEventListener('input', atualizarModalArmaMunicao);
+document.getElementById('arma-modal-capacidade')?.addEventListener('change', limitarMunicaoModal);
 document.getElementById('modal-arma-ficha')?.addEventListener('click', evento => {
     if (evento.target.id === 'modal-arma-ficha') fecharModalArmaFicha();
 });
