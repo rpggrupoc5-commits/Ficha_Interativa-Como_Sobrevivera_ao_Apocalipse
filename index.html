@@ -1296,6 +1296,23 @@
         }
 
         @media(min-width:1440px){#dashboard-mestre #central-comunicacao-mestre{grid-column:span 9}#dashboard-mestre .gm-dashboard-loot{grid-column:span 3}}
+
+        /* Diário e arsenal dividem o painel lateral da ficha. */
+        .armas-diario-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,.8fr) minmax(260px,1.2fr);gap:14px;min-height:0;}
+        .armas-diario-subpanel{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid rgba(92,58,33,.28);border-radius:8px;background:rgba(255,248,232,.3);padding:10px;}
+        .diario-subpanel #diario{min-height:180px;}
+        .arsenal-subpanel{overflow:hidden;}
+        .armas-lista{min-height:0;overflow:auto;padding:2px;}
+        .arma-ficha-card{border:1px solid #80613d;border-radius:8px;background:linear-gradient(145deg,rgba(239,220,187,.94),rgba(213,188,149,.94));padding:10px;color:#24170d;box-shadow:0 2px 6px rgba(40,24,12,.14);}
+        .arma-ficha-card input,.arma-ficha-card select{min-width:0;width:100%;border:1px solid rgba(92,58,33,.55);border-radius:5px;background:#fff9ed;color:#24170d;padding:7px 8px;font-size:14px;}
+        .arma-ficha-card label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;font-weight:700;color:#4a321f;}
+        .arma-municao-controle{display:grid;grid-template-columns:34px minmax(48px,1fr) 34px;gap:5px;align-items:center;}
+        .arma-municao-controle button{height:36px;border:1px solid #5c3a21;border-radius:6px;background:linear-gradient(#715234,#3a281a);color:#fff2d7;font-size:22px;font-weight:800;line-height:1;box-shadow:0 2px 4px #0003;}
+        .arma-municao-controle button:active{transform:translateY(1px);}
+        .arma-municao-controle input{text-align:center;font-size:16px;font-weight:800;}
+        .arma-ficha-card .arma-remover{flex:0 0 auto;}
+        @media(min-width:1440px){.armas-diario-grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);grid-template-rows:minmax(300px,1fr);}.diario-subpanel #diario{min-height:0;}}
+        @media(max-width:640px){.armas-diario-grid{grid-template-rows:minmax(220px,.8fr) minmax(300px,1.2fr);gap:10px;padding:10px;}.arma-ficha-card{padding:8px;}.arma-ficha-card input,.arma-ficha-card select{font-size:16px;}}
 </style>
 </head>
 <body>
@@ -1785,7 +1802,7 @@
                             <div id="walkie-desktop-slot" aria-label="Rádio comunicador"></div>
                         </div>
                     </section>
-                    <section class="painel-papel painel-diario flex flex-col"><h3 class="titulo-painel">DIÁRIO</h3><div class="p-3 md:p-4 flex-1"><textarea id="diario" class="input-campo w-full h-full resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></div></section>
+                    <section class="painel-papel painel-diario flex flex-col"><h3 class="titulo-painel">DIÁRIO E ARSENAL</h3><div class="armas-diario-grid p-3 md:p-4 flex-1"><section class="armas-diario-subpanel diario-subpanel"><h4 class="fonte-titulo text-xl text-[#3a2517] border-b border-[#80613d]/50 pb-1 mb-2">DIÁRIO</h4><textarea id="diario" class="input-campo w-full flex-1 min-h-[180px] resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></section><section class="armas-diario-subpanel arsenal-subpanel"><div class="flex items-center justify-between gap-2 border-b border-[#80613d]/50 pb-1 mb-2"><h4 class="fonte-titulo text-xl text-[#3a2517]">ARSENAL</h4><button id="adicionar-arma-ficha" type="button" class="btn-metal rounded px-3 py-2 text-sm font-bold">+ ARMA</button></div><p class="text-sm text-[#3a2517]/80 mb-2">Registre suas armas e acompanhe a munição.</p><div id="armas-lista" class="armas-lista flex flex-col gap-2" aria-live="polite"></div></section></div></section>
                     </div>
                 </div>
                 
