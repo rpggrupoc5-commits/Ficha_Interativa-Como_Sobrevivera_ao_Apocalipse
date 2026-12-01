@@ -1313,6 +1313,26 @@
         .arma-ficha-card .arma-remover{flex:0 0 auto;}
         @media(min-width:1440px){.armas-diario-grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);grid-template-rows:minmax(300px,1fr);}.diario-subpanel #diario{min-height:0;}}
         @media(max-width:640px){.armas-diario-grid{grid-template-rows:minmax(220px,.8fr) minmax(300px,1.2fr);gap:10px;padding:10px;}.arma-ficha-card{padding:8px;}.arma-ficha-card input,.arma-ficha-card select{font-size:16px;}}
+
+        .armas-diario-grid{grid-template-rows:minmax(200px,.8fr) minmax(260px,1.2fr);}
+        .armas-lista{max-height:250px;overflow-y:auto;overscroll-behavior:contain;}
+        .arma-ficha-card{padding:8px 10px;}
+        .arma-resumo{min-width:0;overflow-wrap:anywhere;}
+        .arma-resumo-titulo{color:#2b1c10;font-weight:800;font-size:1rem;line-height:1.1;}
+        .arma-resumo-detalhes{color:#60472f;font-size:.8rem;line-height:1.2;}
+        .arma-ficha-acoes{display:flex;align-items:center;gap:6px;}
+        .arma-ficha-acoes button{min-height:32px;}
+        .arma-ficha-municao{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(92,58,33,.24);font-size:.82rem;font-weight:700;color:#4a321f;}
+        .arma-ficha-municao-controles{display:flex;align-items:center;gap:6px;}
+        .arma-ficha-municao-controles button{width:30px;height:30px;border:1px solid #5c3a21;border-radius:6px;background:linear-gradient(#715234,#3a281a);color:#fff2d7;font-size:20px;font-weight:800;line-height:1;}
+        .arma-ficha-municao-controles button:disabled{opacity:.42;cursor:not-allowed;}
+        .arma-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,7,10,.78);backdrop-filter:blur(5px);}
+        .arma-modal.hidden{display:none!important;}
+        .arma-modal-card{position:relative;width:min(100%,620px);max-height:min(92vh,850px);overflow:auto;border:2px solid #947148;border-radius:14px;background:radial-gradient(ellipse at top right,rgba(95,70,43,.16),transparent 42%),linear-gradient(155deg,#f1dfbf,#d6bd94);color:#24170d;box-shadow:0 24px 70px rgba(0,0,0,.72),inset 0 0 0 5px rgba(73,47,27,.12);}
+        .arma-modal-card input,.arma-modal-card select{width:100%;min-width:0;border:1px solid #80613d;border-radius:6px;background:#fff9ed;color:#24170d;padding:9px 10px;font-size:16px;}
+        .arma-modal-card label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:800;color:#4a321f;}
+        .arma-modal-acoes{position:sticky;bottom:0;background:linear-gradient(transparent,#e5d0ac 24%);padding-top:14px;}
+        @media(max-width:640px){.arma-modal{padding:10px;}.arma-modal-card{max-height:94dvh;border-radius:10px;}.arma-modal-card input,.arma-modal-card select{font-size:16px;}.armas-lista{max-height:280px;}}
 </style>
 </head>
 <body>
@@ -1811,6 +1831,37 @@
 
                 </div>
             </main>
+            <div id="modal-arma-ficha" class="arma-modal hidden" role="dialog" aria-modal="true" aria-labelledby="arma-modal-titulo">
+                <div class="absolute inset-0" data-fecha-modal-arma aria-hidden="true"></div>
+                <div class="arma-modal-card p-4 md:p-6">
+                    <div class="flex items-center justify-between gap-3 border-b-2 border-[#80613d] pb-3 mb-4">
+                        <div><p class="text-xs font-bold uppercase tracking-[.2em] text-[#80613d]">Equipamento do sobrevivente</p><h2 id="arma-modal-titulo" class="fonte-titulo text-2xl md:text-3xl text-[#24170d]">ADICIONAR ARMA</h2></div>
+                        <button type="button" data-fecha-modal-arma class="btn-metal rounded-lg px-3 py-2 text-xl" aria-label="Fechar">×</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="sm:col-span-2">Nome da arma<input id="arma-modal-nome" type="text" maxlength="60" placeholder="Ex.: Pistola 9 mm"></label>
+                        <label>Tipo de arma<select id="arma-modal-tipo"><option value="fogo">Arma de fogo</option><option value="branca">Arma branca</option></select></label>
+                        <label>Categoria<input id="arma-modal-categoria" type="text" maxlength="40" placeholder="Ex.: Semiautomática"></label>
+                        <label>Dano<input id="arma-modal-dano" type="text" maxlength="30" placeholder="Ex.: 1d6"></label>
+                        <label>Movimentos gastos por ataque<input id="arma-modal-movimentos-gastos" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 1"></label>
+                        <label>Movimentos por ataque<input id="arma-modal-movimentos-ataque" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 2"></label>
+                    </div>
+                    <div id="arma-modal-municao-area" class="mt-4 rounded-lg border border-[#80613d]/50 bg-[#fff8ea]/55 p-3">
+                        <h3 class="fonte-titulo text-lg text-[#3a2517] mb-2">MUNIÇÃO</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label>Munição atual
+                                <div class="arma-municao-controle"><button id="arma-modal-municao-menos" type="button" aria-label="Diminuir munição">−</button><input id="arma-modal-municao" type="number" min="0" step="1" inputmode="numeric" value="0"><button id="arma-modal-municao-mais" type="button" aria-label="Adicionar munição">+</button></div>
+                            </label>
+                            <label>Capacidade do pente<input id="arma-modal-capacidade" type="number" min="0" step="1" inputmode="numeric" placeholder="Opcional"></label>
+                        </div>
+                        <p class="mt-2 text-xs text-[#5a432b]">Use + e − para ajustar rapidamente. A capacidade é opcional.</p>
+                    </div>
+                    <div class="arma-modal-acoes flex justify-end gap-2 mt-5">
+                        <button id="arma-modal-cancelar" type="button" class="btn-metal rounded-lg px-4 py-3 font-bold">CANCELAR</button>
+                        <button id="arma-modal-salvar" type="button" class="btn-perigo rounded-lg px-5 py-3 font-bold">SALVAR ARMA</button>
+                    </div>
+                </div>
+            </div>
             <div id="walkie-area-home">
             <section id="walkie-area" class="max-w-[1500px] mx-auto px-2 mt-4 mb-8 flex justify-end">
                 <div class="walkie-device" aria-label="Rádio comunicador portátil">
