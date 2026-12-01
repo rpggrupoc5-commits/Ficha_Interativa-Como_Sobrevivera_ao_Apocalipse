@@ -204,6 +204,71 @@ service cloud.firestore {
       allow delete: if mestre();
     }
 
+
+    match /transferenciasItens/{transferenciaId} {
+      allow get, list: if mestre();
+
+      allow create: if logado()
+        && request.resource.data.keys().hasAll([
+          'remetenteUid', 'remetenteNome', 'fichaOrigemId', 'fichaOrigemNome',
+          'origemCampo', 'origemPosicao', 'item', 'imagemId',
+          'destinatarioNome', 'status', 'criadoEm'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'remetenteUid', 'remetenteNome', 'fichaOrigemId', 'fichaOrigemNome',
+          'origemCampo', 'origemPosicao', 'item', 'imagemId',
+          'destinatarioNome', 'status', 'criadoEm'
+        ])
+        && request.resource.data.remetenteUid == request.auth.uid
+        && request.resource.data.remetenteNome is string
+        && request.resource.data.remetenteNome.size() <= 80
+        && request.resource.data.fichaOrigemId is string
+        && donoFicha(request.resource.data.fichaOrigemId)
+        && request.resource.data.fichaOrigemNome is string
+        && request.resource.data.fichaOrigemNome.size() <= 100
+        && request.resource.data.origemCampo in ['itensMochila', 'itensEquipamento']
+        && request.resource.data.origemPosicao is string
+        && request.resource.data.origemPosicao.size() <= 80
+        && request.resource.data.item is map
+        && request.resource.data.item.keys().hasAll(['nome', 'qtd', 'peso'])
+        && request.resource.data.item.keys().hasOnly([
+          'nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva'
+        ])
+        && request.resource.data.item.nome is string
+        && request.resource.data.item.nome.size() > 0
+        && request.resource.data.item.nome.size() <= 120
+        && request.resource.data.item.qtd is int
+        && request.resource.data.item.qtd > 0
+        && request.resource.data.item.peso is string
+        && request.resource.data.item.peso.size() <= 20
+        && request.resource.data.destinatarioNome is string
+        && request.resource.data.destinatarioNome.size() >= 2
+        && request.resource.data.destinatarioNome.size() <= 100
+        && request.resource.data.imagemId is string
+        && request.resource.data.imagemId.size() <= 120
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.criadoEm is timestamp;
+
+      allow update: if mestre()
+        && resource.data.status == 'pendente'
+        && request.resource.data.status in ['aceita', 'recusada']
+        && request.resource.data.revisadoPor == request.auth.uid
+        && request.resource.data.revisadoEm is timestamp
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'revisadoPor', 'revisadoEm', 'fichaDestinoId',
+          'fichaDestinoNome', 'posicaoDestino'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasAll([
+          'status', 'revisadoPor', 'revisadoEm'
+        ])
+        && (request.resource.data.status == 'recusada'
+            || (request.resource.data.fichaDestinoId is string
+                && request.resource.data.fichaDestinoNome is string
+                && request.resource.data.posicaoDestino is string));
+
+      allow delete: if mestre();
+    }
+
     match /rolagens/{rolagemId} {
       function participanteAutorizado() {
         return logado()
