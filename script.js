@@ -1355,8 +1355,8 @@ function recalcularPesoGeral() {
 if (pesoPersonagemInput) pesoPersonagemInput.addEventListener('input', recalcularPesoGeral);
 
 const modalHTML = `
-    <div id="modal-item" class="fixed inset-0 bg-black/80 z-50 flex justify-center items-center hidden">
-        <div class="painel-papel p-6 rounded-lg w-[400px] flex flex-col gap-3 relative">
+    <div id="modal-item" class="fixed inset-0 bg-black/80 z-50 flex justify-center items-center overflow-y-auto p-3 sm:p-4 hidden">
+        <div class="painel-papel p-4 sm:p-6 rounded-lg w-full max-w-[400px] max-h-[calc(100vh-1.5rem)] flex flex-col gap-3 relative overflow-y-auto overscroll-contain" style="max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);">
             <h3 class="fonte-titulo text-2xl text-[#111] border-b border-black/30 pb-2 mb-2">DADOS DO ITEM</h3>
             <div class="flex gap-4">
                 <div id="modal-preview" class="w-24 h-24 rounded flex flex-col justify-center items-center relative overflow-hidden text-black/30 border-2 border-dashed border-[#3a2e27] bg-black/10">
