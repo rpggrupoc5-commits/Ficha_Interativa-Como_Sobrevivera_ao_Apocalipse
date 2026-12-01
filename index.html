@@ -1145,6 +1145,13 @@
             font-size: 12px;
         }
 
+        #walkie-desktop-slot { display:none; }
+        @media (min-width: 1024px) {
+            #walkie-area-home { display:none; }
+            #walkie-desktop-slot { display:flex; flex:1 0 auto; align-items:center; justify-content:center; margin-top:auto; padding:16px 4px 8px; border-top:1px solid rgba(92,58,33,.45); }
+            #walkie-area.walkie-desktop-layout { width:100%; max-width:none; margin:0; padding:0; justify-content:center; }
+            #walkie-area.walkie-desktop-layout .walkie-device { width:min(190px,100%); min-height:360px; }
+        }
     </style>
 </head>
 <body>
@@ -1630,6 +1637,7 @@
                                     <span class="text-[#c42929]">PESO TOTAL: <span id="peso-total-geral">0</span> kg</span>
                                 </div>
                             </div>
+                            <div id="walkie-desktop-slot" aria-label="Rádio comunicador"></div>
                         </div>
                     </section>
                 </div>
@@ -1639,6 +1647,7 @@
                     <section class="painel-papel flex flex-col"><h3 class="titulo-painel">DIÁRIO</h3><div class="p-3 md:p-4 flex-1"><textarea id="diario" class="input-campo w-full h-full resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></div></section>
                 </div>
             </main>
+            <div id="walkie-area-home">
             <section id="walkie-area" class="max-w-[1500px] mx-auto px-2 mt-4 mb-8 flex justify-end">
                 <div class="walkie-device" aria-label="Rádio comunicador portátil">
                     <div class="walkie-antena"></div><div class="walkie-led" id="walkie-led"></div>
@@ -1652,6 +1661,7 @@
                     <div class="walkie-grade"></div><div class="walkie-marca">SOBREVIVER AO APOCALIPSE</div>
                 </div>
             </section>
+            </div>
         </div>
     </div>
 
