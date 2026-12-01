@@ -3866,3 +3866,20 @@ document.getElementById('comm-excluir-rolagens')?.addEventListener('click', rola
 rolagemAtualizarDestinatariosMestre();
 
 
+
+
+const walkieArea = document.getElementById('walkie-area');
+const walkieAreaHome = document.getElementById('walkie-area-home');
+const walkieDesktopSlot = document.getElementById('walkie-desktop-slot');
+const walkieDesktopQuery = window.matchMedia('(min-width: 1024px)');
+
+function atualizarPosicaoRadio() {
+    if (!walkieArea || !walkieAreaHome || !walkieDesktopSlot) return;
+    const desktop = walkieDesktopQuery.matches;
+    const destino = desktop ? walkieDesktopSlot : walkieAreaHome;
+    if (walkieArea.parentElement !== destino) destino.appendChild(walkieArea);
+    walkieArea.classList.toggle('walkie-desktop-layout', desktop);
+}
+
+atualizarPosicaoRadio();
+walkieDesktopQuery.addEventListener?.('change', atualizarPosicaoRadio);
