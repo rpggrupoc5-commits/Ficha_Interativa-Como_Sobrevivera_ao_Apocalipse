@@ -1505,7 +1505,136 @@
             #central-comunicacao-mestre .gm-chat-voltar { display: inline-block; min-height: 44px; flex-shrink: 0; }
             #central-comunicacao-mestre .gm-chat-composer textarea { font-size: 16px; }
         }
-</style>
+
+        /* Paleta e hierarquia de ações da Central do Mestre */
+        #dashboard-mestre {
+            --gm-blue: #81bdff;
+            --gm-green: #a2dda9;
+            --gm-amber: #ffce78;
+            --gm-violet: #d0b4ff;
+            --gm-red: #ff9b93;
+            --gm-steel: #b6c2cf;
+        }
+        #dashboard-mestre .gm-dashboard-shell {
+            background: radial-gradient(ellipse at top right, #252a32, transparent 54%), #0c0e12;
+            border-color: #626872;
+            box-shadow: inset 0 0 0 2px #ffffff0c, 0 18px 60px #000b;
+        }
+        #dashboard-mestre .gm-tablist {
+            background: linear-gradient(#22252a, #101216);
+            border-color: #535862;
+        }
+        #dashboard-mestre :is([role="tab"], .gm-overview-link) { --gm-accent: var(--gm-steel); }
+        #dashboard-mestre :is(#gm-tab-comunicacao, [data-gm-open="comunicacao"]) { --gm-accent: var(--gm-blue); }
+        #dashboard-mestre :is(#gm-tab-jogadores, [data-gm-open="jogadores"]) { --gm-accent: var(--gm-green); }
+        #dashboard-mestre :is(#gm-tab-pedidos, [data-gm-open="pedidos"]) { --gm-accent: var(--gm-amber); }
+        #dashboard-mestre :is(#gm-tab-rolagens, [data-gm-open="rolagens"]) { --gm-accent: var(--gm-violet); }
+        #dashboard-mestre :is(#gm-tab-loot, [data-gm-open="loot"]) { --gm-accent: #ffc08e; }
+        #dashboard-mestre [role="tab"] {
+            background: linear-gradient(#30343c, #191c22);
+            border-color: #535862;
+            color: #f2f4f8;
+            box-shadow: inset 0 1px #ffffff16;
+        }
+        #dashboard-mestre [role="tab"] i,
+        #dashboard-mestre .gm-overview-link i:first-child { color: var(--gm-accent); }
+        #dashboard-mestre [role="tab"][aria-selected="true"] {
+            background: linear-gradient(#244c73, #142c47);
+            border-color: var(--gm-blue);
+            box-shadow: inset 0 -3px var(--gm-blue), inset 0 1px #ffffff35;
+        }
+        #dashboard-mestre .gm-overview-link {
+            border-color: #4c515b;
+            border-inline-start: 3px solid var(--gm-accent);
+            background: linear-gradient(145deg, #292d35, #171a20);
+        }
+        #dashboard-mestre :is([role="tab"], .gm-overview-link):hover { border-color: var(--gm-accent); }
+        #dashboard-mestre .gm-tab-count { color: #201407; background: var(--gm-amber); }
+        #dashboard-mestre #central-comunicacao-mestre {
+            background: linear-gradient(150deg, #22252b, #0d0f13) !important;
+            border-color: #606570 !important;
+        }
+        #dashboard-mestre #central-comunicacao-mestre :is(.gm-chat-lista, .gm-chat-painel) {
+            border-color: #545963;
+            background: #111317;
+            box-shadow: inset 0 1px #ffffff10;
+        }
+        #dashboard-mestre #central-comunicacao-mestre :is(.gm-chat-heading, .gm-chat-composer, .gm-chat-manage) { border-color: #444a56; }
+        #dashboard-mestre #central-comunicacao-mestre .gm-chat-heading { background: linear-gradient(#272b33, #1a1e25); }
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item {
+            color: #f2f4f8;
+            border: 1px solid #4a505a;
+            background: linear-gradient(#292d35, #1a1d23);
+        }
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item small { color: #d0d9e2; }
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item:hover { border-color: var(--gm-blue); }
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item.ativa {
+            border-color: var(--gm-blue);
+            background: linear-gradient(#29527d, #19354f);
+            box-shadow: inset 3px 0 var(--gm-blue);
+        }
+        #dashboard-mestre #comm-chat-geral i { color: var(--gm-blue); }
+        #dashboard-mestre #comm-chat-varios i { color: var(--gm-amber); }
+        #dashboard-mestre #comm-chat-registro i { color: var(--gm-steel); }
+        #dashboard-mestre #comm-master-historico .mine {
+            background: linear-gradient(140deg, #3c4979, #2c355d);
+            color: #fff;
+            border-color: #727eaa;
+        }
+        #dashboard-mestre #comm-master-historico .other {
+            background: #272b32;
+            color: #f1f3f7;
+            border-color: #626872;
+        }
+        #dashboard-mestre #comm-master-historico .comm-message-meta { color: #e0e6f4; opacity: 1; }
+
+        #dashboard-mestre :where(.btn-metal, .btn-cinza, #comm-selecionar-mensagens, #comm-selecionar-rolagens) {
+            --gm-action-top: #444a55;
+            --gm-action-bottom: #292d35;
+            --gm-action-border: #929daa;
+        }
+        #dashboard-mestre :where(.btn-azul, #comm-master-enviar) {
+            --gm-action-top: #235e9b;
+            --gm-action-bottom: #183d6b;
+            --gm-action-border: #81bdff;
+        }
+        #dashboard-mestre :where(.btn-verde, #transferencias-itens-lista button.bg-emerald-800) {
+            --gm-action-top: #2c633f;
+            --gm-action-bottom: #194627;
+            --gm-action-border: #9fdbab;
+        }
+        #dashboard-mestre :where(.btn-perigo, #comm-excluir-mensagens, #comm-excluir-rolagens, #transferencias-itens-lista button.bg-red-800) {
+            --gm-action-top: #8d3030;
+            --gm-action-bottom: #591d23;
+            --gm-action-border: #f2948e;
+        }
+        #dashboard-mestre :where(.btn-roxo, #rolagem-executar-mestre) {
+            --gm-action-top: #644385;
+            --gm-action-bottom: #412a61;
+            --gm-action-border: #c3a4ee;
+        }
+        #dashboard-mestre :where(#btn-criar-pdm-dashboard, .gm-dashboard-loot .btn-metal) {
+            --gm-action-top: #725027;
+            --gm-action-bottom: #493218;
+            --gm-action-border: #f2bd78;
+        }
+        #dashboard-mestre :is(.btn-metal, .btn-cinza, .btn-azul, .btn-verde, .btn-perigo, .btn-roxo,
+            #comm-master-enviar, #comm-selecionar-mensagens, #comm-selecionar-rolagens,
+            #comm-excluir-mensagens, #comm-excluir-rolagens, #rolagem-executar-mestre,
+            #transferencias-itens-lista button.bg-emerald-800, #transferencias-itens-lista button.bg-red-800) {
+            color: #fff;
+            border: 1px solid var(--gm-action-border);
+            background: linear-gradient(var(--gm-action-top), var(--gm-action-bottom));
+            box-shadow: inset 0 1px #ffffff25, 0 2px 4px #0006;
+            min-height: 40px;
+        }
+        #dashboard-mestre button:not(:disabled):hover { filter: brightness(1.12); }
+        #dashboard-mestre button:disabled { cursor: not-allowed; opacity: .52; }
+        #dashboard-mestre #gm-painel-pedidos .gm-dashboard-card { border-inline-start: 3px solid var(--gm-amber) !important; }
+        @media (max-width: 767px) {
+            #dashboard-mestre :is(#comm-master-enviar, #rolagem-executar-mestre, .gm-dashboard-loot button) { min-height: 44px; }
+        }
+    </style>
 </head>
 <body>
     <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4">
@@ -1597,11 +1726,11 @@
                     </div>
                     <div class="gm-chat-layout">
                         <aside class="gm-chat-lista" aria-label="Conversas">
-                            <button type="button" class="comm-conversa-item ativa" id="comm-chat-geral" aria-pressed="true"><strong>Grupo Geral</strong><small>Todos os jogadores</small></button>
+                            <button type="button" class="comm-conversa-item ativa" id="comm-chat-geral" aria-pressed="true"><strong><i class="fa-solid fa-tower-broadcast mr-1" aria-hidden="true"></i>Grupo Geral</strong><small>Todos os jogadores</small></button>
                             <h3 class="text-sm font-bold text-sky-200 mt-3 mb-2">Conversas privadas</h3>
                             <div id="comm-master-conversas-lista" class="gm-chat-jogadores"><p>Carregando jogadores…</p></div>
-                            <button type="button" class="comm-conversa-item" id="comm-chat-varios" aria-pressed="false"><strong>Enviar para vários</strong></button>
-                            <button type="button" class="comm-conversa-item" id="comm-chat-registro" aria-pressed="false"><strong>Todos os registros</strong></button>
+                            <button type="button" class="comm-conversa-item" id="comm-chat-varios" aria-pressed="false"><strong><i class="fa-solid fa-users mr-1" aria-hidden="true"></i>Enviar para vários</strong></button>
+                            <button type="button" class="comm-conversa-item" id="comm-chat-registro" aria-pressed="false"><strong><i class="fa-solid fa-clock-rotate-left mr-1" aria-hidden="true"></i>Todos os registros</strong></button>
                             <button type="button" id="comm-master-atualizar" class="text-sky-200 underline px-2 py-2">Atualizar jogadores</button>
                         </aside>
 
@@ -1625,7 +1754,7 @@
                             <form id="comm-chat-composer" class="gm-chat-composer">
                                 <label for="comm-master-texto" id="comm-chat-para" class="text-sm font-bold text-sky-100"></label>
                                 <textarea id="comm-master-texto" rows="3" maxlength="2000" placeholder="Digite sua mensagem…" class="w-full rounded bg-slate-900 border border-slate-600 p-3 text-white"></textarea>
-                                <button id="comm-master-enviar" type="submit" class="rounded bg-sky-700 hover:bg-sky-600 px-5 py-2 font-bold">Enviar</button>
+                                <button id="comm-master-enviar" type="submit" class="rounded bg-sky-700 hover:bg-sky-600 px-5 py-2 font-bold"><i class="fa-solid fa-paper-plane mr-1" aria-hidden="true"></i>Enviar</button>
                             </form>
                             <p id="comm-chat-retorno" role="status" class="px-3 pb-2 text-sm text-sky-200"></p>
                         </div>
