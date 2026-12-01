@@ -1738,7 +1738,6 @@ async function solicitarTransferenciaItemAoMestre() {
         itemPedido.qtd = Math.max(1, Math.floor(Number(itemPedido.qtd) || 1));
         itemPedido.peso = String(itemPedido.peso ?? '0');
         itemPedido.desc = String(itemPedido.desc || '').slice(0, 300);
-        if (itemPedido.tipo === 'mochila' || itemPedido.mochilaCapacidade) itemPedido.mochilaAtiva = false;
 
         await addDoc(collection(db, 'transferenciasItens'), {
             remetenteUid: usuarioAtual.uid,
