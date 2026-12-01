@@ -293,7 +293,9 @@ function adicionarArmaNaFicha() {
 let commUnsubscribers = [];
 let commJogadores = [];
 let commMensagens = new Map();
-let commConversaSelecionadaUid = null;
+let commConversaSelecionadaUid = 'geral';
+let commEnvioMestreEmCurso = false;
+const commRascunhosMestre = new Map();
 let commAlertaAtivo = false;
 let commAlertaTimer = null;
 let commPausaTimer = null;
@@ -3129,280 +3131,194 @@ function commRenderizarHistoricoJogador() {
 
 function commRenderizarHistoricoMestre() {
     const alvo = document.getElementById('comm-master-historico');
-    if (!alvo) return;
+    const conversa = commConversaSelecionadaUid;
+    if (!alvo || conversa === 'varios') return;
 
-    const filtro = document.getElementById('comm-master-filtro')?.value || 'todas';
-    let lista = [...commMensagens.values()];
+    const lista = [...commMensagens.values()].filter(mensagem => {
+        if (conversa === 'registro') return true;
+        if (conversa === 'geral') return mensagem.grupoId === 'grupo_geral';
+        const uid = conversa.slice('privado:'.length);
+        return mensagem.grupoId !== 'grupo_geral'
+            && (mensagem.senderUid === uid || mensagem.recipientUid === uid);
+    }).sort((a, b) => Number(a.criadoEmMs || 0) - Number(b.criadoEmMs || 0));
 
-    if (filtro === 'grupo_geral') {
-        lista = lista.filter(m => m.grupoId === 'grupo_geral');
-    } else if (filtro !== 'todas') {
-        lista = lista.filter(m => m.recipientUid === filtro || m.senderUid === filtro);
-    }
-
-    lista.sort((a, b) =>
-        Number(a.criadoEmMs || 0) - Number(b.criadoEmMs || 0)
-    );
-
-    alvo.innerHTML = '';
-
+    const selecionadas = new Set([...alvo.querySelectorAll('.comm-mensagem-checkbox:checked')]
+        .map(caixa => caixa.dataset.messageId));
+    alvo.replaceChildren();
+    lista.slice(-100).forEach(mensagem => {
+        const elemento = commCriarElementoMensagem(mensagem, true);
+        elemento.querySelector('.comm-mensagem-checkbox').checked = selecionadas.has(mensagem.id);
+        alvo.appendChild(elemento);
+    });
     if (!lista.length) {
-        alvo.innerHTML = '<p class="text-slate-400 text-sm">Nenhuma comunicação enviada ou recebida.</p>';
-    } else {
-        lista.slice(0, 100).forEach(m => {
-            alvo.appendChild(commCriarElementoMensagem(m, true));
-        });
+        const aviso = document.createElement('p');
+        aviso.className = 'text-slate-400 text-sm';
+        aviso.textContent = 'Nenhuma mensagem nesta conversa.';
+        alvo.appendChild(aviso);
     }
-
     alvo.scrollTop = alvo.scrollHeight;
     commAtualizarContadorExclusao();
 }
 
-// =====================================================
-// CONVERSAS ATIVAS DO MESTRE
-// =====================================================
+function commSelecionarConversaMestre(conversa, moverFoco = true) {
+    const central = document.getElementById('central-comunicacao-mestre');
+    const campo = document.getElementById('comm-master-texto');
+    if (!central || !campo) return;
+    const mudou = conversa !== commConversaSelecionadaUid;
+    if (mudou) {
+        commRascunhosMestre.set(commConversaSelecionadaUid, campo.value);
+        commConversaSelecionadaUid = conversa;
+        campo.value = commRascunhosMestre.get(conversa) || '';
+        document.getElementById('comm-master-historico').replaceChildren();
+        document.getElementById('comm-chat-retorno').textContent = '';
+    }
+    if (moverFoco) central.dataset.mobileChat = 'conversa';
+    document.querySelectorAll('#central-comunicacao-mestre [data-chat-conversa]').forEach(botao => {
+        const ativa = botao.dataset.chatConversa === conversa;
+        botao.classList.toggle('ativa', ativa);
+        botao.setAttribute('aria-pressed', String(ativa));
+    });
+    const jogador = commJogadores.find(u => 'privado:' + u.uid === conversa);
+    const titulo = document.getElementById('comm-master-conversa-titulo');
+    titulo.textContent = {
+        geral: 'Grupo Geral', varios: 'Enviar para vários', registro: 'Todos os registros'
+    }[conversa] || jogador?.nome || jogador?.email || 'Jogador';
+    document.getElementById('comm-chat-destinos').hidden = conversa !== 'varios';
+    document.getElementById('comm-chat-composer').hidden = conversa === 'registro';
+    document.getElementById('comm-master-historico').hidden = conversa === 'varios';
+    central.querySelector('.gm-chat-manage').hidden = conversa === 'varios';
+    commAtualizarDestinosMestre();
+    commRenderizarHistoricoMestre();
+    if (moverFoco && matchMedia('(max-width: 767px)').matches) titulo.focus();
+}
 
-function commSelecionarConversaMestre(uid) {
-    commConversaSelecionadaUid = uid;
-
-    commAtualizarListaConversasMestre();
-    commRenderizarConversaMestre();
+function commAtualizarDestinosMestre() {
+    const conversa = commConversaSelecionadaUid;
+    const marcados = [...document.querySelectorAll('#comm-master-lista-jogadores input:checked')];
+    const botao = document.getElementById('comm-master-enviar');
+    const destino = document.getElementById('comm-chat-para');
+    if (!botao || !destino) return;
+    const jogador = commJogadores.find(u => 'privado:' + u.uid === conversa);
+    const disponivel = conversa === 'geral' ? commJogadores.length > 0
+        : conversa === 'varios' ? marcados.length > 0 : Boolean(jogador);
+    destino.textContent = conversa === 'geral' ? 'Para: Grupo Geral'
+        : conversa === 'varios' ? 'Para: ' + (marcados.length ? marcados.length + ' jogador(es)' : 'selecione jogadores')
+        : 'Para: ' + (jogador?.nome || jogador?.email || 'Jogador');
+    botao.disabled = commEnvioMestreEmCurso || !disponivel;
 }
 
 function commAtualizarListaConversasMestre() {
-    const alvo = document.getElementById('comm-master-conversas-lista');
-    if (!alvo) return;
-
-    const conversas = new Map();
-
-    [...commMensagens.values()].forEach(m => {
-        let uid = null;
-
-        if (m.senderUid === 'MESTRE') {
-            uid = m.recipientUid;
-        } else {
-            uid = m.senderUid;
-        }
-
-        if (!uid || uid === 'MESTRE') return;
-
-        const jogador = commJogadores.find(u => u.uid === uid);
-        if (!jogador) return;
-
-        const anterior = conversas.get(uid);
-
-        if (!anterior || Number(m.criadoEmMs || 0) > Number(anterior.criadoEmMs || 0)) {
-            conversas.set(uid, {
-                uid,
-                nome: jogador.nome || jogador.email || 'Jogador',
-                texto: m.texto || 'Mensagem',
-                criadoEmMs: Number(m.criadoEmMs || 0)
-            });
-        }
-    });
-
-    const lista = [...conversas.values()].sort(
-        (a, b) => b.criadoEmMs - a.criadoEmMs
-    );
-
-    alvo.innerHTML = '';
-
-    if (!lista.length) {
-        alvo.innerHTML = `
-            <p class="text-sm text-slate-400 text-center py-4">
-                Nenhuma conversa iniciada.
-            </p>
-        `;
-
-        commConversaSelecionadaUid = null;
-        commRenderizarConversaMestre();
-        return;
-    }
-
-    if (!lista.some(c => c.uid === commConversaSelecionadaUid)) {
-        commConversaSelecionadaUid = lista[0].uid;
-    }
-
-    lista.forEach(c => {
+    const lista = document.getElementById('comm-master-conversas-lista');
+    const destinos = document.getElementById('comm-master-lista-jogadores');
+    const marcados = new Set([...destinos.querySelectorAll('input:checked')].map(caixa => caixa.value));
+    lista.replaceChildren();
+    destinos.replaceChildren();
+    for (const jogador of commJogadores) {
+        const nome = jogador.nome || jogador.email || 'Jogador';
+        const conversa = 'privado:' + jogador.uid;
         const botao = document.createElement('button');
-
         botao.type = 'button';
         botao.className = 'comm-conversa-item';
+        botao.dataset.chatConversa = conversa;
+        botao.textContent = nome;
+        botao.addEventListener('click', () => commSelecionarConversaMestre(conversa));
+        lista.appendChild(botao);
 
-        if (c.uid === commConversaSelecionadaUid) {
-            botao.classList.add('ativa');
-        }
-
-        const nome = document.createElement('strong');
-        nome.textContent = c.nome;
-
-        const mensagem = document.createElement('small');
-        mensagem.textContent = c.texto;
-
-        botao.append(nome, mensagem);
-
-        botao.onclick = () => commSelecionarConversaMestre(c.uid);
-
-        alvo.appendChild(botao);
-    });
-
-    commRenderizarConversaMestre();
-}
-
-function commRenderizarConversaMestre() {
-    const historico = document.getElementById('comm-master-conversa-historico');
-    const titulo = document.getElementById('comm-master-conversa-titulo');
-    const campo = document.getElementById('comm-master-resposta-texto');
-    const botao = document.getElementById('comm-master-resposta-enviar');
-
-    if (!historico || !titulo) return;
-
-    const uid = commConversaSelecionadaUid;
-
-    if (!uid) {
-        titulo.textContent = 'Selecione uma conversa';
-        historico.innerHTML = `
-            <p class="text-slate-400 text-center py-8">
-                Nenhuma conversa disponível.
-            </p>
-        `;
-
-        if (campo) campo.disabled = true;
-        if (botao) botao.disabled = true;
-        return;
+        const rotulo = document.createElement('label');
+        rotulo.className = 'flex items-center gap-2 rounded px-2 py-2 bg-slate-900 text-sm';
+        const caixa = document.createElement('input');
+        caixa.type = 'checkbox';
+        caixa.value = jogador.uid;
+        caixa.checked = marcados.has(jogador.uid);
+        rotulo.append(caixa, document.createTextNode(nome));
+        destinos.appendChild(rotulo);
     }
-
-    const jogador = commJogadores.find(u => u.uid === uid);
-
-    titulo.textContent = jogador?.nome || jogador?.email || 'Jogador';
-
-    if (campo) campo.disabled = false;
-    if (botao) botao.disabled = false;
-
-    const lista = [...commMensagens.values()]
-        .filter(m => m.senderUid === uid || m.recipientUid === uid)
-        .sort((a, b) =>
-            Number(a.criadoEmMs || 0) - Number(b.criadoEmMs || 0)
-        );
-
-    historico.innerHTML = '';
-
-    if (!lista.length) {
-        historico.innerHTML = `
-            <p class="text-slate-400 text-center py-8">
-                Nenhuma mensagem nesta conversa.
-            </p>
-        `;
-
-        const rolagensDaConversa = [...rolagensRecebidas.values()].filter(r =>
-            r.remetenteUid === uid || (r.allowedUids || []).includes(uid)
-        );
-        rolagemRenderizarNoHistorico(historico, rolagensDaConversa);
-
-        return;
+    if (!commJogadores.length) {
+        lista.textContent = 'Nenhum jogador cadastrado.';
+        destinos.textContent = 'Nenhum jogador cadastrado.';
     }
-
-    lista.forEach(m => {
-        historico.appendChild(commCriarElementoMensagem(m, true));
-    });
-
-    const rolagensDaConversa = [...rolagensRecebidas.values()].filter(r =>
-        r.remetenteUid === uid || (r.allowedUids || []).includes(uid)
-    );
-
-    rolagemRenderizarNoHistorico(historico, rolagensDaConversa);
-
-    historico.scrollTop = historico.scrollHeight;
-}
-
-async function commEnviarRespostaMestre() {
-    const campo = document.getElementById('comm-master-resposta-texto');
-    const botao = document.getElementById('comm-master-resposta-enviar');
-
-    const uid = commConversaSelecionadaUid;
-    const texto = campo?.value.trim() || '';
-
-    if (!uid) {
-        alert('Selecione uma conversa primeiro.');
-        return;
-    }
-
-    if (!texto) return;
-
-    const jogador = commJogadores.find(u => u.uid === uid);
-    const nome = jogador?.nome || jogador?.email || 'Jogador';
-
-    botao.disabled = true;
-    botao.textContent = 'ENVIANDO...';
-
-    try {
-        await commEnviarPara(uid, nome, texto, `privado_${uid}`);
-        campo.value = '';
-    } catch (e) {
-        console.error(e);
-        alert(e.message || 'Não foi possível enviar a resposta.');
-    } finally {
-        botao.disabled = false;
-        botao.textContent = 'ENVIAR RESPOSTA';
-    }
+    const conversa = commConversaSelecionadaUid;
+    const ativa = conversa.startsWith('privado:') && !commJogadores.some(u => 'privado:' + u.uid === conversa)
+        ? 'geral' : conversa;
+    commSelecionarConversaMestre(ativa, false);
 }
 
 async function commCarregarJogadores() {
-    if(!commEhMestre()) return;
-    const alvo=document.getElementById('comm-master-lista-jogadores'); if(!alvo) return;
+    if (!commEhMestre()) return;
     try {
-        const snap=await getDocs(collection(db,'usuarios'));
-        commJogadores=snap.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>(u.email||'').toLowerCase()!==emailMestre.toLowerCase());
+        const snap = await getDocs(collection(db, 'usuarios'));
+        commJogadores = snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+            .filter(u => (u.email || '').toLowerCase() !== emailMestre.toLowerCase())
+            .sort((a, b) => (a.nome || a.email || '').localeCompare(b.nome || b.email || '', 'pt-BR'));
         rolagemAtualizarDestinatariosMestre();
-        alvo.innerHTML='';
-        if(!commJogadores.length){alvo.innerHTML='<p class="text-sm text-slate-400">Nenhuma conta de jogador cadastrada.</p>';return;}
-        commJogadores.sort((a,b)=>(a.nome||a.email||'').localeCompare(b.nome||b.email||'','pt-BR')).forEach(u=>{
-            const label=document.createElement('label');label.className='flex items-center gap-2 rounded p-2 bg-slate-900/80 hover:bg-slate-800 text-sm';
-            const input=document.createElement('input');input.type='checkbox';input.className='comm-destinatario accent-sky-500';input.value=u.uid;
-            const span=document.createElement('span');span.textContent=`${u.nome||u.email||'Jogador'}${u.email?' · '+u.email:''}`;
-            label.append(input,span);alvo.appendChild(label);
-        });
-        const filtro=document.getElementById('comm-master-filtro');
-        if(filtro){const valorAtual=filtro.value;filtro.querySelectorAll('option[data-jogador]').forEach(o=>o.remove());commJogadores.forEach(u=>{const op=document.createElement('option');op.value=u.uid;op.dataset.jogador='1';op.textContent=u.nome||u.email||'Jogador';filtro.appendChild(op);});if([...filtro.options].some(o=>o.value===valorAtual))filtro.value=valorAtual;}
         commAtualizarListaConversasMestre();
-    } catch(e) { console.error(e); alvo.innerHTML='<p class="text-red-300 text-sm">Não foi possível carregar a lista de jogadores.</p>'; }
+    } catch (erro) {
+        console.error(erro);
+        document.getElementById('comm-master-conversas-lista').textContent = 'Erro ao carregar jogadores. Tente atualizar.';
+    }
 }
 
-async function commEnviarPara(destinatario, nomeDestinatario, texto, grupoId) {
+async function commEnviarPara(destinatario, nomeDestinatario, texto, grupoId, lote = null, horario = Date.now()) {
     const textoSeguro = String(texto || '').trim();
     if (!textoSeguro || textoSeguro.length > 2000) {
         throw new Error('A mensagem precisa ter entre 1 e 2.000 caracteres.');
     }
-
-    const agora=Date.now();
-    const remetenteMestre=commEhMestre();
-    const remetenteUid=remetenteMestre?'MESTRE':usuarioAtual.uid;
-    const remetenteNome=(remetenteMestre?'Mestre':(usuarioAtual.displayName || usuarioAtual.email?.split('@')[0] || 'Jogador')).slice(0, 100);
-    await addDoc(collection(db,'comunicacoes'),{
-        senderUid:remetenteUid, senderName:remetenteNome,
-        recipientUid:destinatario, recipientName:String(nomeDestinatario || '').slice(0, 100),
-        grupoId:String(grupoId || (destinatario==='MESTRE'?'privado_mestre':`privado_${destinatario}`)).slice(0, 100),
-        tipo:'texto', texto:textoSeguro, mediaPath:null,
-        criadoEm:serverTimestamp(), criadoEmMs:agora,
-        alertaAteMs:agora+30000, audioAbertoPor:[], statusArquivo:'pronto'
-    });
+    const remetenteMestre = commEhMestre();
+    const remetenteNome = (remetenteMestre ? 'Mestre' : (usuarioAtual.displayName || usuarioAtual.email?.split('@')[0] || 'Jogador')).slice(0, 100);
+    const mensagens = collection(db, 'comunicacoes');
+    const mensagem = {
+        senderUid: remetenteMestre ? 'MESTRE' : usuarioAtual.uid, senderName: remetenteNome,
+        recipientUid: destinatario, recipientName: String(nomeDestinatario || '').slice(0, 100),
+        grupoId: String(grupoId || (destinatario === 'MESTRE' ? 'privado_mestre' : `privado_${destinatario}`)).slice(0, 100),
+        tipo: 'texto', texto: textoSeguro, mediaPath: null,
+        criadoEm: serverTimestamp(), criadoEmMs: horario,
+        alertaAteMs: horario + 30000, audioAbertoPor: [], statusArquivo: 'pronto'
+    };
+    if (lote) lote.set(doc(mensagens), mensagem);
+    else await addDoc(mensagens, mensagem);
 }
 
-async function commEnviarMestre() {
-    const texto=document.getElementById('comm-master-texto')?.value.trim()||'';
-    const geral=document.getElementById('comm-grupo-geral')?.checked;
-    let destinos=[...document.querySelectorAll('.comm-destinatario:checked')].map(el=>el.value);
-    if(geral) destinos=commJogadores.map(u=>u.uid);
-    destinos=[...new Set(destinos)];
-    if(!destinos.length){alert('Selecione ao menos um jogador ou marque GRUPO GERAL.');return;}
-    if(!texto){alert('Digite uma mensagem antes de transmitir.');return;}
-    const btn=document.getElementById('comm-master-enviar');btn.disabled=true;btn.textContent='TRANSMITINDO...';
+async function commEnviarMestre(evento) {
+    evento.preventDefault();
+    if (!commEhMestre() || commEnvioMestreEmCurso) return;
+    const conversa = commConversaSelecionadaUid;
+    const campo = document.getElementById('comm-master-texto');
+    const retorno = document.getElementById('comm-chat-retorno');
+    const texto = campo.value.trim();
+    const marcados = new Set([...document.querySelectorAll('#comm-master-lista-jogadores input:checked')].map(el => el.value));
+    const jogadores = commJogadores.filter(u => conversa === 'geral'
+        || (conversa === 'varios' ? marcados.has(u.uid) : conversa === 'privado:' + u.uid));
+    if (!jogadores.length || !texto) {
+        retorno.textContent = !jogadores.length ? 'Escolha um destinatário.' : 'Digite uma mensagem.';
+        return;
+    }
+
+    commEnvioMestreEmCurso = true;
+    commAtualizarDestinosMestre();
+    retorno.textContent = 'Enviando…';
     try {
-        const grupoId=geral?'grupo_geral':(destinos.length>1?`grupo_${Date.now()}`:`privado_${destinos[0]}`);
-        for(const uid of destinos){const u=commJogadores.find(x=>x.uid===uid);await commEnviarPara(uid,u?.nome||u?.email||'Jogador',texto,grupoId);}
-        document.getElementById('comm-master-texto').value = '';
-    } catch(e){console.error(e);alert(e.message||'Não foi possível transmitir a mensagem.');}
-    finally{btn.disabled=false;btn.textContent='TRANSMITIR';}
+        if (jogadores.length > 500) throw new Error('Selecione até 500 jogadores por envio.');
+        const horario = Date.now();
+        const grupoId = conversa === 'geral' ? 'grupo_geral'
+            : jogadores.length > 1 ? `grupo_${horario}` : `privado_${jogadores[0].uid}`;
+        const lote = writeBatch(db);
+        for (const jogador of jogadores) {
+            await commEnviarPara(jogador.uid, jogador.nome || jogador.email || 'Jogador', texto, grupoId, lote, horario);
+        }
+        await lote.commit();
+        if (commConversaSelecionadaUid === conversa) {
+            if (campo.value.trim() === texto) campo.value = '';
+            retorno.textContent = 'Mensagem enviada.';
+        } else if (commRascunhosMestre.get(conversa)?.trim() === texto) {
+            commRascunhosMestre.delete(conversa);
+        }
+    } catch (erro) {
+        console.error(erro);
+        retorno.textContent = erro.message || 'Não foi possível enviar. Tente novamente.';
+    } finally {
+        commEnvioMestreEmCurso = false;
+        commAtualizarDestinosMestre();
+    }
 }
 
 async function commEnviarJogador() {
@@ -3502,7 +3418,6 @@ function iniciarComunicacaoMestre() {
         commMensagens=new Map(snap.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
 
         commRenderizarHistoricoMestre();
-        commAtualizarListaConversasMestre();
 
     },e=>console.error('Falha ao ouvir central de comunicação:',e));
     commUnsubscribers.push(unsub);
@@ -3517,35 +3432,37 @@ function iniciarComunicacaoJogador() {
     commUnsubscribers.push(onSnapshot(query(collection(db,'comunicacoes'),where('senderUid','==',usuarioAtual.uid)),snap=>{enviadas=snap.docs.map(d=>({id:d.id,...d.data()}));atualizar();},e=>console.error('Falha ao carregar mensagens enviadas:',e)));
 }
 
-const btnCommEnviarMestre=document.getElementById('comm-master-enviar');if(btnCommEnviarMestre)btnCommEnviarMestre.addEventListener('click',commEnviarMestre);
-const btnCommEnviarJogador=document.getElementById('comm-jogador-enviar');if(btnCommEnviarJogador)btnCommEnviarJogador.addEventListener('click',commEnviarJogador);
+document.getElementById('comm-jogador-enviar')?.addEventListener('click', commEnviarJogador);
+document.getElementById('comm-chat-composer')?.addEventListener('submit', commEnviarMestre);
+for (const conversa of ['geral', 'varios', 'registro']) {
+    const botao = document.getElementById('comm-chat-' + conversa);
+    if (!botao) continue;
+    botao.dataset.chatConversa = conversa;
+    botao.addEventListener('click', () => commSelecionarConversaMestre(conversa));
+}
+document.getElementById('comm-chat-voltar')?.addEventListener('click', () => {
+    document.getElementById('central-comunicacao-mestre').dataset.mobileChat = 'lista';
+    document.querySelector('#central-comunicacao-mestre [aria-pressed="true"]')?.focus();
+});
+document.getElementById('comm-master-lista-jogadores')?.addEventListener('change', commAtualizarDestinosMestre);
+document.getElementById('comm-selecionar-todos')?.addEventListener('click', () => {
+    const caixas = [...document.querySelectorAll('#comm-master-lista-jogadores input')];
+    const desmarcar = caixas.every(caixa => caixa.checked);
+    caixas.forEach(caixa => { caixa.checked = !desmarcar; });
+    commAtualizarDestinosMestre();
+});
+document.getElementById('comm-master-atualizar')?.addEventListener('click', commCarregarJogadores);
 
-document.getElementById('comm-master-resposta-enviar')
-    ?.addEventListener('click', commEnviarRespostaMestre);
-
-document.getElementById('comm-master-resposta-texto')
-    ?.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            commEnviarRespostaMestre();
+for (const id of ['comm-master-texto', 'comm-jogador-texto']) {
+    document.getElementById(id)?.addEventListener('keydown', evento => {
+        if (evento.key.length === 1 || evento.key === 'Backspace' || evento.key === 'Delete') tocarSomTecla();
+        if (id === 'comm-master-texto' && evento.key === 'Enter' && !evento.shiftKey && !evento.isComposing) {
+            evento.preventDefault();
+            evento.currentTarget.form.requestSubmit();
         }
     });
-
-['comm-master-texto', 'comm-jogador-texto', 'comm-master-resposta-texto'].forEach(id => {
-    const campo = document.getElementById(id);
-
-    if (campo) {
-        campo.addEventListener('keydown', e => {
-            if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
-                tocarSomTecla();
-            }
-        });
-    }
-});
-
-document.getElementById('comm-selecionar-todos')?.addEventListener('click',()=>document.querySelectorAll('.comm-destinatario').forEach(el=>el.checked=true));
-document.getElementById('comm-master-atualizar')?.addEventListener('click',()=>{commCarregarJogadores();});
-document.getElementById('comm-master-filtro')?.addEventListener('change',commRenderizarHistoricoMestre);
+}
+commSelecionarConversaMestre('geral', false);
 document.getElementById('walkie-atender')?.addEventListener('click',commAbrirModalJogador);
 document.getElementById('comm-fechar-modal')?.addEventListener('click',commFecharModalJogador);
 document.getElementById('comm-modal-jogador')?.addEventListener('click',e=>{if(e.target.id==='comm-modal-jogador')commFecharModalJogador();});
