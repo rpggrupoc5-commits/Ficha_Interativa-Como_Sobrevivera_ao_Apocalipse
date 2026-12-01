@@ -205,6 +205,20 @@ service cloud.firestore {
     }
 
 
+    match /personagensPublicos/{fichaId} {
+      allow get, list: if logado();
+
+      allow create, update: if request.resource.data.keys().hasAll(['nome', 'atualizadoEm'])
+        && request.resource.data.keys().hasOnly(['nome', 'atualizadoEm'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0
+        && request.resource.data.nome.size() <= 100
+        && request.resource.data.atualizadoEm is timestamp
+        && (mestre() || donoFicha(fichaId));
+
+      allow delete: if mestre();
+    }
+
     match /transferenciasItens/{transferenciaId} {
       allow get, list: if mestre();
 
@@ -212,12 +226,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll([
           'remetenteUid', 'remetenteNome', 'fichaOrigemId', 'fichaOrigemNome',
           'origemCampo', 'origemPosicao', 'item', 'imagemId',
-          'destinatarioNome', 'status', 'criadoEm'
+          'destinatarioNome', 'destinatarioFichaId', 'status', 'criadoEm'
         ])
         && request.resource.data.keys().hasOnly([
           'remetenteUid', 'remetenteNome', 'fichaOrigemId', 'fichaOrigemNome',
           'origemCampo', 'origemPosicao', 'item', 'imagemId',
-          'destinatarioNome', 'status', 'criadoEm'
+          'destinatarioNome', 'destinatarioFichaId', 'status', 'criadoEm'
         ])
         && request.resource.data.remetenteUid == request.auth.uid
         && request.resource.data.remetenteNome is string
@@ -244,6 +258,11 @@ service cloud.firestore {
         && request.resource.data.destinatarioNome is string
         && request.resource.data.destinatarioNome.size() >= 2
         && request.resource.data.destinatarioNome.size() <= 100
+        && request.resource.data.destinatarioFichaId is string
+        && request.resource.data.destinatarioFichaId.size() > 0
+        && request.resource.data.destinatarioFichaId != request.resource.data.fichaOrigemId
+        && exists(caminhoFicha(request.resource.data.destinatarioFichaId))
+        && get(caminhoFicha(request.resource.data.destinatarioFichaId)).data.tipo != 'pdm'
         && request.resource.data.imagemId is string
         && request.resource.data.imagemId.size() <= 120
         && request.resource.data.status == 'pendente'

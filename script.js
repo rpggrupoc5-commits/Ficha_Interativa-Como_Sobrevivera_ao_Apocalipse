@@ -1397,10 +1397,12 @@ const modalHTML = `
                 <button id="btn-transferir-cofre" type="button" class="btn-metal w-full p-2 rounded font-bold"></button>
             </div>
             <div id="transferencia-jogador-campos" class="hidden rounded border-2 border-amber-800 bg-amber-50/90 p-3">
-                <label class="flex flex-col gap-1 text-sm font-bold text-[#211b17]">Personagem que vai receber:
-                    <input id="transferencia-jogador-destino" type="text" maxlength="100" class="input-campo p-2" placeholder="Digite o nome do personagem">
+                <label class="flex flex-col gap-1 text-sm font-bold text-[#211b17]">Escolha o personagem que vai receber:
+                    <select id="transferencia-jogador-destino" class="input-campo p-2">
+                        <option value="">Carregando personagens...</option>
+                    </select>
                 </label>
-                <p class="mt-1 text-sm leading-snug text-[#3a2517]">O item permanece na sua ficha até o Mestre aprovar. Salve as alterações do item antes de enviar.</p>
+                <p class="mt-1 text-sm leading-snug text-[#3a2517]">O item só será movido depois que o Mestre aprovar. Salve as alterações do item antes de enviar o pedido.</p>
                 <button id="btn-solicitar-transferencia" type="button" class="mt-2 w-full rounded border border-amber-900 bg-amber-800 p-2 font-bold text-white hover:bg-amber-900">SOLICITAR TRANSFERÊNCIA AO MESTRE</button>
             </div>
             <div class="flex justify-between mt-2 gap-2">
@@ -1538,6 +1540,7 @@ function abrirModal(q, dados = null) {
     const podeSolicitarTransferencia = podeTransferir && modoAcesso === 'dono' && fichaAtualTipo === 'jogador';
     linhaTransferenciaJogador?.classList.toggle('hidden', !podeSolicitarTransferencia);
     if (inputTransferenciaDestino) inputTransferenciaDestino.value = '';
+    if (podeSolicitarTransferencia) carregarPersonagensDestinoTransferencia();
     const isMochilaSlot = (q.getAttribute('data-original') || '').includes('MOCHILA') || (q.innerText || '').includes('MOCHILA') || (dados && dados.tipo === 'mochila');
     const camposMochila = document.getElementById('campos-mochila');
 
@@ -1698,12 +1701,58 @@ function transferenciaDadosItemEquivalentes(a = {}, b = {}) {
         .every(chave => String(a[chave] ?? '') === String(b[chave] ?? ''));
 }
 
+async function carregarPersonagensDestinoTransferencia() {
+    const seletor = inputTransferenciaDestino;
+    if (!seletor) return;
+    seletor.replaceChildren();
+    const opcaoInicial = document.createElement('option');
+    opcaoInicial.value = '';
+    opcaoInicial.textContent = 'Carregando personagens...';
+    seletor.appendChild(opcaoInicial);
+    seletor.disabled = true;
+    try {
+        const snapshot = await getDocs(collection(db, 'personagensPublicos'));
+        const personagens = snapshot.docs
+            .map(documento => ({ id: documento.id, nome: String(documento.data().nome || '').trim() }))
+            .filter(personagem => personagem.nome && personagem.id !== fichaAtualId)
+            .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        seletor.replaceChildren();
+        const escolha = document.createElement('option');
+        escolha.value = '';
+        escolha.textContent = personagens.length ? 'Selecione um personagem' : 'Nenhum outro personagem cadastrado';
+        seletor.appendChild(escolha);
+        personagens.forEach(personagem => {
+            const opcao = document.createElement('option');
+            opcao.value = personagem.id;
+            opcao.dataset.nome = personagem.nome;
+            opcao.textContent = personagem.nome;
+            seletor.appendChild(opcao);
+        });
+    } catch (erro) {
+        console.error('Erro ao carregar personagens destinatários:', erro);
+        seletor.replaceChildren();
+        const opcaoErro = document.createElement('option');
+        opcaoErro.value = '';
+        opcaoErro.textContent = 'Não foi possível carregar a lista';
+        seletor.appendChild(opcaoErro);
+    } finally {
+        seletor.disabled = false;
+    }
+}
+
 async function solicitarTransferenciaItemAoMestre() {
     if (modoAcesso !== 'dono' || fichaAtualTipo !== 'jogador' || !usuarioAtual || !fichaAtualId || !quadradoAtual?.dataset.itemData) return;
-    const destinoNome = (inputTransferenciaDestino?.value || '').trim();
-    if (destinoNome.length < 2) { alert('Digite o nome do personagem que receberá o item.'); inputTransferenciaDestino?.focus(); return; }
-    if (destinoNome.toLocaleLowerCase('pt-BR') === (document.getElementById('nome').value || '').trim().toLocaleLowerCase('pt-BR')) {
-        alert('Escolha outro personagem como destinatário.'); return;
+    const destinoFichaId = inputTransferenciaDestino?.value || '';
+    const opcaoDestino = inputTransferenciaDestino?.selectedOptions?.[0];
+    const destinoNome = (opcaoDestino?.dataset.nome || opcaoDestino?.textContent || '').trim();
+    if (!destinoFichaId || destinoNome.length < 2) {
+        alert('Escolha um personagem da lista para receber o item.');
+        inputTransferenciaDestino?.focus();
+        return;
+    }
+    if (destinoFichaId === fichaAtualId) {
+        alert('Escolha outro personagem como destinatário.');
+        return;
     }
     const { campo, posicao } = transferenciaPosicaoAtual(quadradoAtual);
     if (!posicao) { alert('Não foi possível identificar a posição do item.'); return; }
@@ -1749,6 +1798,7 @@ async function solicitarTransferenciaItemAoMestre() {
             item: itemPedido,
             imagemId: String(registro.imagemId || ''),
             destinatarioNome: destinoNome.slice(0, 100),
+            destinatarioFichaId: destinoFichaId,
             status: 'pendente',
             criadoEm: serverTimestamp()
         });
@@ -2024,6 +2074,11 @@ async function salvarFicha(opcoes = {}) {
 
     try {
         await setDoc(doc(db, "fichas", fichaAtualId), dadosFicha, { merge: true });
+        try {
+            await atualizarDiretorioPersonagem(fichaAtualId, dadosFicha.nome);
+        } catch (erroDiretorio) {
+            console.error('Ficha salva, mas não foi possível atualizar a lista de personagens:', erroDiretorio);
+        }
 
         for (const [idImagem, imagem] of Object.entries(imagensAtivas)) {
             await salvarImagemSeparada(idImagem, imagem);
@@ -2419,11 +2474,47 @@ async function carregarDashboardJogador() {
     }
 }
 
+async function atualizarDiretorioPersonagem(fichaId, nome) {
+    if (!fichaId || fichaAtualTipo === 'pdm' || !['dono', 'mestre'].includes(modoAcesso)) return;
+    const nomeSeguro = String(nome || '').trim().slice(0, 100);
+    if (!nomeSeguro) return;
+    await setDoc(doc(db, 'personagensPublicos', fichaId), {
+        nome: nomeSeguro,
+        atualizadoEm: serverTimestamp()
+    }, { merge: true });
+}
+
+async function sincronizarDiretorioPersonagens(documentosFichas) {
+    const permitidas = documentosFichas
+        .map(documento => ({ id: documento.id, dados: documento.data() }))
+        .filter(({ dados }) => dados.tipo !== 'pdm' && String(dados.nome || '').trim())
+        .map(({ id, dados }) => ({ id, nome: String(dados.nome).trim().slice(0, 100) }));
+    const nomesAtuais = new Map(permitidas.map(personagem => [personagem.id, personagem.nome]));
+    const snapshot = await getDocs(collection(db, 'personagensPublicos'));
+    const existentes = new Map(snapshot.docs.map(documento => [documento.id, documento.data().nome]));
+    const operacoes = [];
+    for (const personagem of permitidas) {
+        if (existentes.get(personagem.id) !== personagem.nome) {
+            operacoes.push(setDoc(doc(db, 'personagensPublicos', personagem.id), {
+                nome: personagem.nome,
+                atualizadoEm: serverTimestamp()
+            }, { merge: true }));
+        }
+    }
+    for (const documento of snapshot.docs) {
+        if (!nomesAtuais.has(documento.id)) operacoes.push(deleteDoc(documento.ref));
+    }
+    if (operacoes.length) await Promise.all(operacoes);
+}
+
 async function carregarDashboardMestre() {
     const lista = document.getElementById('cards-mestre');
     lista.innerHTML = '<p class="text-[#111] text-lg">Carregando todas as fichas...</p>';
     try {
         const snapshot = await getDocs(collection(db, 'fichas'));
+        await sincronizarDiretorioPersonagens(snapshot.docs).catch(erro =>
+            console.error('Erro ao sincronizar a lista de personagens:', erro)
+        );
         await carregarContasJogadores();
         iniciarListenerTransferenciasMestre();
         lista.innerHTML = '';
@@ -2718,7 +2809,8 @@ async function renderizarTransferenciasItensMestre(documentos) {
             seletor.appendChild(opcao);
         });
         const solicitado = String(pedido.destinatarioNome || '').trim().toLocaleLowerCase('pt-BR');
-        const correspondente = alvos.find(ficha => String(ficha.nome || '').trim().toLocaleLowerCase('pt-BR') === solicitado);
+        const correspondente = alvos.find(ficha => ficha.id === pedido.destinatarioFichaId)
+            || alvos.find(ficha => String(ficha.nome || '').trim().toLocaleLowerCase('pt-BR') === solicitado);
         if (correspondente) seletor.value = correspondente.id;
         rotuloDestino.appendChild(seletor);
 
