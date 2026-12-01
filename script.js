@@ -62,6 +62,171 @@ let tempoUltimoSomTecla = 0;
 
 const emailMestre = "rpggrupoc5@gmail.com";
 
+let armasFicha = [];
+
+function criarIdArma() {
+    return globalThis.crypto?.randomUUID?.() || `arma-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function normalizarArmaFicha(arma = {}) {
+    return {
+        id: String(arma.id || criarIdArma()),
+        nome: String(arma.nome || ''),
+        tipo: arma.tipo === 'branca' ? 'branca' : 'fogo',
+        categoria: String(arma.categoria || ''),
+        municao: Math.max(0, Math.floor(Number(arma.municao) || 0)),
+        capacidade: Math.max(0, Math.floor(Number(arma.capacidade) || 0)),
+        movimentosGastos: String(arma.movimentosGastos || ''),
+        movimentosAtaque: String(arma.movimentosAtaque || ''),
+        dano: String(arma.dano || '')
+    };
+}
+
+function carregarArmasDaFicha(lista) {
+    armasFicha = Array.isArray(lista) ? lista.map(normalizarArmaFicha) : [];
+    renderizarArmasFicha();
+}
+
+function renderizarArmasFicha() {
+    const lista = document.getElementById('armas-lista');
+    if (!lista) return;
+    lista.replaceChildren();
+    if (!armasFicha.length) {
+        const vazio = document.createElement('p');
+        vazio.className = 'rounded border border-dashed border-[#80613d] p-3 text-center text-sm text-[#4a321f]';
+        vazio.textContent = 'Nenhuma arma cadastrada. Use “+ ARMA” para começar.';
+        lista.appendChild(vazio);
+        return;
+    }
+
+    armasFicha.forEach(arma => {
+        const card = document.createElement('article');
+        card.className = 'arma-ficha-card';
+        card.dataset.armaId = arma.id;
+        card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <label class="flex-1">Tipo de arma
+                    <select data-arma-campo="tipo" aria-label="Tipo de arma">
+                        <option value="fogo">Arma de fogo</option>
+                        <option value="branca">Arma branca</option>
+                    </select>
+                </label>
+                <button type="button" class="arma-remover btn-perigo rounded px-3 py-2 text-xs font-bold" aria-label="Remover arma">REMOVER</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <label class="col-span-2">Nome da arma
+                    <input data-arma-campo="nome" type="text" maxlength="60" placeholder="Ex.: Pistola 9 mm">
+                </label>
+                <label>Categoria
+                    <input data-arma-campo="categoria" type="text" maxlength="40" placeholder="Ex.: Semiautomática">
+                </label>
+                <label>Dano
+                    <input data-arma-campo="dano" type="text" maxlength="30" placeholder="Ex.: 1d6">
+                </label>
+                <label>Mov. gastos
+                    <input data-arma-campo="movimentosGastos" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+                </label>
+                <label>Mov. por ataque
+                    <input data-arma-campo="movimentosAtaque" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+                </label>
+            </div>
+            <div class="arma-municao-area mt-2 border-t border-[#80613d]/40 pt-2">
+                <span class="block mb-1 text-xs font-bold text-[#4a321f]">MUNIÇÃO</span>
+                <div class="arma-municao-controle">
+                    <button type="button" data-municao-ajuste="-1" aria-label="Diminuir munição">−</button>
+                    <input data-arma-campo="municao" type="number" min="0" step="1" inputmode="numeric" aria-label="Munição atual">
+                    <button type="button" data-municao-ajuste="1" aria-label="Adicionar munição">+</button>
+                </div>
+                <label class="mt-2">Capacidade do pente
+                    <input data-arma-campo="capacidade" type="number" min="0" step="1" inputmode="numeric" placeholder="Opcional">
+                </label>
+            </div>`;
+        card.querySelectorAll('[data-arma-campo]').forEach(campo => {
+            campo.value = arma[campo.dataset.armaCampo] ?? '';
+            campo.addEventListener('input', () => atualizarCampoArma(arma.id, campo.dataset.armaCampo, campo.value, false));
+            campo.addEventListener('change', () => atualizarCampoArma(arma.id, campo.dataset.armaCampo, campo.value, true));
+        });
+        const tipo = card.querySelector('[data-arma-campo="tipo"]');
+        tipo.value = arma.tipo;
+        tipo.addEventListener('change', () => {
+            atualizarCampoArma(arma.id, 'tipo', tipo.value, true);
+            renderizarArmasFicha();
+            agendarAutosave();
+        });
+        card.querySelector('.arma-municao-area').classList.toggle('hidden', arma.tipo !== 'fogo');
+        card.querySelectorAll('[data-municao-ajuste]').forEach(botao => {
+            botao.addEventListener('click', () => ajustarMunicaoArma(arma.id, Number(botao.dataset.municaoAjuste)));
+        });
+        card.querySelector('.arma-remover').addEventListener('click', () => {
+            armasFicha = armasFicha.filter(item => item.id !== arma.id);
+            renderizarArmasFicha();
+            agendarAutosave();
+        });
+        atualizarBotoesMunicao(card, arma);
+        lista.appendChild(card);
+    });
+}
+
+function atualizarBotoesMunicao(card, arma) {
+    const atual = Math.max(0, Math.floor(Number(arma.municao) || 0));
+    const capacidade = Math.max(0, Math.floor(Number(arma.capacidade) || 0));
+    const diminuir = card.querySelector('[data-municao-ajuste="-1"]');
+    const aumentar = card.querySelector('[data-municao-ajuste="1"]');
+    if (diminuir) diminuir.disabled = atual <= 0;
+    if (aumentar) aumentar.disabled = capacidade > 0 && atual >= capacidade;
+}
+
+function atualizarCampoArma(id, campo, valor, validar) {
+    const arma = armasFicha.find(item => item.id === id);
+    if (!arma) return;
+    if (campo === 'tipo') {
+        arma.tipo = valor === 'branca' ? 'branca' : 'fogo';
+    } else if (campo === 'municao' || campo === 'capacidade') {
+        let numero = valor === '' ? 0 : Math.max(0, Math.floor(Number(valor) || 0));
+        if (campo === 'municao' && Number(arma.capacidade) > 0) numero = Math.min(numero, Number(arma.capacidade));
+        arma[campo] = numero;
+        if (campo === 'capacidade' && numero > 0 && Number(arma.municao) > numero) {
+            arma.municao = numero;
+            const cardAtual = document.querySelector(`[data-arma-id="${CSS.escape(id)}"]`);
+            const campoMunicao = cardAtual?.querySelector('[data-arma-campo="municao"]');
+            if (campoMunicao) campoMunicao.value = String(numero);
+        }
+        if (validar) {
+            const card = document.querySelector(`[data-arma-id="${CSS.escape(id)}"]`);
+            const input = card?.querySelector(`[data-arma-campo="${campo}"]`);
+            if (input) input.value = String(numero);
+            atualizarBotoesMunicao(card, arma);
+        }
+    } else {
+        arma[campo] = valor;
+    }
+    agendarAutosave();
+}
+
+function ajustarMunicaoArma(id, ajuste) {
+    const arma = armasFicha.find(item => item.id === id);
+    if (!arma || arma.tipo !== 'fogo') return;
+    const capacidade = Math.max(0, Math.floor(Number(arma.capacidade) || 0));
+    let atual = Math.max(0, Math.floor(Number(arma.municao) || 0)) + ajuste;
+    atual = Math.max(0, atual);
+    if (capacidade > 0) atual = Math.min(atual, capacidade);
+    arma.municao = atual;
+    const card = document.querySelector(`[data-arma-id="${CSS.escape(id)}"]`);
+    const campo = card?.querySelector('[data-arma-campo="municao"]');
+    if (campo) campo.value = String(atual);
+    if (card) atualizarBotoesMunicao(card, arma);
+    agendarAutosave();
+}
+
+function adicionarArmaNaFicha() {
+    armasFicha.push(normalizarArmaFicha({ tipo: 'fogo' }));
+    renderizarArmasFicha();
+    const ultimaArma = document.querySelector('#armas-lista .arma-ficha-card:last-child [data-arma-campo="nome"]');
+    ultimaArma?.focus();
+    agendarAutosave();
+}
+
+
 // =====================================================
 // CENTRAL DE COMUNICAÇÃO / RÁDIO PORTÁTIL - DECLARAÇÕES
 // =====================================================
@@ -926,7 +1091,7 @@ async function solicitarAcesso() {
 
 function aplicarPermissoesNaTela() {
     const btnSalvar = document.getElementById('btn-salvar-ficha');
-    const inputsEditaveis = document.querySelectorAll('#area-ficha input, #area-ficha textarea, #condicoes-saude-painel select');
+    const inputsEditaveis = document.querySelectorAll('#area-ficha input, #area-ficha textarea, #condicoes-saude-painel select, #armas-lista select');
     const slots = document.querySelectorAll('#area-ficha .slot-vazio, #area-ficha .foto-personagem');
 
     if (modoAcesso === "convidado-visualizar") {
@@ -936,6 +1101,7 @@ function aplicarPermissoesNaTela() {
             el.classList.add('opacity-80', 'cursor-not-allowed');
         });
         document.querySelectorAll('#condicoes-saude-painel button').forEach(el => { el.disabled = true; });
+        document.querySelectorAll('#armas-lista button, #adicionar-arma-ficha').forEach(el => { el.disabled = true; });
         slots.forEach(el => { el.onclick = null; el.style.pointerEvents = 'none'; });
         document.getElementById('btn-voltar-painel').classList.add('hidden');
     } else if (modoAcesso === "convidado-editar") {
@@ -1612,6 +1778,7 @@ async function salvarFicha(opcoes = {}) {
         pontosVidaMaximo: document.getElementById('pv-maximo').value,
         condicoesSaude: lerCondicoesSaudeDaTela(),
         diario: document.getElementById('diario').value,
+        armas: armasFicha.map(arma => ({ ...arma })),
         talentos: [
             ...Array.from(document.querySelectorAll('#talentos input')).map(input => input.value),
             ...(talentoEsquiva?.checked ? [TALENTO_ID_ESQUIVA] : [])
@@ -1777,6 +1944,7 @@ async function carregarFicha() {
     document.getElementById('pv-atual').value = d.pontosVidaAtual || '';
     document.getElementById('pv-maximo').value = d.pontosVidaMaximo || '';
     document.getElementById('diario').value = d.diario || '';
+    carregarArmasDaFicha(d.armas || []);
     if (talentoEsquiva) talentoEsquiva.checked = (d.talentos || []).includes(TALENTO_ID_ESQUIVA);
     configurarBasesSaude();
     carregarCondicoesSaude(d.condicoesSaude || []);
@@ -2294,7 +2462,7 @@ async function criarPDM() {
     if (nome === null) return;
     try {
         const novaFicha = doc(collection(db, 'fichas'));
-        await setDoc(novaFicha, { tipo: 'pdm', proprietarioUid: null, proprietarioNome: '', criadoPor: usuarioAtual.uid, nome: nome.trim() || 'Novo PDM', idade: '', altura: '', sexo: '', etnia: '', corPele: '', nivel: '1', exp: '', forca: '', destreza: '', forcaAcao: '', destrezaAcao: '', constituicao: '', inteligencia: '', percepcao: '', vontade: '', carisma: '', esquiva: '', movimentacao: '6', pontosVidaAtual: '', pontosVidaMaximo: '', condicoesSaude: [], diario: '', talentos: [], pesoPersonagem: '', fotoPersonagem: '', itensMochila: [], itensEquipamento: [] });
+        await setDoc(novaFicha, { tipo: 'pdm', proprietarioUid: null, proprietarioNome: '', criadoPor: usuarioAtual.uid, nome: nome.trim() || 'Novo PDM', idade: '', altura: '', sexo: '', etnia: '', corPele: '', nivel: '1', exp: '', forca: '', destreza: '', forcaAcao: '', destrezaAcao: '', constituicao: '', inteligencia: '', percepcao: '', vontade: '', carisma: '', esquiva: '', movimentacao: '6', pontosVidaAtual: '', pontosVidaMaximo: '', condicoesSaude: [], diario: '', armas: [], talentos: [], pesoPersonagem: '', fotoPersonagem: '', itensMochila: [], itensEquipamento: [] });
         await atualizarPainelMestre(); alert('PDM criado!');
     } catch (e) { console.error(e); alert(`Não foi possível criar o PDM: ${e.message}`); }
 }
@@ -3814,6 +3982,8 @@ async function rolagemConfirmarModalAtributo() {
         botao.textContent = '🎲 ROLAR';
     }
 }
+
+document.getElementById('adicionar-arma-ficha')?.addEventListener('click', adicionarArmaNaFicha);
 
 document.getElementById('rolagem-privacidade-mestre')
     ?.addEventListener('change', rolagemAtualizarPrivacidadeMestre);
