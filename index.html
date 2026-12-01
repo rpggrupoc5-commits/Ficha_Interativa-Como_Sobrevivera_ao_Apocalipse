@@ -1214,14 +1214,14 @@
             main.ficha-layout-desktop .cofre-slot { aspect-ratio: auto; min-height: 0; }
         }
         /* Carcaça fotorealista; conteúdo e comandos seguem sendo HTML ativo. */
-        .walkie-device{position:relative;width:190px;height:360px;min-height:0!important;padding:0!important;overflow:visible;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;isolation:isolate;color:#eaf6ff}
+        .walkie-device{position:relative;width:210px;height:400px;min-height:0!important;padding:0!important;overflow:visible;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;isolation:isolate;color:#eaf6ff}
         .walkie-device::before,.walkie-device::after{content:none!important;display:none!important}
         .walkie-skin{position:absolute;inset:0;z-index:0;background:url('radio-tatico.png') center/100% 100% no-repeat;pointer-events:none}
         .walkie-antena{display:none!important}
         .walkie-led{position:absolute;z-index:3;top:23.8%;left:48%;right:auto;width:8px;height:8px;transform:translateX(-50%);border:1px solid #40100a;background:radial-gradient(circle,#fff2b0 0%,#ff9d32 42%,#e62316 78%);box-shadow:0 0 8px 2px #ff361f99}
         .walkie-led.ativo{background:#ff2727}
         .walkie-device .walkie-tela{position:absolute!important;z-index:2;left:26.5%;top:35.4%;width:47%;height:24.3%;margin:0!important;padding:5px 4px;border:0!important;border-radius:9px;background:linear-gradient(150deg,rgba(12,69,111,.42),rgba(3,26,46,.62))!important;box-shadow:inset 0 0 15px #39a9ff55!important;color:#bce8ff;display:flex;flex-direction:column;justify-content:space-between;font-family:monospace}
-        .walkie-status{font-size:clamp(5px,2vw,7px);line-height:1}.walkie-screen-main{font-size:clamp(7px,2.5vw,10px);line-height:1.12}.walkie-screen-foot{font-size:clamp(4px,1.6vw,6px);letter-spacing:1px}
+        .walkie-status{font-size:clamp(5px,2vw,7px);line-height:1}.walkie-screen-main{font-size:clamp(8px,2.5vw,12px);line-height:1.12}.walkie-screen-foot{font-size:clamp(4px,1.6vw,6px);letter-spacing:1px}
         .walkie-device .walkie-atender{position:absolute;z-index:2;left:30.5%;top:61.7%;width:40%;height:6.8%;margin:0!important;padding:0 2px;border:0!important;border-radius:6px;background:transparent!important;box-shadow:none!important;color:#fff;font-size:clamp(7px,2.5vw,10px);text-shadow:0 1px 3px #230500,0 0 4px #230500;cursor:pointer}
         .walkie-device .walkie-atender:active{transform:scale(.97)}
         .walkie-device .walkie-botoes{position:absolute;z-index:2;left:26%;top:69.8%;width:47%;height:7.8%;margin:0!important;display:flex;justify-content:space-around;align-items:center;gap:2px;color:#f0f4f6}
@@ -1230,17 +1230,17 @@
         .walkie-led.ativo{display:block!important;position:absolute;z-index:4;top:25.8%;left:49%;right:auto;width:12px;height:12px;transform:translate(-50%,-50%);border:1px solid #fff3c6;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fff1a3 24%,#ff8a2a 54%,#d9150b 100%);box-shadow:0 0 12px 6px #ff2414,0 0 24px 10px #ff3b1f99,0 0 0 2px #ffd0a5;animation:walkie-piscar-alerta .55s infinite alternate}
         @keyframes walkie-piscar-alerta{from{opacity:.72;filter:brightness(1.1);box-shadow:0 0 8px 3px #ff2414,0 0 15px 6px #ff3b1f88}to{opacity:1;filter:brightness(2);box-shadow:0 0 15px 8px #ff2414,0 0 30px 13px #ff3b1fcc,0 0 0 2px #ffd0a5}}
         .walkie-device .walkie-botoes span{width:28%;flex:0 0 28%;font-size:clamp(6px,2vw,8px);color:#d9e1e5;text-shadow:0 1px 2px #000}
-        .walkie-device .walkie-botoes .walkie-dados{width:36%;flex:0 0 36%;height:82%;font-size:clamp(6px,2vw,8px);font-family:Oswald,sans-serif;font-weight:700;letter-spacing:0;line-height:1;white-space:nowrap;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;color:#e8edf0;text-shadow:0 1px 2px #000;z-index:3}
+        .walkie-device .walkie-botoes .walkie-dados{width:36%;flex:0 0 36%;height:82%;font-size:clamp(9px,2.8vw,12px);font-family:Oswald,sans-serif;font-weight:700;letter-spacing:0;line-height:1;white-space:nowrap;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;color:#e8edf0;text-shadow:0 1px 2px #000;z-index:3}
         .walkie-device .walkie-grade{display:none!important}
         .walkie-device .walkie-marca{position:absolute;z-index:2;left:20%;top:92%;width:60%;margin:0;color:#b8c0c2;font-size:clamp(3px,1.2vw,5px);letter-spacing:.7px;text-shadow:0 1px 2px #000}
-        @media(max-width:640px){.walkie-device{width:155px;height:315px}}
-        @media(max-width:380px){.walkie-device{width:145px;height:290px}}
+        @media(max-width:640px){.walkie-device{width:185px;height:350px}}
+        @media(max-width:380px){.walkie-device{width:170px;height:322px}}
         #walkie-desktop-slot { display:none; }
         @media (min-width: 1024px) {
             #walkie-area-home { display:none; }
             #walkie-desktop-slot { display:flex; flex:0 0 auto; align-items:flex-start; justify-content:flex-start; margin-top:0; padding:88px 4px 0; border-top:0; }
             #walkie-area.walkie-desktop-layout { width:100%; max-width:none; margin:0; padding:0; justify-content:center; }
-            #walkie-area.walkie-desktop-layout .walkie-device { width:min(190px,100%); min-height:360px; }
+            #walkie-area.walkie-desktop-layout .walkie-device { width:min(230px,100%); height:435px; min-height:435px; }
         }
     </style>
 </head>
@@ -1748,7 +1748,7 @@
                     <button id="walkie-atender" class="walkie-atender" type="button">◉ ATENDER</button>
                     <div class="walkie-botoes">
                         <span>◀</span>
-                        <a href="#rolagem-modal-jogador" class="walkie-dados">DADOS</a>
+                        <a href="#rolagem-modal-jogador" class="walkie-dados" aria-label="Rolar dados" title="Rolar dados">D</a>
                         <span>▶</span>
                     </div>
                     <div class="walkie-grade"></div><div class="walkie-marca">SOBREVIVER AO APOCALIPSE</div>
