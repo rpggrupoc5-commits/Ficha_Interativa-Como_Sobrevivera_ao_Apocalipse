@@ -1226,6 +1226,11 @@
         .walkie-device .walkie-atender:active{transform:scale(.97)}
         .walkie-device .walkie-botoes{position:absolute;z-index:2;left:26%;top:69.8%;width:47%;height:7.8%;margin:0!important;display:flex;justify-content:space-around;align-items:center;gap:2px;color:#f0f4f6}
         .walkie-device .walkie-botoes span,.walkie-device .walkie-botoes .walkie-dados{min-width:0;width:30%;height:82%;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:5px;background:transparent;box-shadow:none;color:#f3f7f9;font-size:clamp(7px,2.3vw,9px);text-decoration:none;text-shadow:0 1px 3px #000}
+        .walkie-led{top:23.3%;left:48%;right:auto;width:15px;height:15px;border:2px solid #58150d;background:radial-gradient(circle,#fff8bf 0%,#ffb33c 34%,#ff3a1d 70%,#a9140e 100%);box-shadow:0 0 10px 4px #ff3d1f99,0 0 2px 2px #fff2a8}
+        .walkie-led.ativo{background:radial-gradient(circle,#fff 0%,#ffe5a0 24%,#ff5a28 58%,#e01811 100%);box-shadow:0 0 12px 6px #ff2414,0 0 24px 10px #ff3b1f99,0 0 0 2px #ffd0a5;animation:walkie-piscar-alerta .55s infinite alternate}
+        @keyframes walkie-piscar-alerta{from{opacity:.82;filter:brightness(1.25)}to{opacity:1;filter:brightness(1.9)}}
+        .walkie-device .walkie-botoes span{width:24%;flex:0 0 24%;font-size:clamp(8px,2.5vw,10px)}
+        .walkie-device .walkie-botoes .walkie-dados{width:44%;flex:0 0 44%;font-size:clamp(8px,3vw,10px);font-weight:800;letter-spacing:0;line-height:1;white-space:nowrap}
         .walkie-device .walkie-grade{display:none!important}
         .walkie-device .walkie-marca{position:absolute;z-index:2;left:20%;top:92%;width:60%;margin:0;color:#b8c0c2;font-size:clamp(3px,1.2vw,5px);letter-spacing:.7px;text-shadow:0 1px 2px #000}
         @media(max-width:640px){.walkie-device{width:155px;height:315px}}
