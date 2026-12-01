@@ -1213,93 +1213,23 @@
             }
             main.ficha-layout-desktop .cofre-slot { aspect-ratio: auto; min-height: 0; }
         }
-        /* Acabamento tático mais realista para o rádio, mantendo a tela e os controles atuais. */
-        .walkie-device {
-            isolation: isolate;
-            overflow: visible;
-            border: 6px solid #11171b !important;
-            border-radius: 23px 23px 30px 30px !important;
-            background:
-                radial-gradient(ellipse at 50% 0%, rgba(222,232,237,.24), transparent 38%),
-                radial-gradient(ellipse at 0% 50%, rgba(130,145,153,.2), transparent 24%),
-                linear-gradient(105deg, #11171b 0%, #535c62 8%, #262e33 18%, #11171b 48%, #414a50 82%, #0d1216 100%) !important;
-            box-shadow: inset 0 2px 2px rgba(255,255,255,.42),
-                        inset 0 0 0 2px rgba(4,7,9,.88),
-                        inset 0 -12px 18px rgba(0,0,0,.62),
-                        0 18px 28px rgba(0,0,0,.68),
-                        0 3px 0 #707a80 !important;
-        }
-        .walkie-device::before {
-            content: "";
-            position: absolute;
-            inset: 6px;
-            border: 1px solid rgba(202,216,222,.28);
-            border-radius: 15px 15px 22px 22px;
-            box-shadow: inset 0 0 0 1px rgba(0,0,0,.45);
-            pointer-events: none;
-            z-index: 0;
-        }
-        .walkie-device::after {
-            content: "";
-            position: absolute;
-            left: -5px;
-            top: 38%;
-            width: 8px;
-            height: 38%;
-            border: 1px solid #080b0d;
-            border-radius: 5px 0 0 5px;
-            background: repeating-linear-gradient(180deg, #687278 0 5px, #22292d 5px 9px);
-            box-shadow: 1px 2px 4px #000b;
-            pointer-events: none;
-            z-index: 0;
-        }
-        .walkie-antena {
-            z-index: 2;
-            background: linear-gradient(90deg, #090d10 0%, #68747b 28%, #20272b 58%, #090d10 100%);
-            box-shadow: inset 1px 0 1px rgba(255,255,255,.28), 2px 3px 4px #0009;
-        }
-        .walkie-led { z-index: 2; }
-        .walkie-tela {
-            position: relative;
-            z-index: 1;
-            border: 7px solid #090e12;
-            border-radius: 15px;
-            background: linear-gradient(155deg, #0e426d 0%, #062542 48%, #031421 100%);
-            box-shadow: inset 0 1px 4px rgba(255,255,255,.22),
-                        inset 0 0 20px rgba(37,164,255,.48),
-                        0 0 0 2px #78848a,
-                        0 4px 8px rgba(0,0,0,.62) !important;
-        }
-        .walkie-status, .walkie-screen-main, .walkie-screen-foot { text-shadow: 0 0 7px rgba(80,190,255,.42); }
-        .walkie-atender {
-            position: relative;
-            z-index: 1;
-            border-radius: 9px;
-            background: linear-gradient(180deg, #ff594c 0%, #c32620 42%, #68120f 100%) !important;
-            border: 3px solid #111619;
-            box-shadow: inset 0 2px 3px rgba(255,218,208,.65),
-                        inset 0 -3px 4px rgba(42,0,0,.7),
-                        0 4px 0 #080b0d,
-                        0 6px 10px rgba(0,0,0,.55) !important;
-        }
-        .walkie-atender:active { transform: translateY(2px); box-shadow: inset 0 2px 5px #300 !important; }
-        .walkie-botoes { position: relative; z-index: 1; gap: 5px; align-items: center; }
-        .walkie-botoes span, .walkie-botoes .walkie-dados {
-            border: 2px solid #090d10;
-            border-radius: 7px;
-            background: linear-gradient(180deg, #566168 0%, #252c31 48%, #111619 100%);
-            box-shadow: inset 0 1px 2px rgba(255,255,255,.28), 0 3px 0 #080b0d, 0 4px 6px #0008;
-        }
-        .walkie-botoes .walkie-dados { display: inline-flex; justify-content: center; align-items: center; }
-        .walkie-grade {
-            position: relative;
-            z-index: 1;
-            height: 39px;
-            border: 2px solid #090d10;
-            background: repeating-linear-gradient(0deg, #090c0e 0 3px, #687278 3px 5px, #20272b 5px 7px);
-            box-shadow: inset 0 2px 5px #000, 0 2px 3px #0008;
-        }
-        .walkie-marca { position: relative; z-index: 1; letter-spacing: 1.3px; }
+        /* Carcaça fotorealista; conteúdo e comandos seguem sendo HTML ativo. */
+        .walkie-device{position:relative;width:190px;height:360px;min-height:0!important;padding:0!important;overflow:visible;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;isolation:isolate;color:#eaf6ff}
+        .walkie-device::before,.walkie-device::after{content:none!important;display:none!important}
+        .walkie-skin{position:absolute;inset:0;z-index:0;background:url('radio-tatico.png') center/100% 100% no-repeat;pointer-events:none}
+        .walkie-antena{display:none!important}
+        .walkie-led{position:absolute;z-index:3;top:23.8%;left:48%;right:auto;width:8px;height:8px;transform:translateX(-50%);border:1px solid #40100a;background:radial-gradient(circle,#fff2b0 0%,#ff9d32 42%,#e62316 78%);box-shadow:0 0 8px 2px #ff361f99}
+        .walkie-led.ativo{background:#ff2727}
+        .walkie-device .walkie-tela{position:absolute!important;z-index:2;left:26.5%;top:35.4%;width:47%;height:24.3%;margin:0!important;padding:5px 4px;border:0!important;border-radius:9px;background:linear-gradient(150deg,rgba(12,69,111,.42),rgba(3,26,46,.62))!important;box-shadow:inset 0 0 15px #39a9ff55!important;color:#bce8ff;display:flex;flex-direction:column;justify-content:space-between;font-family:monospace}
+        .walkie-status{font-size:clamp(5px,2vw,7px);line-height:1}.walkie-screen-main{font-size:clamp(7px,2.5vw,10px);line-height:1.12}.walkie-screen-foot{font-size:clamp(4px,1.6vw,6px);letter-spacing:1px}
+        .walkie-device .walkie-atender{position:absolute;z-index:2;left:30.5%;top:61.7%;width:40%;height:6.8%;margin:0!important;padding:0 2px;border:0!important;border-radius:6px;background:transparent!important;box-shadow:none!important;color:#fff;font-size:clamp(7px,2.5vw,10px);text-shadow:0 1px 3px #230500,0 0 4px #230500;cursor:pointer}
+        .walkie-device .walkie-atender:active{transform:scale(.97)}
+        .walkie-device .walkie-botoes{position:absolute;z-index:2;left:26%;top:69.8%;width:47%;height:7.8%;margin:0!important;display:flex;justify-content:space-around;align-items:center;gap:2px;color:#f0f4f6}
+        .walkie-device .walkie-botoes span,.walkie-device .walkie-botoes .walkie-dados{min-width:0;width:30%;height:82%;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:5px;background:transparent;box-shadow:none;color:#f3f7f9;font-size:clamp(7px,2.3vw,9px);text-decoration:none;text-shadow:0 1px 3px #000}
+        .walkie-device .walkie-grade{display:none!important}
+        .walkie-device .walkie-marca{position:absolute;z-index:2;left:20%;top:92%;width:60%;margin:0;color:#b8c0c2;font-size:clamp(3px,1.2vw,5px);letter-spacing:.7px;text-shadow:0 1px 2px #000}
+        @media(max-width:640px){.walkie-device{width:155px;height:315px}}
+        @media(max-width:380px){.walkie-device{width:145px;height:290px}}
         #walkie-desktop-slot { display:none; }
         @media (min-width: 1024px) {
             #walkie-area-home { display:none; }
@@ -1808,7 +1738,7 @@
             <div id="walkie-area-home">
             <section id="walkie-area" class="max-w-[1500px] mx-auto px-2 mt-4 mb-8 flex justify-end">
                 <div class="walkie-device" aria-label="Rádio comunicador portátil">
-                    <div class="walkie-antena"></div><div class="walkie-led" id="walkie-led"></div>
+                    <div class="walkie-skin" aria-hidden="true"></div><div class="walkie-antena"></div><div class="walkie-led" id="walkie-led"></div>
                     <div class="walkie-tela" id="walkie-tela"><div class="walkie-status">▮▮▮　BATERIA ▰</div><div class="walkie-screen-main" id="walkie-screen-main">SEM NOVAS<br>COMUNICAÇÕES</div><div class="walkie-screen-foot">CANAL SEGURO</div></div>
                     <button id="walkie-atender" class="walkie-atender" type="button">◉ ATENDER</button>
                     <div class="walkie-botoes">
