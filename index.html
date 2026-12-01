@@ -1242,59 +1242,58 @@
             #walkie-area.walkie-desktop-layout { width:100%; max-width:none; margin:0; padding:0; justify-content:center; }
             #walkie-area.walkie-desktop-layout .walkie-device { width:min(230px,100%); height:435px; min-height:435px; }
         }
-    
-        /* Central do Mestre: hierarquia visual clara e responsiva. */
-        #dashboard-mestre .gm-dashboard-shell{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;align-items:start;background-image:radial-gradient(ellipse at top left,rgba(36,58,72,.7),transparent 46%),linear-gradient(145deg,#101820,#0a0f13 75%)!important;color:#e6edf2;border:1px solid #394c57;border-radius:16px;box-shadow:0 18px 44px #0008,inset 0 1px #ffffff0d}
-        #dashboard-mestre .gm-dashboard-header,#dashboard-mestre .gm-dashboard-stats,#dashboard-mestre #central-comunicacao-mestre,#dashboard-mestre .gm-dashboard-loot,#dashboard-mestre .gm-dashboard-cards-title,#dashboard-mestre .gm-dashboard-cards{grid-column:1/-1;min-width:0}
-        #dashboard-mestre .gm-dashboard-header{border-color:#40515b!important;padding-bottom:16px}
-        #dashboard-mestre .gm-dashboard-header h1,#dashboard-mestre .gm-dashboard-cards-title h2{color:#ead9bb!important;text-shadow:0 2px 10px #000}
-        #dashboard-mestre .gm-dashboard-header p{color:#aebdc4!important}
-        #dashboard-mestre .gm-dashboard-stats{margin:0!important;gap:10px}
-        #dashboard-mestre .gm-dashboard-stats span{background:linear-gradient(180deg,#1d2b34,#111a20)!important;color:#d8e6ed!important;border:1px solid #425a66!important;border-radius:8px;padding:8px 14px;box-shadow:inset 0 1px #ffffff0d,0 4px 10px #0005}
-        #dashboard-mestre .gm-dashboard-accounts,#dashboard-mestre .gm-dashboard-pending{grid-column:span 6}
-        #dashboard-mestre .gm-dashboard-card,#dashboard-mestre .gm-dashboard-loot{margin:0!important;min-width:0;background:linear-gradient(150deg,#162027f5,#0c1217fa)!important;border:1px solid #40525b!important;border-radius:12px;box-shadow:0 8px 20px #0005,inset 0 1px #ffffff0a;color:#dbe6eb!important}
-        #dashboard-mestre .gm-dashboard-pending{border-color:#7b3735!important;box-shadow:0 8px 20px #0005,inset 0 0 24px #8a131324}
-        #dashboard-mestre .gm-dashboard-card h2,#dashboard-mestre .gm-dashboard-loot h2{color:#e7c575!important}
-        #dashboard-mestre .gm-dashboard-card p,#dashboard-mestre .gm-dashboard-loot p{color:#aebdc4!important}
-        #dashboard-mestre .gm-dashboard-card>div:first-child,#dashboard-mestre .gm-dashboard-loot>div:first-child{border-color:#42545e!important}
-        #dashboard-mestre .gm-dashboard-accounts #lista-contas-jogadores,#dashboard-mestre .gm-dashboard-pending #solicitacoes-mestre{max-height:280px;overflow:auto;padding-right:4px}
-        #dashboard-mestre .gm-dashboard-accounts #lista-contas-jogadores>*,#dashboard-mestre .gm-dashboard-pending #solicitacoes-mestre>*{background:rgba(39,54,62,.56);border:1px solid rgba(119,145,155,.25);border-radius:8px;color:#e3ebee!important;padding:10px 12px}
-        #dashboard-mestre #central-comunicacao-mestre{display:block;margin:0!important;padding:18px!important;border:1px solid #395769!important;border-radius:14px!important;background:radial-gradient(ellipse at top right,rgba(20,82,113,.24),transparent 48%),linear-gradient(145deg,#101922,#090e13 72%)!important;box-shadow:0 12px 28px #0007,inset 0 1px #ffffff0a}
-        #dashboard-mestre .gm-comms-header{border-color:#38566a!important;padding-bottom:14px}
-        #dashboard-mestre .gm-comms-header h2{color:#b8e3f4!important;font-size:1.8rem}
-        #dashboard-mestre .gm-comms-header p{color:#9eafb8!important}
-        #dashboard-mestre .gm-comms-layout{display:grid;grid-template-columns:minmax(220px,.74fr) minmax(0,1.7fr);gap:14px}
-        #dashboard-mestre .gm-comms-recipients,#dashboard-mestre .gm-comms-tools>div{min-width:0;margin:0!important;border:1px solid #354954!important;border-radius:10px;background:linear-gradient(155deg,#121d25f2,#0a1015fa)!important;box-shadow:inset 0 1px #ffffff09}
-        #dashboard-mestre .gm-comms-recipients{align-self:stretch}
-        #dashboard-mestre .gm-comms-tools{min-width:0;gap:12px}
-        #dashboard-mestre .gm-comms-tools h3{letter-spacing:.25px}
-        #dashboard-mestre .gm-comms-tools textarea,#dashboard-mestre .gm-comms-tools input,#dashboard-mestre .gm-comms-tools select{background:#0b141a!important;border-color:#405663!important;color:#edf4f7!important;border-radius:7px}
-        #dashboard-mestre .gm-comms-tools textarea:focus,#dashboard-mestre .gm-comms-tools input:focus,#dashboard-mestre .gm-comms-tools select:focus{outline:2px solid rgba(62,158,207,.4)}
-        #dashboard-mestre .gm-conversations-section{margin-top:18px!important;padding-top:18px!important;border-color:#345365!important}
-        #dashboard-mestre .gm-conversations-section>div:first-child h3{color:#c6e7f4}
-        #dashboard-mestre .gm-conversations-section>div:first-child p{color:#93a7b1}
-        #dashboard-mestre .gm-dashboard-loot button{min-height:44px;border-radius:8px;box-shadow:0 4px 10px #0005}
-        #dashboard-mestre .gm-dashboard-cards-title{margin:0!important;border-color:#42545e!important}
-        #dashboard-mestre .gm-dashboard-cards{margin:0}
-        #dashboard-mestre .gm-dashboard-cards>article{border-color:#43535d;box-shadow:0 10px 24px #0008}
-        @media(min-width:1280px){
-            #dashboard-mestre .gm-comms-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-            #dashboard-mestre .gm-comms-tools>div:nth-child(1),#dashboard-mestre .gm-comms-tools>div:nth-child(4){grid-column:1/-1}
-            #dashboard-mestre .gm-comms-tools>div{min-width:0}
-            #dashboard-mestre .gm-comms-tools .comm-chat-list{max-height:320px}
-        }
-        @media(max-width:1023px){
-            #dashboard-mestre .gm-dashboard-shell{grid-template-columns:minmax(0,1fr);gap:14px}
-            #dashboard-mestre .gm-dashboard-header,#dashboard-mestre .gm-dashboard-stats,#dashboard-mestre #central-comunicacao-mestre,#dashboard-mestre .gm-dashboard-accounts,#dashboard-mestre .gm-dashboard-pending,#dashboard-mestre .gm-dashboard-loot,#dashboard-mestre .gm-dashboard-cards-title,#dashboard-mestre .gm-dashboard-cards{grid-column:1}
-        }
-        @media(max-width:700px){
-            #dashboard-mestre .gm-dashboard-shell{padding:14px!important}
-            #dashboard-mestre #central-comunicacao-mestre{padding:12px!important}
-            #dashboard-mestre .gm-comms-layout{grid-template-columns:minmax(0,1fr)}
-            #dashboard-mestre .gm-dashboard-header h1{font-size:2rem!important}
-            #dashboard-mestre .gm-dashboard-stats span{flex:1 1 130px;text-align:center}
-            #dashboard-mestre .gm-dashboard-card h2,#dashboard-mestre .gm-dashboard-loot h2{font-size:1.3rem!important}
-        }
+            /* Central do Mestre: hierarquia visual clara e responsiva. */
+        #dashboard-mestre .gm-dashboard-shell{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;align-items:start;background-image:radial-gradient(ellipse at top left,rgba(36,58,72,.7),transparent 46%),linear-gradient(145deg,#101820,#0a0f13 75%)!important;color:#e6edf2;border:1px solid #394c57;border-radius:16px;box-shadow:0 18px 44px #0008,inset 0 1px #ffffff0d}
+        #dashboard-mestre .gm-dashboard-header,#dashboard-mestre .gm-dashboard-stats,#dashboard-mestre #central-comunicacao-mestre,#dashboard-mestre .gm-dashboard-loot,#dashboard-mestre .gm-dashboard-cards-title,#dashboard-mestre .gm-dashboard-cards{grid-column:1/-1;min-width:0}
+        #dashboard-mestre .gm-dashboard-header{border-color:#40515b!important;padding-bottom:16px}
+        #dashboard-mestre .gm-dashboard-header h1,#dashboard-mestre .gm-dashboard-cards-title h2{color:#ead9bb!important;text-shadow:0 2px 10px #000}
+        #dashboard-mestre .gm-dashboard-header p{color:#aebdc4!important}
+        #dashboard-mestre .gm-dashboard-stats{margin:0!important;gap:10px}
+        #dashboard-mestre .gm-dashboard-stats span{background:linear-gradient(180deg,#1d2b34,#111a20)!important;color:#d8e6ed!important;border:1px solid #425a66!important;border-radius:8px;padding:8px 14px;box-shadow:inset 0 1px #ffffff0d,0 4px 10px #0005}
+        #dashboard-mestre .gm-dashboard-accounts,#dashboard-mestre .gm-dashboard-pending{grid-column:span 6}
+        #dashboard-mestre .gm-dashboard-card,#dashboard-mestre .gm-dashboard-loot{margin:0!important;min-width:0;background:linear-gradient(150deg,#162027f5,#0c1217fa)!important;border:1px solid #40525b!important;border-radius:12px;box-shadow:0 8px 20px #0005,inset 0 1px #ffffff0a;color:#dbe6eb!important}
+        #dashboard-mestre .gm-dashboard-pending{border-color:#7b3735!important;box-shadow:0 8px 20px #0005,inset 0 0 24px #8a131324}
+        #dashboard-mestre .gm-dashboard-card h2,#dashboard-mestre .gm-dashboard-loot h2{color:#e7c575!important}
+        #dashboard-mestre .gm-dashboard-card p,#dashboard-mestre .gm-dashboard-loot p{color:#aebdc4!important}
+        #dashboard-mestre .gm-dashboard-card>div:first-child,#dashboard-mestre .gm-dashboard-loot>div:first-child{border-color:#42545e!important}
+        #dashboard-mestre .gm-dashboard-accounts #lista-contas-jogadores,#dashboard-mestre .gm-dashboard-pending #solicitacoes-mestre{max-height:280px;overflow:auto;padding-right:4px}
+        #dashboard-mestre .gm-dashboard-accounts #lista-contas-jogadores>*,#dashboard-mestre .gm-dashboard-pending #solicitacoes-mestre>*{background:rgba(39,54,62,.56);border:1px solid rgba(119,145,155,.25);border-radius:8px;color:#e3ebee!important;padding:10px 12px}
+        #dashboard-mestre #central-comunicacao-mestre{display:block;margin:0!important;padding:18px!important;border:1px solid #395769!important;border-radius:14px!important;background:radial-gradient(ellipse at top right,rgba(20,82,113,.24),transparent 48%),linear-gradient(145deg,#101922,#090e13 72%)!important;box-shadow:0 12px 28px #0007,inset 0 1px #ffffff0a}
+        #dashboard-mestre .gm-comms-header{border-color:#38566a!important;padding-bottom:14px}
+        #dashboard-mestre .gm-comms-header h2{color:#b8e3f4!important;font-size:1.8rem}
+        #dashboard-mestre .gm-comms-header p{color:#9eafb8!important}
+        #dashboard-mestre .gm-comms-layout{display:grid;grid-template-columns:minmax(220px,.74fr) minmax(0,1.7fr);gap:14px}
+        #dashboard-mestre .gm-comms-recipients,#dashboard-mestre .gm-comms-tools>div{min-width:0;margin:0!important;border:1px solid #354954!important;border-radius:10px;background:linear-gradient(155deg,#121d25f2,#0a1015fa)!important;box-shadow:inset 0 1px #ffffff09}
+        #dashboard-mestre .gm-comms-recipients{align-self:stretch}
+        #dashboard-mestre .gm-comms-tools{min-width:0;gap:12px}
+        #dashboard-mestre .gm-comms-tools h3{letter-spacing:.25px}
+        #dashboard-mestre .gm-comms-tools textarea,#dashboard-mestre .gm-comms-tools input,#dashboard-mestre .gm-comms-tools select{background:#0b141a!important;border-color:#405663!important;color:#edf4f7!important;border-radius:7px}
+        #dashboard-mestre .gm-comms-tools textarea:focus,#dashboard-mestre .gm-comms-tools input:focus,#dashboard-mestre .gm-comms-tools select:focus{outline:2px solid rgba(62,158,207,.4)}
+        #dashboard-mestre .gm-conversations-section{margin-top:18px!important;padding-top:18px!important;border-color:#345365!important}
+        #dashboard-mestre .gm-conversations-section>div:first-child h3{color:#c6e7f4}
+        #dashboard-mestre .gm-conversations-section>div:first-child p{color:#93a7b1}
+        #dashboard-mestre .gm-dashboard-loot button{min-height:44px;border-radius:8px;box-shadow:0 4px 10px #0005}
+        #dashboard-mestre .gm-dashboard-cards-title{margin:0!important;border-color:#42545e!important}
+        #dashboard-mestre .gm-dashboard-cards{margin:0}
+        #dashboard-mestre .gm-dashboard-cards>article{border-color:#43535d;box-shadow:0 10px 24px #0008}
+        @media(min-width:1280px){
+            #dashboard-mestre .gm-comms-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+            #dashboard-mestre .gm-comms-tools>div:nth-child(1),#dashboard-mestre .gm-comms-tools>div:nth-child(4){grid-column:1/-1}
+            #dashboard-mestre .gm-comms-tools>div{min-width:0}
+            #dashboard-mestre .gm-comms-tools .comm-chat-list{max-height:320px}
+        }
+        @media(max-width:1023px){
+            #dashboard-mestre .gm-dashboard-shell{grid-template-columns:minmax(0,1fr);gap:14px}
+            #dashboard-mestre .gm-dashboard-header,#dashboard-mestre .gm-dashboard-stats,#dashboard-mestre #central-comunicacao-mestre,#dashboard-mestre .gm-dashboard-accounts,#dashboard-mestre .gm-dashboard-pending,#dashboard-mestre .gm-dashboard-loot,#dashboard-mestre .gm-dashboard-cards-title,#dashboard-mestre .gm-dashboard-cards{grid-column:1}
+        }
+        @media(max-width:700px){
+            #dashboard-mestre .gm-dashboard-shell{padding:14px!important}
+            #dashboard-mestre #central-comunicacao-mestre{padding:12px!important}
+            #dashboard-mestre .gm-comms-layout{grid-template-columns:minmax(0,1fr)}
+            #dashboard-mestre .gm-dashboard-header h1{font-size:2rem!important}
+            #dashboard-mestre .gm-dashboard-stats span{flex:1 1 130px;text-align:center}
+            #dashboard-mestre .gm-dashboard-card h2,#dashboard-mestre .gm-dashboard-loot h2{font-size:1.3rem!important}
+        }
 
         @media(min-width:1440px){#dashboard-mestre #central-comunicacao-mestre{grid-column:span 9}#dashboard-mestre .gm-dashboard-loot{grid-column:span 3}}
 </style>
