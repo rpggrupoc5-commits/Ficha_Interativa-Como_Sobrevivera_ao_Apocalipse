@@ -23,7 +23,7 @@ service cloud.firestore {
         'percepcao', 'vontade', 'carisma', 'esquiva', 'movimentacao',
         'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude',
         'diario', 'talentos', 'fotoPersonagem', 'itensMochila',
-        'itensEquipamento', 'altura', 'sexo', 'etnia', 'corPele',
+        'itensEquipamento', 'armas', 'altura', 'sexo', 'etnia', 'corPele',
         'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc'
       ];
     }
