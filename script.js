@@ -26,7 +26,8 @@ import {
     onSnapshot,
     updateDoc,
     arrayUnion,
-    serverTimestamp
+    serverTimestamp,
+    runTransaction
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
@@ -1395,6 +1396,13 @@ const modalHTML = `
             <div id="linha-transferencia-cofre" class="hidden">
                 <button id="btn-transferir-cofre" type="button" class="btn-metal w-full p-2 rounded font-bold"></button>
             </div>
+            <div id="transferencia-jogador-campos" class="hidden rounded border-2 border-amber-800 bg-amber-50/90 p-3">
+                <label class="flex flex-col gap-1 text-sm font-bold text-[#211b17]">Personagem que vai receber:
+                    <input id="transferencia-jogador-destino" type="text" maxlength="100" class="input-campo p-2" placeholder="Digite o nome do personagem">
+                </label>
+                <p class="mt-1 text-sm leading-snug text-[#3a2517]">O item permanece na sua ficha até o Mestre aprovar. Salve as alterações do item antes de enviar.</p>
+                <button id="btn-solicitar-transferencia" type="button" class="mt-2 w-full rounded border border-amber-900 bg-amber-800 p-2 font-bold text-white hover:bg-amber-900">SOLICITAR TRANSFERÊNCIA AO MESTRE</button>
+            </div>
             <div class="flex justify-between mt-2 gap-2">
                 <button id="btn-excluir" class="btn-cinza p-2 rounded font-bold flex-1 hidden">Excluir</button>
                 <button id="btn-cancelar" class="btn-cinza p-2 rounded font-bold flex-1">Cancelar</button>
@@ -1438,6 +1446,9 @@ const btnCancelar = document.getElementById('btn-cancelar');
 const btnSalvarItem = document.getElementById('btn-salvar-item');
 const btnTransferirCofre = document.getElementById('btn-transferir-cofre');
 const linhaTransferenciaCofre = document.getElementById('linha-transferencia-cofre');
+const linhaTransferenciaJogador = document.getElementById('transferencia-jogador-campos');
+const inputTransferenciaDestino = document.getElementById('transferencia-jogador-destino');
+const btnSolicitarTransferencia = document.getElementById('btn-solicitar-transferencia');
 const btnUpload = document.getElementById('btn-upload');
 
 const modalPesoTotalEl = document.getElementById('modal-peso-total');
@@ -1520,9 +1531,13 @@ function abrirModal(q, dados = null) {
     quadradoAtual = q;
 
     const isCofreItem = Boolean(q.closest('#cofre-grid'));
-    const podeTransferir = Boolean(dados && (q.closest('#inventario') || isCofreItem));
+    const ehSlotDeItem = Boolean(q.closest('#inventario') || isCofreItem || q.hasAttribute('data-original'));
+    const podeTransferir = Boolean(dados && ehSlotDeItem);
     linhaTransferenciaCofre.classList.toggle('hidden', !podeTransferir);
     if (podeTransferir) btnTransferirCofre.innerText = isCofreItem ? 'RETIRAR DO COFRE' : 'GUARDAR NO COFRE';
+    const podeSolicitarTransferencia = podeTransferir && modoAcesso === 'dono' && fichaAtualTipo === 'jogador';
+    linhaTransferenciaJogador?.classList.toggle('hidden', !podeSolicitarTransferencia);
+    if (inputTransferenciaDestino) inputTransferenciaDestino.value = '';
     const isMochilaSlot = (q.getAttribute('data-original') || '').includes('MOCHILA') || (q.innerText || '').includes('MOCHILA') || (dados && dados.tipo === 'mochila');
     const camposMochila = document.getElementById('campos-mochila');
 
@@ -1670,6 +1685,82 @@ btnTransferirCofre.onclick = () => {
     modal.classList.add('hidden');
     agendarAutosave();
 };
+
+
+function transferenciaPosicaoAtual(slot) {
+    return slot.closest('#inventario')
+        ? { campo: 'itensMochila', posicao: slot.id }
+        : { campo: 'itensEquipamento', posicao: slot.getAttribute('data-original') || '' };
+}
+
+function transferenciaDadosItemEquivalentes(a = {}, b = {}) {
+    return ['nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva']
+        .every(chave => String(a[chave] ?? '') === String(b[chave] ?? ''));
+}
+
+async function solicitarTransferenciaItemAoMestre() {
+    if (modoAcesso !== 'dono' || fichaAtualTipo !== 'jogador' || !usuarioAtual || !fichaAtualId || !quadradoAtual?.dataset.itemData) return;
+    const destinoNome = (inputTransferenciaDestino?.value || '').trim();
+    if (destinoNome.length < 2) { alert('Digite o nome do personagem que receberá o item.'); inputTransferenciaDestino?.focus(); return; }
+    if (destinoNome.toLocaleLowerCase('pt-BR') === (document.getElementById('nome').value || '').trim().toLocaleLowerCase('pt-BR')) {
+        alert('Escolha outro personagem como destinatário.'); return;
+    }
+    const { campo, posicao } = transferenciaPosicaoAtual(quadradoAtual);
+    if (!posicao) { alert('Não foi possível identificar a posição do item.'); return; }
+    const itemNaTela = JSON.parse(quadradoAtual.dataset.itemData);
+    const pesoNoCampo = Number(String(inputPeso.value || '0').replace(',', '.'));
+    if (inputNome.value.trim() !== String(itemNaTela.nome || '').trim()
+        || (parseInt(inputQtd.value, 10) || 0) !== (parseInt(itemNaTela.qtd, 10) || 0)
+        || pesoNoCampo !== Number(String(itemNaTela.peso || '0').replace(',', '.'))
+        || inputDesc.value !== String(itemNaTela.desc || '')) {
+        alert('Salve primeiro as alterações do item. Depois, abra-o novamente para pedir a transferência.'); return;
+    }
+    if ((itemNaTela.tipo === 'mochila' || itemNaTela.mochilaCapacidade) && itemNaTela.mochilaAtiva
+        && document.querySelectorAll('#inventario .item-adicionado').length > 0) {
+        alert('Esvazie a mochila antes de solicitar a transferência da mochila equipada.'); return;
+    }
+
+    const botao = btnSolicitarTransferencia;
+    if (botao) { botao.disabled = true; botao.textContent = 'ENVIANDO PEDIDO...'; }
+    try {
+        const fichaSnap = await getDoc(doc(db, 'fichas', fichaAtualId));
+        if (!fichaSnap.exists()) throw new Error('A ficha de origem não foi encontrada.');
+        const ficha = fichaSnap.data();
+        const registro = (Array.isArray(ficha[campo]) ? ficha[campo] : []).find(item => item?.posicao === posicao);
+        if (!registro?.dados || !transferenciaDadosItemEquivalentes(registro.dados, itemNaTela)) {
+            throw new Error('O item salvo mudou. Atualize a ficha e tente novamente.');
+        }
+        const itemPedido = {};
+        ['nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva'].forEach(chave => {
+            if (registro.dados[chave] !== undefined) itemPedido[chave] = registro.dados[chave];
+        });
+        itemPedido.nome = String(itemPedido.nome || '').slice(0, 120);
+        itemPedido.qtd = Math.max(1, Math.floor(Number(itemPedido.qtd) || 1));
+        itemPedido.peso = String(itemPedido.peso ?? '0');
+        itemPedido.desc = String(itemPedido.desc || '').slice(0, 300);
+
+        await addDoc(collection(db, 'transferenciasItens'), {
+            remetenteUid: usuarioAtual.uid,
+            remetenteNome: String(usuarioAtual.displayName || usuarioAtual.email?.split('@')[0] || 'Jogador').slice(0, 80),
+            fichaOrigemId: fichaAtualId,
+            fichaOrigemNome: String(ficha.nome || document.getElementById('nome').value || 'Sem nome').slice(0, 100),
+            origemCampo: campo,
+            origemPosicao: posicao,
+            item: itemPedido,
+            imagemId: String(registro.imagemId || ''),
+            destinatarioNome: destinoNome.slice(0, 100),
+            status: 'pendente',
+            criadoEm: serverTimestamp()
+        });
+        modal.classList.add('hidden');
+        alert('Pedido enviado ao Mestre. O item continuará na sua ficha até a aprovação.');
+    } catch (erro) {
+        console.error('Erro ao solicitar transferência:', erro);
+        alert('Não foi possível enviar o pedido: ' + (erro.message || erro));
+    } finally {
+        if (botao) { botao.disabled = false; botao.textContent = 'SOLICITAR TRANSFERÊNCIA AO MESTRE'; }
+    }
+}
 
 btnSalvarItem.onclick = () => {
     const nome = inputNome.value;
@@ -2334,6 +2425,7 @@ async function carregarDashboardMestre() {
     try {
         const snapshot = await getDocs(collection(db, 'fichas'));
         await carregarContasJogadores();
+        iniciarListenerTransferenciasMestre();
         lista.innerHTML = '';
         const docs = [...snapshot.docs].sort((a,b) => (a.data().nome || '').localeCompare(b.data().nome || '', 'pt-BR'));
         const pdms = docs.filter(d => d.data().tipo === 'pdm').length;
@@ -2525,8 +2617,220 @@ async function recusarSolicitacao(fichaId, uidConvidado) {
     }
 }
 
+
+let pararListenerTransferenciasMestre = null;
+let transferenciasMasterPrimeiraLeitura = true;
+
+function iniciarListenerTransferenciasMestre() {
+    pararListenerTransferenciasMestre?.();
+    pararListenerTransferenciasMestre = null;
+    if (!commEhMestre()) return;
+    transferenciasMasterPrimeiraLeitura = true;
+    const consulta = query(collection(db, 'transferenciasItens'), where('status', '==', 'pendente'));
+    pararListenerTransferenciasMestre = onSnapshot(consulta, snapshot => {
+        if (!transferenciasMasterPrimeiraLeitura && snapshot.docChanges().some(mudanca => mudanca.type === 'added')) {
+            const painel = document.getElementById('transferencias-itens-panel');
+            painel?.classList.add('ring-4', 'ring-amber-400');
+            setTimeout(() => painel?.classList.remove('ring-4', 'ring-amber-400'), 2500);
+        }
+        transferenciasMasterPrimeiraLeitura = false;
+        renderizarTransferenciasItensMestre(snapshot.docs).catch(erro => {
+            console.error('Erro ao montar a fila de transferências:', erro);
+            const lista = document.getElementById('transferencias-itens-lista');
+            if (lista) lista.textContent = 'Não foi possível carregar as solicitações. Atualize o painel.';
+        });
+    }, erro => {
+        console.error('Erro ao receber transferências:', erro);
+        const lista = document.getElementById('transferencias-itens-lista');
+        if (lista) lista.textContent = 'Erro ao receber transferências: ' + (erro.code || erro.message);
+    });
+}
+
+async function carregarTransferenciasItensMestre() {
+    if (!commEhMestre()) return;
+    const lista = document.getElementById('transferencias-itens-lista');
+    if (lista) lista.textContent = 'Buscando transferências pendentes...';
+    const snapshot = await getDocs(query(collection(db, 'transferenciasItens'), where('status', '==', 'pendente')));
+    await renderizarTransferenciasItensMestre(snapshot.docs);
+}
+
+async function renderizarTransferenciasItensMestre(documentos) {
+    const lista = document.getElementById('transferencias-itens-lista');
+    const contador = document.getElementById('transferencias-itens-contador');
+    if (!lista) return;
+    const fichasSnap = await getDocs(collection(db, 'fichas'));
+    const fichas = fichasSnap.docs.map(docFicha => ({ id: docFicha.id, ...docFicha.data() }));
+    const pendentes = documentos.map(documento => ({ id: documento.id, ...documento.data() }))
+        .filter(pedido => pedido.status === 'pendente')
+        .sort((a, b) => (a.criadoEm?.toMillis?.() || 0) - (b.criadoEm?.toMillis?.() || 0));
+    if (contador) contador.textContent = pendentes.length + (pendentes.length === 1 ? ' pendente' : ' pendentes');
+    lista.replaceChildren();
+    if (!pendentes.length) {
+        const vazio = document.createElement('p');
+        vazio.className = 'text-[#1a110a] text-lg fonte-papel font-bold';
+        vazio.textContent = 'Nenhuma transferência pendente no momento.';
+        lista.appendChild(vazio);
+        return;
+    }
+
+    pendentes.forEach(pedido => {
+        const card = document.createElement('article');
+        card.className = 'rounded-lg border-2 border-amber-800 bg-white/90 p-4 text-[#211b17] shadow-md';
+        const titulo = document.createElement('h3');
+        titulo.className = 'text-xl font-extrabold';
+        titulo.textContent = pedido.item?.nome || 'Item sem nome';
+        const qtd = document.createElement('p');
+        qtd.className = 'font-bold';
+        qtd.textContent = 'Quantidade: ' + (pedido.item?.qtd ?? 1);
+        const origem = pedido.origemCampo === 'itensMochila' ? 'Inventário da mochila'
+            : String(pedido.origemPosicao || '').startsWith('COFRE:') ? 'Cofre de armazenamento' : 'Equipamento';
+        const remetente = document.createElement('p');
+        remetente.textContent = 'Enviado por: ' + (pedido.remetenteNome || 'Jogador')
+            + ' · personagem: ' + (pedido.fichaOrigemNome || 'Sem nome') + ' · local: ' + origem;
+        const nomeDestino = document.createElement('p');
+        nomeDestino.className = 'mt-1';
+        nomeDestino.textContent = 'Destinatário solicitado: ' + (pedido.destinatarioNome || 'Não informado');
+        const detalhes = document.createElement('p');
+        detalhes.className = 'text-sm';
+        detalhes.textContent = 'Peso unitário: ' + (pedido.item?.peso || '0') + ' kg'
+            + (pedido.item?.desc ? ' · ' + pedido.item.desc : '');
+        card.append(titulo, qtd, remetente, nomeDestino, detalhes);
+
+        const controles = document.createElement('div');
+        controles.className = 'grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_auto] gap-2 mt-3';
+        const rotuloDestino = document.createElement('label');
+        rotuloDestino.className = 'flex flex-col gap-1 font-bold';
+        rotuloDestino.textContent = 'Personagem que receberá no cofre:';
+        const seletor = document.createElement('select');
+        seletor.className = 'rounded border border-amber-900 bg-[#fff9ed] p-2 text-[#211b17]';
+        seletor.setAttribute('aria-label', 'Escolher personagem que receberá o item');
+        const opcaoInicial = document.createElement('option');
+        opcaoInicial.value = '';
+        opcaoInicial.textContent = 'Selecione o destinatário';
+        seletor.appendChild(opcaoInicial);
+        const alvos = fichas.filter(ficha => ficha.tipo !== 'pdm' && ficha.id !== pedido.fichaOrigemId
+            && (ficha.proprietarioUid || ficha.id) !== pedido.remetenteUid);
+        alvos.forEach(ficha => {
+            const opcao = document.createElement('option');
+            opcao.value = ficha.id;
+            opcao.textContent = (ficha.nome || 'Personagem sem nome')
+                + (ficha.proprietarioNome ? ' · ' + ficha.proprietarioNome : '');
+            seletor.appendChild(opcao);
+        });
+        const solicitado = String(pedido.destinatarioNome || '').trim().toLocaleLowerCase('pt-BR');
+        const correspondente = alvos.find(ficha => String(ficha.nome || '').trim().toLocaleLowerCase('pt-BR') === solicitado);
+        if (correspondente) seletor.value = correspondente.id;
+        rotuloDestino.appendChild(seletor);
+
+        const aceitar = document.createElement('button');
+        aceitar.type = 'button';
+        aceitar.className = 'rounded bg-emerald-800 px-4 py-2 font-bold text-white hover:bg-emerald-900';
+        aceitar.textContent = 'ACEITAR E ENVIAR';
+        aceitar.addEventListener('click', async () => {
+            if (!seletor.value) { alert('Escolha o personagem destinatário.'); seletor.focus(); return; }
+            aceitar.disabled = true;
+            try {
+                await mestreAceitarTransferenciaItem(pedido.id, seletor.value);
+                alert('Transferência aprovada. O item foi para o cofre do destinatário.');
+            } catch (erro) {
+                console.error('Erro ao aprovar transferência:', erro);
+                alert('Não foi possível aprovar: ' + (erro.message || erro));
+            } finally { aceitar.disabled = false; }
+        });
+        const recusar = document.createElement('button');
+        recusar.type = 'button';
+        recusar.className = 'rounded bg-red-800 px-4 py-2 font-bold text-white hover:bg-red-900';
+        recusar.textContent = 'RECUSAR';
+        recusar.addEventListener('click', async () => {
+            if (!confirm('Recusar a transferência de "' + (pedido.item?.nome || 'item') + '"?')) return;
+            recusar.disabled = true;
+            try {
+                await updateDoc(doc(db, 'transferenciasItens', pedido.id), {
+                    status: 'recusada', revisadoPor: usuarioAtual.uid, revisadoEm: serverTimestamp()
+                });
+            } catch (erro) {
+                console.error('Erro ao recusar transferência:', erro);
+                alert('Não foi possível recusar: ' + (erro.message || erro));
+            } finally { recusar.disabled = false; }
+        });
+        controles.append(rotuloDestino, aceitar, recusar);
+        card.appendChild(controles);
+        lista.appendChild(card);
+    });
+}
+
+async function mestreAceitarTransferenciaItem(transferenciaId, fichaDestinoId) {
+    if (!commEhMestre()) throw new Error('Somente o Mestre pode aprovar transferências.');
+    const transferenciaRef = doc(db, 'transferenciasItens', transferenciaId);
+    await runTransaction(db, async tx => {
+        const transferenciaSnap = await tx.get(transferenciaRef);
+        if (!transferenciaSnap.exists()) throw new Error('A solicitação não existe mais.');
+        const pedido = transferenciaSnap.data();
+        if (pedido.status !== 'pendente') throw new Error('Esta solicitação já foi resolvida.');
+        if (pedido.fichaOrigemId === fichaDestinoId) throw new Error('O destino precisa ser outro personagem.');
+        if (!['itensMochila', 'itensEquipamento'].includes(pedido.origemCampo)) throw new Error('Origem inválida.');
+
+        const origemRef = doc(db, 'fichas', pedido.fichaOrigemId);
+        const destinoRef = doc(db, 'fichas', fichaDestinoId);
+        const [origemSnap, destinoSnap] = await Promise.all([tx.get(origemRef), tx.get(destinoRef)]);
+        if (!origemSnap.exists() || !destinoSnap.exists()) throw new Error('A ficha de origem ou de destino não foi encontrada.');
+        const origem = origemSnap.data(), destino = destinoSnap.data();
+        if ((origem.proprietarioUid || pedido.fichaOrigemId) === (destino.proprietarioUid || fichaDestinoId)) throw new Error('Escolha uma ficha de outro jogador.');
+        if (destino.tipo === 'pdm') throw new Error('O destino precisa ser uma ficha de jogador.');
+
+        const listaOrigem = Array.isArray(origem[pedido.origemCampo]) ? origem[pedido.origemCampo] : [];
+        const indiceOrigem = listaOrigem.findIndex(item => item?.posicao === pedido.origemPosicao);
+        if (indiceOrigem < 0) throw new Error('O item não está mais na posição original. Atualize ou recuse o pedido.');
+        const registro = listaOrigem[indiceOrigem];
+        if (!transferenciaDadosItemEquivalentes(registro.dados || {}, pedido.item || {})) throw new Error('O item mudou depois do pedido. Atualize ou recuse a solicitação.');
+        if ((pedido.item?.tipo === 'mochila' || pedido.item?.mochilaCapacidade) && pedido.item?.mochilaAtiva
+            && Array.isArray(origem.itensMochila) && origem.itensMochila.length > 0) {
+            throw new Error('A mochila ainda contém itens. Esvazie-a antes de aprovar.');
+        }
+
+        const itensDestino = Array.isArray(destino.itensEquipamento) ? [...destino.itensEquipamento] : [];
+        const cofre = itensDestino.filter(item => /^COFRE:\d+$/.test(String(item?.posicao || '')));
+        if (cofre.length >= 12) throw new Error('O cofre do destinatário está cheio.');
+        const ocupados = new Set(cofre.map(item => Number(String(item.posicao).slice(6))));
+        const slotLivre = Array.from({ length: 12 }, (_, i) => i).find(i => !ocupados.has(i));
+        if (slotLivre === undefined) throw new Error('Não foi encontrado espaço livre no cofre.');
+        const pesoAtual = cofre.reduce((soma, item) => soma + (Number(item?.dados?.qtd) || 1)
+            * (Number(String(item?.dados?.peso || '0').replace(',', '.')) || 0), 0);
+        if (pesoAtual + (Number(pedido.item?.qtd) || 1)
+            * (Number(String(pedido.item?.peso || '0').replace(',', '.')) || 0) > 100) {
+            throw new Error('O cofre do destinatário ultrapassaria o limite de 100 kg.');
+        }
+
+        const imagemOrigemRef = pedido.imagemId ? doc(db, 'fichas', pedido.fichaOrigemId, 'imagens', pedido.imagemId) : null;
+        const imagemDestinoId = pedido.imagemId ? 'transferencia_' + transferenciaId : '';
+        const imagemDestinoRef = imagemDestinoId ? doc(db, 'fichas', fichaDestinoId, 'imagens', imagemDestinoId) : null;
+        const imagemSnap = imagemOrigemRef ? await tx.get(imagemOrigemRef) : null;
+        const dadosDestino = { ...pedido.item, img: '' };
+        if (dadosDestino.tipo === 'mochila' || dadosDestino.mochilaCapacidade) dadosDestino.mochilaAtiva = false;
+        const itemDestino = { dados: dadosDestino, posicao: 'COFRE:' + slotLivre,
+            ...(imagemDestinoId ? { imagemId: imagemDestinoId } : {}) };
+
+        tx.update(origemRef, { [pedido.origemCampo]: listaOrigem.filter((_, i) => i !== indiceOrigem) });
+        tx.update(destinoRef, { itensEquipamento: [...itensDestino, itemDestino] });
+        if (imagemOrigemRef && imagemSnap?.exists()) {
+            tx.set(imagemDestinoRef, { imagem: imagemSnap.data().imagem });
+            tx.delete(imagemOrigemRef);
+        }
+        tx.update(transferenciaRef, {
+            status: 'aceita', revisadoPor: usuarioAtual.uid, revisadoEm: serverTimestamp(),
+            fichaDestinoId, fichaDestinoNome: String(destino.nome || 'Personagem sem nome'),
+            posicaoDestino: itemDestino.posicao
+        });
+    });
+}
+
 const btnAtualizarSolicitacoes = document.getElementById('btn-atualizar-solicitacoes');
 if (btnAtualizarSolicitacoes) btnAtualizarSolicitacoes.addEventListener('click', () => { tocarSom(audioClique); carregarSolicitacoesPendentes(); });
+document.getElementById('btn-atualizar-transferencias')?.addEventListener('click', () => {
+    tocarSom(audioClique);
+    carregarTransferenciasItensMestre().catch(erro => alert('Erro ao atualizar: ' + (erro.message || erro)));
+});
+btnSolicitarTransferencia?.addEventListener('click', solicitarTransferenciaItemAoMestre);
 
 async function criarPDM() {
     if (!usuarioAtual || (usuarioAtual.email || '').trim().toLowerCase() !== emailMestre.toLowerCase()) return;
