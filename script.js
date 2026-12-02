@@ -3854,24 +3854,9 @@ function rolagemOcultarAnimacao() {
     rolagemAnimacaoAtual = null;
 }
 
-async function rolagemFecharAnimacao() {
-    if (!rolagemAnimacaoAtual || !usuarioAtual) return;
-
-    const id = rolagemAnimacaoAtual;
-
-    try {
-        await updateDoc(doc(db, 'rolagens', id), {
-            fechada: true,
-            fechadaEm: serverTimestamp(),
-            fechadaPor: usuarioAtual.uid
-        });
-
-        rolagemOcultarAnimacao();
-
-    } catch (erro) {
-        console.error('Erro ao fechar animação:', erro);
-        alert('Não foi possível fechar a animação. Tente novamente.');
-    }
+function rolagemFecharAnimacao() {
+    // Cada participante fecha a própria tela, sem interromper os demais.
+    rolagemOcultarAnimacao();
 }
 
 function rolagemAtualizarLista() {
@@ -3902,7 +3887,8 @@ function rolagemAtualizarLista() {
 function rolagemFiltrarListaMestre(lista) {
     const uidSelecionado = document.getElementById('rolagem-filtro-mestre')?.value || 'todas';
     if (uidSelecionado === 'todas') return lista;
-    return lista.filter(rolagem => rolagem.remetenteUid === uidSelecionado);
+    return lista.filter(rolagem => rolagem.remetenteUid === uidSelecionado
+        || (rolagem.visibilidade === 'privada' && (rolagem.allowedUids || []).includes(uidSelecionado)));
 }
 
 function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values()]) {
@@ -4066,10 +4052,7 @@ function rolagemIniciarListener() {
                             rolagemMostrarAnimacao(rolagem);
                         }
 
-                        if (mudanca.type === 'modified' && rolagem.fechada &&
-                            rolagemAnimacaoAtual === rolagem.id) {
-                            rolagemOcultarAnimacao();
-                        }
+
                     });
                 }
 
@@ -4115,10 +4098,7 @@ function rolagemIniciarListener() {
                 rolagemMostrarAnimacao(rolagem);
             }
 
-            if (mudanca.type === 'modified' && rolagem.fechada &&
-                rolagemAnimacaoAtual === rolagem.id) {
-                rolagemOcultarAnimacao();
-            }
+
         });
 
         primeiraLeituraPublica = false;
@@ -4145,10 +4125,7 @@ function rolagemIniciarListener() {
                 rolagemMostrarAnimacao(rolagem);
             }
 
-            if (mudanca.type === 'modified' && rolagem.fechada &&
-                rolagemAnimacaoAtual === rolagem.id) {
-                rolagemOcultarAnimacao();
-            }
+
         });
 
         primeiraLeituraPrivada = false;
