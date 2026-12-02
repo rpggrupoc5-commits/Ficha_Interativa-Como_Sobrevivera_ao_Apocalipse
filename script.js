@@ -3114,16 +3114,42 @@ function commRenderizarHistoricoJogador() {
     const alvo = document.getElementById('comm-jogador-historico');
     if (!alvo) return;
 
-    const lista = [...commMensagens.values()].sort(
-        (a, b) => Number(a.criadoEmMs || 0) - Number(b.criadoEmMs || 0)
-    );
+    const mensagens = [...commMensagens.values()].map(mensagem => ({
+        tipoRegistro: 'mensagem',
+        dataRegistro: Number(mensagem.criadoEmMs || 0),
+        dados: mensagem
+    }));
+    const rolagens = [...rolagensRecebidas.values()].map(rolagem => ({
+        tipoRegistro: 'rolagem',
+        dataRegistro: rolagem.criadoEm?.toMillis?.() || 0,
+        dados: rolagem
+    }));
+    const lista = [...mensagens, ...rolagens].sort((a, b) => a.dataRegistro - b.dataRegistro);
 
     alvo.innerHTML = '';
 
     if (!lista.length) {
         alvo.innerHTML = '<p class="text-slate-400 text-center py-8">Nenhuma comunicação registrada.</p>';
     } else {
-        lista.forEach(m => alvo.appendChild(commCriarElementoMensagem(m, false)));
+        lista.forEach(registro => {
+            if (registro.tipoRegistro === 'mensagem') {
+                alvo.appendChild(commCriarElementoMensagem(registro.dados, false));
+                return;
+            }
+            const rolagem = registro.dados;
+            const card = document.createElement('article');
+            card.className = 'comm-rolagem-registro rounded-lg border border-amber-700 bg-[#20251d] p-3 my-2 text-amber-100';
+            const titulo = document.createElement('strong');
+            titulo.textContent = '🎲 ' + (rolagem.remetenteNome || 'Jogador');
+            const formula = document.createElement('div');
+            formula.textContent = 'Fórmula: ' + String(rolagem.expressao || '');
+            const valores = document.createElement('div');
+            valores.textContent = 'Resultados: ' + (Array.isArray(rolagem.dados) ? rolagem.dados.join(' + ') : '');
+            const total = document.createElement('strong');
+            total.textContent = 'TOTAL: ' + String(rolagem.total ?? '');
+            card.append(titulo, formula, valores, total);
+            alvo.appendChild(card);
+        });
     }
 
     alvo.scrollTop = alvo.scrollHeight;
@@ -3881,6 +3907,7 @@ function rolagemAtualizarLista() {
         rolagemFiltrarListaMestre(lista)
     );
 
+    if (!commEhMestre()) commRenderizarHistoricoJogador();
     rolagemAtualizarContadorExclusao();
 }
 
@@ -4128,9 +4155,31 @@ function rolagemIniciarListener() {
 
         });
 
+        if (primeiraLeituraPrivada) {
+            const agora = Date.now();
+            const recente = snapshot.docs
+                .map(documento => ({ id: documento.id, ...documento.data() }))
+                .filter(rolagem => rolagem.visibilidade === 'privada'
+                    && rolagem.remetenteUid !== usuarioAtual.uid
+                    && !rolagem.fechada
+                    && rolagem.criadoEm?.toMillis
+                    && agora - rolagem.criadoEm.toMillis() >= 0
+                    && agora - rolagem.criadoEm.toMillis() < 30000)
+                .sort((a, b) => b.criadoEm.toMillis() - a.criadoEm.toMillis())[0];
+            if (recente) rolagemMostrarAnimacao(recente);
+        }
         primeiraLeituraPrivada = false;
+        const aviso = document.getElementById('rolagem-privada-status');
+        if (aviso) aviso.hidden = true;
         rolagemAtualizarLista();
-    }, erro => console.error('Erro nas rolagens privadas:', erro));
+    }, erro => {
+        console.error('Erro nas rolagens privadas:', erro);
+        const aviso = document.getElementById('rolagem-privada-status');
+        if (aviso) {
+            aviso.hidden = false;
+            aviso.textContent = 'Não foi possível carregar suas rolagens privadas. Verifique a conexão e atualize a página.';
+        }
+    });
 
     rolagemUnsubscribers.push(unsubscribePublica, unsubscribePrivada);
 }
