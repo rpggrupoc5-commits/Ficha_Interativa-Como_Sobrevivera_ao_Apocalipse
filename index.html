@@ -1705,6 +1705,37 @@
             overflow-wrap: anywhere;
             word-break: break-word;
         }
+    
+        /* Cores dos botões da Comunicação */
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item {
+            background: linear-gradient(180deg, #765a3d, #493321 60%, #302116) !important;
+            border: 1px solid #b2946d !important;
+            color: #fff6e7 !important;
+            box-shadow: inset 0 1px #ffffff33, 0 2px 5px #0007 !important;
+            text-shadow: 0 1px 2px #1c120b;
+        }
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item:hover {
+            background: linear-gradient(180deg, #8a6948, #58402a) !important;
+            border-color: #dfc099 !important;
+        }
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item.ativa,
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item.ativa:hover {
+            background: linear-gradient(180deg, #707c50, #465332 60%, #2d3924) !important;
+            border: 1px solid #b9cb93 !important;
+            color: #fffbed !important;
+            box-shadow: inset 3px 0 #d1dfad, inset 0 1px #ffffff40, 0 2px 5px #0007 !important;
+        }
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item small { color: #f0e4ce !important; opacity: .9; }
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item i { color: #f1deb7 !important; }
+        #dashboard-mestre #central-comunicacao-mestre #comm-master-enviar {
+            background: linear-gradient(180deg, #707c50, #3a482b) !important;
+            border: 1px solid #b9cb93 !important;
+            color: #fffbed !important;
+        }
+        #dashboard-mestre #central-comunicacao-mestre :is(.comm-conversa-item, #comm-master-enviar):focus-visible {
+            outline: 3px solid #f4dda7;
+            outline-offset: 2px;
+        }
     </style>
 </head>
 <body>
