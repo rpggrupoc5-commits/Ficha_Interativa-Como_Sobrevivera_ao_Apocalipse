@@ -4461,53 +4461,41 @@ function atualizarPosicaoRadio() {
 atualizarPosicaoRadio();
 walkieDesktopQuery.addEventListener?.('change', atualizarPosicaoRadio);
 
-function configurarAbasCentralMestre() {
+function configurarNavegacaoCentralMestre() {
     const central = document.getElementById('dashboard-mestre');
-    const menu = central?.querySelector('.gm-tablist');
-    if (!menu) return;
+    const visao = central?.querySelector('#gm-painel-visao');
+    const titulo = central?.querySelector('#gm-visao-titulo');
+    const voltar = central?.querySelector('#gm-voltar-visao');
+    if (!visao || !titulo || !voltar) return;
 
-    const abas = Array.from(menu.querySelectorAll('[role="tab"]'));
-    function abrirAba(aba, foco) {
-        abas.forEach(botao => {
-            const selecionada = botao === aba;
-            botao.setAttribute('aria-selected', String(selecionada));
-            botao.tabIndex = selecionada ? 0 : -1;
-            document.getElementById(botao.getAttribute('aria-controls')).hidden = !selecionada;
-        });
-        if (foco) aba.focus({ preventScroll: true });
-        const deslocamento = aba.getBoundingClientRect().left - menu.getBoundingClientRect().left;
-        if (deslocamento < 0) menu.scrollLeft += deslocamento;
-        else if (deslocamento + aba.offsetWidth > menu.clientWidth) {
-            menu.scrollLeft += deslocamento + aba.offsetWidth - menu.clientWidth;
-        }
+    const paineis = central.querySelectorAll('.gm-tab-panel');
+    let ultimoAtalho = null;
+    function mostrarPainel(destino) {
+        for (const painel of paineis) painel.hidden = painel !== destino;
+        titulo.hidden = destino !== visao;
+        voltar.hidden = destino === visao;
     }
 
-    abas.forEach((aba, indice) => {
-        aba.addEventListener('click', () => abrirAba(aba, false));
-        aba.addEventListener('keydown', evento => {
-            const destino = {
-                ArrowRight: (indice + 1) % abas.length,
-                ArrowLeft: (indice + abas.length - 1) % abas.length,
-                Home: 0,
-                End: abas.length - 1
-            }[evento.key];
-            if (destino === undefined) return;
-            evento.preventDefault();
-            abrirAba(abas[destino], true);
-        });
-    });
-
-    central.querySelectorAll('[data-gm-open]').forEach(atalho => {
+    for (const atalho of visao.querySelectorAll('[data-gm-open]')) {
         atalho.addEventListener('click', () => {
-            const aba = document.getElementById('gm-tab-' + atalho.dataset.gmOpen);
-            if (aba) abrirAba(aba, true);
+            const painel = document.getElementById(atalho.getAttribute('aria-controls'));
+            if (!painel) return;
+            ultimoAtalho = atalho;
+            mostrarPainel(painel);
+            voltar.focus();
+            voltar.scrollIntoView({ block: 'nearest' });
         });
+    }
+
+    voltar.addEventListener('click', () => {
+        mostrarPainel(visao);
+        ultimoAtalho?.focus();
     });
 }
 
 function atualizarContagemPedidosCentral(tipo, quantidade) {
     const status = document.getElementById('gm-status-pedidos');
-    const selo = document.querySelector('#gm-tab-pedidos [data-gm-count]');
+    const selo = document.querySelector('#gm-painel-visao [data-gm-count]');
     if (!status || !selo) return;
 
     status.dataset[tipo] = String(quantidade);
@@ -4523,4 +4511,4 @@ function atualizarContagemPedidosCentral(tipo, quantidade) {
     }
 }
 
-configurarAbasCentralMestre();
+configurarNavegacaoCentralMestre();
