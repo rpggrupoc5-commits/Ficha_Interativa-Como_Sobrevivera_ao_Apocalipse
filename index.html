@@ -1286,6 +1286,14 @@
             #walkie-desktop-slot { display:flex; flex:0 0 auto; align-items:flex-start; justify-content:flex-start; margin-top:0; padding:88px 4px 0; border-top:0; }
             #walkie-area.walkie-desktop-layout { width:100%; max-width:none; margin:0; padding:0; justify-content:center; }
             #walkie-area.walkie-desktop-layout .walkie-device { width:min(230px,100%); height:435px; min-height:435px; }
+            #walkie-area.walkie-desktop-layout .walkie-led.ativo {
+                width: 16px;
+                height: 16px;
+                border-color: #ffe0ba;
+                background: radial-gradient(circle, #fff 0 23%, #ffe6ae 34%, #ff552f 59%, #e0140c 80%);
+                box-shadow: 0 0 12px 6px #ff381f, 0 0 24px 10px #ff3220c9, 0 0 38px 13px #e31f1860;
+                animation-name: walkie-piscar-alerta-desktop;
+            }
         }
             /* Central do Mestre: hierarquia visual clara e responsiva. */
         #dashboard-mestre .gm-dashboard-shell{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;align-items:start;background-image:radial-gradient(ellipse at top left,rgba(36,58,72,.7),transparent 46%),linear-gradient(145deg,#101820,#0a0f13 75%)!important;color:#e6edf2;border:1px solid #394c57;border-radius:16px;box-shadow:0 18px 44px #0008,inset 0 1px #ffffff0d}
@@ -1635,59 +1643,16 @@
             #dashboard-mestre :is(#comm-master-enviar, #rolagem-executar-mestre, .gm-dashboard-loot button) { min-height: 44px; }
         }
     
-        #walkie-aviso[hidden] { display: none; }
-        .walkie-aviso {
-            position: fixed;
-            z-index: 90;
-            inset-inline-end: max(16px, env(safe-area-inset-right));
-            inset-block-end: max(16px, env(safe-area-inset-bottom));
-            box-sizing: border-box;
-            width: min(440px, calc(100% - 32px));
-            max-height: calc(100vh - 32px);
-            max-height: calc(100dvh - 32px);
-            overflow: auto;
-            overscroll-behavior: contain;
-            border: 2px solid #e46052;
-            border-radius: 13px;
-            background: #f2e9e5;
-            color: #291719;
-            box-shadow: 0 12px 34px #0009, 0 0 24px #941c2e65;
+        @keyframes walkie-piscar-alerta-desktop {
+            from {
+                box-shadow: 0 0 12px 6px #ff381f, 0 0 24px 10px #ff3220c9, 0 0 38px 13px #e31f1860;
+            }
+            to {
+                box-shadow: 0 0 17px 9px #ff4a31, 0 0 33px 14px #ff3220e0, 0 0 49px 17px #e31f1880;
+            }
         }
-        .walkie-aviso-cabecalho {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 12px 16px;
-            background: linear-gradient(155deg, #981f28, #5e131c);
-            border-bottom: 1px solid #ce544c;
-            color: #fff6f4;
-        }
-        .walkie-aviso-cabecalho h2 { font-size: clamp(1.1rem, 4vw, 1.45rem); line-height: 1.2; letter-spacing: .025em; }
-        .walkie-aviso-cabecalho i { color: #ffb4aa; font-size: 1.25rem; }
-        .walkie-aviso-corpo { padding: 14px 16px 16px; }
-        #walkie-aviso-texto { margin-block: 4px 12px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
-        .walkie-aviso-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-        .walkie-aviso-acoes button {
-            min-width: 0;
-            min-height: 44px;
-            padding: 7px 8px;
-            color: #fff;
-            border: 1px solid #b0b2b8;
-            border-radius: 8px;
-            background: linear-gradient(#50535b, #353840);
-            box-shadow: inset 0 1px #ffffff30, 0 2px 4px #0004;
-            font-weight: 700;
-        }
-        #walkie-aviso-atender { border-color: #70c780; background: linear-gradient(#307540, #1a5028); }
-        .walkie-aviso-acoes button:hover { filter: brightness(1.12); }
-        .walkie-aviso-acoes button:focus-visible { outline: 3px solid #274b8d; outline-offset: 2px; }
-        #walkie-aviso-status { margin-top: 10px; font-size: .85rem; color: #65343a; }
-        @media (max-width: 480px) {
-            .walkie-aviso { inset-inline-end: max(10px, env(safe-area-inset-right)); width: calc(100% - 20px); }
-            .walkie-aviso-cabecalho, .walkie-aviso-corpo { padding: 11px 12px; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .walkie-led.ativo { animation: none !important; }
+        @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+            #walkie-area.walkie-desktop-layout .walkie-led.ativo { animation: none; }
         }
     </style>
 </head>
@@ -2211,22 +2176,6 @@
     </div>
 
     <!-- MODAL DO CHAT -->
-    <section id="walkie-aviso" class="walkie-aviso" aria-labelledby="walkie-aviso-titulo" hidden>
-        <header class="walkie-aviso-cabecalho">
-            <i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>
-            <h2 id="walkie-aviso-titulo" class="fonte-titulo">Nova mensagem do Mestre!</h2>
-        </header>
-        <div class="walkie-aviso-corpo">
-            <p id="walkie-aviso-texto"></p>
-            <div class="walkie-aviso-acoes">
-                <button id="walkie-aviso-atender" type="button"><i class="fa-solid fa-check" aria-hidden="true"></i> Atender</button>
-                <button id="walkie-aviso-ignorar" type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Ignorar</button>
-            </div>
-            <p id="walkie-aviso-status"></p>
-        </div>
-    </section>
-    <span id="walkie-aviso-leitor" class="sr-only" role="status"></span>
-
     <div id="comm-modal-jogador" class="comm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="comm-modal-titulo">
         <div class="comm-modal-card">
             <div class="flex justify-between items-center gap-3 border-b border-slate-700 pb-3"><div><h2 id="comm-modal-titulo" class="fonte-titulo text-2xl text-sky-200">CANAL DE COMUNICAÇÃO</h2><p class="text-xs text-slate-400">Mensagens recebidas e enviadas</p></div><button id="comm-fechar-modal" class="text-2xl text-slate-300 hover:text-white" aria-label="Fechar">×</button></div>
