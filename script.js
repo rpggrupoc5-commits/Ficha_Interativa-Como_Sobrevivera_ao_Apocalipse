@@ -3114,14 +3114,16 @@ function commRenderizarHistoricoJogador() {
     const alvo = document.getElementById('comm-jogador-historico');
     if (!alvo) return;
 
-    const mensagens = [...commMensagens.values()].map(mensagem => ({
-        tipoRegistro: 'mensagem',
-        dataRegistro: Number(mensagem.criadoEmMs || 0),
-        dados: mensagem
-    }));
+    const mensagens = [...commMensagens.values()]
+        .filter(mensagem => !rolagensDoRadio.has(rolagemIdDaMensagem(mensagem)))
+        .map(mensagem => ({
+            tipoRegistro: 'mensagem',
+            dataRegistro: Number(mensagem.criadoEmMs || 0),
+            dados: mensagem
+        }));
     const rolagens = [...rolagensRecebidas.values()].map(rolagem => ({
         tipoRegistro: 'rolagem',
-        dataRegistro: rolagem.criadoEm?.toMillis?.() || 0,
+        dataRegistro: rolagem.criadoEm?.toMillis?.() || rolagem.criadoEmMs || 0,
         dados: rolagem
     }));
     const lista = [...mensagens, ...rolagens].sort((a, b) => a.dataRegistro - b.dataRegistro);
@@ -3273,7 +3275,7 @@ async function commCarregarJogadores() {
     if (!commEhMestre()) return;
     try {
         const snap = await getDocs(collection(db, 'usuarios'));
-        commJogadores = snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+        commJogadores = snap.docs.map(d => ({ ...d.data(), uid: d.id }))
             .filter(u => (u.email || '').toLowerCase() !== emailMestre.toLowerCase())
             .sort((a, b) => (a.nome || a.email || '').localeCompare(b.nome || b.email || '', 'pt-BR'));
         rolagemAtualizarDestinatariosMestre();
@@ -3284,7 +3286,7 @@ async function commCarregarJogadores() {
     }
 }
 
-async function commEnviarPara(destinatario, nomeDestinatario, texto, grupoId, lote = null, horario = Date.now()) {
+async function commEnviarPara(destinatario, nomeDestinatario, texto, grupoId, lote = null, horario = Date.now(), idMensagem = null) {
     const textoSeguro = String(texto || '').trim();
     if (!textoSeguro || textoSeguro.length > 2000) {
         throw new Error('A mensagem precisa ter entre 1 e 2.000 caracteres.');
@@ -3300,7 +3302,7 @@ async function commEnviarPara(destinatario, nomeDestinatario, texto, grupoId, lo
         criadoEm: serverTimestamp(), criadoEmMs: horario,
         alertaAteMs: horario + 30000, audioAbertoPor: [], statusArquivo: 'pronto'
     };
-    if (lote) lote.set(doc(mensagens), mensagem);
+    if (lote) lote.set(idMensagem ? doc(mensagens, idMensagem) : doc(mensagens), mensagem);
     else await addDoc(mensagens, mensagem);
 }
 
@@ -3416,7 +3418,7 @@ function commProcessarMensagensJogador(lista) {
 
     commMensagens = new Map(lista.map(m => [m.id, m]));
 
-    const recebidas = lista.filter(m => m.recipientUid === usuarioAtual?.uid);
+    const recebidas = lista.filter(m => m.recipientUid === usuarioAtual?.uid && !rolagemIdDaMensagem(m));
 
     const modalAberto = !document.getElementById('comm-modal-jogador')?.classList.contains('hidden');
 
@@ -3434,7 +3436,7 @@ function commProcessarMensagensJogador(lista) {
         commIniciarAlerta(pendente);
     }
 
-    commRenderizarHistoricoJogador();
+    rolagemReceberPeloRadio(lista);
 }
 
 function iniciarComunicacaoMestre() {
@@ -3510,16 +3512,61 @@ document.getElementById('comm-excluir-mensagens')?.addEventListener('click', com
 let rolagensRecebidas = new Map();
 let rolagensPublicas = new Map();
 let rolagensPrivadas = new Map();
+let rolagensDoRadio = new Map();
 let rolagemUnsubscribers = [];
 let rolagemAnimacaoAtual = null;
 let rolagemThreePromise = null;
 let rolagemThreeAtivo = null;
 let rolagemAtributoPendente = null;
 
+function rolagemIdDaMensagem(mensagem) {
+    if (mensagem.senderUid !== 'MESTRE') return null;
+    return /^rolagem_([A-Za-z0-9]{20})$/.exec(mensagem.grupoId || '')?.[1] || null;
+}
+
+function rolagemReceberPeloRadio(mensagens) {
+    const uid = usuarioAtual?.uid;
+    if (!uid || commEhMestre()) return;
+
+    const anteriores = rolagensDoRadio;
+    rolagensDoRadio = new Map();
+    let recente = null;
+
+    for (const mensagem of mensagens) {
+        const id = rolagemIdDaMensagem(mensagem);
+        if (!id || mensagem.recipientUid !== uid) continue;
+        const partes = /^🎲 Rolagem privada: ([^\n]+)\nDados: (-?\d+(?:, -?\d+)*)\nTotal: (-?\d+)$/u.exec(mensagem.texto || '');
+        if (!partes) continue;
+
+        const rolagem = {
+            id,
+            remetenteNome: 'Mestre',
+            visibilidade: 'privada',
+            expressao: partes[1],
+            dados: partes[2].split(', ').map(Number),
+            total: Number(partes[3]),
+            criadoEm: mensagem.criadoEm,
+            criadoEmMs: mensagem.criadoEmMs,
+            fechada: false
+        };
+        rolagensDoRadio.set(id, rolagem);
+
+        if (!anteriores.has(id) && !rolagensPrivadas.has(id)
+            && Number(mensagem.alertaAteMs) > Date.now()
+            && (!recente || rolagem.criadoEmMs > recente.criadoEmMs)) {
+            recente = rolagem;
+        }
+    }
+
+    rolagemAtualizarLista();
+    if (recente) rolagemMostrarAnimacao(recente);
+}
+
 function rolagemAtualizarDestinatariosMestre() {
     const select = document.getElementById('rolagem-destinatario-mestre');
     if (select) {
-        select.innerHTML = '<option value="">Selecione um jogador</option>';
+        const escolhido = select.value;
+        select.replaceChildren(new Option('Selecione um jogador', ''));
 
         commJogadores.forEach(jogador => {
             const option = document.createElement('option');
@@ -3527,6 +3574,7 @@ function rolagemAtualizarDestinatariosMestre() {
             option.textContent = jogador.nome || jogador.email || 'Jogador';
             select.appendChild(option);
         });
+        if (commJogadores.some(jogador => jogador.uid === escolhido)) select.value = escolhido;
     }
 
     const filtro = document.getElementById('rolagem-filtro-mestre');
@@ -3887,13 +3935,14 @@ function rolagemFecharAnimacao() {
 
 function rolagemAtualizarLista() {
     rolagensRecebidas = new Map([
+        ...rolagensDoRadio,
         ...rolagensPublicas,
         ...rolagensPrivadas
     ]);
 
     const lista = [...rolagensRecebidas.values()].sort((a, b) => {
-        const dataA = a.criadoEm?.toMillis?.() || 0;
-        const dataB = b.criadoEm?.toMillis?.() || 0;
+        const dataA = a.criadoEm?.toMillis?.() || a.criadoEmMs || 0;
+        const dataB = b.criadoEm?.toMillis?.() || b.criadoEmMs || 0;
         return dataA - dataB;
     });
 
@@ -4018,7 +4067,17 @@ async function rolagemExcluirSelecionadas() {
     }
 
     try {
-        await Promise.all(ids.map(id => deleteDoc(doc(db, 'rolagens', id))));
+        for (let inicio = 0; inicio < ids.length; inicio += 250) {
+            const lote = writeBatch(db);
+            for (const id of ids.slice(inicio, inicio + 250)) {
+                lote.delete(doc(db, 'rolagens', id));
+                const rolagem = rolagensRecebidas.get(id);
+                if (rolagem?.visibilidade === 'privada' && rolagem.allowedUids?.length === 2) {
+                    lote.delete(doc(db, 'comunicacoes', `rolagem_${id}`));
+                }
+            }
+            await lote.commit();
+        }
         ids.forEach(id => {
             rolagensPublicas.delete(id);
             rolagensPrivadas.delete(id);
@@ -4043,6 +4102,7 @@ function rolagemPararListener() {
     rolagensRecebidas.clear();
     rolagensPublicas.clear();
     rolagensPrivadas.clear();
+    rolagensDoRadio.clear();
 
     rolagemOcultarAnimacao();
 }
@@ -4148,7 +4208,7 @@ function rolagemIniciarListener() {
 
             if (!primeiraLeituraPrivada &&
                 mudanca.type === 'added' &&
-                !rolagem.fechada) {
+                !rolagem.fechada && !rolagensDoRadio.has(rolagem.id)) {
                 rolagemMostrarAnimacao(rolagem);
             }
 
@@ -4162,6 +4222,7 @@ function rolagemIniciarListener() {
                 .filter(rolagem => rolagem.visibilidade === 'privada'
                     && rolagem.remetenteUid !== usuarioAtual.uid
                     && !rolagem.fechada
+                    && !rolagensDoRadio.has(rolagem.id)
                     && rolagem.criadoEm?.toMillis
                     && agora - rolagem.criadoEm.toMillis() >= 0
                     && agora - rolagem.criadoEm.toMillis() < 30000)
@@ -4177,7 +4238,7 @@ function rolagemIniciarListener() {
         const aviso = document.getElementById('rolagem-privada-status');
         if (aviso) {
             aviso.hidden = false;
-            aviso.textContent = 'Não foi possível carregar suas rolagens privadas. Verifique a conexão e atualize a página.';
+            aviso.textContent = 'Parte do histórico de rolagens não carregou. Confira também o chat do Walk Talk.';
         }
     });
 
@@ -4230,6 +4291,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
 
     let visibilidade = 'publica';
     const allowedUids = [usuarioAtual.uid];
+    let jogadorDestinatario = null;
 
     if (ehMestre) {
         const privacidade = document.getElementById(
@@ -4245,7 +4307,8 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
                 'rolagem-destinatario-mestre'
             )?.value;
 
-            if (!destinatario) {
+            jogadorDestinatario = commJogadores.find(jogador => jogador.uid === destinatario);
+            if (!jogadorDestinatario || destinatario === usuarioAtual.uid) {
                 alert('Selecione o jogador que poderá ver esta rolagem.');
                 return false;
             }
@@ -4289,7 +4352,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
     try {
         tocarSomDado();
 
-        await addDoc(collection(db, 'rolagens'), {
+        const registro = {
             remetenteUid: usuarioAtual.uid,
             remetenteNome: nomeRemetente,
             visibilidade,
@@ -4301,7 +4364,21 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
             fechada: false,
             fechadaEm: null,
             fechadaPor: null
-        });
+        };
+
+        const colecao = collection(db, 'rolagens');
+        if (jogadorDestinatario) {
+            const ref = doc(colecao);
+            const lote = writeBatch(db);
+            const idMensagem = `rolagem_${ref.id}`;
+            const texto = `🎲 Rolagem privada: ${registro.expressao}\nDados: ${registro.dados.join(', ')}\nTotal: ${registro.total}`;
+            lote.set(ref, registro);
+            await commEnviarPara(jogadorDestinatario.uid, jogadorDestinatario.nome || jogadorDestinatario.email,
+                texto, idMensagem, lote, Date.now(), idMensagem);
+            await lote.commit();
+        } else {
+            await addDoc(colecao, registro);
+        }
 
         if (formulaSobrescrita === null) campoFormula.value = '';
         return true;
