@@ -1736,6 +1736,35 @@
             outline: 3px solid #f4dda7;
             outline-offset: 2px;
         }
+    
+        /* Restaura o visual dos comandos de Comunicação */
+        #dashboard-mestre #central-comunicacao-mestre :is(#comm-chat-varios, #comm-chat-registro) {
+            background: linear-gradient(145deg, #29343b, #151d22) !important;
+            border: 1px solid #46545c !important;
+            color: #e8edf0 !important;
+            box-shadow: none !important;
+            text-shadow: none;
+        }
+        #dashboard-mestre #central-comunicacao-mestre :is(#comm-chat-varios, #comm-chat-registro):hover {
+            background: #34434b !important;
+            border-color: #d3a34e !important;
+        }
+        #dashboard-mestre #central-comunicacao-mestre :is(#comm-chat-varios, #comm-chat-registro).ativa,
+        #dashboard-mestre #central-comunicacao-mestre :is(#comm-chat-varios, #comm-chat-registro).ativa:hover {
+            background: linear-gradient(145deg, #28527a, #142b40) !important;
+            border-color: #55a9e8 !important;
+            box-shadow: 0 0 12px #258bd455 !important;
+        }
+        #dashboard-mestre #central-comunicacao-mestre #comm-chat-varios i { color: #ffce78 !important; }
+        #dashboard-mestre #central-comunicacao-mestre #comm-chat-registro i { color: #b6c2cf !important; }
+        #dashboard-mestre #central-comunicacao-mestre #comm-master-atualizar {
+            background: transparent;
+            border-color: transparent;
+            box-shadow: none;
+            color: #bae6fd;
+            text-shadow: none;
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
