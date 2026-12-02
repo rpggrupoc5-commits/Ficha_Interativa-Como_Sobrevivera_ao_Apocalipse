@@ -297,9 +297,9 @@ let commConversaSelecionadaUid = 'geral';
 let commEnvioMestreEmCurso = false;
 const commRascunhosMestre = new Map();
 let commAlertaAtivo = false;
-let commAlertaFimMs = 0;
 let commAlertaTimer = null;
 let commPausaTimer = null;
+let commMensagemAlerta = null;
 const commRadioAudio = new Audio('radio_alerta.mp3');
 commRadioAudio.preload = 'auto';
 commRadioAudio.volume = 0.85;
@@ -3019,66 +3019,36 @@ function commEhMestre() { return !!usuarioAtual && (usuarioAtual.email || '').tr
 function commLimparListeners() { commUnsubscribers.forEach(fn => { try { fn(); } catch(e) {} }); commUnsubscribers = []; }
 function commPararAlerta() {
     commAlertaAtivo = false;
-    commAlertaFimMs = 0;
     if (commAlertaTimer) clearTimeout(commAlertaTimer);
     if (commPausaTimer) clearTimeout(commPausaTimer);
     commAlertaTimer = null; commPausaTimer = null;
     try { commRadioAudio.pause(); commRadioAudio.currentTime = 0; } catch(e) {}
-    const led = document.getElementById('walkie-led');
-    if (led) led.classList.remove('ativo');
-    const status = document.getElementById('walkie-aviso-status');
-    if (status) status.textContent = 'Toque encerrado. A mensagem continua no rádio.';
+    const led = document.getElementById('walkie-led'); if (led) led.classList.remove('ativo');
 }
-
-function commFecharAvisoRadio() {
-    const aviso = document.getElementById('walkie-aviso');
-    if (aviso) aviso.hidden = true;
-    const leitor = document.getElementById('walkie-aviso-leitor');
-    if (leitor) leitor.textContent = '';
-}
-
-function commIgnorarAvisoRadio() {
-    const aviso = document.getElementById('walkie-aviso');
-    const voltarFoco = aviso?.contains(document.activeElement);
-    commPararAlerta();
-    commFecharAvisoRadio();
-    const tela = document.getElementById('walkie-screen-main');
-    if (tela) tela.textContent = 'MENSAGEM NO HISTÓRICO';
-    if (voltarFoco) document.getElementById('walkie-atender')?.focus({ preventScroll: true });
-}
-function commTocarCicloRadio() {
-    if (!commAlertaAtivo || Date.now() >= commAlertaFimMs) { commPararAlerta(); return; }
+function commTocarCicloRadio(fim) {
+    if (!commAlertaAtivo || Date.now() >= fim) { commPararAlerta(); return; }
     try { commRadioAudio.currentTime = 0; } catch(e) {}
 
     const proximaPausa = () => {
         if (!commAlertaAtivo) return;
-        if (Date.now() >= commAlertaFimMs) { commPararAlerta(); return; }
-        commPausaTimer = setTimeout(commTocarCicloRadio, 3000);
+        if (Date.now() >= fim) { commPararAlerta(); return; }
+        commPausaTimer = setTimeout(() => commTocarCicloRadio(fim), 3000);
     };
 
     commRadioAudio.onended = proximaPausa;
 
     commRadioAudio.play().catch((e) => {
         console.warn("Áudio bloqueado pelo navegador. Aguardando interação.", e);
-        if (commAlertaAtivo) commPausaTimer = setTimeout(commTocarCicloRadio, 3000);
+        commPausaTimer = setTimeout(() => commTocarCicloRadio(fim), 3000);
     });
 }
 function commIniciarAlerta(mensagem) {
     const fim = Number(mensagem.alertaAteMs || (Number(mensagem.criadoEmMs || Date.now()) + 30000));
     if (fim <= Date.now()) return;
-    const texto = String(mensagem.texto || 'Abra o rádio para ler a mensagem.');
-    const aviso = document.getElementById('walkie-aviso');
-    if (aviso) {
-        document.getElementById('walkie-aviso-texto').textContent =
-            texto.length > 240 ? texto.slice(0, 240) + '…' : texto;
-        document.getElementById('walkie-aviso-status').textContent = 'Alerta sonoro por até 30 segundos';
-        aviso.hidden = false;
-        document.getElementById('walkie-aviso-leitor').textContent = 'Nova mensagem do Mestre.';
-    }
+    commMensagemAlerta = mensagem;
     const tela = document.getElementById('walkie-screen-main');
     if (tela) tela.textContent = (mensagem.texto || 'NOVA COMUNICAÇÃO').slice(0, 65);
     const led = document.getElementById('walkie-led'); if (led) led.classList.add('ativo');
-    commAlertaFimMs = fim;
     if (commAlertaAtivo) {
         if (commAlertaTimer) clearTimeout(commAlertaTimer);
         commAlertaTimer = setTimeout(commPararAlerta, Math.max(0, fim - Date.now()));
@@ -3086,7 +3056,7 @@ function commIniciarAlerta(mensagem) {
     }
     commAlertaAtivo = true;
     commAlertaTimer = setTimeout(commPararAlerta, Math.max(0, fim - Date.now()));
-    commTocarCicloRadio();
+    commTocarCicloRadio(fim);
 }
 function commFormatarHora(ms) { try { return new Date(ms).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); } catch(e) { return ''; } }
 
@@ -3409,7 +3379,6 @@ function commAbrirModalJogador() {
     commRadioAudio.play().then(() => { commRadioAudio.pause(); commRadioAudio.currentTime = 0; }).catch(() => {});
 
     commPararAlerta();
-    commFecharAvisoRadio();
     const modal=document.getElementById('comm-modal-jogador');if(modal)modal.classList.remove('hidden');
     const tela=document.getElementById('walkie-screen-main');if(tela)tela.textContent='CANAL DE COMUNICAÇÃO';
     commRenderizarHistoricoJogador();
@@ -3431,11 +3400,11 @@ function commProcessarMensagensJogador(lista) {
         tocarSom(audioClique);
     }
 
-    const pendente = novasRecebidas
+    const pendente = recebidas
         .filter(m => Number(m.alertaAteMs || 0) > Date.now())
         .sort((a, b) => Number(b.criadoEmMs || 0) - Number(a.criadoEmMs || 0))[0];
 
-    if (pendente && !modalAberto) {
+    if (pendente && !modalAberto && (!anteriores.has(pendente.id) || !commAlertaAtivo)) {
         commIniciarAlerta(pendente);
     }
 
@@ -3494,15 +3463,7 @@ for (const id of ['comm-master-texto', 'comm-jogador-texto']) {
     });
 }
 commSelecionarConversaMestre('geral', false);
-document.getElementById('walkie-atender')?.addEventListener('click', commAbrirModalJogador);
-document.getElementById('walkie-aviso-atender')?.addEventListener('click', () => {
-    commAbrirModalJogador();
-    document.getElementById('comm-fechar-modal')?.focus({ preventScroll: true });
-});
-document.getElementById('walkie-aviso-ignorar')?.addEventListener('click', commIgnorarAvisoRadio);
-document.getElementById('walkie-aviso')?.addEventListener('keydown', evento => {
-    if (evento.key === 'Escape') commIgnorarAvisoRadio();
-});
+document.getElementById('walkie-atender')?.addEventListener('click',commAbrirModalJogador);
 document.getElementById('comm-fechar-modal')?.addEventListener('click',commFecharModalJogador);
 document.getElementById('comm-modal-jogador')?.addEventListener('click',e=>{if(e.target.id==='comm-modal-jogador')commFecharModalJogador();});
 
