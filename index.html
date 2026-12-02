@@ -1597,10 +1597,14 @@
     
         @keyframes walkie-piscar-alerta-desktop {
             from {
-                box-shadow: 0 0 12px 6px #ff381f, 0 0 24px 10px #ff3220c9, 0 0 38px 13px #e31f1860;
+                opacity: .48;
+                filter: brightness(.9);
+                box-shadow: 0 0 9px 3px #e92717, 0 0 18px 6px #f5271777;
             }
             to {
-                box-shadow: 0 0 17px 9px #ff4a31, 0 0 33px 14px #ff3220e0, 0 0 49px 17px #e31f1880;
+                opacity: 1;
+                filter: brightness(2.3);
+                box-shadow: 0 0 18px 9px #ff4a31, 0 0 34px 15px #ff3220e8, 0 0 50px 19px #e31f1899;
             }
         }
         @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
