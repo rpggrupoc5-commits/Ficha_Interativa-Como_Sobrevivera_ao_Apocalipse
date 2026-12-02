@@ -1670,6 +1670,41 @@
         }
         #dashboard-mestre .gm-voltar-visao { min-height: 44px; }
         @media (prefers-reduced-motion: reduce) { #dashboard-mestre button { transition: none; } }
+    
+        /* Lista de jogadores ajustada à largura da conversa */
+        #central-comunicacao-mestre .gm-chat-lista,
+        #central-comunicacao-mestre .gm-chat-jogadores {
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        #central-comunicacao-mestre .gm-chat-jogadores {
+            grid-template-columns: minmax(0, 1fr);
+            overflow-x: hidden;
+            overflow-y: auto;
+            padding-right: 3px;
+            scrollbar-width: thin;
+        }
+        #central-comunicacao-mestre .gm-chat-jogadores > * {
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: normal;
+            text-align: left;
+        }
+        #central-comunicacao-mestre #comm-master-lista-jogadores label {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
     </style>
 </head>
 <body>
