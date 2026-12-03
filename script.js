@@ -3674,6 +3674,7 @@ function rolagemCriarDadoVisual(lados, valor, rotulo = `D${lados}`) {
     const dado = document.createElement('div');
     dado.className = 'dado-animado';
     dado.dataset.lados = String(lados);
+    dado.dataset.valor = String(valor);
     dado.setAttribute('role', 'img');
     dado.setAttribute('aria-label', `${rotulo}: resultado ${valor}`);
 
@@ -3710,7 +3711,7 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
             par.className = 'dado-duplo';
             par.setAttribute('aria-label', `D100: dezenas ${dezenas}, unidades ${unidades}`);
 
-            const dadoDezenas = rolagemCriarDadoVisual(10, dezenas, 'D10');
+            const dadoDezenas = rolagemCriarDadoVisual(100, dezenas, 'D100');
             const dadoUnidades = rolagemCriarDadoVisual(10, unidades, 'D10');
             const legendaDezenas = document.createElement('span');
             legendaDezenas.className = 'dado-papel';
@@ -3734,151 +3735,144 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
 }
 
 async function rolagemAtivarDados3D(alvo, idAnimacao) {
+    let renderer;
+    let modelos;
+    let quadro = 0;
+    let redimensionar;
+    let contextoPerdido;
+
+    const limpar = () => {
+        cancelAnimationFrame(quadro);
+        modelos?.liberar();
+        if (redimensionar) {
+            window.removeEventListener('resize', redimensionar);
+            alvo.removeEventListener('scroll', redimensionar);
+        }
+        if (renderer) {
+            renderer.domElement.removeEventListener('webglcontextlost', contextoPerdido);
+            renderer.domElement.remove();
+            renderer.dispose();
+            if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
+        }
+        alvo.classList.remove('rolagem-com-3d');
+    };
+
     try {
-        rolagemThreePromise ||= import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
-        const THREE = await rolagemThreePromise;
+        rolagemThreePromise ||= Promise.all([
+            import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
+            import('./dados-3d.js')
+        ]).catch(erro => {
+            rolagemThreePromise = null;
+            throw erro;
+        });
+        const [THREE, { montarDados3D }] = await rolagemThreePromise;
         if (rolagemAnimacaoAtual !== idAnimacao || document.getElementById('rolagem-overlay')?.classList.contains('hidden')) return;
 
         const dados = [...alvo.querySelectorAll('.dado-animado')];
         if (!dados.length) return;
 
-        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        modelos = montarDados3D(THREE, dados);
+        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setClearColor(0x000000, 0);
         renderer.autoClear = false;
         renderer.domElement.className = 'rolagem-canvas-3d';
-        alvo.prepend(renderer.domElement);
-        alvo.classList.add('rolagem-com-3d');
+        renderer.domElement.setAttribute('aria-hidden', 'true');
 
         const cena = new THREE.Scene();
-        cena.add(new THREE.HemisphereLight(0xffedcc, 0x332218, 2.1));
-        const luz = new THREE.DirectionalLight(0xffffff, 3.2);
+        cena.add(new THREE.HemisphereLight(0xe9f0fc, 0x697273, 2.1));
+        const luz = new THREE.DirectionalLight(0xfff4e8, 3.1);
         luz.position.set(-3, 5, 7);
         cena.add(luz);
+        const luzDeRecorte = new THREE.DirectionalLight(0xd2e5ff, 1.45);
+        luzDeRecorte.position.set(4, 2, -5);
+        cena.add(luzDeRecorte);
 
-        const camara = new THREE.OrthographicCamera(-1.55, 1.55, 1.55, -1.55, 0.1, 30);
+        const camara = new THREE.OrthographicCamera(-1.45, 1.45, 1.55, -1.55, 0.1, 30);
         camara.position.set(0, 0, 5);
 
-        const objetos = dados.map((elemento, indice) => {
-            const lados = Number(elemento.dataset.lados) || 6;
-            let geometria;
-            if (lados === 4) geometria = new THREE.TetrahedronGeometry(1, 0);
-            else if (lados === 6) geometria = new THREE.BoxGeometry(1.45, 1.45, 1.45);
-            else if (lados === 8) geometria = new THREE.OctahedronGeometry(1.05, 0);
-            else if (lados === 10) {
-                const vertices = [0, 1.15, 0, 0, -1.15, 0];
-                for (let i = 0; i < 10; i++) {
-                    const angulo = (Math.PI * i) / 5;
-                    const altura = i % 2 === 0 ? 0.18 : -0.18;
-                    vertices.push(Math.cos(angulo) * 0.82, altura, Math.sin(angulo) * 0.82);
-                }
-                const indices = [];
-                for (let i = 0; i < 10; i++) {
-                    const atual = 2 + i;
-                    const proximo = 2 + ((i + 1) % 10);
-                    indices.push(0, atual, 1, 0, 1, proximo);
-                }
-                geometria = new THREE.PolyhedronGeometry(vertices, indices, 1, 0);
-            } else if (lados === 12) geometria = new THREE.DodecahedronGeometry(1.02, 0);
-            else geometria = new THREE.IcosahedronGeometry(1.08, 0);
-            const paleta = [0xa83b25, 0x667c49, 0x3d6e86];
-            const material = new THREE.MeshStandardMaterial({
-                color: paleta[indice % paleta.length], roughness: 0.3, metalness: 0.28,
-                flatShading: true, side: THREE.DoubleSide
-            });
-            const malha = new THREE.Mesh(geometria, material);
-            const grupo = new THREE.Group();
-            grupo.add(malha);
-            const arestas = new THREE.LineSegments(
-                new THREE.EdgesGeometry(geometria),
-                new THREE.LineBasicMaterial({ color: 0xf0d5a0, transparent: true, opacity: 0.85 })
-            );
-            grupo.add(arestas);
-            cena.add(grupo);
-            return {
-                elemento, grupo,
-                inicio: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6),
-                fim: new THREE.Euler(
-                    lados === 6 ? 0.55 : 0.32,
-                    lados === 6 ? 0.68 : 0.4,
-                    0.08
-                )
-            };
-        });
+        const objetos = modelos.objetos;
+        for (const objeto of objetos) {
+            cena.add(objeto.grupo);
+            objeto.eixo = new THREE.Vector3(Math.random() - 0.5, 0.65, Math.random() - 0.5).normalize();
+            objeto.voltas = Math.PI * (3.5 + Math.random() * 2);
+        }
 
         let larguraAnterior = 0;
         let alturaAnterior = 0;
         const desenhar = () => {
-            if (rolagemAnimacaoAtual !== idAnimacao) return;
-            const caixa = alvo.getBoundingClientRect();
-            if (!caixa.width || !caixa.height) return;
-            if (caixa.width !== larguraAnterior || caixa.height !== alturaAnterior) {
-                larguraAnterior = caixa.width;
-                alturaAnterior = caixa.height;
-                renderer.setSize(larguraAnterior, alturaAnterior, false);
+            const largura = alvo.clientWidth;
+            const altura = alvo.clientHeight;
+            if (!largura || !altura) return;
+            if (largura !== larguraAnterior || altura !== alturaAnterior) {
+                larguraAnterior = largura;
+                alturaAnterior = altura;
+                renderer.setSize(largura, altura);
             }
+            renderer.domElement.style.transform = `translateY(${alvo.scrollTop}px)`;
+            const caixa = alvo.getBoundingClientRect();
+            renderer.setScissorTest(false);
+            renderer.clear();
             renderer.setScissorTest(true);
-            objetos.forEach(objeto => {
+
+            for (const objeto of objetos) {
                 const area = objeto.elemento.getBoundingClientRect();
                 const x = area.left - caixa.left;
-                const y = caixa.height - (area.bottom - caixa.top);
-                if (!area.width || !area.height) return;
+                const y = altura - (area.bottom - caixa.top);
+                if (!area.width || !area.height || y >= altura || y + area.height <= 0) continue;
                 renderer.setViewport(x, y, area.width, area.height);
                 renderer.setScissor(x, y, area.width, area.height);
                 const proporcao = area.width / area.height;
-                camara.left = -1.55 * proporcao;
-                camara.right = 1.55 * proporcao;
-                camara.top = 1.55;
-                camara.bottom = -1.55;
+                camara.left = -1.40 * proporcao;
+                camara.right = 1.40 * proporcao;
                 camara.updateProjectionMatrix();
-                objetos.forEach(outro => { outro.grupo.visible = outro === objeto; });
-                renderer.clear(true, true, true);
+                objeto.grupo.visible = true;
                 renderer.render(cena, camara);
-            });
+                objeto.grupo.visible = false;
+            }
             renderer.setScissorTest(false);
         };
 
+        const rotacao = new THREE.Quaternion();
         const inicioMs = performance.now();
-        let quadro = 0;
         const animar = agora => {
             if (rolagemAnimacaoAtual !== idAnimacao) return;
             const progresso = Math.min(1, (agora - inicioMs) / 1050);
-            const suavizado = 1 - Math.pow(1 - progresso, 3);
-            objetos.forEach(objeto => {
-                objeto.grupo.rotation.set(
-                    objeto.inicio.x + (objeto.fim.x + Math.PI * 8 - objeto.inicio.x) * suavizado,
-                    objeto.inicio.y + (objeto.fim.y + Math.PI * 6 - objeto.inicio.y) * suavizado,
-                    objeto.inicio.z + (objeto.fim.z + Math.PI * 4 - objeto.inicio.z) * suavizado
-                );
-            });
+            const restante = (1 - progresso) ** 2.4;
+            for (const objeto of objetos) {
+                rotacao.setFromAxisAngle(objeto.eixo, objeto.voltas * restante);
+                objeto.grupo.quaternion.copy(rotacao).multiply(objeto.fim);
+            }
             desenhar();
             if (progresso < 1) quadro = requestAnimationFrame(animar);
         };
 
-        const redimensionar = () => desenhar();
+        for (const objeto of objetos) {
+            objeto.grupo.visible = false;
+            objeto.grupo.quaternion.copy(objeto.fim);
+        }
+        alvo.prepend(renderer.domElement);
+        alvo.classList.add('rolagem-com-3d');
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            desenhar();
+        } else {
+            animar(inicioMs);
+        }
+
+        redimensionar = desenhar;
+        contextoPerdido = () => rolagemLimparDados3D();
+        renderer.domElement.addEventListener('webglcontextlost', contextoPerdido);
         window.addEventListener('resize', redimensionar);
-        rolagemThreeAtivo = { renderer, cena, objetos, quadro, limpar: () => window.removeEventListener('resize', redimensionar) };
-        quadro = requestAnimationFrame(animar);
-        rolagemThreeAtivo.quadro = quadro;
+        alvo.addEventListener('scroll', redimensionar, { passive: true });
+        rolagemThreeAtivo = { limpar };
     } catch (erro) {
+        limpar();
         console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
     }
 }
 
 function rolagemLimparDados3D() {
-    if (!rolagemThreeAtivo) return;
-    cancelAnimationFrame(rolagemThreeAtivo.quadro);
-    rolagemThreeAtivo.limpar();
-    rolagemThreeAtivo.objetos.forEach(({ grupo }) => {
-        grupo.traverse(objeto => {
-            objeto.geometry?.dispose();
-            if (Array.isArray(objeto.material)) objeto.material.forEach(material => material.dispose());
-            else objeto.material?.dispose();
-        });
-    });
-    rolagemThreeAtivo.renderer.dispose();
-    rolagemThreeAtivo.renderer.domElement.remove();
-    document.getElementById('rolagem-dados-animacao')?.classList.remove('rolagem-com-3d');
+    rolagemThreeAtivo?.limpar();
     rolagemThreeAtivo = null;
 }
 
