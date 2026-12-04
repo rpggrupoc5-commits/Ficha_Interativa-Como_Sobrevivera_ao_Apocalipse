@@ -190,13 +190,14 @@ function marcasDoDado(faces, lados) {
         const direita = cima.clone().cross(face.normal);
         return {
             ...face, cima, direita,
+            centroDaFace: face.centro,
             centro: face.centro.clone().lerp(vertice, 0.46),
             valor: base.valor, rotulo: String(base.valor)
         };
     }));
 }
 
-function geometriaDosNumeros(THREE, marcas, coordenadas) {
+function geometriaDosNumeros(THREE, marcas, coordenadas, destaque = false) {
     const posicoes = [];
     const uvs = [];
     for (const { rotulo, centro, contorno, normal, direita, cima } of marcas) {
@@ -205,7 +206,7 @@ function geometriaDosNumeros(THREE, marcas, coordenadas) {
             const aresta = contorno[(i + 1) % contorno.length].clone().sub(vertice);
             return aresta.clone().cross(centro.clone().sub(vertice)).length() / aresta.length();
         }));
-        const altura = raio * (rotulo.length > 1 ? 0.54 : 0.7);
+        const altura = raio * (rotulo.length > 1 ? 0.54 : 0.7) * (destaque ? 1.12 : 1);
         const largura = altura * (rotulo.length > 1 ? 1.5 : 0.82);
         const origem = centro.clone().addScaledVector(normal, 0.002);
         const cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
@@ -268,12 +269,15 @@ export function montarDados3D(THREE, elementos) {
         if (!face) return null;
 
         const marca = modelo.marcas.find(marca => marca.valor === valorFace);
-        if (!modelo.resultados.has(valorFace)) {
-            modelo.resultados.set(valorFace, geometriaDosNumeros(THREE, [marca], coordenadas));
+        const rotuloFinal = lados === 10 && numero === 10 ? '10' : marca.rotulo;
+        if (!modelo.resultados.has(rotuloFinal)) {
+            const centro = lados === 4 ? marca.centro.clone().lerp(marca.centroDaFace, 0.42) : marca.centro;
+            const marcaFinal = { ...marca, centro, rotulo: rotuloFinal };
+            modelo.resultados.set(rotuloFinal, geometriaDosNumeros(THREE, [marcaFinal], coordenadas, true));
         }
         const grupo = new THREE.Group();
         const numeros = new THREE.Mesh(modelo.numeros, pintura);
-        const resultado = new THREE.Mesh(modelo.resultados.get(valorFace), pintura);
+        const resultado = new THREE.Mesh(modelo.resultados.get(rotuloFinal), pintura);
         grupo.add(new THREE.Mesh(modelo.corpo, corpo), numeros, resultado);
         return {
             elemento, grupo, numeros, resultado, apoio: modelo.apoio,
