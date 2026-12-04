@@ -1,7 +1,12 @@
 #dashboard-mestre .gm-dashboard-shell {
-    --chapa: linear-gradient(160deg, #68707866, #282d32aa 58%, #171a1d),
-        repeating-linear-gradient(2deg, #1114 0 1px, #b8c2ca20 1px 2px, transparent 2px 5px), #434b53;
-    border: 3px solid #727b83;
+    --metal-antigo: url('./metal-radio-envelhecido.jpg');
+    --chapa: radial-gradient(ellipse at 2% 0, #311c17c7, transparent 44%),
+        radial-gradient(ellipse at 97% 98%, #42282195, transparent 43%),
+        linear-gradient(160deg, #25292c36, #16181c65 66%, #12121284),
+        var(--metal-antigo) 0 35% / 430px auto repeat, #4b4d4c;
+    border: 5px solid #6f716d;
+    border-top-color: #93938b;
+    border-bottom-color: #514844;
     border-radius: 17px;
     background: #11171a;
     box-shadow: 0 20px 55px #000a, 0 0 0 1px #141719, inset 0 0 0 2px #1a1e22;
@@ -42,7 +47,9 @@
     justify-items: center;
     gap: clamp(12px, 2vw, 25px);
     padding: 12px 8px;
-    background: linear-gradient(155deg, #69727b, #3b444d 46%, #2a3137);
+    background: radial-gradient(ellipse at 1% 92%, #6a3c299e, transparent 47%),
+        linear-gradient(130deg, #4d4d4a44, #20242885),
+        var(--metal-antigo) 66% 28% / 325px auto, #555655;
 }
 .gm-radio-instrumentos::before, .gm-radio-coluna::before, .gm-radio-controles::before {
     content: '';
@@ -50,8 +57,8 @@
     inset: 7px 7px auto;
     height: 7px;
     pointer-events: none;
-    background: radial-gradient(circle at 3.5px 50%, #1d2124 0 2px, #818b92 2px 3px, transparent 3.5px),
-        radial-gradient(circle at calc(100% - 3.5px) 50%, #1d2124 0 2px, #818b92 2px 3px, transparent 3.5px);
+    background: radial-gradient(circle at 3.5px 50%, #21201c 0 1.4px, #777062 1.7px, #b6ad9a 2.5px, #433025 3px, transparent 3.5px),
+        radial-gradient(circle at calc(100% - 3.5px) 50%, #21201c 0 1.4px, #777062 1.7px, #b6ad9a 2.5px, #433025 3px, transparent 3.5px);
 }
 .gm-radio-sinal {
     aspect-ratio: 1;
@@ -60,7 +67,10 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    border: 6px solid #879095;
+    border: 6px solid #817f75;
+    border-top-color: #b6b2a1;
+    border-right-color: #64594f;
+    border-bottom-color: #554139;
     background: radial-gradient(ellipse at 48% 52%, #2d6430, #122d20 52%, #081510 80%);
     box-shadow: 0 0 0 1px #1b2227, 0 4px 6px #090c0e, inset 0 0 0 3px #07100c, inset 0 0 22px #000c;
     overflow: hidden;
@@ -69,9 +79,13 @@
     content: '';
     position: absolute;
     inset: 0;
-    opacity: .28;
+    opacity: .42;
     background: repeating-linear-gradient(0deg, #a5e49d50 0 1px, transparent 1px 9px),
-        repeating-linear-gradient(90deg, #a5e49d50 0 1px, transparent 1px 9px);
+        repeating-linear-gradient(90deg, #a5e49d50 0 1px, transparent 1px 9px),
+        linear-gradient(90deg, transparent, #9ffd7740 80%, #d5ffa66e 92%, transparent);
+    background-size: auto, auto, 45% 100%;
+    background-repeat: repeat, repeat, no-repeat;
+    animation: gm-radio-varredura 5s linear infinite;
 }
 .gm-radio-sinal::after {
     content: '';
@@ -82,13 +96,27 @@
     pointer-events: none;
 }
 .gm-radio-onda {
-    position: relative;
-    width: 83%;
-    height: 39%;
-    background: #c1ff84;
-    clip-path: polygon(0 51%, 16% 51%, 21% 39%, 27% 59%, 34% 29%, 43% 75%, 50% 5%, 56% 80%, 65% 28%, 72% 63%, 78% 44%, 85% 51%, 100% 51%, 100% 55%, 84% 55%, 78% 49%, 72% 69%, 66% 36%, 56% 91%, 50% 16%, 44% 84%, 34% 37%, 27% 64%, 21% 46%, 17% 55%, 0 55%);
-    opacity: .7;
+    position: absolute;
+    inset: 28% 8%;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 16% 86%, transparent);
+    filter: drop-shadow(0 0 3px #98ff59);
 }
+.gm-radio-traco {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 200%;
+    animation: gm-radio-traco 3.3s linear infinite;
+}
+.gm-radio-traco::before, .gm-radio-traco::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 50%;
+    background: #c4ff8a;
+    clip-path: polygon(0 48%, 13% 48%, 19% 38%, 25% 56%, 33% 24%, 41% 71%, 48% 6%, 56% 82%, 64% 26%, 71% 61%, 79% 42%, 85% 48%, 100% 48%, 100% 53%, 85% 53%, 79% 47%, 71% 68%, 65% 34%, 56% 93%, 49% 18%, 42% 80%, 33% 33%, 25% 63%, 18% 46%, 13% 53%, 0 53%);
+}
+.gm-radio-traco::after { left: 50%; }
 .gm-radio-luz {
     display: block;
     inline-size: clamp(19px, 3vw, 34px);
@@ -103,14 +131,22 @@
     box-shadow: 0 0 16px 4px #ff322bbd, 0 0 0 1px #8e231d;
     animation: gm-radio-piscar 1s ease-in-out infinite alternate;
 }
-.gm-radio[data-alerta] .gm-radio-onda { animation: gm-radio-sinal .6s ease-in-out infinite alternate; }
+.gm-radio[data-alerta] .gm-radio-onda { filter: drop-shadow(0 0 5px #a3ff63); }
+.gm-radio[data-alerta] .gm-radio-traco { animation-duration: 1.55s; }
+.gm-radio[data-alerta] .gm-radio-sinal::before { animation-duration: 2.1s; }
 @keyframes gm-radio-piscar { from { opacity: .4; filter: brightness(.73); } to { opacity: 1; filter: brightness(1.22); } }
-@keyframes gm-radio-sinal { from { transform: scaleY(.7); opacity: .62; } to { transform: scaleY(1.28); opacity: 1; } }
+@keyframes gm-radio-traco { to { transform: translateX(-50%); } }
+@keyframes gm-radio-varredura {
+    from { background-position: center, center, -84% 0; }
+    to { background-position: center, center, 184% 0; }
+}
 .gm-radio-alto-falante {
     display: block;
     width: min(100%, 91px);
     aspect-ratio: 1;
-    border: 4px solid #a4aeb6;
+    border: 4px solid #8d8b81;
+    border-top-color: #b8b3a3;
+    border-bottom-color: #51433b;
     border-radius: 50%;
     background: radial-gradient(circle, #879196 1px, transparent 1.25px) 0 0 / 4px 4px,
         radial-gradient(circle at 47% 32%, #30373b, #0c1114 73%);
@@ -176,7 +212,9 @@
     align-items: center;
     gap: 12px;
     padding: 15px clamp(12px, 2vw, 24px);
-    background: linear-gradient(160deg, #515c64, #2c353c);
+    background: radial-gradient(ellipse at 97% 90%, #57382387, transparent 42%),
+        linear-gradient(160deg, #3d413f4f, #1e2529bd),
+        var(--metal-antigo) 80% 85% / 380px auto, #444846;
     color: #fcf2dc;
 }
 .gm-radio-volume { display: grid; gap: 5px; grid-template-columns: minmax(0,1fr) auto; font-size: 1.05rem; font-weight: 700; }
@@ -262,7 +300,7 @@
     .gm-radio-coluna { display: none; }
     .gm-radio-instrumentos { grid-row: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 14px; }
     .gm-radio-instrumentos::before { display: none; }
-    .gm-radio-sinal { width: 35px; border-width: 3px; }
+    .gm-radio-sinal { width: clamp(52px, 15vw, 68px); border-width: 4px; }
     .gm-radio-luz { inline-size: 23px; }
     .gm-radio-tela { min-height: 154px; }
     .gm-radio-controles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -273,6 +311,8 @@
     .gm-radio-trilho { transform: scale(.84); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .gm-radio[data-alerta] :is(.gm-radio-luz, .gm-radio-onda) { animation: none; }
+    .gm-radio[data-alerta] .gm-radio-luz,
+    .gm-radio .gm-radio-sinal::before,
+    .gm-radio .gm-radio-traco { animation: none; }
     .gm-radio-trilho::after { transition: none; }
 }
