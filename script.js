@@ -31,6 +31,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
+import { criarRadioMestre } from './radio-mestre.js';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 
@@ -302,6 +303,7 @@ let commAlertaAtivo = false;
 let commAlertaTimer = null;
 let commPausaTimer = null;
 let commMensagemAlerta = null;
+let radioMestre = null;
 const commRadioAudio = new Audio('radio_alerta.mp3');
 commRadioAudio.preload = 'auto';
 commRadioAudio.volume = 0.85;
@@ -1011,6 +1013,8 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('campos-login')?.classList.remove('hidden');
         document.getElementById('aviso-verificacao-mestre')?.classList.add('hidden');
         rolagemPararListener();
+        commLimparListeners();
+        radioMestre?.reiniciar();
         pararListenerLoot?.();
         pararListenerLoot = null;
         ultimasEntregasLoot = [];
@@ -3476,7 +3480,10 @@ function commSelecionarConversaMestre(conversa, moverFoco = true) {
         document.getElementById('comm-master-historico').replaceChildren();
         document.getElementById('comm-chat-retorno').textContent = '';
     }
-    if (moverFoco) central.dataset.mobileChat = 'conversa';
+    if (moverFoco) {
+        central.dataset.mobileChat = 'conversa';
+        if (conversa.startsWith('privado:')) radioMestre?.marcarConversa(conversa.slice('privado:'.length));
+    }
     document.querySelectorAll('#central-comunicacao-mestre [data-chat-conversa]').forEach(botao => {
         const ativa = botao.dataset.chatConversa === conversa;
         botao.classList.toggle('ativa', ativa);
@@ -3716,15 +3723,26 @@ function commProcessarMensagensJogador(lista) {
 }
 
 function iniciarComunicacaoMestre() {
-    commLimparListeners();commMensagens=new Map();
+    commLimparListeners();
+    commMensagens = new Map();
+    if (!radioMestre) {
+        radioMestre = criarRadioMestre(document.getElementById('gm-radio-mestre'), uid => {
+            const painelComunicacao = document.getElementById('gm-painel-comunicacao');
+            if (painelComunicacao.hidden) document.querySelector('[data-gm-open="comunicacao"]').click();
+            commSelecionarConversaMestre('privado:' + uid);
+        });
+    }
     commCarregarJogadores();
-    const unsub=onSnapshot(collection(db,'comunicacoes'),snap=>{
-        commMensagens=new Map(snap.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
-
+    const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
+        const mensagens = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
+        radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true);
         commRenderizarHistoricoMestre();
-
-    },e=>console.error('Falha ao ouvir central de comunicação:',e));
-    commUnsubscribers.push(unsub);
+    }, erro => {
+        document.querySelector('[data-radio-aviso]').textContent = 'Não foi possível receber mensagens. Atualize a página para reconectar.';
+        console.error('Falha ao ouvir central de comunicação:', erro);
+    });
+    commUnsubscribers.push(cancelar);
 }
 
 function iniciarComunicacaoJogador() {

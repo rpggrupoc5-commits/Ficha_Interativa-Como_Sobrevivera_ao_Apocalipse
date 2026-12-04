@@ -1,0 +1,278 @@
+#dashboard-mestre .gm-dashboard-shell {
+    --chapa: linear-gradient(160deg, #68707866, #282d32aa 58%, #171a1d),
+        repeating-linear-gradient(2deg, #1114 0 1px, #b8c2ca20 1px 2px, transparent 2px 5px), #434b53;
+    border: 3px solid #727b83;
+    border-radius: 17px;
+    background: #11171a;
+    box-shadow: 0 20px 55px #000a, 0 0 0 1px #141719, inset 0 0 0 2px #1a1e22;
+}
+#dashboard-mestre .gm-dashboard-header {
+    border: 1px solid #111517 !important;
+    border-top-color: #abb3b777 !important;
+    padding: clamp(14px, 2.25vw, 30px);
+    background: var(--chapa);
+    box-shadow: inset 0 3px 4px #f0f5f42e, inset 0 -5px 8px #0008;
+}
+#dashboard-mestre .gm-dashboard-header h1 { text-shadow: 0 2px #15181a, 0 3px 9px #0009; }
+#dashboard-mestre .gm-dashboard-header p { color: #e2dfd1 !important; }
+#dashboard-mestre .gm-radio {
+    min-width: 0;
+    padding: clamp(8px, 1.3vw, 18px);
+    background: var(--chapa);
+    box-shadow: inset 0 2px 2px #ffffff50, inset 0 -4px 4px #0009;
+    border-block: 1px solid #161d21;
+}
+.gm-radio-unidades {
+    display: grid;
+    grid-template-columns: clamp(96px, 18vw, 210px) minmax(0, 1fr) clamp(66px, 11vw, 145px);
+    gap: clamp(8px, 1.2vw, 18px);
+    align-items: stretch;
+}
+.gm-radio-instrumentos, .gm-radio-coluna, .gm-radio-tela, .gm-radio-controles {
+    min-width: 0;
+    position: relative;
+    border: 1px solid #242b31;
+    border-top-color: #9da5ac;
+    border-radius: 12px;
+    box-shadow: inset 0 1px 2px #f6f5eb45, inset 0 -3px 7px #0007, 0 3px 5px #0009;
+}
+.gm-radio-instrumentos, .gm-radio-coluna {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: clamp(12px, 2vw, 25px);
+    padding: 12px 8px;
+    background: linear-gradient(155deg, #69727b, #3b444d 46%, #2a3137);
+}
+.gm-radio-instrumentos::before, .gm-radio-coluna::before, .gm-radio-controles::before {
+    content: '';
+    position: absolute;
+    inset: 7px 7px auto;
+    height: 7px;
+    pointer-events: none;
+    background: radial-gradient(circle at 3.5px 50%, #1d2124 0 2px, #818b92 2px 3px, transparent 3.5px),
+        radial-gradient(circle at calc(100% - 3.5px) 50%, #1d2124 0 2px, #818b92 2px 3px, transparent 3.5px);
+}
+.gm-radio-sinal {
+    aspect-ratio: 1;
+    width: min(100%, 142px);
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 6px solid #879095;
+    background: radial-gradient(ellipse at 48% 52%, #2d6430, #122d20 52%, #081510 80%);
+    box-shadow: 0 0 0 1px #1b2227, 0 4px 6px #090c0e, inset 0 0 0 3px #07100c, inset 0 0 22px #000c;
+    overflow: hidden;
+}
+.gm-radio-sinal::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: .28;
+    background: repeating-linear-gradient(0deg, #a5e49d50 0 1px, transparent 1px 9px),
+        repeating-linear-gradient(90deg, #a5e49d50 0 1px, transparent 1px 9px);
+}
+.gm-radio-sinal::after {
+    content: '';
+    position: absolute;
+    inset: 7%;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #c1f1c241, transparent 41%);
+    pointer-events: none;
+}
+.gm-radio-onda {
+    position: relative;
+    width: 83%;
+    height: 39%;
+    background: #c1ff84;
+    clip-path: polygon(0 51%, 16% 51%, 21% 39%, 27% 59%, 34% 29%, 43% 75%, 50% 5%, 56% 80%, 65% 28%, 72% 63%, 78% 44%, 85% 51%, 100% 51%, 100% 55%, 84% 55%, 78% 49%, 72% 69%, 66% 36%, 56% 91%, 50% 16%, 44% 84%, 34% 37%, 27% 64%, 21% 46%, 17% 55%, 0 55%);
+    opacity: .7;
+}
+.gm-radio-luz {
+    display: block;
+    inline-size: clamp(19px, 3vw, 34px);
+    aspect-ratio: 1;
+    border: 3px solid #858d91;
+    border-radius: 50%;
+    background: radial-gradient(circle at 45% 30%, #643836, #2b1516 62%, #180e10);
+    box-shadow: 0 0 0 1px #1b2023, 0 2px 7px #0009, inset 0 -3px 7px #0007;
+}
+.gm-radio[data-alerta] .gm-radio-luz {
+    background: radial-gradient(circle at 45% 35%, #fff2bb, #ff712e 35%, #e23222 63%, #6c1912);
+    box-shadow: 0 0 16px 4px #ff322bbd, 0 0 0 1px #8e231d;
+    animation: gm-radio-piscar 1s ease-in-out infinite alternate;
+}
+.gm-radio[data-alerta] .gm-radio-onda { animation: gm-radio-sinal .6s ease-in-out infinite alternate; }
+@keyframes gm-radio-piscar { from { opacity: .4; filter: brightness(.73); } to { opacity: 1; filter: brightness(1.22); } }
+@keyframes gm-radio-sinal { from { transform: scaleY(.7); opacity: .62; } to { transform: scaleY(1.28); opacity: 1; } }
+.gm-radio-alto-falante {
+    display: block;
+    width: min(100%, 91px);
+    aspect-ratio: 1;
+    border: 4px solid #a4aeb6;
+    border-radius: 50%;
+    background: radial-gradient(circle, #879196 1px, transparent 1.25px) 0 0 / 4px 4px,
+        radial-gradient(circle at 47% 32%, #30373b, #0c1114 73%);
+    box-shadow: 0 0 0 1px #22292d, 0 4px 9px #000b, inset 0 0 12px 4px #000c;
+}
+.gm-radio-tela {
+    min-height: 258px;
+    padding: clamp(12px, 2vw, 22px);
+    color: #dcf4e5;
+    border: 5px solid #262e33;
+    border-bottom-color: #68747a;
+    background: repeating-linear-gradient(0deg, #c5e2cc07 0 1px, transparent 1px 4px),
+        radial-gradient(ellipse at 20% 15%, #1b342f, #0b1719 77%);
+    box-shadow: inset 0 0 0 1px #708f86a0, inset 0 6px 22px #000b, 0 0 0 1px #b6c0c499, 0 4px 6px #000a;
+}
+.gm-radio-tela-cabecalho {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px 16px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    border-bottom: 1px solid #517165;
+    padding-bottom: 8px;
+}
+.gm-radio-tela-cabecalho h2 { color: #e9faed; margin: 0; font: 700 clamp(1rem, 2.5vw, 1.5rem)/1.18 'Oswald', sans-serif; }
+.gm-radio-tela-cabecalho p { color: #bbd8c8; margin: 0; font: 600 1rem/1.25 'Barlow Condensed', sans-serif; }
+.gm-radio[data-nao-lidas] [data-radio-status] { color: #fbe6a0; }
+.gm-radio-lista { display: grid; gap: 6px; padding-top: 9px; }
+.gm-radio-espera { margin: 12px 0; color: #cadfd1; }
+#dashboard-mestre .gm-radio-mensagem {
+    min-width: 0;
+    padding: 7px 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    text-align: left;
+    border: 1px solid #3b5e52;
+    border-radius: 7px;
+    background: #102320;
+    color: #e8f7ed;
+    box-shadow: none;
+    text-shadow: none;
+    font: 500 1rem/1.2 'Barlow Condensed', sans-serif;
+}
+#dashboard-mestre .gm-radio-mensagem[data-nova] {
+    background: #243a2b;
+    border-inline-start: 4px solid #cde6a4;
+}
+.gm-radio-mensagem strong, .gm-radio-mensagem span { overflow-wrap: anywhere; }
+.gm-radio-mensagem time { color: #c3d9ce; }
+.gm-radio-mensagem span {
+    grid-column: 1 / -1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: pre-line;
+}
+.gm-radio-controles {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: minmax(155px, 1fr) minmax(130px, 1fr) minmax(120px, .85fr);
+    align-items: center;
+    gap: 12px;
+    padding: 15px clamp(12px, 2vw, 24px);
+    background: linear-gradient(160deg, #515c64, #2c353c);
+    color: #fcf2dc;
+}
+.gm-radio-volume { display: grid; gap: 5px; grid-template-columns: minmax(0,1fr) auto; font-size: 1.05rem; font-weight: 700; }
+.gm-radio-volume output { font-variant-numeric: tabular-nums; }
+.gm-radio-volume input {
+    grid-column: 1 / -1;
+    appearance: none;
+    min-width: 0;
+    width: 100%;
+    height: 30px;
+    padding: 0;
+    background: transparent;
+    cursor: ew-resize;
+}
+.gm-radio-volume input::-webkit-slider-runnable-track { height: 9px; border-radius: 9px; background:#0d1317; box-shadow: inset 0 2px 4px #000, 0 1px 1px #93a0a6; }
+.gm-radio-volume input::-webkit-slider-thumb {
+    appearance: none;
+    width: 27px;
+    height: 23px;
+    margin-top: -7px;
+    border: 1px solid #b3bec2;
+    border-radius: 5px;
+    background: linear-gradient(#afbbc0, #526068 48%, #263137);
+    box-shadow: 0 3px 5px #000b;
+}
+.gm-radio-volume input::-moz-range-track { height:9px; border-radius:9px; background:#0d1317; box-shadow:0 1px 1px #93a0a6; }
+.gm-radio-volume input::-moz-range-thumb { width:27px; height:23px; border:1px solid #b3bec2; border-radius:5px; background:linear-gradient(#afbbc0,#526068,#263137); box-shadow:0 3px 5px #000b; }
+#dashboard-mestre .gm-radio-alavanca, #dashboard-mestre .gm-radio-atender {
+    position: relative;
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 7px 11px;
+    line-height: 1.15;
+    font-size: 1.13rem;
+    font-weight: 700;
+    text-shadow: 0 1px 2px #000;
+}
+#dashboard-mestre .gm-radio-alavanca { background: linear-gradient(#3d464c, #1e252a); border-color: #909ca3; }
+.gm-radio-trilho {
+    width: 53px;
+    height: 27px;
+    position: relative;
+    flex: none;
+    border-radius: 18px;
+    border: 1px solid #999fa3;
+    background: #11171a;
+    box-shadow: inset 0 3px 6px #000;
+}
+.gm-radio-trilho::after {
+    content: '';
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    top: -3px;
+    left: 2px;
+    border: 1px solid #f08b73;
+    border-radius: 50%;
+    background: radial-gradient(circle at 33% 23%, #ffb49b, #b32f29 42%, #611916 80%);
+    box-shadow: inset 0 -2px 3px #51160c, 0 4px 5px #000d;
+    transition: transform .2s ease, background-color .2s ease;
+}
+.gm-radio-alavanca[aria-checked="true"] .gm-radio-trilho::after {
+    transform: translateX(22px);
+    border-color: #9fd280;
+    background: radial-gradient(circle at 33% 23%, #def4ab, #629c49 42%, #275326 80%);
+    box-shadow: inset 0 -2px 3px #1c4321, 0 3px 6px #000d;
+}
+#dashboard-mestre .gm-radio-atender { background: linear-gradient(#556342, #283722); border-color: #a2b78a; }
+.gm-radio-aviso { grid-column: 1 / -1; margin: 0; color: #f9dc9b; }
+.gm-radio-aviso:empty { display: none; }
+#dashboard-mestre #gm-painel-visao .gm-overview-link {
+    border-color: #9ca678;
+    border-inline-start: 4px solid #c2ba93;
+    background: linear-gradient(155deg, #535e42, #34402b 60%, #273021);
+    box-shadow: inset 0 0 0 2px #1e281e, inset 0 3px 4px #dfefaa27, 0 4px 6px #0009;
+}
+@media (max-width: 740px) {
+    .gm-radio-unidades { grid-template-columns: minmax(0, 1fr); }
+    .gm-radio-coluna { display: none; }
+    .gm-radio-instrumentos { grid-row: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 14px; }
+    .gm-radio-instrumentos::before { display: none; }
+    .gm-radio-sinal { width: 35px; border-width: 3px; }
+    .gm-radio-luz { inline-size: 23px; }
+    .gm-radio-tela { min-height: 154px; }
+    .gm-radio-controles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .gm-radio-volume { grid-column: 1 / -1; }
+}
+@media (max-width: 360px) {
+    #dashboard-mestre .gm-radio-alavanca, #dashboard-mestre .gm-radio-atender { font-size: 1rem; gap: 5px; padding-inline: 5px; }
+    .gm-radio-trilho { transform: scale(.84); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gm-radio[data-alerta] :is(.gm-radio-luz, .gm-radio-onda) { animation: none; }
+    .gm-radio-trilho::after { transition: none; }
+}
