@@ -313,21 +313,7 @@
     #dashboard-mestre .gm-radio-alavanca, #dashboard-mestre .gm-radio-atender { font-size: 1rem; gap: 5px; padding-inline: 5px; }
     .gm-radio-trilho { transform: scale(.84); }
 }
-#dashboard-mestre .gm-radio-movimento { display: none; }
 @media (prefers-reduced-motion: reduce) {
-    #dashboard-mestre .gm-radio-movimento {
-        display: inline-block;
-        max-width: 100%;
-        min-height: 36px;
-        padding: 5px 8px;
-        border-color: #94a47b;
-        background: #27382d;
-        color: #f4f9df;
-        line-height: 1.1;
-        font-size: .9rem;
-    }
-    .gm-radio[data-alerta] .gm-radio-luz,
-    .gm-radio:not([data-animar-visor]) .gm-radio-sinal::before,
-    .gm-radio:not([data-animar-visor]) .gm-radio-traco { animation: none; }
+    .gm-radio[data-alerta] .gm-radio-luz { animation: none; }
     .gm-radio-trilho::after { transition: none; }
 }

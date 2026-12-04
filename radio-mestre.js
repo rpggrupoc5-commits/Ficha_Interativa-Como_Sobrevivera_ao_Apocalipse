@@ -1,7 +1,7 @@
 const DURACAO_ALERTA = 30000;
 const INTERVALO_ALERTA = 3000;
 
-export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio_alerta.mp3')) {
+export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio_alerta_painel_mestre.mp3')) {
     const status = painel.querySelector('[data-radio-status]');
     const aviso = painel.querySelector('[data-radio-aviso]');
     const lista = painel.querySelector('[data-radio-lista]');
@@ -11,23 +11,6 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
     const volume = painel.querySelector('[data-radio-volume]');
     const valorVolume = painel.querySelector('[data-radio-valor]');
     const relogio = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    const botaoMovimento = painel.querySelector('[data-radio-movimento]');
-    const chaveMovimento = 'radio-animacao-visor-mestre';
-
-    function definirMovimentoVisor(animar) {
-        painel.toggleAttribute('data-animar-visor', animar);
-        botaoMovimento.setAttribute('aria-pressed', String(animar));
-        botaoMovimento.textContent = animar ? 'Pausar visor' : 'Animar visor';
-    }
-
-    let animarVisor = false;
-    try { animarVisor = localStorage.getItem(chaveMovimento) === 'true'; } catch {}
-    definirMovimentoVisor(animarVisor);
-    botaoMovimento.addEventListener('click', () => {
-        animarVisor = !animarVisor;
-        definirMovimentoVisor(animarVisor);
-        try { localStorage.setItem(chaveMovimento, String(animarVisor)); } catch {}
-    });
 
     const naoLidas = new Set();
     let recebidas = [];
