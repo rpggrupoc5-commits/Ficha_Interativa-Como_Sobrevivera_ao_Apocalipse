@@ -3737,9 +3737,28 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
     });
 }
 
-async function rolagemAtivarDados3D(alvo, idAnimacao) {
+function rolagemCarregarModulos3D() {
+    rolagemThreePromise ||= Promise.all([
+        import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
+        import('./dados-3d.js'),
+        import('./mesa-dados-3d.js')
+    ]).catch(erro => {
+        rolagemThreePromise = null;
+        throw erro;
+    });
+    return rolagemThreePromise;
+}
+
+function rolagemMarcarPreparo(alvo, preparando) {
+    alvo.classList.toggle('rolagem-preparando-3d', preparando);
+    if (preparando) alvo.setAttribute('aria-busy', 'true');
+    else alvo.removeAttribute('aria-busy');
+}
+
+async function rolagemAtivarDados3D(alvo, animacao) {
     let modelos;
     let mesa;
+    let limiteDeEspera;
     const limpar = () => {
         mesa?.liberar();
         modelos?.liberar();
@@ -3747,16 +3766,12 @@ async function rolagemAtivarDados3D(alvo, idAnimacao) {
     };
 
     try {
-        rolagemThreePromise ||= Promise.all([
-            import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
-            import('./dados-3d.js'),
-            import('./mesa-dados-3d.js')
-        ]).catch(erro => {
-            rolagemThreePromise = null;
-            throw erro;
+        const limite = new Promise(resolve => {
+            limiteDeEspera = setTimeout(resolve, 2200, null);
         });
-        const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = await rolagemThreePromise;
-        if (rolagemAnimacaoAtual !== idAnimacao || document.getElementById('rolagem-overlay')?.classList.contains('hidden')) return;
+        const modulos = await Promise.race([rolagemCarregarModulos3D(), limite]);
+        if (rolagemAnimacaoAtual !== animacao || !modulos) return;
+        const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = modulos;
 
         const dados = [...alvo.querySelectorAll('.dado-animado')];
         if (!dados.length) return;
@@ -3769,8 +3784,12 @@ async function rolagemAtivarDados3D(alvo, idAnimacao) {
         mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D);
         rolagemThreeAtivo = { limpar };
     } catch (erro) {
+        if (rolagemAnimacaoAtual !== animacao) return;
         limpar();
         console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
+    } finally {
+        clearTimeout(limiteDeEspera);
+        if (rolagemAnimacaoAtual === animacao) rolagemMarcarPreparo(alvo, false);
     }
 }
 
@@ -3790,7 +3809,9 @@ function rolagemMostrarAnimacao(rolagem) {
     if (rolagem.fechada) return;
 
     rolagemLimparDados3D();
-    rolagemAnimacaoAtual = rolagem.id;
+    const animacao = Symbol(rolagem.id);
+    rolagemAnimacaoAtual = animacao;
+    rolagemMarcarPreparo(palco, true);
 
     titulo.textContent = `${rolagem.remetenteNome || 'Jogador'} está rolando os dados`;
 
@@ -3813,7 +3834,7 @@ function rolagemMostrarAnimacao(rolagem) {
     }
 
     overlay.classList.remove('hidden');
-    void rolagemAtivarDados3D(palco, rolagem.id);
+    void rolagemAtivarDados3D(palco, animacao);
     tocarSomDado();
 }
 
@@ -3824,6 +3845,8 @@ function rolagemOcultarAnimacao() {
 
     rolagemLimparDados3D();
     rolagemAnimacaoAtual = null;
+    const palco = document.getElementById('rolagem-dados-animacao');
+    if (palco) rolagemMarcarPreparo(palco, false);
 }
 
 function rolagemFecharAnimacao() {
@@ -4009,6 +4032,8 @@ function rolagemIniciarListener() {
     if (!usuarioAtual) return;
 
     rolagemPararListener();
+    // Começa a baixar o 3D antes que a primeira rolagem seja aberta.
+    void rolagemCarregarModulos3D().catch(() => {});
 
     const ehMestre = (usuarioAtual.email || '').trim().toLowerCase()
         === emailMestre.toLowerCase();
