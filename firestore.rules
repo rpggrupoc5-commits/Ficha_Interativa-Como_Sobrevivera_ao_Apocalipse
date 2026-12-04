@@ -289,6 +289,20 @@ service cloud.firestore {
     }
 
     match /rolagens/{rolagemId} {
+      function temaDaFichaValido() {
+        let dados = request.resource.data;
+        return !dados.keys().hasAny(['fichaId', 'temaDados'])
+          || (dados.keys().hasAll(['fichaId', 'temaDados'])
+              && dados.fichaId is string
+              && dados.fichaId.size() > 0
+              && dados.fichaId.size() <= 150
+              && dados.temaDados in ['preto', 'branco', 'vermelho', 'acrilico', 'amarelo',
+                                    'misto', 'azul', 'verde', 'roxo', 'laranja']
+              && existeFicha(dados.fichaId)
+              && podeAcessarFicha(dados.fichaId)
+              && get(caminhoFicha(dados.fichaId)).data.get('temaDados', 'preto') == dados.temaDados);
+      }
+
       function participanteAutorizado() {
         return logado()
           && resource.data.allowedUids is list
@@ -302,12 +316,14 @@ service cloud.firestore {
       allow create: if logado()
         && request.resource.data.keys().hasOnly([
           'remetenteUid', 'remetenteNome', 'visibilidade', 'allowedUids',
-          'dados', 'expressao', 'total', 'criadoEm', 'fechada', 'fechadaEm', 'fechadaPor'
+          'dados', 'expressao', 'total', 'criadoEm', 'fechada', 'fechadaEm', 'fechadaPor',
+          'fichaId', 'temaDados'
         ])
         && request.resource.data.keys().hasAll([
           'remetenteUid', 'remetenteNome', 'visibilidade', 'allowedUids',
           'dados', 'expressao', 'total', 'criadoEm', 'fechada', 'fechadaEm', 'fechadaPor'
         ])
+        && temaDaFichaValido()
         && request.resource.data.remetenteUid == request.auth.uid
         && request.resource.data.remetenteNome is string
         && request.resource.data.remetenteNome.size() > 0
