@@ -3675,6 +3675,10 @@ function rolagemCriarDadoVisual(lados, valor, rotulo = `D${lados}`) {
     dado.className = 'dado-animado';
     dado.dataset.lados = String(lados);
     dado.dataset.valor = String(valor);
+    const direcao = Math.random() * 2 * Math.PI;
+    dado.style.setProperty('--dado-entrada-x', `${Math.cos(direcao) * 46}px`);
+    dado.style.setProperty('--dado-entrada-y', `${Math.sin(direcao) * 39}px`);
+    dado.style.setProperty('--dado-giro', `${(Math.random() < 0.5 ? -1 : 1) * (45 + Math.random() * 65)}deg`);
     dado.setAttribute('role', 'img');
     dado.setAttribute('aria-label', `${rotulo}: resultado ${valor}`);
 

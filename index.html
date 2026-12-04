@@ -911,11 +911,11 @@
         .dado-animado[data-lados="20"]::before { clip-path: polygon(50% 0,80% 9%,100% 32%,91% 70%,65% 100%,35% 100%,9% 70%,0 32%,20% 9%); }
         .dado-animado[data-lados="100"]::before { clip-path: polygon(50% 0,79% 9%,97% 33%,97% 67%,79% 91%,50% 100%,21% 91%,3% 67%,3% 33%,21% 9%); }
         @keyframes dado-rolar {
-            0% { transform: translate(-36px, -32px) rotate(-36deg) scale(.88); opacity: 0; }
-            33% { transform: translate(-18px, 0) rotate(15deg); opacity: 1; }
-            58% { transform: translate(-9px, -9px) rotate(-10deg); }
-            78% { transform: translate(-3px, 0) rotate(4deg); }
-            90% { transform: translate(-1px, -2px) rotate(-2deg); }
+            0% { transform: translate(var(--dado-entrada-x), var(--dado-entrada-y)) rotate(var(--dado-giro)) scale(.88); opacity: 0; }
+            33% { transform: translate(calc(var(--dado-entrada-x) * .55), calc(var(--dado-entrada-y) * .38)) rotate(calc(var(--dado-giro) * .5)); opacity: 1; }
+            58% { transform: translate(calc(var(--dado-entrada-x) * .27), calc(var(--dado-entrada-y) * .16 - 9px)) rotate(calc(var(--dado-giro) * -.24)); }
+            78% { transform: translate(calc(var(--dado-entrada-x) * .09), 0) rotate(calc(var(--dado-giro) * .1)); }
+            90% { transform: translate(calc(var(--dado-entrada-x) * .03), -2px) rotate(calc(var(--dado-giro) * -.05)); }
             100% { transform: none; }
         }
         .dado-duplo {
