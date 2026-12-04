@@ -1,3 +1,4 @@
+import { planejarFaceEmRepouso } from './dados-3d.js';
 import { prepararLancamento, avancarLancamento } from './fisica-dados.js';
 
 const TEMPO_DE_LANCAMENTO = 1320;
@@ -73,6 +74,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     let lancamento;
 
     const ponto = new THREE.Vector3();
+    const inclinacaoDaFace = new THREE.Quaternion();
     const moverCamera = () => {
         const rolagem = alvo.scrollTop;
         canvas.style.transform = `translateY(${rolagem}px)`;
@@ -111,12 +113,25 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             dado.grupo.scale.setScalar(dado.escala);
         }
 
-        lancamento = prepararLancamento(THREE, dados, {
+        const limites = {
             esquerda: -largura / 2,
             direita: largura / 2,
             cima: -altura / (2 * inclinacao),
             baixo: (alvo.scrollHeight - altura / 2) / inclinacao
-        }, intensidade);
+        };
+        const copia = dados.map(dado => ({ ...dado, orientacao: new THREE.Quaternion() }));
+        const previsao = prepararLancamento(THREE, copia, limites, intensidade);
+        avancarLancamento(previsao, 6500);
+        dados.forEach((dado, i) => {
+            const previsto = previsao.dados[i];
+            const plano = planejarFaceEmRepouso(THREE, dado, previsto.orientacao);
+            dado.simetria = plano.simetria;
+            dado.ajuste = plano.ajuste;
+            dado.fimDoAjuste = previsto.parouEm ?? previsao.tempo;
+            dado.inicioDoAjuste = Math.max(dado.atraso,
+                dado.fimDoAjuste - (movimentoReduzido ? 250 : 470));
+        });
+        lancamento = prepararLancamento(THREE, dados, limites, intensidade);
     };
 
     const desenhar = () => {
@@ -125,18 +140,17 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         let emMovimento = false;
 
         for (const dado of dados) {
-            const repouso = dado.parouEm === null ? 0 :
-                THREE.MathUtils.smoothstep(tempo - dado.parouEm, 0, movimentoReduzido ? 90 : 150);
-            const parou = repouso === 1;
+            const parou = dado.parouEm !== null && tempo >= dado.fimDoAjuste;
+            const repouso = THREE.MathUtils.smootherstep(tempo, dado.inicioDoAjuste, dado.fimDoAjuste);
             emMovimento ||= !parou;
             const entrou = tempo >= dado.atraso;
             dado.grupo.visible = entrou;
             dado.sombra.visible = entrou;
             if (!entrou) continue;
 
-            // A face do resultado vira no lugar em que o dado parou.
             const { x, z, alturaFisica: salto } = dado;
-            dado.grupo.quaternion.copy(dado.orientacao).slerp(dado.fim, repouso);
+            inclinacaoDaFace.identity().slerp(dado.ajuste, repouso);
+            dado.grupo.quaternion.copy(inclinacaoDaFace).multiply(dado.orientacao).multiply(dado.simetria);
 
             let minimoY = Infinity;
             for (const apoio of dado.apoio) {
