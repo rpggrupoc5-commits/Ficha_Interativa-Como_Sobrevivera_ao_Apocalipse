@@ -3685,7 +3685,7 @@ function rolagemCriarDadoVisual(lados, valor, rotulo = `D${lados}`) {
 
     const tipo = document.createElement('span');
     tipo.className = 'dado-tipo';
-    tipo.textContent = lados === 10 && Number(valor) === 10 ? 'D10 · 10' : rotulo;
+    tipo.textContent = rotulo;
     dado.appendChild(tipo);
     return dado;
 }
