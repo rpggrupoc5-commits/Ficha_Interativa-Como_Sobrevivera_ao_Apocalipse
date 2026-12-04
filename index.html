@@ -1842,6 +1842,9 @@
             min-height: 52px; padding: 8px; color: #f4e9cf; background: #21271e;
             border: 1px solid #575c43; border-radius: 7px; cursor: pointer; line-height: 1.15;
         }
+        .personalizar-tipos label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; }
+        .personalizar-tipos label select { width: 100%; min-width: 0; margin: 0; grid-row: 2; }
+        .personalizar-tipos .personalizar-amostra { grid-row: 2; }
         .personalizar-cor input { accent-color: #a6c27b; }
         .personalizar-cor:has(input:checked) { border-color: #bcd18d; background: #33412a; }
         .personalizar-cor:has(input:focus-visible) { outline: 2px solid #e0eabb; outline-offset: 2px; }
@@ -2117,10 +2120,18 @@
                     <section class="gm-dashboard-card personalizar-painel">
                         <h2 id="personalizar-titulo" class="fonte-titulo">Personalizar</h2>
                         <form id="personalizar-dados-form">
-                            <label for="personalizar-personagem">Personagem</label>
+                            <label for="personalizar-personagem">Mestre ou personagem</label>
                             <select id="personalizar-personagem" disabled><option value="">Carregando fichas…</option></select>
                             <fieldset id="personalizar-cores-campo" disabled>
                                 <legend>Cor dos dados</legend>
+                                <label for="personalizar-modo">Modo de cores</label>
+                                <select id="personalizar-modo">
+                                    <option value="unica">Uma cor para todos</option>
+                                    <option value="tipos">Uma cor por tipo de dado</option>
+                                    <option value="aleatorio">Cores aleatórias a cada rolagem</option>
+                                </select>
+                                <div id="personalizar-por-tipo" class="personalizar-grade personalizar-tipos" hidden></div>
+                                <p id="personalizar-aleatorio" hidden>As cores são sorteadas da paleta a cada rolagem. Os dois dados do d100 usam a mesma cor.</p>
                                 <div id="personalizar-cores" class="personalizar-grade"></div>
                             </fieldset>
                             <div class="personalizar-acoes">

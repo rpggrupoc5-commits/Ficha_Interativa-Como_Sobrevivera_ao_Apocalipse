@@ -298,32 +298,42 @@ function pontosDeApoio(THREE, geometria) {
 }
 
 export function montarDados3D(THREE, elementos, temaId) {
-    const tema = TEMAS_DADOS[normalizarTemaDados(temaId)];
     const { textura, coordenadas } = criarTexturaDosNumeros(THREE);
-    const corpos = tema.corpo.map(color => tema.translucido
-        ? new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: 0.82, roughness: 0.3, clearcoat: 0.8 })
-        : new THREE.MeshStandardMaterial({ color, metalness: 0, roughness: 0.87 }));
-    const corpo = corpos.length === 1 ? corpos[0] : corpos;
-    const pintura = new THREE.MeshBasicMaterial({ color: tema.numeros, map: textura, alphaTest: 0.45, toneMapped: false });
-    const pinturaDasOutrasFaces = pintura.clone();
-    const tintaEscura = pintura.color.r + pintura.color.g + pintura.color.b < 0.6;
-    pinturaDasOutrasFaces.color.lerp(corpos[0].color, tintaEscura ? 0.06 : 0.14);
-    const pinturasEmRepouso = [pinturaDasOutrasFaces, pintura];
+    const estilos = new Map();
+    function materiais(id) {
+        if (estilos.has(id)) return estilos.get(id);
+        const tema = TEMAS_DADOS[id];
+        const corpos = tema.corpo.map(color => tema.translucido
+            ? new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: 0.82, roughness: 0.3, clearcoat: 0.8 })
+            : new THREE.MeshStandardMaterial({ color, metalness: 0, roughness: 0.87 }));
+        const corpo = corpos.length === 1 ? corpos[0] : corpos;
+        const pintura = new THREE.MeshBasicMaterial({ color: tema.numeros, map: textura, alphaTest: 0.45, toneMapped: false });
+        const pinturaDasOutrasFaces = pintura.clone();
+        const tintaEscura = pintura.color.r + pintura.color.g + pintura.color.b < 0.6;
+        pinturaDasOutrasFaces.color.lerp(corpos[0].color, tintaEscura ? 0.06 : 0.14);
+        const pinturasEmRepouso = [pinturaDasOutrasFaces, pintura];
+        const estilo = { corpos, corpo, pintura, pinturaDasOutrasFaces, pinturasEmRepouso };
+        estilos.set(id, estilo);
+        return estilo;
+    }
     const modelos = new Map();
     const objetos = elementos.map(elemento => {
         const lados = Number(elemento.dataset.lados);
-        if (!modelos.has(lados)) {
+        const id = normalizarTemaDados(elemento.dataset.temaDados || temaId);
+        const { corpos, corpo, pintura, pinturasEmRepouso } = materiais(id);
+        const chave = `${lados}:${corpos.length}`;
+        if (!modelos.has(chave)) {
             const faces = montarFaces(THREE, lados);
             const marcas = marcasDoDado(faces, lados);
             const geometria = geometriaDoCorpo(THREE, faces, corpos.length);
-            modelos.set(lados, {
+            modelos.set(chave, {
                 faces, marcas, corpo: geometria,
                 numeros: geometriaDosNumeros(THREE, marcas, coordenadas),
                 resultados: new Map(),
                 apoio: pontosDeApoio(THREE, geometria)
             });
         }
-        const modelo = modelos.get(lados);
+        const modelo = modelos.get(chave);
         const numero = Number(elemento.dataset.valor);
         const valorFace = lados === 100 ? numero / 10 : lados === 10 ? numero % 10 : numero;
         const face = modelo.faces.find(face => face.valor === valorFace);
@@ -355,9 +365,11 @@ export function montarDados3D(THREE, elementos, temaId) {
                 modelo.numeros.dispose();
                 for (const resultado of modelo.resultados.values()) resultado.dispose();
             }
-            corpos.forEach(material => material.dispose());
-            pinturaDasOutrasFaces.dispose();
-            pintura.dispose();
+            for (const estilo of estilos.values()) {
+                estilo.corpos.forEach(material => material.dispose());
+                estilo.pinturaDasOutrasFaces.dispose();
+                estilo.pintura.dispose();
+            }
             textura.dispose();
         }
     };
