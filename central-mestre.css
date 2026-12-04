@@ -135,7 +135,10 @@
 .gm-radio[data-alerta] .gm-radio-traco { animation-duration: 1.55s; }
 .gm-radio[data-alerta] .gm-radio-sinal::before { animation-duration: 2.1s; }
 @keyframes gm-radio-piscar { from { opacity: .4; filter: brightness(.73); } to { opacity: 1; filter: brightness(1.22); } }
-@keyframes gm-radio-traco { to { transform: translateX(-50%); } }
+@keyframes gm-radio-traco {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
 @keyframes gm-radio-varredura {
     from { background-position: center, center, -84% 0; }
     to { background-position: center, center, 184% 0; }
@@ -310,9 +313,21 @@
     #dashboard-mestre .gm-radio-alavanca, #dashboard-mestre .gm-radio-atender { font-size: 1rem; gap: 5px; padding-inline: 5px; }
     .gm-radio-trilho { transform: scale(.84); }
 }
+#dashboard-mestre .gm-radio-movimento { display: none; }
 @media (prefers-reduced-motion: reduce) {
+    #dashboard-mestre .gm-radio-movimento {
+        display: inline-block;
+        max-width: 100%;
+        min-height: 36px;
+        padding: 5px 8px;
+        border-color: #94a47b;
+        background: #27382d;
+        color: #f4f9df;
+        line-height: 1.1;
+        font-size: .9rem;
+    }
     .gm-radio[data-alerta] .gm-radio-luz,
-    .gm-radio .gm-radio-sinal::before,
-    .gm-radio .gm-radio-traco { animation: none; }
+    .gm-radio:not([data-animar-visor]) .gm-radio-sinal::before,
+    .gm-radio:not([data-animar-visor]) .gm-radio-traco { animation: none; }
     .gm-radio-trilho::after { transition: none; }
 }
