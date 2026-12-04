@@ -3709,7 +3709,7 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
             const unidades = numero === 100 ? '0' : String(numero % 10);
             const par = document.createElement('div');
             par.className = 'dado-duplo';
-            par.setAttribute('aria-label', `D100: dezenas ${dezenas}, unidades ${unidades}`);
+            par.setAttribute('aria-label', `D100: resultado ${numero}, dezenas ${dezenas}, unidades ${unidades}`);
 
             const dadoDezenas = rolagemCriarDadoVisual(100, dezenas, 'D100');
             const dadoUnidades = rolagemCriarDadoVisual(10, unidades, 'D10');
@@ -3725,7 +3725,10 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
             const colunaUnidades = document.createElement('div');
             colunaUnidades.className = 'dado-duplo-coluna';
             colunaUnidades.append(dadoUnidades, legendaUnidades);
-            par.replaceChildren(colunaDezenas, colunaUnidades);
+            const resultado = document.createElement('span');
+            resultado.className = 'dado-percentil-total';
+            resultado.textContent = `D100 · ${numero}`;
+            par.replaceChildren(colunaDezenas, colunaUnidades, resultado);
             alvo.appendChild(par);
             return;
         }
@@ -3735,135 +3738,35 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
 }
 
 async function rolagemAtivarDados3D(alvo, idAnimacao) {
-    let renderer;
     let modelos;
-    let quadro = 0;
-    let redimensionar;
-    let contextoPerdido;
-
+    let mesa;
     const limpar = () => {
-        cancelAnimationFrame(quadro);
+        mesa?.liberar();
         modelos?.liberar();
-        if (redimensionar) {
-            window.removeEventListener('resize', redimensionar);
-            alvo.removeEventListener('scroll', redimensionar);
-        }
-        if (renderer) {
-            renderer.domElement.removeEventListener('webglcontextlost', contextoPerdido);
-            renderer.domElement.remove();
-            renderer.dispose();
-            if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
-        }
-        alvo.classList.remove('rolagem-com-3d');
+        alvo.classList.remove('rolagem-com-3d', 'rolagem-em-movimento');
     };
 
     try {
         rolagemThreePromise ||= Promise.all([
             import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
-            import('./dados-3d.js')
+            import('./dados-3d.js'),
+            import('./mesa-dados-3d.js')
         ]).catch(erro => {
             rolagemThreePromise = null;
             throw erro;
         });
-        const [THREE, { montarDados3D }] = await rolagemThreePromise;
+        const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = await rolagemThreePromise;
         if (rolagemAnimacaoAtual !== idAnimacao || document.getElementById('rolagem-overlay')?.classList.contains('hidden')) return;
 
         const dados = [...alvo.querySelectorAll('.dado-animado')];
         if (!dados.length) return;
-
         modelos = montarDados3D(THREE, dados);
-        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setClearColor(0x000000, 0);
-        renderer.autoClear = false;
-        renderer.domElement.className = 'rolagem-canvas-3d';
-        renderer.domElement.setAttribute('aria-hidden', 'true');
-
-        const cena = new THREE.Scene();
-        cena.add(new THREE.HemisphereLight(0xe9f0fc, 0x697273, 2.1));
-        const luz = new THREE.DirectionalLight(0xfff4e8, 3.1);
-        luz.position.set(-3, 5, 7);
-        cena.add(luz);
-        const luzDeRecorte = new THREE.DirectionalLight(0xd2e5ff, 1.45);
-        luzDeRecorte.position.set(4, 2, -5);
-        cena.add(luzDeRecorte);
-
-        const camara = new THREE.OrthographicCamera(-1.45, 1.45, 1.55, -1.55, 0.1, 30);
-        camara.position.set(0, 0, 5);
-
-        const objetos = modelos.objetos;
-        for (const objeto of objetos) {
-            cena.add(objeto.grupo);
-            objeto.eixo = new THREE.Vector3(Math.random() - 0.5, 0.65, Math.random() - 0.5).normalize();
-            objeto.voltas = Math.PI * (3.5 + Math.random() * 2);
+        if (modelos.objetos.length !== dados.length) {
+            limpar();
+            return;
         }
 
-        let larguraAnterior = 0;
-        let alturaAnterior = 0;
-        const desenhar = () => {
-            const largura = alvo.clientWidth;
-            const altura = alvo.clientHeight;
-            if (!largura || !altura) return;
-            if (largura !== larguraAnterior || altura !== alturaAnterior) {
-                larguraAnterior = largura;
-                alturaAnterior = altura;
-                renderer.setSize(largura, altura);
-            }
-            renderer.domElement.style.transform = `translateY(${alvo.scrollTop}px)`;
-            const caixa = alvo.getBoundingClientRect();
-            renderer.setScissorTest(false);
-            renderer.clear();
-            renderer.setScissorTest(true);
-
-            for (const objeto of objetos) {
-                const area = objeto.elemento.getBoundingClientRect();
-                const x = area.left - caixa.left;
-                const y = altura - (area.bottom - caixa.top);
-                if (!area.width || !area.height || y >= altura || y + area.height <= 0) continue;
-                renderer.setViewport(x, y, area.width, area.height);
-                renderer.setScissor(x, y, area.width, area.height);
-                const proporcao = area.width / area.height;
-                camara.left = -1.40 * proporcao;
-                camara.right = 1.40 * proporcao;
-                camara.updateProjectionMatrix();
-                objeto.grupo.visible = true;
-                renderer.render(cena, camara);
-                objeto.grupo.visible = false;
-            }
-            renderer.setScissorTest(false);
-        };
-
-        const rotacao = new THREE.Quaternion();
-        const inicioMs = performance.now();
-        const animar = agora => {
-            if (rolagemAnimacaoAtual !== idAnimacao) return;
-            const progresso = Math.min(1, (agora - inicioMs) / 1050);
-            const restante = (1 - progresso) ** 2.4;
-            for (const objeto of objetos) {
-                rotacao.setFromAxisAngle(objeto.eixo, objeto.voltas * restante);
-                objeto.grupo.quaternion.copy(rotacao).multiply(objeto.fim);
-            }
-            desenhar();
-            if (progresso < 1) quadro = requestAnimationFrame(animar);
-        };
-
-        for (const objeto of objetos) {
-            objeto.grupo.visible = false;
-            objeto.grupo.quaternion.copy(objeto.fim);
-        }
-        alvo.prepend(renderer.domElement);
-        alvo.classList.add('rolagem-com-3d');
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            desenhar();
-        } else {
-            animar(inicioMs);
-        }
-
-        redimensionar = desenhar;
-        contextoPerdido = () => rolagemLimparDados3D();
-        renderer.domElement.addEventListener('webglcontextlost', contextoPerdido);
-        window.addEventListener('resize', redimensionar);
-        alvo.addEventListener('scroll', redimensionar, { passive: true });
+        mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D);
         rolagemThreeAtivo = { limpar };
     } catch (erro) {
         limpar();
@@ -3894,7 +3797,6 @@ function rolagemMostrarAnimacao(rolagem) {
     palco.innerHTML = '';
 
     rolagemMostrarDadosVisuais(palco, rolagem);
-    rolagemAtivarDados3D(palco, rolagem.id);
 
     resultado.textContent = `${rolagem.expressao} — Total: ${rolagem.total}`;
     const resultadoTeste = String(rolagem.expressao || '').match(/\b(SUCESSO|FALHA)\b/i)?.[1]?.toUpperCase();
@@ -3910,6 +3812,7 @@ function rolagemMostrarAnimacao(rolagem) {
     }
 
     overlay.classList.remove('hidden');
+    void rolagemAtivarDados3D(palco, rolagem.id);
     tocarSomDado();
 }
 
