@@ -175,23 +175,43 @@ function criarTexturaDosNumeros(THREE) {
     return { textura, coordenadas };
 }
 
-function geometriaDosNumeros(THREE, faces, lados, coordenadas) {
+function marcasDoDado(faces, lados) {
+    if (lados !== 4) {
+        return faces.map(face => ({
+            ...face,
+            rotulo: lados === 100 ? String(face.valor * 10).padStart(2, '0') : String(face.valor)
+        }));
+    }
+
+    // No tetraedro, cada vértice mostra o mesmo número nas três faces que o tocam.
+    return faces.flatMap(face => face.contorno.map(vertice => {
+        const base = faces.find(outra => !outra.contorno.some(ponto => ponto.distanceToSquared(vertice) < 1e-10));
+        const cima = vertice.clone().sub(face.centro).normalize();
+        const direita = cima.clone().cross(face.normal);
+        return {
+            ...face, cima, direita,
+            centro: face.centro.clone().lerp(vertice, 0.46),
+            valor: base.valor, rotulo: String(base.valor)
+        };
+    }));
+}
+
+function geometriaDosNumeros(THREE, marcas, coordenadas) {
     const posicoes = [];
     const uvs = [];
-    for (const face of faces) {
-        const rotulo = lados === 100 ? String(face.valor * 10).padStart(2, '0') : String(face.valor);
+    for (const { rotulo, centro, contorno, normal, direita, cima } of marcas) {
         const [u, v] = coordenadas.get(rotulo);
-        const raio = Math.min(...face.contorno.map((vertice, i) => {
-            const aresta = face.contorno[(i + 1) % face.contorno.length].clone().sub(vertice);
-            return aresta.clone().cross(face.centro.clone().sub(vertice)).length() / aresta.length();
+        const raio = Math.min(...contorno.map((vertice, i) => {
+            const aresta = contorno[(i + 1) % contorno.length].clone().sub(vertice);
+            return aresta.clone().cross(centro.clone().sub(vertice)).length() / aresta.length();
         }));
         const altura = raio * (rotulo.length > 1 ? 0.54 : 0.7);
         const largura = altura * (rotulo.length > 1 ? 1.5 : 0.82);
-        const centro = face.centro.clone().addScaledVector(face.normal, 0.002);
+        const origem = centro.clone().addScaledVector(normal, 0.002);
         const cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-        adicionarPoligono(posicoes, cantos.map(([x, y]) => centro.clone()
-            .addScaledVector(face.direita, x * largura)
-            .addScaledVector(face.cima, y * altura)));
+        adicionarPoligono(posicoes, cantos.map(([x, y]) => origem.clone()
+            .addScaledVector(direita, x * largura)
+            .addScaledVector(cima, y * altura)));
         uvs.push(u, v, u + 1 / 8, v, u + 1 / 8, v + 1 / 4,
             u, v, u + 1 / 8, v + 1 / 4, u, v + 1 / 4);
     }
@@ -202,10 +222,25 @@ function geometriaDosNumeros(THREE, faces, lados, coordenadas) {
     return geometria;
 }
 
-function orientacaoDoResultado(THREE, face) {
+function orientacaoNaMesa(THREE, face, marca, lados) {
     const base = new THREE.Matrix4().makeBasis(face.direita, face.cima, face.normal);
-    const inclinacao = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.30, 0.31, -0.06));
-    return inclinacao.multiply(new THREE.Quaternion().setFromRotationMatrix(base).invert());
+    const repouso = new THREE.Quaternion().setFromEuler(new THREE.Euler(lados === 4 ? Math.PI / 2 : -Math.PI / 2, 0, 0))
+        .multiply(new THREE.Quaternion().setFromRotationMatrix(base).invert());
+    if (lados !== 4) return repouso;
+
+    const normalDaMarca = marca.normal.clone().applyQuaternion(repouso);
+    const giro = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(normalDaMarca.x, normalDaMarca.z));
+    return giro.multiply(repouso);
+}
+
+function pontosDeApoio(THREE, geometria) {
+    const atributo = geometria.getAttribute('position');
+    const pontos = new Map();
+    for (let i = 0; i < atributo.count; i += 1) {
+        const ponto = new THREE.Vector3().fromBufferAttribute(atributo, i);
+        pontos.set(ponto.toArray().join(','), ponto);
+    }
+    return [...pontos.values()];
 }
 
 export function montarDados3D(THREE, elementos) {
@@ -217,26 +252,41 @@ export function montarDados3D(THREE, elementos) {
         const lados = Number(elemento.dataset.lados);
         if (!modelos.has(lados)) {
             const faces = montarFaces(THREE, lados);
+            const marcas = marcasDoDado(faces, lados);
+            const geometria = geometriaDoCorpo(THREE, faces);
             modelos.set(lados, {
-                faces,
-                corpo: geometriaDoCorpo(THREE, faces),
-                numeros: geometriaDosNumeros(THREE, faces, lados, coordenadas)
+                faces, marcas, corpo: geometria,
+                numeros: geometriaDosNumeros(THREE, marcas, coordenadas),
+                resultados: new Map(),
+                apoio: pontosDeApoio(THREE, geometria)
             });
         }
         const modelo = modelos.get(lados);
-        const grupo = new THREE.Group();
-        grupo.add(new THREE.Mesh(modelo.corpo, corpo), new THREE.Mesh(modelo.numeros, pintura));
         const numero = Number(elemento.dataset.valor);
         const valorFace = lados === 100 ? numero / 10 : lados === 10 ? numero % 10 : numero;
         const face = modelo.faces.find(face => face.valor === valorFace);
-        return { elemento, grupo, fim: orientacaoDoResultado(THREE, face) };
+        if (!face) return null;
+
+        const marca = modelo.marcas.find(marca => marca.valor === valorFace);
+        if (!modelo.resultados.has(valorFace)) {
+            modelo.resultados.set(valorFace, geometriaDosNumeros(THREE, [marca], coordenadas));
+        }
+        const grupo = new THREE.Group();
+        const numeros = new THREE.Mesh(modelo.numeros, pintura);
+        const resultado = new THREE.Mesh(modelo.resultados.get(valorFace), pintura);
+        grupo.add(new THREE.Mesh(modelo.corpo, corpo), numeros, resultado);
+        return {
+            elemento, grupo, numeros, resultado, apoio: modelo.apoio,
+            fim: orientacaoNaMesa(THREE, face, marca, lados)
+        };
     });
     return {
-        objetos,
+        objetos: objetos.filter(Boolean),
         liberar() {
             for (const modelo of modelos.values()) {
                 modelo.corpo.dispose();
                 modelo.numeros.dispose();
+                for (const resultado of modelo.resultados.values()) resultado.dispose();
             }
             corpo.dispose();
             pintura.dispose();
