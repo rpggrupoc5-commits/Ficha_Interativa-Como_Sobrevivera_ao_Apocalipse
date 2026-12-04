@@ -32,6 +32,8 @@ import {
 
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=visor-3';
+import { configurarTrilhaMestre, configurarTrilhaJogador, ehRegistroDaTrilha, trilhasMaisRecentes,
+    GRUPO_TRILHA, GRUPO_PLAYLIST } from './trilhas-radio.js';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 
@@ -304,6 +306,8 @@ let commAlertaTimer = null;
 let commPausaTimer = null;
 let commMensagemAlerta = null;
 let radioMestre = null;
+let trilhaMestre = null;
+let trilhaJogador = null;
 const commRadioAudio = new Audio('radio_alerta.mp3');
 commRadioAudio.preload = 'auto';
 commRadioAudio.volume = 0.85;
@@ -1015,6 +1019,8 @@ onAuthStateChanged(auth, async (user) => {
         rolagemPararListener();
         commLimparListeners();
         radioMestre?.reiniciar();
+        trilhaMestre?.reiniciar();
+        trilhaJogador?.atualizar(null);
         pararListenerLoot?.();
         pararListenerLoot = null;
         ultimasEntregasLoot = [];
@@ -3563,13 +3569,14 @@ async function commCarregarJogadores() {
             .sort((a, b) => (a.nome || a.email || '').localeCompare(b.nome || b.email || '', 'pt-BR'));
         rolagemAtualizarDestinatariosMestre();
         commAtualizarListaConversasMestre();
+        trilhaMestre?.jogadores(commJogadores);
     } catch (erro) {
         console.error(erro);
         document.getElementById('comm-master-conversas-lista').textContent = 'Erro ao carregar jogadores. Tente atualizar.';
     }
 }
 
-async function commEnviarPara(destinatario, nomeDestinatario, texto, grupoId, lote = null, horario = Date.now(), idMensagem = null) {
+async function commEnviarPara(destinatario, nomeDestinatario, texto, grupoId, lote = null, horario = Date.now(), idMensagem = null, notificar = true) {
     const textoSeguro = String(texto || '').trim();
     if (!textoSeguro || textoSeguro.length > 2000) {
         throw new Error('A mensagem precisa ter entre 1 e 2.000 caracteres.');
@@ -3583,7 +3590,7 @@ async function commEnviarPara(destinatario, nomeDestinatario, texto, grupoId, lo
         grupoId: String(grupoId || (destinatario === 'MESTRE' ? 'privado_mestre' : `privado_${destinatario}`)).slice(0, 100),
         tipo: 'texto', texto: textoSeguro, mediaPath: null,
         criadoEm: serverTimestamp(), criadoEmMs: horario,
-        alertaAteMs: horario + 30000, audioAbertoPor: [], statusArquivo: 'pronto'
+        alertaAteMs: notificar ? horario + 30000 : 0, audioAbertoPor: [], statusArquivo: 'pronto'
     };
     if (lote) lote.set(idMensagem ? doc(mensagens, idMensagem) : doc(mensagens), mensagem);
     else await addDoc(mensagens, mensagem);
@@ -3686,15 +3693,78 @@ async function commExcluirMensagensSelecionadas() {
     }
 }
 
+async function publicarComandosTrilha(comandos, registros) {
+    if (!commEhMestre()) throw new Error('Apenas o Mestre pode transmitir trilhas.');
+    const hora = Date.now();
+    const id = doc(collection(db, 'comunicacoes')).id;
+    const lote = writeBatch(db);
+    const registrosAntigos = registros.filter(registro => registro.grupoId === GRUPO_TRILHA && comandos.has(registro.recipientUid));
+    if (comandos.size + registrosAntigos.length > 500) throw new Error('Há jogadores demais para transmitir de uma vez. Escolha um grupo menor.');
+    for (const [uid, sinal] of comandos) {
+        await commEnviarPara(uid, '', JSON.stringify(sinal), GRUPO_TRILHA, lote, hora, null, false);
+    }
+    for (const antigo of registrosAntigos) lote.delete(doc(db, 'comunicacoes', antigo.id));
+    await lote.commit();
+    return { id, horario: hora };
+}
+
+async function gravarPlaylistTrilha(playlist, anterior) {
+    if (!commEhMestre()) throw new Error('Apenas o Mestre pode salvar playlists.');
+    const lote = writeBatch(db);
+    await commEnviarPara(usuarioAtual.uid, 'Mestre', JSON.stringify(playlist), GRUPO_PLAYLIST, lote, Date.now(), null, false);
+    if (anterior) lote.delete(doc(db, 'comunicacoes', anterior.id));
+    await lote.commit();
+}
+
+async function apagarPlaylistTrilha(registro) {
+    if (!commEhMestre()) throw new Error('Apenas o Mestre pode excluir playlists.');
+    await deleteDoc(doc(db, 'comunicacoes', registro.id));
+}
+
+function atualizarDockTrilhaJogador(ativo) {
+    const modal = document.getElementById('comm-modal-jogador');
+    if (modal.classList.contains('trilha-chat-minimizado') && !ativo) {
+        modal.classList.remove('trilha-chat-minimizado');
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'comm-modal-titulo');
+    }
+}
+
+function configurarRecepcaoTrilha() {
+    if (!trilhaJogador) {
+        trilhaJogador = configurarTrilhaJogador(document.getElementById('trilha-jogador'), {
+            mudarDock: atualizarDockTrilhaJogador,
+            abrirChat: commAbrirModalJogador,
+            indicar(ativa) {
+                document.getElementById('walkie-trilha-status').textContent = ativa ? 'TRILHA DISPONÍVEL' : 'CANAL SEGURO';
+            }
+        });
+    }
+}
+
 function commAbrirModalJogador() {
     commRadioAudio.play().then(() => { commRadioAudio.pause(); commRadioAudio.currentTime = 0; }).catch(() => {});
 
     commPararAlerta();
-    const modal=document.getElementById('comm-modal-jogador');if(modal)modal.classList.remove('hidden');
+    const modal = document.getElementById('comm-modal-jogador');
+    modal.classList.remove('hidden', 'trilha-chat-minimizado');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'comm-modal-titulo');
     const tela=document.getElementById('walkie-screen-main');if(tela)tela.textContent='CANAL DE COMUNICAÇÃO';
     commRenderizarHistoricoJogador();
 }
-function commFecharModalJogador(){document.getElementById('comm-modal-jogador')?.classList.add('hidden');}
+function commFecharModalJogador() {
+    const modal = document.getElementById('comm-modal-jogador');
+    if (!trilhaJogador?.dockAtivo()) {
+        modal.classList.add('hidden');
+        return;
+    }
+    modal.classList.add('trilha-chat-minimizado');
+    modal.setAttribute('aria-modal', 'false');
+    modal.removeAttribute('aria-labelledby');
+    modal.querySelector('[data-trilha-chat]').focus();
+}
 
 function commProcessarMensagensJogador(lista) {
     const anteriores = new Set(commMensagens.keys());
@@ -3703,7 +3773,7 @@ function commProcessarMensagensJogador(lista) {
 
     const recebidas = lista.filter(m => m.recipientUid === usuarioAtual?.uid && !rolagemIdDaMensagem(m));
 
-    const modalAberto = !document.getElementById('comm-modal-jogador')?.classList.contains('hidden');
+    const modalAberto = document.getElementById('comm-modal-jogador').matches(':not(.hidden):not(.trilha-chat-minimizado)');
 
     const novasRecebidas = recebidas.filter(m => !anteriores.has(m.id));
 
@@ -3732,9 +3802,18 @@ function iniciarComunicacaoMestre() {
             commSelecionarConversaMestre('privado:' + uid);
         });
     }
+    if (!trilhaMestre) {
+        trilhaMestre = configurarTrilhaMestre(document.getElementById('trilha-mestre'), {
+            enviar: publicarComandosTrilha,
+            gravarPlaylist: gravarPlaylistTrilha,
+            apagarPlaylist: apagarPlaylistTrilha
+        });
+    }
     commCarregarJogadores();
     const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
-        const mensagens = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const registros = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+        trilhaMestre.atualizar(registros, usuarioAtual?.uid);
+        const mensagens = registros.filter(mensagem => !ehRegistroDaTrilha(mensagem));
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
         radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true);
         commRenderizarHistoricoMestre();
@@ -3748,8 +3827,18 @@ function iniciarComunicacaoMestre() {
 function iniciarComunicacaoJogador() {
     if(!usuarioAtual||commEhMestre()) return;
     commLimparListeners();commMensagens=new Map();
-    let recebidas=[],enviadas=[];
-    const atualizar=()=>commProcessarMensagensJogador([...new Map([...recebidas,...enviadas].map(m=>[m.id,m])).values()]);
+    let recebidas = [], enviadas = [];
+    configurarRecepcaoTrilha();
+    let primeiraAtualizacao = true;
+    const atualizar = () => {
+        trilhaJogador.atualizar(trilhasMaisRecentes(recebidas).get(usuarioAtual?.uid));
+        const mensagens = [...new Map([...recebidas, ...enviadas].map(m => [m.id, m])).values()]
+            .filter(mensagem => !ehRegistroDaTrilha(mensagem));
+        if (primeiraAtualizacao || mensagens.length !== commMensagens.size || mensagens.some(m => !commMensagens.has(m.id))) {
+            primeiraAtualizacao = false;
+            commProcessarMensagensJogador(mensagens);
+        }
+    };
     commUnsubscribers.push(onSnapshot(query(collection(db,'comunicacoes'),where('recipientUid','==',usuarioAtual.uid)),snap=>{recebidas=snap.docs.map(d=>({id:d.id,...d.data()}));atualizar();},e=>console.error('Falha ao carregar mensagens recebidas:',e)));
     commUnsubscribers.push(onSnapshot(query(collection(db,'comunicacoes'),where('senderUid','==',usuarioAtual.uid)),snap=>{enviadas=snap.docs.map(d=>({id:d.id,...d.data()}));atualizar();},e=>console.error('Falha ao carregar mensagens enviadas:',e)));
 }

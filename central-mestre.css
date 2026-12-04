@@ -317,3 +317,117 @@
     .gm-radio[data-alerta] .gm-radio-luz { animation: none; }
     .gm-radio-trilho::after { transition: none; }
 }
+
+.trilha-radio {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #52665b;
+    border-radius: 10px;
+    background: #15221f;
+    color: #f3ecd9;
+    font-size: 1rem;
+}
+.trilha-radio[hidden], .trilha-radio [hidden] { display: none !important; }
+.trilha-mestre { margin: 10px 12px 12px; }
+.trilha-mestre summary {
+    cursor: pointer;
+    color: #e5edc4;
+    font-size: 1.16rem;
+    font-weight: 700;
+}
+.trilha-radio form, .trilha-radio-bloco, .trilha-radio label {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+.trilha-radio form, .trilha-radio-bloco { gap: 10px; margin-top: 10px; }
+.trilha-radio textarea, .trilha-radio input[type="text"], .trilha-radio select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    border: 1px solid #7f9282;
+    border-radius: 6px;
+    background: #101916;
+    color: #fcf5e4;
+    padding: 7px;
+    font: inherit;
+}
+.trilha-radio textarea { resize: vertical; }
+.trilha-radio-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.trilha-radio-acoes button {
+    min-height: 44px;
+    max-width: 100%;
+    border-radius: 6px;
+    border: 1px solid #aaa774;
+    background: linear-gradient(#536140, #303a28);
+    color: #fff8e8;
+    padding: 5px 10px;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.18;
+    cursor: pointer;
+}
+.trilha-radio-acoes button:disabled { opacity: .5; cursor: default; }
+.trilha-radio input:focus-visible, .trilha-radio textarea:focus-visible, .trilha-radio select:focus-visible,
+.trilha-radio button:focus-visible, .trilha-radio summary:focus-visible {
+    outline: 2px solid #e8d69e;
+    outline-offset: 2px;
+}
+.trilha-jogadores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+    max-height: 180px;
+    overflow-y: auto;
+    gap: 4px 10px;
+}
+.trilha-jogadores label { display: flex; align-items: center; gap: 7px; min-height: 31px; overflow-wrap: anywhere; }
+#comm-modal-jogador .comm-modal-card:has(.trilha-radio-jogador[data-trilha-aceita]) { overflow-y: auto; }
+.trilha-radio-jogador { flex: 0 0 auto; }
+.trilha-radio-jogador h3 { margin: 0; font-size: 1.13rem; color: #e5edc4; }
+.trilha-radio-jogador p { margin: 4px 0; }
+.trilha-radio-status { overflow-wrap: anywhere; color: #f5dfab; }
+.trilha-radio-status:empty { display: none; }
+.trilha-radio-tela {
+    width: 100%;
+    min-height: 200px;
+    background: #0b1210;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.trilha-radio-tela iframe { display: block; width: 100%; min-height: 200px; aspect-ratio: 16 / 9; border: 0; }
+.trilha-radio-volume { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.trilha-radio-volume input { min-width: 0; width: 100%; accent-color: #a9bf7c; }
+.trilha-radio-jogador .trilha-radio-volume,
+.trilha-radio-jogador [data-trilha-fechar-player],
+.trilha-radio-jogador [data-trilha-chat] { display: none; }
+.trilha-radio-jogador[data-trilha-aceita] .trilha-radio-volume { display: grid; margin: 8px 0; }
+.trilha-radio-jogador[data-trilha-aceita] [data-trilha-fechar-player],
+#comm-modal-jogador.trilha-chat-minimizado [data-trilha-chat] { display: inline-block; }
+#comm-modal-jogador.trilha-chat-minimizado {
+    pointer-events: none;
+    background: transparent;
+    padding: 8px;
+    align-items: flex-end;
+    justify-content: flex-end;
+    z-index: 40;
+}
+#comm-modal-jogador.trilha-chat-minimizado .comm-modal-card {
+    pointer-events: auto;
+    width: min(100%, 365px);
+    height: auto;
+    max-height: min(80vh, 470px);
+    margin: 0;
+    padding: 0;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none;
+    overflow-y: auto;
+}
+#comm-modal-jogador.trilha-chat-minimizado .comm-modal-card > :not(.trilha-radio-jogador) { display: none; }
+#comm-modal-jogador.trilha-chat-minimizado .trilha-radio-jogador { box-shadow: 0 5px 18px #000a; }
+@media (max-width: 520px) {
+    #comm-modal-jogador.trilha-chat-minimizado .comm-modal-card { width: min(100%, 295px); }
+    #comm-modal-jogador.trilha-chat-minimizado .trilha-radio { padding: 8px; }
+    #comm-modal-jogador.trilha-chat-minimizado .trilha-radio-acoes button { min-height: 36px; padding-inline: 6px; font-size: .93rem; }
+}
