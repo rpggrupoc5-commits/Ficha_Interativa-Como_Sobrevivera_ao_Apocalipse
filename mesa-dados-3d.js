@@ -29,8 +29,10 @@ function texturaDaSombra(THREE) {
 }
 
 export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
+    const mesaAmpla = getComputedStyle(alvo).getPropertyValue('--mesa-ampla').trim() === '1';
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const densidade = Math.min(window.devicePixelRatio || 1, 2);
+    if (!mesaAmpla) renderer.setPixelRatio(densidade);
     renderer.setClearColor(0, 0);
     const canvas = renderer.domElement;
     canvas.className = 'rolagem-canvas-3d';
@@ -46,12 +48,14 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     cena.add(luzDeRecorte);
 
     const camara = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 6000);
-    const inclinacao = 2 / Math.sqrt(5);
-    camara.position.set(0, 1800, 900);
+    const profundidadeDaCamara = mesaAmpla ? 1080 : 900;
+    const inclinacao = 1800 / Math.hypot(1800, profundidadeDaCamara);
+    camara.position.set(0, 1800, profundidadeDaCamara);
     camara.lookAt(0, 0, 0);
 
     const movimentoReduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const intensidade = movimentoReduzido ? 0.22 : 1;
+    const ladoDoLancamento = mesaAmpla && Math.random() < 0.25 ? 1 : -1;
     const textura = texturaDaSombra(THREE);
     const geometria = new THREE.PlaneGeometry(2.3, 2.0);
     const dados = objetos.map((objeto, indice) => {
@@ -63,7 +67,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         return {
             ...objeto, sombra, eixo: new THREE.Vector3(),
             atraso: Math.min(indice, 7) * (movimentoReduzido ? 8 : 24),
-            duracao: movimentoReduzido ? 460 : TEMPO_DE_LANCAMENTO + (indice % 4) * 70,
+            duracao: movimentoReduzido ? (mesaAmpla ? 540 : 460) :
+                TEMPO_DE_LANCAMENTO + (mesaAmpla ? 320 : 0) + (indice % 4) * 70,
             variacao: 0.85 + Math.random() * 0.3
         };
     });
@@ -82,6 +87,9 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         if (larguraAtual !== largura || alturaAtual !== altura) {
             largura = larguraAtual;
             altura = alturaAtual;
+            if (mesaAmpla) {
+                renderer.setPixelRatio(Math.min(densidade, Math.sqrt(1_450_000 / (largura * altura))));
+            }
             renderer.setSize(largura, altura);
             camara.left = -largura / 2;
             camara.right = largura / 2;
@@ -97,11 +105,18 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             const centroX = caixa.left - caixaDaMesa.left + caixa.width / 2;
             const centroY = caixa.top - caixaDaMesa.top + caixa.height / 2;
             dado.escala = Math.min(caixa.width, caixa.height) * 0.41;
-            // O lançamento começa perto da borda superior e percorre a mesa até o lugar de repouso.
             const margem = dado.escala * 1.2;
-            const deslocamento = dado.escala * (centroX < largura * 0.72 ? -2.65 : 2.35) * dado.variacao * intensidade;
-            dado.distanciaX = Math.max(margem, Math.min(largura - margem, centroX + deslocamento)) - centroX;
-            dado.distanciaZ = -Math.min(dado.escala * 3 * intensidade, Math.max(0, centroY - margem)) / inclinacao;
+            let deslocamento = dado.escala * (centroX < largura * 0.72 ? -2.65 : 2.35);
+            let alcanceEmProfundidade = dado.escala * 3;
+            if (mesaAmpla) {
+                // Lança todos do mesmo lado e preserva espaço entre as trajetórias.
+                const espaco = ladoDoLancamento < 0 ? centroX - margem : largura - centroX - margem;
+                deslocamento = ladoDoLancamento * Math.min(largura * 0.43, dado.escala * 5.8, Math.max(0, espaco) * 0.8);
+                alcanceEmProfundidade = dado.escala * (1.3 + dado.variacao);
+            }
+            const partidaX = centroX + deslocamento * dado.variacao * intensidade;
+            dado.distanciaX = Math.max(margem, Math.min(largura - margem, partidaX)) - centroX;
+            dado.distanciaZ = -Math.min(alcanceEmProfundidade * intensidade, Math.max(0, centroY - margem)) / inclinacao;
             dado.x = centroX - largura / 2;
             dado.z = (centroY - altura / 2) / inclinacao;
             dado.eixo.set(-dado.distanciaZ, dado.escala * 0.42, dado.distanciaX).normalize();
@@ -115,11 +130,12 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         for (const dado of dados) {
             const progresso = Math.min(1, Math.max(0, (tempo - dado.atraso) / dado.duracao));
             if (progresso < 1) emMovimento = true;
-            const restante = (1 - progresso) ** 2.15;
+            const restante = (1 - progresso) ** (mesaAmpla ? 1.7 : 2.15);
             const alturaDoDado = alturaDoSalto(progresso) * intensidade;
             const x = dado.x + dado.distanciaX * restante;
             const z = dado.z + dado.distanciaZ * restante;
-            const voltas = movimentoReduzido ? 0.55 : 4.6 + Math.hypot(dado.distanciaX, dado.distanciaZ) / Math.max(1, dado.escala);
+            const percurso = Math.hypot(dado.distanciaX, dado.distanciaZ) / Math.max(1, dado.escala);
+            const voltas = movimentoReduzido ? (mesaAmpla ? 0.76 : 0.55) : 4.6 + percurso;
             const angulo = restante * voltas
                 + Math.sin(progresso * Math.PI * 16) * (1 - progresso) * 0.13 * intensidade;
             rotacao.setFromAxisAngle(dado.eixo, angulo);
