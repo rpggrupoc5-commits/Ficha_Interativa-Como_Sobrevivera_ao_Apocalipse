@@ -1,19 +1,6 @@
+import { prepararLancamento, avancarLancamento, progressoDoDado } from './fisica-dados.js';
+
 const TEMPO_DE_LANCAMENTO = 1320;
-
-function alturaDoSalto(progresso) {
-    if (progresso < 0.25) {
-        const queda = progresso / 0.25;
-        return (1 - queda) * (0.85 + 1.55 * queda);
-    }
-
-    for (const [inicio, fim, altura] of [[0.25, 0.48, 0.32], [0.48, 0.63, 0.12], [0.63, 0.73, 0.04]]) {
-        if (progresso < fim) {
-            const salto = (progresso - inicio) / (fim - inicio);
-            return 4 * altura * salto * (1 - salto);
-        }
-    }
-    return 0;
-}
 
 function texturaDaSombra(THREE) {
     const canvas = document.createElement('canvas');
@@ -65,10 +52,18 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         sombra.rotation.x = -Math.PI / 2;
         cena.add(sombra, objeto.grupo);
         return {
-            ...objeto, sombra, eixo: new THREE.Vector3(),
-            atraso: Math.min(indice, 7) * (movimentoReduzido ? 8 : 24),
-            duracao: movimentoReduzido ? 460 : TEMPO_DE_LANCAMENTO + (indice % 4) * 70,
-            variacao: 0.85 + Math.random() * 0.3
+            ...objeto, sombra, orientacao: new THREE.Quaternion(),
+            entrada: Math.random() * 2 * Math.PI,
+            alcance: 2.0 + Math.random() * 2.3,
+            tempoDeEntrada: 0.25 + Math.random() * 0.14,
+            desvio: (Math.random() - 0.5) * 3,
+            forca: 0.7 + Math.random() * 0.6,
+            giroVertical: (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 5),
+            orientacaoInicial: new THREE.Quaternion().setFromEuler(new THREE.Euler(
+                Math.random() * 2 * Math.PI, Math.random() * 2 * Math.PI, Math.random() * 2 * Math.PI
+            )),
+            atraso: (indice === 0 ? 0 : Math.random() * 130) * (movimentoReduzido ? 0.38 : 1),
+            duracao: movimentoReduzido ? 460 : TEMPO_DE_LANCAMENTO + Math.random() * 360
         };
     });
 
@@ -76,9 +71,17 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     let altura = 0;
     let tempo = 0;
     let quadro = 0;
+    let lancamento;
 
-    const rotacao = new THREE.Quaternion();
     const ponto = new THREE.Vector3();
+    const moverCamera = () => {
+        const rolagem = alvo.scrollTop;
+        canvas.style.transform = `translateY(${rolagem}px)`;
+        const profundidade = rolagem / inclinacao;
+        camara.position.z = 900 + profundidade;
+        camara.lookAt(0, 0, profundidade);
+    };
+
     const medir = () => {
         const larguraAtual = alvo.clientWidth;
         const alturaAtual = alvo.clientHeight;
@@ -96,53 +99,60 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             camara.bottom = -altura / 2;
             camara.updateProjectionMatrix();
         }
+        moverCamera();
 
-        canvas.style.transform = `translateY(${alvo.scrollTop}px)`;
         const caixaDaMesa = alvo.getBoundingClientRect();
         for (const dado of dados) {
             const caixa = dado.elemento.getBoundingClientRect();
-            const centroX = caixa.left - caixaDaMesa.left + caixa.width / 2;
-            const centroY = caixa.top - caixaDaMesa.top + caixa.height / 2;
+            const centroX = caixa.left - caixaDaMesa.left - alvo.clientLeft + caixa.width / 2;
+            const centroY = caixa.top - caixaDaMesa.top - alvo.clientTop + caixa.height / 2 + alvo.scrollTop;
             dado.escala = Math.min(caixa.width, caixa.height) * 0.41;
-            const margem = dado.escala * 1.2;
-            const deslocamento = dado.escala * (centroX < largura * 0.72 ? -2.65 : 2.35) * dado.variacao * intensidade;
-            dado.distanciaX = Math.max(margem, Math.min(largura - margem, centroX + deslocamento)) - centroX;
-            dado.distanciaZ = -Math.min(dado.escala * 3 * intensidade, Math.max(0, centroY - margem)) / inclinacao;
-            dado.x = centroX - largura / 2;
-            dado.z = (centroY - altura / 2) / inclinacao;
-            dado.eixo.set(-dado.distanciaZ, dado.escala * 0.42, dado.distanciaX).normalize();
+            dado.alvoX = centroX - largura / 2;
+            dado.alvoZ = (centroY - altura / 2) / inclinacao;
             dado.grupo.scale.setScalar(dado.escala);
         }
+
+        lancamento = prepararLancamento(THREE, dados, {
+            esquerda: -largura / 2,
+            direita: largura / 2,
+            cima: -altura / (2 * inclinacao),
+            baixo: (alvo.scrollHeight - altura / 2) / inclinacao
+        }, intensidade);
     };
 
     const desenhar = () => {
-        if (!largura || !altura) return false;
+        if (!lancamento) return false;
+        avancarLancamento(lancamento, tempo);
         let emMovimento = false;
-        for (const dado of dados) {
-            const progresso = Math.min(1, Math.max(0, (tempo - dado.atraso) / dado.duracao));
-            if (progresso < 1) emMovimento = true;
-            const restante = (1 - progresso) ** 2.15;
-            const alturaDoDado = alturaDoSalto(progresso) * intensidade;
-            const x = dado.x + dado.distanciaX * restante;
-            const z = dado.z + dado.distanciaZ * restante;
-            const percurso = Math.hypot(dado.distanciaX, dado.distanciaZ) / Math.max(1, dado.escala);
-            const voltas = movimentoReduzido ? 0.55 : 4.6 + percurso;
-            const angulo = restante * voltas
-                + Math.sin(progresso * Math.PI * 16) * (1 - progresso) * 0.13 * intensidade;
-            rotacao.setFromAxisAngle(dado.eixo, angulo);
-            dado.grupo.quaternion.copy(rotacao).multiply(dado.fim);
 
-            // Encosta a parte mais baixa do sólido na mesa a cada giro.
+        for (const dado of dados) {
+            const progresso = progressoDoDado(dado, tempo);
+            const parou = progresso === 1;
+            emMovimento ||= !parou;
+            const entrou = tempo >= dado.atraso;
+            dado.grupo.visible = entrou;
+            dado.sombra.visible = entrou;
+            if (!entrou) continue;
+
+            // A desaceleração final acomoda os dados nos lugares da mesa que mostram o resultado.
+            const repouso = THREE.MathUtils.smoothstep(progresso, 0.72, 1);
+            const x = THREE.MathUtils.lerp(dado.x, dado.alvoX, repouso);
+            const z = THREE.MathUtils.lerp(dado.z, dado.alvoZ, repouso);
+            const salto = parou ? 0 : dado.alturaFisica;
+            dado.grupo.quaternion.copy(dado.orientacao).slerp(dado.fim, repouso);
+
             let minimoY = Infinity;
             for (const apoio of dado.apoio) {
                 minimoY = Math.min(minimoY, ponto.copy(apoio).applyQuaternion(dado.grupo.quaternion).y);
             }
-            dado.grupo.position.set(x, (alturaDoDado - minimoY) * dado.escala + 0.1, z);
+            dado.grupo.position.set(x, salto - minimoY * dado.escala + 0.1, z);
+
+            const alturaRelativa = salto / dado.escala;
             dado.sombra.position.set(x, 0, z);
-            dado.sombra.scale.setScalar(dado.escala * (1 + alturaDoDado * 0.26));
-            dado.sombra.material.opacity = 0.68 / (1 + alturaDoDado * 1.3);
-            dado.numeros.visible = progresso < 1;
-            dado.resultado.visible = progresso === 1;
+            dado.sombra.scale.setScalar(dado.escala * (1 + alturaRelativa * 0.26));
+            dado.sombra.material.opacity = 0.68 / (1 + alturaRelativa * 1.3);
+            dado.numeros.visible = !parou;
+            dado.resultado.visible = parou;
         }
         renderer.render(cena, camara);
         alvo.classList.toggle('rolagem-em-movimento', emMovimento);
@@ -154,9 +164,14 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         desenhar();
     };
 
+    const rolarMesa = () => {
+        moverCamera();
+        desenhar();
+    };
+
     const liberar = () => {
         cancelAnimationFrame(quadro);
-        alvo.removeEventListener('scroll', redimensionar);
+        alvo.removeEventListener('scroll', rolarMesa);
         window.removeEventListener('resize', redimensionar);
         canvas.removeEventListener('webglcontextlost', contextoPerdido);
         canvas.remove();
@@ -179,7 +194,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             if (desenhar()) quadro = requestAnimationFrame(animar);
         };
         animar(anterior);
-        alvo.addEventListener('scroll', redimensionar, { passive: true });
+        alvo.addEventListener('scroll', rolarMesa, { passive: true });
         window.addEventListener('resize', redimensionar);
         canvas.addEventListener('webglcontextlost', contextoPerdido);
         return { liberar };
