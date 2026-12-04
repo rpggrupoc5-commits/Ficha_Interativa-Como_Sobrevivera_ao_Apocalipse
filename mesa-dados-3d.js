@@ -165,12 +165,14 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             tempo = Infinity;
             desenhar();
         } else {
-            const inicio = performance.now();
+            let anterior = performance.now();
             const animar = agora => {
-                tempo = agora - inicio;
+                // Mesmo após um quadro demorado, reserve tempo para mostrar o restante do lançamento.
+                tempo += Math.max(0, Math.min(agora - anterior, 85));
+                anterior = agora;
                 if (desenhar()) quadro = requestAnimationFrame(animar);
             };
-            animar(inicio);
+            animar(anterior);
         }
         alvo.addEventListener('scroll', redimensionar, { passive: true });
         window.addEventListener('resize', redimensionar);
