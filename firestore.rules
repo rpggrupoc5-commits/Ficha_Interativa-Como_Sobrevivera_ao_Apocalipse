@@ -288,19 +288,32 @@ service cloud.firestore {
       allow delete: if mestre();
     }
 
+    function perfilDeDadosValido(tema) {
+      return tema is string && (tema == 'aleatorio'
+        || tema.matches('^(preto|branco|vermelho|acrilico|amarelo|misto|azul|verde|roxo|laranja)$')
+        || tema.matches('^tipos:(preto|branco|vermelho|acrilico|amarelo|misto|azul|verde|roxo|laranja)(,(preto|branco|vermelho|acrilico|amarelo|misto|azul|verde|roxo|laranja)){6}$'));
+    }
+
+    match /configuracoes/dadosMestre {
+      allow get: if mestre();
+      allow create, update: if mestre()
+        && request.resource.data.keys().hasOnly(['temaDados'])
+        && perfilDeDadosValido(request.resource.data.temaDados);
+    }
+
     match /rolagens/{rolagemId} {
       function temaDaFichaValido() {
         let dados = request.resource.data;
+        let config = /databases/$(database)/documents/configuracoes/dadosMestre;
         return !dados.keys().hasAny(['fichaId', 'temaDados'])
           || (dados.keys().hasAll(['fichaId', 'temaDados'])
-              && dados.fichaId is string
-              && dados.fichaId.size() > 0
-              && dados.fichaId.size() <= 150
-              && dados.temaDados in ['preto', 'branco', 'vermelho', 'acrilico', 'amarelo',
-                                    'misto', 'azul', 'verde', 'roxo', 'laranja']
-              && existeFicha(dados.fichaId)
-              && podeAcessarFicha(dados.fichaId)
-              && get(caminhoFicha(dados.fichaId)).data.get('temaDados', 'preto') == dados.temaDados);
+              && perfilDeDadosValido(dados.temaDados)
+              && ((dados.fichaId == null && mestre() && exists(config)
+                    && get(config).data.temaDados == dados.temaDados)
+                  || (dados.fichaId is string && dados.fichaId.size() > 0
+                      && dados.fichaId.size() <= 150 && existeFicha(dados.fichaId)
+                      && podeAcessarFicha(dados.fichaId)
+                      && get(caminhoFicha(dados.fichaId)).data.get('temaDados', 'preto') == dados.temaDados)));
       }
 
       function participanteAutorizado() {
