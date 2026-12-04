@@ -3795,6 +3795,7 @@ function rolagemMostrarAnimacao(rolagem) {
     titulo.textContent = `${rolagem.remetenteNome || 'Jogador'} está rolando os dados`;
 
     palco.innerHTML = '';
+    palco.classList.toggle('rolagem-iniciada-aqui', Boolean(usuarioAtual?.uid && rolagem.remetenteUid === usuarioAtual.uid));
 
     rolagemMostrarDadosVisuais(palco, rolagem);
 
