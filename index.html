@@ -929,19 +929,16 @@
                 min-height: min(310px, 47vh); max-height: 55vh;
                 align-content: center; padding: 36px 18px 18px;
             }
-            .dado-animado { width: clamp(122px, 12vw, 158px); animation-name: dado-rolar-amplo; animation-duration: 1.35s; }
+            .dado-animado { width: clamp(122px, 12vw, 158px); }
             .dado-duplo .dado-animado { width: clamp(90px, 9vw, 124px); }
             .dado-percentil-total { font-size: 14px; }
         }
-        @keyframes dado-rolar-amplo {
-            0% { transform: translate(-110px, -34px) rotate(-110deg) scale(.88); opacity: 0; }
-            28% { transform: translate(-62px, 0) rotate(-58deg); opacity: 1; }
-            47% { transform: translate(-36px, -13px) rotate(-28deg); }
-            68% { transform: translate(-19px, 0) rotate(9deg); }
-            83% { transform: translate(-6px, -3px) rotate(-4deg); }
-            100% { transform: none; }
+        @media (prefers-reduced-motion: reduce) {
+            .dado-animado { animation-duration: .01ms; animation-iteration-count: 1; }
         }
-        @media (prefers-reduced-motion: reduce) { .dado-animado { animation-duration: .01ms; animation-iteration-count: 1; } }
+        @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+            .rolagem-iniciada-aqui:not(.rolagem-com-3d) .dado-animado { animation-duration: .95s; }
+        }
         @media(max-width:640px) {
             .rolagem-overlay { padding: 8px; align-items: center; }
             .rolagem-palco { width: 100%; min-height: 240px; max-height: 94vh; padding: 18px 10px; gap: 16px; }
