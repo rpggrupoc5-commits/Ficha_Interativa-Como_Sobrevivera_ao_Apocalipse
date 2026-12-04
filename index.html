@@ -922,6 +922,25 @@
         .dado-duplo .dado-animado { width: clamp(64px, 10vw, 96px); }
         .dado-papel { color: #c9b48c; font: 700 9px 'Oswald',sans-serif; letter-spacing: .08em; }
         .rolagem-palco-hint { color: #c9b48c; font-size: 13px; }
+        @media (min-width: 820px) and (hover: hover) and (pointer: fine) {
+            .rolagem-palco { width: min(1120px, 100%); }
+            .rolagem-dados-animacao {
+                --mesa-ampla: 1;
+                min-height: min(310px, 47vh); max-height: 55vh;
+                align-content: center; padding: 36px 18px 18px;
+            }
+            .dado-animado { width: clamp(122px, 12vw, 158px); animation-name: dado-rolar-amplo; animation-duration: 1.35s; }
+            .dado-duplo .dado-animado { width: clamp(90px, 9vw, 124px); }
+            .dado-percentil-total { font-size: 14px; }
+        }
+        @keyframes dado-rolar-amplo {
+            0% { transform: translate(-110px, -34px) rotate(-110deg) scale(.88); opacity: 0; }
+            28% { transform: translate(-62px, 0) rotate(-58deg); opacity: 1; }
+            47% { transform: translate(-36px, -13px) rotate(-28deg); }
+            68% { transform: translate(-19px, 0) rotate(9deg); }
+            83% { transform: translate(-6px, -3px) rotate(-4deg); }
+            100% { transform: none; }
+        }
         @media (prefers-reduced-motion: reduce) { .dado-animado { animation-duration: .01ms; animation-iteration-count: 1; } }
         @media(max-width:640px) {
             .rolagem-overlay { padding: 8px; align-items: center; }
