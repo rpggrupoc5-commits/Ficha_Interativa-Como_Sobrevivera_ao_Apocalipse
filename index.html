@@ -887,22 +887,23 @@
         .rolagem-canvas-3d { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0; }
         .rolagem-com-3d .dado-animado { animation: none; filter: none; pointer-events: none; }
         .rolagem-com-3d .dado-animado::before, .rolagem-com-3d .dado-animado::after, .rolagem-com-3d .dado-valor { visibility: hidden; }
-        .rolagem-com-3d .dado-tipo { bottom: 0; }
-        .rolagem-com-3d .dado-duplo .dado-tipo { visibility: hidden; }
+        .rolagem-com-3d :is(.dado-tipo, .dado-papel, .dado-percentil-total) { visibility: hidden; }
+        .rolagem-resumo-percentis { display: none; font-size: .85em; color: #e7efcb; margin-top: 5px; }
+        .rolagem-com-3d + #rolagem-resultado-animacao .rolagem-resumo-percentis { display: block; }
         .rolagem-em-movimento .dado-tipo, .rolagem-em-movimento .dado-papel,
         .rolagem-em-movimento .dado-percentil-total { opacity: 0; }
         .dado-animado {
             --dado-claro: #4d5355; --dado-escuro: #16191a; --dado-faceta: #333839;
             width: clamp(88px, 14vw, 132px); aspect-ratio: 1; flex: 0 0 auto; position: relative;
             display: grid; place-items: center; isolation: isolate; transform-style: preserve-3d;
-            color: #a6ff36; font: 800 clamp(25px, 3.2vw, 39px) Arial, sans-serif;
-            text-shadow: 0 2px 4px #000, 0 0 8px #000; filter: drop-shadow(0 8px 5px #000b);
+            color: var(--cor-numeros-dado, #a6ff36); font: 800 clamp(25px, 3.2vw, 39px) Arial, sans-serif;
+            filter: drop-shadow(0 8px 5px #000b);
             animation: dado-rolar .95s cubic-bezier(.2,.72,.28,1) both;
         }
-        .dado-animado::before { content: ""; position: absolute; inset: 7%; z-index: -1; border: 1px solid #575e60; background: conic-gradient(from 15deg at 50% 50%,var(--dado-claro),var(--dado-escuro),var(--dado-faceta),var(--dado-escuro),var(--dado-claro)); box-shadow: inset 0 0 0 3px #17191988, inset 0 0 16px #0c1011, 0 4px 0 #141617; }
+        .dado-animado::before { content: ""; position: absolute; inset: 7%; z-index: -1; border: 1px solid #575e60; background: conic-gradient(from 15deg at 50% 50%, var(--cor-dado, #282b2c), var(--cor-faceta-dado, #303737), var(--cor-terceira-dado, #272d2e), var(--cor-dado, #282b2c)); box-shadow: inset 0 0 0 3px #17191944, inset 0 0 10px #0c10115c, 0 4px 0 #141617; }
         .dado-animado::after { content: ""; position: absolute; inset: 13%; z-index: -1; opacity: .42; background: repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 42deg, #d3e0e733 43deg 44deg, transparent 45deg 90deg); pointer-events: none; }
         .dado-animado .dado-valor { z-index: 1; }
-        .dado-animado .dado-tipo { position: absolute; bottom: 8%; font: 700 clamp(10px, 1.5vw, 13px) 'Oswald',sans-serif; letter-spacing: .08em; color: #ffe5b5; text-shadow: 0 1px 3px #000; }
+        .dado-animado .dado-tipo { position: absolute; bottom: 8%; font: 700 clamp(10px, 1.5vw, 13px) 'Oswald',sans-serif; letter-spacing: .08em; color: var(--cor-numeros-dado, #ffe5b5); }
         .dado-animado[data-lados="4"]::before { clip-path: polygon(50% 0, 100% 88%, 0 88%); border-radius: 8%; }
         .dado-animado[data-lados="6"]::before { clip-path: polygon(8% 8%,92% 8%,92% 92%,8% 92%); border-radius: 9%; }
         .dado-animado[data-lados="8"]::before { clip-path: polygon(50% 0,85% 15%,100% 50%,85% 85%,50% 100%,15% 85%,0 50%,15% 15%); }
@@ -1812,6 +1813,38 @@
         }
         #dashboard-mestre #central-comunicacao-mestre #comm-chat-varios i { color: #ffce78 !important; }
         #dashboard-mestre #central-comunicacao-mestre #comm-chat-registro i { color: #b6c2cf !important; }
+        #dashboard-mestre .personalizar-painel {
+            max-width: 920px; padding: clamp(14px, 3vw, 26px); background: #181c17;
+            border: 1px solid #70654a; border-radius: 10px; color: #f4e9cf;
+        }
+        #dashboard-mestre .personalizar-painel h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 14px; color: #f4e9cf; }
+        .personalizar-painel label[for], .personalizar-painel legend { font-weight: 700; }
+        .personalizar-painel select {
+            display: block; width: min(100%, 28rem); min-height: 44px; margin: 6px 0 18px; padding: 7px 10px;
+            background: #10130f; border: 1px solid #8a7b57; border-radius: 6px; color: #f4e9cf;
+        }
+        .personalizar-painel fieldset { padding: 0; margin: 0; min-width: 0; border: 0; }
+        .personalizar-grade {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 134px), 1fr)); gap: 8px; margin-top: 8px;
+        }
+        .personalizar-cor {
+            display: grid; grid-template-columns: auto 28px 1fr; place-items: center start; gap: 8px;
+            min-height: 52px; padding: 8px; color: #f4e9cf; background: #21271e;
+            border: 1px solid #575c43; border-radius: 7px; cursor: pointer; line-height: 1.15;
+        }
+        .personalizar-cor input { accent-color: #a6c27b; }
+        .personalizar-cor:has(input:checked) { border-color: #bcd18d; background: #33412a; }
+        .personalizar-cor:has(input:focus-visible) { outline: 2px solid #e0eabb; outline-offset: 2px; }
+        .personalizar-cor:has(input:disabled) { cursor: default; opacity: .58; }
+        .personalizar-amostra {
+            display: grid; place-items: center; width: 27px; height: 27px; border-radius: 6px;
+            color: var(--cor-numeros-dado); font: 800 13px Arial, sans-serif;
+            background: conic-gradient(var(--cor-dado), var(--cor-faceta-dado), var(--cor-terceira-dado), var(--cor-dado));
+            box-shadow: inset 0 0 0 1px #ffffff42, 0 2px 3px #0007;
+        }
+        .personalizar-acrilico { box-shadow: inset 2px 2px 5px #d5ffff72, inset 0 0 0 1px #e0ffff75, 0 2px 3px #0007; }
+        .personalizar-acoes { display: flex; flex-wrap: wrap; gap: 9px 16px; align-items: center; margin-top: 16px; }
+        #personalizar-dados-retorno { color: #f4e9cf; }
         #dashboard-mestre #central-comunicacao-mestre #comm-master-atualizar {
             background: transparent;
             border-color: transparent;
@@ -1898,6 +1931,7 @@
                         <button type="button" class="gm-overview-link" data-gm-open="jogadores" aria-controls="gm-painel-jogadores"><i class="fa-solid fa-users" aria-hidden="true"></i><span><strong>Jogadores</strong><small>Fichas, contas e PDMs</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="pedidos" aria-controls="gm-painel-pedidos"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span><strong>Pedidos <span class="gm-tab-count" data-gm-count hidden></span></strong><small>Acessos e transferências de itens</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="rolagens" aria-controls="gm-painel-rolagens"><i class="fa-solid fa-dice" aria-hidden="true"></i><span><strong>Rolagens</strong><small>Dados e histórico da mesa</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="gm-overview-link" data-gm-open="personalizar" aria-controls="gm-painel-personalizar"><i class="fa-solid fa-palette" aria-hidden="true"></i><span><strong>Personalizar</strong><small>Cor dos dados de cada personagem</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="loot" aria-controls="gm-painel-loot"><i class="fa-solid fa-box-open" aria-hidden="true"></i><span><strong>Gerador de itens</strong><small>Suprimentos e equipamentos</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                     </div>
                 </section>
@@ -2067,6 +2101,23 @@
                                 </div>
                             </div>
                     </div>
+                </section>
+                <section class="gm-tab-panel" id="gm-painel-personalizar" aria-labelledby="personalizar-titulo" hidden>
+                    <section class="gm-dashboard-card personalizar-painel">
+                        <h2 id="personalizar-titulo" class="fonte-titulo">Personalizar</h2>
+                        <form id="personalizar-dados-form">
+                            <label for="personalizar-personagem">Personagem</label>
+                            <select id="personalizar-personagem" disabled><option value="">Carregando fichas…</option></select>
+                            <fieldset id="personalizar-cores-campo" disabled>
+                                <legend>Cor dos dados</legend>
+                                <div id="personalizar-cores" class="personalizar-grade"></div>
+                            </fieldset>
+                            <div class="personalizar-acoes">
+                                <button type="submit" class="btn-verde rounded px-5 py-2" id="personalizar-dados-salvar" disabled>Salvar cor</button>
+                                <p id="personalizar-dados-retorno" role="status" aria-live="polite"></p>
+                            </div>
+                        </form>
+                    </section>
                 </section>
                 <section class="gm-tab-panel" id="gm-painel-loot" aria-label="Gerador de itens" hidden>
                 <section class="gm-dashboard-loot mb-8 rounded-lg border-2 border-[#3a2517] bg-black/5 p-3 md:p-4">

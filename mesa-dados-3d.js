@@ -1,4 +1,4 @@
-import { prepararLancamento, avancarLancamento, progressoDoDado } from './fisica-dados.js';
+import { prepararLancamento, avancarLancamento } from './fisica-dados.js';
 
 const TEMPO_DE_LANCAMENTO = 1320;
 
@@ -54,9 +54,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         return {
             ...objeto, sombra, orientacao: new THREE.Quaternion(),
             entrada: Math.random() * 2 * Math.PI,
-            alcance: 2.0 + Math.random() * 2.3,
-            tempoDeEntrada: 0.25 + Math.random() * 0.14,
-            desvio: (Math.random() - 0.5) * 3,
+            velocidade: 6.8 + Math.random() * 6.5,
+            posicaoEntrada: Math.random() - 0.5,
             forca: 0.7 + Math.random() * 0.6,
             giroVertical: (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 5),
             orientacaoInicial: new THREE.Quaternion().setFromEuler(new THREE.Euler(
@@ -107,8 +106,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             const centroX = caixa.left - caixaDaMesa.left - alvo.clientLeft + caixa.width / 2;
             const centroY = caixa.top - caixaDaMesa.top - alvo.clientTop + caixa.height / 2 + alvo.scrollTop;
             dado.escala = Math.min(caixa.width, caixa.height) * 0.41;
-            dado.alvoX = centroX - largura / 2;
-            dado.alvoZ = (centroY - altura / 2) / inclinacao;
+            dado.colunaX = centroX - largura / 2;
+            dado.linhaZ = (centroY - altura / 2) / inclinacao;
             dado.grupo.scale.setScalar(dado.escala);
         }
 
@@ -126,19 +125,17 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         let emMovimento = false;
 
         for (const dado of dados) {
-            const progresso = progressoDoDado(dado, tempo);
-            const parou = progresso === 1;
+            const repouso = dado.parouEm === null ? 0 :
+                THREE.MathUtils.smoothstep(tempo - dado.parouEm, 0, movimentoReduzido ? 90 : 150);
+            const parou = repouso === 1;
             emMovimento ||= !parou;
             const entrou = tempo >= dado.atraso;
             dado.grupo.visible = entrou;
             dado.sombra.visible = entrou;
             if (!entrou) continue;
 
-            // A desaceleração final acomoda os dados nos lugares da mesa que mostram o resultado.
-            const repouso = THREE.MathUtils.smoothstep(progresso, 0.72, 1);
-            const x = THREE.MathUtils.lerp(dado.x, dado.alvoX, repouso);
-            const z = THREE.MathUtils.lerp(dado.z, dado.alvoZ, repouso);
-            const salto = parou ? 0 : dado.alturaFisica;
+            // A face do resultado vira no lugar em que o dado parou.
+            const { x, z, alturaFisica: salto } = dado;
             dado.grupo.quaternion.copy(dado.orientacao).slerp(dado.fim, repouso);
 
             let minimoY = Infinity;
