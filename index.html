@@ -875,6 +875,15 @@
                 radial-gradient(ellipse at 48% 24%, #3c5239, #253727 60%, #18271e);
             box-shadow: inset 0 1px 3px #bbc9a52e, inset 0 1px 18px #0009;
         }
+        .rolagem-preparando-3d .dado-animado { visibility: hidden; animation: none; }
+        .rolagem-preparando-3d .dado-papel, .rolagem-preparando-3d .dado-percentil-total { visibility: hidden; }
+        .rolagem-preparando-3d::after {
+            content: "Preparando a rolagem…";
+            position: absolute; inset: 0; display: grid; place-items: center;
+            color: #e2eacb; font: 600 15px 'Oswald', sans-serif; pointer-events: none;
+            opacity: 0; animation: rolagem-mostrar-preparo 0s .18s forwards;
+        }
+        @keyframes rolagem-mostrar-preparo { to { opacity: 1; } }
         .rolagem-canvas-3d { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0; }
         .rolagem-com-3d .dado-animado { animation: none; filter: none; pointer-events: none; }
         .rolagem-com-3d .dado-animado::before, .rolagem-com-3d .dado-animado::after, .rolagem-com-3d .dado-valor { visibility: hidden; }
