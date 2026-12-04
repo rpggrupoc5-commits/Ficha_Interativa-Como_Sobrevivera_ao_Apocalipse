@@ -107,10 +107,7 @@ function resolverImpacto(a, b) {
     const tangente = (a.vx - b.vx) * -nz + (a.vz - b.vz) * nx;
     const torque = Math.max(-4, Math.min(4, tangente / alcance));
     for (const dado of [a, b]) {
-        if (dado.parouEm !== null) {
-            dado.parouEm = null;
-            dado.orientacao.copy(dado.fim);
-        }
+        if (dado.parouEm !== null) dado.parouEm = null;
     }
     a.rodopio += torque * parteA;
     b.rodopio -= torque * parteB;
@@ -119,6 +116,10 @@ function resolverImpacto(a, b) {
 export function avancarLancamento(lancamento, tempo) {
     const { dados, limites, intensidade, eixo, giro } = lancamento;
     while (lancamento.tempo + PASSO_MS <= tempo) {
+        if (dados.every(dado => dado.parouEm !== null)) {
+            lancamento.tempo = tempo;
+            break;
+        }
         lancamento.tempo += PASSO_MS;
 
         for (const dado of dados) {

@@ -252,6 +252,41 @@ function orientacaoNaMesa(THREE, face, marca, lados) {
     return giro.multiply(repouso);
 }
 
+export function planejarFaceEmRepouso(THREE, dado, orientacao) {
+    const vertical = new THREE.Vector3(0, dado.lados === 4 ? -1 : 1, 0);
+    const verticalLocal = vertical.clone().applyQuaternion(orientacao.clone().invert());
+    const face = dado.faces.reduce((maisProxima, outra) =>
+        outra.normal.dot(verticalLocal) > maisProxima.normal.dot(verticalLocal) ? outra : maisProxima);
+
+    const normalEmMovimento = face.normal.clone().applyQuaternion(orientacao).normalize();
+    const ajuste = new THREE.Quaternion().setFromUnitVectors(normalEmMovimento, vertical);
+    const orientacaoApoiada = ajuste.clone().multiply(orientacao);
+
+    // Escolhe de antemão uma rotação que preserve o sólido e leve o resultado à face que vai pousar.
+    const fonte = dado.faceDoResultado;
+    const matriz = new THREE.Matrix4().makeBasis(face.direita, face.cima, face.normal)
+        .multiply(new THREE.Matrix4().makeBasis(fonte.direita, fonte.cima, fonte.normal).transpose());
+    const trocaDeFace = new THREE.Quaternion().setFromRotationMatrix(matriz).normalize();
+    const simetria = new THREE.Quaternion();
+    const direcao = new THREE.Vector3();
+    const candidato = new THREE.Quaternion();
+    const final = new THREE.Quaternion();
+    const repeticoes = dado.lados === 10 || dado.lados === 100 ? 1 : face.contorno.length;
+    let melhorLeitura = -Infinity;
+
+    for (let i = 0; i < repeticoes; i += 1) {
+        candidato.setFromAxisAngle(face.normal, i * 2 * Math.PI / repeticoes).multiply(trocaDeFace);
+        final.copy(orientacaoApoiada).multiply(candidato);
+        direcao.copy(dado.lados === 4 ? dado.normalDoNumero : fonte.cima).applyQuaternion(final);
+        const leitura = dado.lados === 4 ? direcao.z : -direcao.z;
+        if (leitura > melhorLeitura) {
+            melhorLeitura = leitura;
+            simetria.copy(candidato);
+        }
+    }
+    return { ajuste, simetria };
+}
+
 function pontosDeApoio(THREE, geometria) {
     const atributo = geometria.getAttribute('position');
     const pontos = new Map();
@@ -307,7 +342,8 @@ export function montarDados3D(THREE, elementos, temaId) {
         const resultado = new THREE.Mesh(modelo.resultados.get(rotuloFinal), pinturasEmRepouso);
         grupo.add(new THREE.Mesh(modelo.corpo, corpo), numeros, resultado);
         return {
-            elemento, grupo, numeros, resultado, apoio: modelo.apoio,
+            elemento, grupo, numeros, resultado, lados, apoio: modelo.apoio,
+            faces: modelo.faces, faceDoResultado: face, normalDoNumero: marca.normal,
             fim: orientacaoNaMesa(THREE, face, marca, lados)
         };
     });
