@@ -1,4 +1,4 @@
-const COR_NUMEROS = '#a6ff36';
+import { TEMAS_DADOS, normalizarTemaDados } from './temas-dados.js';
 
 function facesDoDado(THREE, lados) {
     if (lados === 10 || lados === 100) {
@@ -105,13 +105,15 @@ function adicionarPoligono(posicoes, vertices) {
     }
 }
 
-function geometriaDoCorpo(THREE, faces) {
+function geometriaDoCorpo(THREE, faces, cores) {
     const posicoes = [];
+    const grupos = [];
     const cantos = new Map();
     const arestas = new Map();
     const chave = vertice => vertice.toArray().map(coordenada => Math.round(coordenada * 1e5)).join(',');
 
-    for (const face of faces) {
+    for (const [indice, face] of faces.entries()) {
+        const inicio = posicoes.length / 3;
         const ids = face.contorno.map(chave);
         const recortes = face.contorno.map(vertice => vertice.clone().lerp(face.centro, 0.045));
         adicionarPoligono(posicoes, recortes);
@@ -128,8 +130,10 @@ function geometriaDoCorpo(THREE, faces) {
                 arestas.set(idAresta, [recortes[seguinte], recortes[i]]);
             }
         }
+        if (cores > 1) grupos.push([inicio, posicoes.length / 3 - inicio, indice % cores]);
     }
 
+    const inicioDosCantos = posicoes.length / 3;
     for (const { normal, recortes } of cantos.values()) {
         adicionarPoligono(posicoes, ordemAoRedor(THREE, recortes, media(THREE, recortes), normal));
     }
@@ -137,6 +141,10 @@ function geometriaDoCorpo(THREE, faces) {
     const geometria = new THREE.BufferGeometry();
     geometria.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
     geometria.computeVertexNormals();
+    if (cores > 1) {
+        for (const grupo of grupos) geometria.addGroup(...grupo);
+        geometria.addGroup(inicioDosCantos, posicoes.length / 3 - inicioDosCantos, 0);
+    }
     return geometria;
 }
 
@@ -149,7 +157,7 @@ function criarTexturaDosNumeros(THREE) {
     atlas.height = 4 * tamanho;
     const pincel = atlas.getContext('2d');
     pincel.font = '800 100px Arial, sans-serif';
-    pincel.fillStyle = COR_NUMEROS;
+    pincel.fillStyle = '#ffffff';
 
     const coordenadas = new Map();
     for (const [indice, numero] of numeros.entries()) {
@@ -254,12 +262,17 @@ function pontosDeApoio(THREE, geometria) {
     return [...pontos.values()];
 }
 
-export function montarDados3D(THREE, elementos) {
+export function montarDados3D(THREE, elementos, temaId) {
+    const tema = TEMAS_DADOS[normalizarTemaDados(temaId)];
     const { textura, coordenadas } = criarTexturaDosNumeros(THREE);
-    const corpo = new THREE.MeshStandardMaterial({ color: 0x282b2c, metalness: 0, roughness: 0.87 });
-    const pintura = new THREE.MeshBasicMaterial({ map: textura, alphaTest: 0.45, toneMapped: false });
+    const corpos = tema.corpo.map(color => tema.translucido
+        ? new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: 0.82, roughness: 0.3, clearcoat: 0.8 })
+        : new THREE.MeshStandardMaterial({ color, metalness: 0, roughness: 0.87 }));
+    const corpo = corpos.length === 1 ? corpos[0] : corpos;
+    const pintura = new THREE.MeshBasicMaterial({ color: tema.numeros, map: textura, alphaTest: 0.45, toneMapped: false });
     const pinturaDasOutrasFaces = pintura.clone();
-    pinturaDasOutrasFaces.color.setHex(0x9abd7c);
+    const tintaEscura = pintura.color.r + pintura.color.g + pintura.color.b < 0.6;
+    pinturaDasOutrasFaces.color.lerp(corpos[0].color, tintaEscura ? 0.06 : 0.14);
     const pinturasEmRepouso = [pinturaDasOutrasFaces, pintura];
     const modelos = new Map();
     const objetos = elementos.map(elemento => {
@@ -267,7 +280,7 @@ export function montarDados3D(THREE, elementos) {
         if (!modelos.has(lados)) {
             const faces = montarFaces(THREE, lados);
             const marcas = marcasDoDado(faces, lados);
-            const geometria = geometriaDoCorpo(THREE, faces);
+            const geometria = geometriaDoCorpo(THREE, faces, corpos.length);
             modelos.set(lados, {
                 faces, marcas, corpo: geometria,
                 numeros: geometriaDosNumeros(THREE, marcas, coordenadas),
@@ -306,7 +319,7 @@ export function montarDados3D(THREE, elementos) {
                 modelo.numeros.dispose();
                 for (const resultado of modelo.resultados.values()) resultado.dispose();
             }
-            corpo.dispose();
+            corpos.forEach(material => material.dispose());
             pinturaDasOutrasFaces.dispose();
             pintura.dispose();
             textura.dispose();
