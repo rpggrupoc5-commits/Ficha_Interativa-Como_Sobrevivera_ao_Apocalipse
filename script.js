@@ -31,6 +31,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
+import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 
 const firebaseConfig = {
@@ -362,7 +363,75 @@ function tocarSomTecla() {
 // ==========================================
 // LÓGICA DO GERADOR DE ITENS (LOOT)
 // ==========================================
+const seletorDestinoLoot = document.getElementById('loot-destino');
+const formularioEnvioLoot = document.getElementById('loot-envio');
+const botaoEnviarLoot = document.getElementById('loot-enviar');
+const statusEnvioLoot = document.getElementById('loot-envio-status');
+let itemLoot = null;
+let enviandoLoot = false;
+let pararListenerLoot = null;
+let ultimasEntregasLoot = [];
+const entregasLootVistas = new Set();
+
+function atualizarFormularioLoot() {
+    const temDestinos = seletorDestinoLoot.options.length > 1;
+    seletorDestinoLoot.disabled = !temDestinos || enviandoLoot;
+    botaoEnviarLoot.disabled = !seletorDestinoLoot.value || !itemLoot || itemLoot.enviado || enviandoLoot;
+    botaoEnviarLoot.textContent = enviandoLoot ? 'Enviando…' : 'Enviar para o cofre';
+}
+
+function preencherDestinosLoot(documentos) {
+    const selecionado = seletorDestinoLoot.value;
+    const jogadores = documentos.filter(documento => documento.data().tipo !== 'pdm');
+    seletorDestinoLoot.replaceChildren(new Option(jogadores.length ? 'Selecione um personagem' : 'Nenhuma ficha de jogador cadastrada', ''));
+    for (const documento of jogadores) {
+        const ficha = documento.data();
+        const nome = String(ficha.nome || '').trim() || 'Personagem sem nome';
+        const jogador = ficha.proprietarioNome || ficha.proprietarioEmail;
+        seletorDestinoLoot.add(new Option(jogador ? `${nome} (${jogador})` : nome, documento.id));
+    }
+    if (jogadores.some(documento => documento.id === selecionado)) seletorDestinoLoot.value = selecionado;
+    atualizarFormularioLoot();
+}
+
+seletorDestinoLoot.addEventListener('change', atualizarFormularioLoot);
+formularioEnvioLoot.addEventListener('submit', async evento => {
+    evento.preventDefault();
+    const fichaId = seletorDestinoLoot.value;
+    if (!commEhMestre() || !fichaId || !itemLoot || itemLoot.enviado || enviandoLoot) return;
+
+    const item = itemLoot;
+    enviandoLoot = true;
+    statusEnvioLoot.textContent = 'Preparando o item e a imagem…';
+    atualizarFormularioLoot();
+    try {
+        const { img, credito } = await imagemParaLoot(item);
+        const desc = [item.desc.slice(0, Math.max(0, 300 - credito.length - 1)).trim(), credito].filter(Boolean).join('\n');
+        const dados = { nome: item.nome, qtd: item.qtd, peso: item.peso, desc, img };
+        const destinoRef = doc(db, 'fichas', fichaId);
+        const entrega = await runTransaction(db, async tx => {
+            const snapshot = await tx.get(destinoRef);
+            if (!snapshot.exists() || snapshot.data().tipo === 'pdm') throw new Error('Escolha uma ficha de jogador cadastrada.');
+            const ficha = snapshot.data();
+            const itens = Array.isArray(ficha.itensEquipamento) ? ficha.itensEquipamento : [];
+            const existente = itens.find(registro => registro?.entregaLootId === item.id);
+            const posicao = existente?.posicao || posicaoLivreCofre(itens, dados);
+            if (!existente) tx.update(destinoRef, { itensEquipamento: [...itens, { posicao, dados, entregaLootId: item.id }] });
+            return { nome: String(ficha.nome || '').trim() || 'Personagem sem nome', espaco: Number(posicao.slice(6)) + 1 };
+        });
+        item.enviado = true;
+        statusEnvioLoot.textContent = `${item.nome} foi para o cofre de ${entrega.nome}, no espaço ${entrega.espaco}.`;
+    } catch (erro) {
+        console.error('Falha ao enviar o item gerado:', erro);
+        statusEnvioLoot.textContent = erro.code ? 'Não foi possível enviar o item. Confira a conexão e tente novamente.' : erro.message;
+    } finally {
+        enviandoLoot = false;
+        atualizarFormularioLoot();
+    }
+});
+
 window.gerarLoot = function(categoria) {
+    if (enviandoLoot) return;
     tocarSomDado();
 
     const listasCategorias = {
@@ -424,6 +493,16 @@ window.gerarLoot = function(categoria) {
         <p class="mt-2 text-xl border-t-2 border-[#5c3a21] pt-2">Peso Total: <span class="text-[#fbbf24]">${pesoTotal} kg</span></p>
     `;
 
+    const descricao = itemSorteado.desc || itemSorteado.descricao ||
+        (categoriaReal === 'item_aleatorio' ? `Suprimento encontrado: ${itemSorteado.nome}.` : `Categoria: ${nomesCategorias[categoriaReal].toLocaleLowerCase('pt-BR')}.`);
+    itemLoot = {
+        id: doc(collection(db, 'fichas')).id,
+        nome: itemSorteado.nome, qtd: qtdSorteada, peso: pesoUnitario.toFixed(2),
+        desc: estado ? `${descricao} Estado: ${estado}.` : descricao,
+        imagem: itemSorteado.imagem || itemSorteado.img, categoria: categoriaReal
+    };
+    statusEnvioLoot.textContent = '';
+    atualizarFormularioLoot();
     painelLoot.classList.remove('hidden');
 };
 
@@ -932,6 +1011,10 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('campos-login')?.classList.remove('hidden');
         document.getElementById('aviso-verificacao-mestre')?.classList.add('hidden');
         rolagemPararListener();
+        pararListenerLoot?.();
+        pararListenerLoot = null;
+        ultimasEntregasLoot = [];
+        entregasLootVistas.clear();
         usuarioAtual = null;
         if (ehConvite() && fichaSolicitada()) {
             try {
@@ -1452,6 +1535,9 @@ const modalHTML = `
 document.body.insertAdjacentHTML('beforeend', modalHTML);
 
 const modal = document.getElementById('modal-item');
+new MutationObserver(() => {
+    if (modal.classList.contains('hidden')) mostrarEntregasLoot();
+}).observe(modal, { attributes: true, attributeFilter: ['class'] });
 const modalPreview = document.getElementById('modal-preview');
 const inputNome = document.getElementById('modal-nome');
 const inputQtd = document.getElementById('modal-qtd');
@@ -1848,6 +1934,8 @@ btnSalvarItem.onclick = () => {
 
     tocarSom(audioEntrarPainel);
     const dados = { img: imagemAtualBase64, nome, qtd, peso: pesoString, desc: inputDesc.value };
+    const entregaLootId = JSON.parse(quadradoAtual?.dataset.itemData || '{}').entregaLootId;
+    if (entregaLootId) dados.entregaLootId = entregaLootId;
 
     if (camposMochilaVisiveis) {
         dados.tipo = 'mochila';
@@ -1862,6 +1950,11 @@ btnSalvarItem.onclick = () => {
     agendarAutosave();
 };
 
+function escaparTextoItem(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, caractere =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caractere]);
+}
+
 function renderizarItem(q, dados) {
     const isCofre = Boolean(q.closest('#cofre-grid'));
     const isEquipamento = !q.id.startsWith('inv-');
@@ -1873,24 +1966,24 @@ function renderizarItem(q, dados) {
     const pesoTotal = (qtd * pesoUnit).toFixed(2);
 
     q.innerHTML = `
-        ${dados.img ? `<img src="${dados.img}" style="width:100%;height:100%;object-fit:contain;position:absolute;top:0;left:0;padding:4px;z-index:1;">` : ''}
+        ${dados.img ? `<img src="${escaparTextoItem(dados.img)}" alt="" style="width:100%;height:100%;object-fit:contain;position:absolute;top:0;left:0;padding:4px;z-index:1;">` : ''}
         ${isEquipamento || isCofre
             ? `<div class="text-[10px] font-bold bg-black/40 text-white px-1 rounded leading-tight w-full absolute bottom-0 left-0 z-10 text-center ${classeTexto}">
-                ${dados.nome} <br>
-                <span class="text-gray-300">Qtd: ${dados.qtd}</span> |
+                ${escaparTextoItem(dados.nome)} <br>
+                <span class="text-gray-300">Qtd: ${escaparTextoItem(dados.qtd)}</span> |
                 <span class="text-gray-300">${pesoTotal}kg</span>
             </div>`
             : `<div class="item-legenda ${classeTexto}">
-                <span class="item-legenda-nome">${dados.nome}</span>
+                <span class="item-legenda-nome">${escaparTextoItem(dados.nome)}</span>
                 <span class="item-legenda-detalhes">
-                    <span>Qtd: ${dados.qtd}</span>
+                    <span>Qtd: ${escaparTextoItem(dados.qtd)}</span>
                     <span aria-hidden="true">•</span>
                     <span>${pesoTotal} kg</span>
                 </span>
             </div>`}
         <div class="absolute inset-0 bg-black/80 text-white text-[10px] p-1 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-center items-center pointer-events-none z-20">
             <span class="font-bold mb-1">EDITAR</span>
-            ${dados.desc ? `<span class="italic text-gray-300 truncate w-full text-center">"${dados.desc}"</span>` : ''}
+            ${dados.desc ? `<span class="italic text-gray-300 truncate w-full text-center">"${escaparTextoItem(dados.desc)}"</span>` : ''}
         </div>
     `;
     q.classList.add('item-adicionado');
@@ -1976,6 +2069,24 @@ async function carregarImagensSeparadas() {
     return imagens;
 }
 
+function mostrarEntregasLoot() {
+    if (!usuarioAtual || salvandoEmProgresso) return;
+    let mudou = false;
+    for (const item of ultimasEntregasLoot) {
+        if (!item?.entregaLootId || entregasLootVistas.has(item.entregaLootId)) continue;
+        const slot = [...document.querySelectorAll('#cofre-grid .slot-vazio')]
+            .find(elemento => elemento.dataset.original === item.posicao);
+        if (!slot || slot.classList.contains('item-adicionado')) continue;
+        if (quadradoAtual === slot && !modal.classList.contains('hidden')) continue;
+        // A entrega original sempre inclui a imagem, mesmo sem uma foto do catálogo.
+        if (!item.dados?.img) continue;
+        renderizarItem(slot, { ...item.dados, entregaLootId: item.entregaLootId });
+        entregasLootVistas.add(item.entregaLootId);
+        mudou = true;
+    }
+    if (mudou) recalcularPesoGeral();
+}
+
 async function salvarFicha(opcoes = {}) {
     if (!usuarioAtual || !fichaAtualId) return;
     if (modoAcesso === "convidado-visualizar") return;
@@ -2052,10 +2163,12 @@ async function salvarFicha(opcoes = {}) {
         if (el.id === 'foto-personagem') continue;
         const dados = JSON.parse(el.dataset.itemData);
         const indice = todosSlots.indexOf(el);
-        const imagemId = `equipamento_${indice}`;
-        if (dados.img) imagensAtivas[imagemId] = dados.img;
+        const entregaLootId = el.closest('#cofre-grid') ? dados.entregaLootId : '';
+        const imagemEmbutida = entregaLootId && dados.img?.length <= 32000;
+        const imagemId = imagemEmbutida ? '' : `equipamento_${indice}`;
+        if (!imagemEmbutida && dados.img) imagensAtivas[imagemId] = dados.img;
 
-        const dadosSalvar = { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: "" };
+        const dadosSalvar = { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemEmbutida ? dados.img : "" };
         if (dados.tipo === 'mochila') {
             dadosSalvar.tipo = 'mochila';
             dadosSalvar.mochilaCapacidade = dados.mochilaCapacidade;
@@ -2064,7 +2177,7 @@ async function salvarFicha(opcoes = {}) {
 
         dadosFicha.itensEquipamento.push({
             dados: dadosSalvar,
-            imagemId, posicao: el.getAttribute('data-original')
+            imagemId, posicao: el.getAttribute('data-original'), ...(entregaLootId ? { entregaLootId } : {})
         });
     }
 
@@ -2087,7 +2200,15 @@ async function salvarFicha(opcoes = {}) {
     }
 
     try {
-        await setDoc(doc(db, "fichas", fichaAtualId), dadosFicha, { merge: true });
+        const fichaRef = doc(db, 'fichas', fichaAtualId);
+        const vistasAoSalvar = new Set(entregasLootVistas);
+        const equipamentosSalvos = await runTransaction(db, async tx => {
+            const snapshot = await tx.get(fichaRef);
+            const remotos = snapshot.data()?.itensEquipamento;
+            const itensEquipamento = preservarEntregasDoCofre(dadosFicha.itensEquipamento, Array.isArray(remotos) ? remotos : [], vistasAoSalvar);
+            tx.set(fichaRef, { ...dadosFicha, itensEquipamento }, { merge: true });
+            return itensEquipamento;
+        });
         try {
             await atualizarDiretorioPersonagem(fichaAtualId, dadosFicha.nome);
         } catch (erroDiretorio) {
@@ -2099,8 +2220,9 @@ async function salvarFicha(opcoes = {}) {
         }
 
         const imagensAntigas = await getDocs(collection(db, "fichas", fichaAtualId, "imagens"));
+        const imagensPreservadas = new Set(equipamentosSalvos.map(item => item?.imagemId).filter(Boolean));
         for (const documento of imagensAntigas.docs) {
-            if (!imagensAtivas[documento.id]) await deleteDoc(documento.ref);
+            if (!imagensAtivas[documento.id] && !imagensPreservadas.has(documento.id)) await deleteDoc(documento.ref);
         }
 
         ultimoEstadoSalvo = assinatura;
@@ -2115,6 +2237,7 @@ async function salvarFicha(opcoes = {}) {
         else alert(`Erro ao salvar ficha (${e.code || "desconhecido"}): ${e.message}`);
     } finally {
         salvandoEmProgresso = false;
+        mostrarEntregasLoot();
         if (!opcoes.silencioso) {
             const btn = document.getElementById('btn-salvar-ficha');
             if (btn) { btn.disabled = false; btn.innerText = "SALVAR FICHA"; }
@@ -2126,6 +2249,10 @@ document.getElementById('btn-salvar-ficha').onclick = () => salvarFicha({ silenc
 
 async function carregarFicha() {
     if (!usuarioAtual || !fichaAtualId) return;
+    pararListenerLoot?.();
+    pararListenerLoot = null;
+    ultimasEntregasLoot = [];
+    entregasLootVistas.clear();
     let docSnap = await getDoc(doc(db, "fichas", fichaAtualId));
     const mestreLogado = (usuarioAtual.email || '').trim().toLowerCase() === emailMestre.toLowerCase();
 
@@ -2241,6 +2368,10 @@ async function carregarFicha() {
                 const dados = { ...item.dados };
                 if (item.imagemId && imagensSeparadas[item.imagemId]) dados.img = imagensSeparadas[item.imagemId];
                 if (!dados.img && item.dados && item.dados.img) dados.img = item.dados.img;
+                if (item.entregaLootId) {
+                    dados.entregaLootId = item.entregaLootId;
+                    entregasLootVistas.add(item.entregaLootId);
+                }
                 renderizarItem(el, dados);
             }
         });
@@ -2253,6 +2384,11 @@ async function carregarFicha() {
         sexo: d.sexo || '', etnia: d.etnia || '', corPele: d.corPele || '',
         nivel: d.nivel || '', exp: d.exp || ''
     });
+    pararListenerLoot = onSnapshot(doc(db, 'fichas', fichaAtualId), snapshot => {
+        const itens = snapshot.data()?.itensEquipamento;
+        ultimasEntregasLoot = Array.isArray(itens) ? itens : [];
+        mostrarEntregasLoot();
+    }, erro => console.error('Falha ao atualizar as entregas no cofre:', erro));
 }
 
 async function registrarContaJogador(user) {
@@ -2672,6 +2808,7 @@ async function carregarDashboardMestre() {
         iniciarListenerTransferenciasMestre();
         lista.innerHTML = '';
         const docs = [...snapshot.docs].sort((a,b) => (a.data().nome || '').localeCompare(b.data().nome || '', 'pt-BR'));
+        preencherDestinosLoot(docs);
         const dadosMestre = await getDoc(dadosMestreRef).catch(erro => console.error('Cor do Mestre indisponível:', erro));
         preencherFichasDaPersonalizacao(docs, dadosMestre?.data()?.temaDados);
         const pdms = docs.filter(d => d.data().tipo === 'pdm').length;
@@ -3038,25 +3175,15 @@ async function mestreAceitarTransferenciaItem(transferenciaId, fichaDestinoId) {
         }
 
         const itensDestino = Array.isArray(destino.itensEquipamento) ? [...destino.itensEquipamento] : [];
-        const cofre = itensDestino.filter(item => /^COFRE:\d+$/.test(String(item?.posicao || '')));
-        if (cofre.length >= 12) throw new Error('O cofre do destinatário está cheio.');
-        const ocupados = new Set(cofre.map(item => Number(String(item.posicao).slice(6))));
-        const slotLivre = Array.from({ length: 12 }, (_, i) => i).find(i => !ocupados.has(i));
-        if (slotLivre === undefined) throw new Error('Não foi encontrado espaço livre no cofre.');
-        const pesoAtual = cofre.reduce((soma, item) => soma + (Number(item?.dados?.qtd) || 1)
-            * (Number(String(item?.dados?.peso || '0').replace(',', '.')) || 0), 0);
-        if (pesoAtual + (Number(pedido.item?.qtd) || 1)
-            * (Number(String(pedido.item?.peso || '0').replace(',', '.')) || 0) > 100) {
-            throw new Error('O cofre do destinatário ultrapassaria o limite de 100 kg.');
-        }
+        const posicao = posicaoLivreCofre(itensDestino, pedido.item);
 
         const imagemOrigemRef = pedido.imagemId ? doc(db, 'fichas', pedido.fichaOrigemId, 'imagens', pedido.imagemId) : null;
         const imagemDestinoId = pedido.imagemId ? 'transferencia_' + transferenciaId : '';
         const imagemDestinoRef = imagemDestinoId ? doc(db, 'fichas', fichaDestinoId, 'imagens', imagemDestinoId) : null;
         const imagemSnap = imagemOrigemRef ? await tx.get(imagemOrigemRef) : null;
-        const dadosDestino = { ...pedido.item, img: '' };
+        const dadosDestino = { ...pedido.item, img: pedido.imagemId ? '' : registro.dados?.img || '' };
         if (dadosDestino.tipo === 'mochila' || dadosDestino.mochilaCapacidade) dadosDestino.mochilaAtiva = false;
-        const itemDestino = { dados: dadosDestino, posicao: 'COFRE:' + slotLivre,
+        const itemDestino = { dados: dadosDestino, posicao,
             ...(imagemDestinoId ? { imagemId: imagemDestinoId } : {}) };
 
         tx.update(origemRef, { [pedido.origemCampo]: listaOrigem.filter((_, i) => i !== indiceOrigem) });

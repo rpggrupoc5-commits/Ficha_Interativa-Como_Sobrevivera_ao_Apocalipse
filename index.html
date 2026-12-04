@@ -7,6 +7,34 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Barlow+Condensed:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
     <style>
+        #loot-envio {
+            max-width: 42rem;
+            margin: 1rem auto 0;
+            padding-top: 1rem;
+            border-top: 1px solid #785631;
+            color: #f1dfc7;
+            font: 600 1rem/1.45 'Barlow Condensed', sans-serif;
+            text-align: left;
+        }
+        #loot-envio label { display: block; margin-bottom: .5rem; }
+        .loot-envio-controles { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+        #dashboard-mestre #loot-envio :is(#loot-destino, #loot-enviar) {
+            box-sizing: border-box;
+            min-width: 0;
+            min-height: 48px;
+            width: 100%;
+            padding: .5rem .75rem;
+            border-radius: .4rem;
+            font: inherit;
+        }
+        #loot-envio select { border: 1px solid #9b7c59; background: #221a15; color: inherit; }
+        #loot-envio button:disabled { opacity: .55; cursor: default; }
+        #loot-envio-status { margin: .5rem 0 0; overflow-wrap: anywhere; }
+        #loot-envio-status:empty { display: none; }
+        @media (max-width: 639px) {
+            .loot-envio-controles { grid-template-columns: minmax(0, 1fr); }
+        }
+
         :root { 
             --bg-escuro: #0f0c0a; 
             --metal: #1f1814; 
@@ -2162,6 +2190,16 @@
                     <div id="resultado-loot" class="hidden bg-[#1a110a] text-[#d8c3a5] p-4 rounded-lg font-papel text-center text-xl border-4 border-[#5c3a21] shadow-lg relative">
                         <button onclick="document.getElementById('resultado-loot').classList.add('hidden')" class="absolute top-2 right-2 text-red-500 hover:text-red-700 text-lg font-bold">X</button>
                         <div id="loot-conteudo"></div>
+                        <form id="loot-envio">
+                            <label for="loot-destino">Personagem que vai receber</label>
+                            <div class="loot-envio-controles">
+                                <select id="loot-destino" required disabled>
+                                    <option value="">Carregando personagens…</option>
+                                </select>
+                                <button id="loot-enviar" class="btn-verde" type="submit" disabled>Enviar para o cofre</button>
+                            </div>
+                            <p id="loot-envio-status" role="status"></p>
+                        </form>
                     </div>
                 </section>
                 </section>
