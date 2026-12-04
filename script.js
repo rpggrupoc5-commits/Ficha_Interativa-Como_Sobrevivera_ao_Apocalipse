@@ -1190,6 +1190,13 @@ function mostrarBannerConvidado(html) {
 }
 
 function mostrarAreaFicha() {
+    const conta = document.getElementById('ficha-email-conta');
+    if (conta) {
+        const email = usuarioAtual?.email?.trim() || '';
+        conta.textContent = email;
+        conta.hidden = !email;
+    }
+
     document.getElementById('dashboard-jogador').classList.add('hidden');
     document.getElementById('dashboard-mestre').classList.add('hidden');
     document.getElementById('area-ficha').classList.remove('hidden');
