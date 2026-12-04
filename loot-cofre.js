@@ -33,17 +33,15 @@ export function preservarEntregasDoCofre(locais, remotos, entregasVistas) {
     return itens;
 }
 
-const normalizarBusca = texto => texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
-    .replace(/[^a-z0-9]+/g, ' ').trim();
+// Cada entrada aponta para um arquivo conferido para o item exato do catálogo.
+const fotosCommons = new Map([
+    ['maçã', 'File:Red apple on white background.jpg'],
+    ['banana', 'File:Banana fruit on white background.jpg'],
+    ['café em grãos', 'File:Roasted coffee beans.jpg'],
+    ['batata doce', 'File:Sweet Potatos.jpg']
+]);
 
-const nomesCommons = {
-    'maçã': 'apple fruit', 'banana': 'banana fruit', 'água mineral': 'mineral water bottle',
-    'mel em pote': 'honey jar', 'café em grãos': 'coffee beans', 'ovo cozido': 'boiled egg',
-    'atum enlatado': 'canned tuna', 'batata doce': 'sweet potato', 'lanterna': 'flashlight',
-    'bússola': 'compass', 'pilhas aa': 'AA batteries'
-};
-
-function imagemDaCategoria(categoria) {
+function imagemDaCategoria(item) {
     const tela = document.createElement('canvas');
     tela.width = tela.height = 192;
     const desenho = tela.getContext('2d');
@@ -55,16 +53,20 @@ function imagemDaCategoria(categoria) {
     desenho.strokeStyle = '#bda477';
     desenho.lineWidth = 3;
     desenho.strokeRect(8, 8, 176, 176);
-    desenho.font = '86px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    desenho.font = '74px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
     desenho.textAlign = 'center';
     desenho.textBaseline = 'middle';
-    desenho.fillText(categoriasImagem[categoria] || categoriasImagem.item_aleatorio, 96, 96);
+    desenho.fillText(categoriasImagem[item.categoria] || categoriasImagem.item_aleatorio, 96, 77);
+    desenho.font = 'bold 22px sans-serif';
+    desenho.fillStyle = '#fff1d9';
+    desenho.fillText(item.nome, 96, 139, 158);
     return tela.toDataURL('image/webp', 0.72);
 }
 
 async function baixarMiniatura(url, signal) {
     const origem = new URL(url, location.href);
-    if (origem.origin !== location.origin && origem.origin !== 'https://upload.wikimedia.org') return '';
+    const origensPermitidas = [location.origin, 'https://upload.wikimedia.org', 'https://thumb.wikimedia.org'];
+    if (!origensPermitidas.includes(origem.origin)) return '';
     const resposta = await fetch(origem.href, { signal, credentials: 'omit' });
     if (!resposta.ok || !/^image\/(jpeg|png|webp|avif)(;|$)/i.test(resposta.headers.get('content-type') || '')) return '';
     const arquivo = await resposta.blob();
@@ -87,6 +89,35 @@ function textoDosMetadados(valor) {
     return new DOMParser().parseFromString(String(valor || ''), 'text/html').body.textContent.trim();
 }
 
+async function fotoConferida(nomeArquivo, signal) {
+    const consulta = new URLSearchParams({
+        action: 'query', titles: nomeArquivo, prop: 'imageinfo', iiprop: 'url|extmetadata',
+        iiurlwidth: '250', format: 'json', formatversion: '2', origin: '*'
+    });
+    const resposta = await fetch('https://commons.wikimedia.org/w/api.php?' + consulta, { signal, credentials: 'omit' });
+    if (!resposta.ok) return null;
+    const json = await resposta.json();
+    const pagina = json.query?.pages?.find(arquivo => arquivo.title === nomeArquivo);
+    const info = pagina?.imageinfo?.[0];
+    const meta = info?.extmetadata;
+    const licenca = meta?.License?.value;
+    const cc0 = licenca === 'cc0' || licenca === 'cc-zero';
+    const dominioPublico = licenca === 'pd' && meta?.Copyrighted?.value === 'False';
+    const autor = textoDosMetadados(meta?.Artist?.value);
+    const atribuicao = licenca === 'cc-by-4.0' && autor && autor.length <= 90;
+    if (!dominioPublico && !cc0 && !atribuicao) return null;
+    if (!info?.thumburl || !Number.isInteger(pagina.pageid)) return null;
+
+    const img = await baixarMiniatura(info.thumburl, signal);
+    if (!img) return null;
+    const nomeLicenca = atribuicao
+        ? 'CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ (miniatura redimensionada)'
+        : cc0 ? 'CC0' : 'domínio público';
+    const fonte = 'https://commons.wikimedia.org/?curid=' + pagina.pageid;
+    const credito = ['Imagem do Wikimedia Commons', autor.slice(0, 90), nomeLicenca, fonte].filter(Boolean).join(' · ');
+    return { img, credito };
+}
+
 export async function imagemParaLoot(item) {
     const tempo = new AbortController();
     const limite = setTimeout(() => tempo.abort(), 4000);
@@ -96,43 +127,15 @@ export async function imagemParaLoot(item) {
             if (img) return { img, credito: '' };
         }
 
-        const termo = (nomesCommons[item.nome.toLowerCase()] || item.nome).replace(/["\\]/g, '').trim();
-        const busca = new URLSearchParams({
-            action: 'query', generator: 'search', gsrsearch: 'intitle:"' + termo + '" filetype:bitmap',
-            gsrnamespace: '6', gsrlimit: '8', prop: 'imageinfo', iiprop: 'url|extmetadata',
-            iiurlwidth: '250', format: 'json', formatversion: '2', origin: '*'
-        });
-        const resposta = await fetch('https://commons.wikimedia.org/w/api.php?' + busca, {
-            signal: tempo.signal, credentials: 'omit'
-        });
-        if (resposta.ok) {
-            const json = await resposta.json();
-            const termoNormalizado = ' ' + normalizarBusca(termo) + ' ';
-            for (const pagina of json.query?.pages || []) {
-                const info = pagina.imageinfo?.[0];
-                const meta = info?.extmetadata;
-                const titulo = ' ' + normalizarBusca((pagina.title || '').replace(/^File:/, '').replace(/\.[^.]+$/, '')) + ' ';
-                if (!titulo.includes(termoNormalizado)) continue;
-                const licenca = meta?.License?.value;
-                const dominioPublico = licenca === 'pd' && meta?.Copyrighted?.value === 'False';
-                const autor = textoDosMetadados(meta?.Artist?.value);
-                const atribuicao = licenca === 'cc-by-4.0' && autor && autor.length <= 90 && Number.isInteger(pagina.pageid);
-                if (!dominioPublico && licenca !== 'cc-zero' && !atribuicao) continue;
-                if (!info.thumburl || !info.descriptionurl?.startsWith('https://commons.wikimedia.org/wiki/')) continue;
-                const img = await baixarMiniatura(info.thumburl, tempo.signal).catch(() => '');
-                if (img) {
-                    const nomeLicenca = atribuicao
-                        ? 'CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ (miniatura redimensionada)'
-                        : licenca === 'cc-zero' ? 'CC0' : 'domínio público';
-                    const fonte = Number.isInteger(pagina.pageid) ? 'https://commons.wikimedia.org/?curid=' + pagina.pageid : info.descriptionurl;
-                    return { img, credito: ['Imagem do Wikimedia Commons', autor.slice(0, 90), nomeLicenca, fonte].filter(Boolean).join(' · ') };
-                }
-            }
+        const nomeArquivo = fotosCommons.get(item.nome.trim().normalize('NFC').toLocaleLowerCase('pt-BR'));
+        if (nomeArquivo) {
+            const foto = await fotoConferida(nomeArquivo, tempo.signal);
+            if (foto) return foto;
         }
     } catch {
         // A imagem padrão mantém o envio disponível sem conexão com o catálogo.
     } finally {
         clearTimeout(limite);
     }
-    return { img: imagemDaCategoria(item.categoria), credito: '' };
+    return { img: imagemDaCategoria(item), credito: '' };
 }
