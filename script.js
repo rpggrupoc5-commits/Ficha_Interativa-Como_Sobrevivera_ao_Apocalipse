@@ -31,7 +31,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
-import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados } from './temas-dados.js';
+import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -2522,6 +2522,8 @@ async function sincronizarDiretorioPersonagens(documentosFichas) {
 }
 
 const fichasParaPersonalizar = new Map();
+const ID_DADOS_MESTRE = '@mestre';
+const dadosMestreRef = doc(db, 'configuracoes', 'dadosMestre');
 
 function aplicarTemaDados(elemento, id) {
     const tema = TEMAS_DADOS[normalizarTemaDados(id)];
@@ -2531,19 +2533,20 @@ function aplicarTemaDados(elemento, id) {
     elemento.style.setProperty('--cor-numeros-dado', tema.numeros);
 }
 
-function preencherFichasDaPersonalizacao(documentos) {
+function preencherFichasDaPersonalizacao(documentos, perfilMestre) {
     const seletor = document.getElementById('personalizar-personagem');
     const selecionada = seletor.value;
     fichasParaPersonalizar.clear();
-    seletor.replaceChildren(new Option(documentos.length ? 'Escolha um personagem' : 'Nenhuma ficha cadastrada', ''));
+    fichasParaPersonalizar.set(ID_DADOS_MESTRE, normalizarPerfilDados(perfilMestre));
+    seletor.replaceChildren(new Option('Mestre', ID_DADOS_MESTRE));
     for (const documento of documentos) {
         const ficha = documento.data();
-        fichasParaPersonalizar.set(documento.id, normalizarTemaDados(ficha.temaDados));
+        fichasParaPersonalizar.set(documento.id, normalizarPerfilDados(ficha.temaDados));
         const nome = String(ficha.nome || '').trim() || 'Personagem sem nome';
         const vinculo = ficha.tipo === 'pdm' ? 'PDM' : ficha.proprietarioNome || ficha.proprietarioEmail;
         seletor.add(new Option(vinculo ? `${nome} (${vinculo})` : nome, documento.id));
     }
-    seletor.value = fichasParaPersonalizar.has(selecionada) ? selecionada : (documentos[0]?.id || '');
+    seletor.value = fichasParaPersonalizar.has(selecionada) ? selecionada : ID_DADOS_MESTRE;
     seletor.dispatchEvent(new Event('change'));
 }
 
@@ -2556,7 +2559,31 @@ function configurarPersonalizacaoDados() {
     const campoCores = document.getElementById('personalizar-cores-campo');
     const salvar = document.getElementById('personalizar-dados-salvar');
     const retorno = document.getElementById('personalizar-dados-retorno');
+    const modo = document.getElementById('personalizar-modo');
+    const porTipo = document.getElementById('personalizar-por-tipo');
+    const avisoAleatorio = document.getElementById('personalizar-aleatorio');
     let salvando = false;
+
+    const seletores = TIPOS_DE_DADOS.map(lados => {
+        const rotulo = document.createElement('label');
+        rotulo.textContent = `D${lados}`;
+        const campo = document.createElement('select');
+        campo.setAttribute('aria-label', `Cor do D${lados}`);
+        const amostra = document.createElement('span');
+        amostra.className = 'personalizar-amostra';
+        amostra.textContent = String(lados);
+        amostra.setAttribute('aria-hidden', 'true');
+        campo.replaceChildren(...Object.entries(TEMAS_DADOS).map(([id, tema]) => new Option(tema.nome, id)));
+        campo.addEventListener('change', () => aplicarTemaDados(amostra, campo.value));
+        rotulo.append(campo, amostra);
+        porTipo.appendChild(rotulo);
+        return campo;
+    });
+    const perfilSelecionado = () => {
+        if (modo.value === 'aleatorio') return 'aleatorio';
+        if (modo.value === 'tipos') return 'tipos:' + seletores.map(campo => campo.value).join(',');
+        return normalizarTemaDados(formulario.querySelector('input[name="tema-dados"]:checked')?.value);
+    };
 
     for (const [id, tema] of Object.entries(TEMAS_DADOS)) {
         const opcao = document.createElement('label');
@@ -2581,18 +2608,27 @@ function configurarPersonalizacaoDados() {
         const existe = fichasParaPersonalizar.has(seletor.value);
         seletor.disabled = salvando || !fichasParaPersonalizar.size;
         campoCores.disabled = salvando || !existe;
-        salvar.disabled = salvando || !existe ||
-            new FormData(formulario).get('tema-dados') === fichasParaPersonalizar.get(seletor.value);
+        opcoes.hidden = modo.value !== 'unica';
+        porTipo.hidden = modo.value !== 'tipos';
+        avisoAleatorio.hidden = modo.value !== 'aleatorio';
+        salvar.disabled = salvando || !existe || perfilSelecionado() === fichasParaPersonalizar.get(seletor.value);
     };
 
     seletor.addEventListener('change', () => {
-        const tema = fichasParaPersonalizar.get(seletor.value);
-        for (const controle of opcoes.querySelectorAll('input')) controle.checked = controle.value === tema;
+        const tema = fichasParaPersonalizar.get(seletor.value) || TEMA_DADOS_PADRAO;
+        modo.value = tema.startsWith('tipos:') ? 'tipos' : tema === 'aleatorio' ? 'aleatorio' : 'unica';
+        const cores = tema.startsWith('tipos:') ? tema.slice(6).split(',') : [];
+        const padrao = normalizarTemaDados(tema);
+        for (const controle of opcoes.querySelectorAll('input')) controle.checked = controle.value === padrao;
+        seletores.forEach((campo, i) => {
+            campo.value = cores[i] || padrao;
+            aplicarTemaDados(campo.nextElementSibling, campo.value);
+        });
         retorno.textContent = '';
         sincronizar();
     });
 
-    opcoes.addEventListener('change', () => {
+    campoCores.addEventListener('change', () => {
         retorno.textContent = '';
         sincronizar();
     });
@@ -2601,12 +2637,13 @@ function configurarPersonalizacaoDados() {
         evento.preventDefault();
         if (!commEhMestre() || salvando || salvar.disabled) return;
         const id = seletor.value;
-        const temaDados = normalizarTemaDados(new FormData(formulario).get('tema-dados'));
+        const temaDados = perfilSelecionado();
         salvando = true;
         retorno.textContent = 'Salvando a cor…';
         sincronizar();
         try {
-            await updateDoc(doc(db, 'fichas', id), { temaDados });
+            if (id === ID_DADOS_MESTRE) await setDoc(dadosMestreRef, { temaDados });
+            else await updateDoc(doc(db, 'fichas', id), { temaDados });
             fichasParaPersonalizar.set(id, temaDados);
             retorno.textContent = 'Cor salva.';
         } catch (erro) {
@@ -2635,7 +2672,8 @@ async function carregarDashboardMestre() {
         iniciarListenerTransferenciasMestre();
         lista.innerHTML = '';
         const docs = [...snapshot.docs].sort((a,b) => (a.data().nome || '').localeCompare(b.data().nome || '', 'pt-BR'));
-        preencherFichasDaPersonalizacao(docs);
+        const dadosMestre = await getDoc(dadosMestreRef).catch(erro => console.error('Cor do Mestre indisponível:', erro));
+        preencherFichasDaPersonalizacao(docs, dadosMestre?.data()?.temaDados);
         const pdms = docs.filter(d => d.data().tipo === 'pdm').length;
         document.getElementById('contador-fichas').textContent = `Fichas: ${docs.length}`;
         document.getElementById('contador-pdms').textContent = `PDMs: ${pdms}`;
@@ -3646,7 +3684,7 @@ function rolagemReceberPeloRadio(mensagens) {
     for (const mensagem of mensagens) {
         const id = rolagemIdDaMensagem(mensagem);
         if (!id || mensagem.recipientUid !== uid) continue;
-        const partes = /^🎲 Rolagem privada: ([^\n]+)\nDados: (-?\d+(?:, -?\d+)*)\nTotal: (-?\d+)(?:\nTema: ([a-z]+))?$/u.exec(mensagem.texto || '');
+        const partes = /^🎲 Rolagem privada: ([^\n]+)\nDados: (-?\d+(?:, -?\d+)*)\nTotal: (-?\d+)(?:\nTema: ([a-z:,]+))?$/u.exec(mensagem.texto || '');
         if (!partes) continue;
 
         const rolagem = {
@@ -3656,7 +3694,7 @@ function rolagemReceberPeloRadio(mensagens) {
             expressao: partes[1],
             dados: partes[2].split(', ').map(Number),
             total: Number(partes[3]),
-            temaDados: normalizarTemaDados(partes[4]),
+            temaDados: normalizarPerfilDados(partes[4]),
             criadoEm: mensagem.criadoEm,
             criadoEmMs: mensagem.criadoEmMs,
             fechada: false
@@ -3782,11 +3820,13 @@ function rolagemInterpretarFormula(texto) {
     return { dados, total };
 }
 
-function rolagemCriarDadoVisual(lados, valor, rotulo = `D${lados}`) {
+function rolagemCriarDadoVisual(lados, valor, rotulo, tema) {
     const dado = document.createElement('div');
     dado.className = 'dado-animado';
     dado.dataset.lados = String(lados);
     dado.dataset.valor = String(valor);
+    dado.dataset.temaDados = tema;
+    aplicarTemaDados(dado, tema);
     const direcao = Math.random() * 2 * Math.PI;
     dado.style.setProperty('--dado-entrada-x', `${Math.cos(direcao) * 46}px`);
     dado.style.setProperty('--dado-entrada-y', `${Math.sin(direcao) * 39}px`);
@@ -3816,8 +3856,10 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
         for (let i = 0; i < Number(quantidadeTexto); i++) ladosDosDados.push(Number(ladosTexto));
     });
 
+    const cor = coresDaRolagem(normalizarPerfilDados(rolagem.temaDados), rolagem.id);
     resultados.forEach((valor, indice) => {
         const lados = ladosDosDados[indice] || 6;
+        const tema = cor(lados, indice);
 
         if (lados === 100) {
             const numero = Number(valor);
@@ -3827,8 +3869,8 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
             par.className = 'dado-duplo';
             par.setAttribute('aria-label', `D100: resultado ${numero}, dezenas ${dezenas}, unidades ${unidades}`);
 
-            const dadoDezenas = rolagemCriarDadoVisual(100, dezenas, 'D100');
-            const dadoUnidades = rolagemCriarDadoVisual(10, unidades, 'D10');
+            const dadoDezenas = rolagemCriarDadoVisual(100, dezenas, 'D100', tema);
+            const dadoUnidades = rolagemCriarDadoVisual(10, unidades, 'D10', tema);
             const legendaDezenas = document.createElement('span');
             legendaDezenas.className = 'dado-papel';
             legendaDezenas.textContent = 'DEZENAS';
@@ -3849,7 +3891,7 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
             return;
         }
 
-        alvo.appendChild(rolagemCriarDadoVisual(lados, valor));
+        alvo.appendChild(rolagemCriarDadoVisual(lados, valor, `D${lados}`, tema));
     });
 }
 
@@ -3891,7 +3933,7 @@ async function rolagemAtivarDados3D(alvo, animacao) {
 
         const dados = [...alvo.querySelectorAll('.dado-animado')];
         if (!dados.length) return;
-        modelos = montarDados3D(THREE, dados, alvo.dataset.temaDados);
+        modelos = montarDados3D(THREE, dados);
         if (modelos.objetos.length !== dados.length) {
             limpar();
             return;
@@ -3932,8 +3974,6 @@ function rolagemMostrarAnimacao(rolagem) {
     titulo.textContent = `${rolagem.remetenteNome || 'Jogador'} está rolando os dados`;
 
     palco.innerHTML = '';
-    palco.dataset.temaDados = normalizarTemaDados(rolagem.temaDados);
-    aplicarTemaDados(palco, palco.dataset.temaDados);
     palco.classList.toggle('rolagem-iniciada-aqui', Boolean(usuarioAtual?.uid && rolagem.remetenteUid === usuarioAtual.uid));
 
     rolagemMostrarDadosVisuais(palco, rolagem);
@@ -4295,7 +4335,8 @@ function rolagemIniciarListener() {
 
 async function gravarRolagem(registro, fichaId, destinatario) {
     const colecao = collection(db, 'rolagens');
-    if (!fichaId && !destinatario) {
+    const dadosRef = fichaId ? doc(db, 'fichas', fichaId) : commEhMestre() ? dadosMestreRef : null;
+    if (!dadosRef && !destinatario) {
         await addDoc(colecao, registro);
         return;
     }
@@ -4313,11 +4354,11 @@ async function gravarRolagem(registro, fichaId, destinatario) {
         }
     };
 
-    if (fichaId) {
-        // Seleciona a cor registrada na ficha no momento da jogada.
+    if (dadosRef) {
+        // Registra o perfil selecionado no momento da jogada.
         await runTransaction(db, async transacao => {
-            const ficha = await transacao.get(doc(db, 'fichas', fichaId));
-            await gravar(transacao, normalizarTemaDados(ficha.data()?.temaDados));
+            const preferencias = await transacao.get(dadosRef);
+            await gravar(transacao, normalizarPerfilDados(preferencias.data()?.temaDados));
         });
     } else {
         const lote = writeBatch(db);
