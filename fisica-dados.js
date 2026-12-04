@@ -28,21 +28,25 @@ function conterPosicao(posicao, min, max, raio) {
 export function prepararLancamento(THREE, dados, limites, intensidade) {
     for (const dado of dados) {
         const escala = dado.escala;
-        dado.raio = escala * 0.86;
-        const alcance = escala * dado.alcance * intensidade;
-        const x = conterPosicao(dado.alvoX + Math.cos(dado.entrada) * alcance, limites.esquerda, limites.direita, dado.raio);
-        const z = conterPosicao(dado.alvoZ + Math.sin(dado.entrada) * alcance, limites.cima, limites.baixo, dado.raio);
-        const pontoDeEncontroX = dado.alvoX * (1 - intensidade * 0.76);
-        const pontoDeEncontroZ = dado.alvoZ - Math.max(-escala, Math.min(escala, dado.alvoZ * 0.26)) * intensidade;
-
-        dado.x = x;
-        dado.z = z;
-        dado.vx = (pontoDeEncontroX - x) / dado.tempoDeEntrada - Math.sin(dado.entrada) * dado.desvio * escala * intensidade;
-        dado.vz = (pontoDeEncontroZ - z) / dado.tempoDeEntrada + Math.cos(dado.entrada) * dado.desvio * escala * intensidade;
+        dado.raio = escala * 0.88;
+        const eixoX = Math.cos(dado.entrada);
+        const eixoZ = Math.sin(dado.entrada);
+        const faixa = escala * 3.4;
+        const cima = Math.max(limites.cima, dado.linhaZ - faixa);
+        const baixo = Math.min(limites.baixo, dado.linhaZ + faixa);
+        const deslocamento = dado.posicaoEntrada * escala * 3.5;
+        const pelaLateral = Math.abs(eixoX) >= Math.abs(eixoZ);
+        const origemX = pelaLateral ? (eixoX > 0 ? limites.esquerda : limites.direita) : dado.colunaX + deslocamento;
+        const origemZ = pelaLateral ? dado.linhaZ + deslocamento : (eixoZ > 0 ? cima : baixo);
+        dado.x = conterPosicao(dado.colunaX + (origemX - dado.colunaX) * intensidade, limites.esquerda, limites.direita, dado.raio);
+        dado.z = conterPosicao(dado.linhaZ + (origemZ - dado.linhaZ) * intensidade, limites.cima, limites.baixo, dado.raio);
+        dado.vx = eixoX * dado.velocidade * escala * intensidade;
+        dado.vz = eixoZ * dado.velocidade * escala * intensidade;
         dado.alturaFisica = alturaDoSalto(0) * dado.forca * intensidade * escala;
         dado.rodopio = dado.giroVertical * intensidade;
         dado.orientacao.copy(dado.fim).slerp(dado.orientacaoInicial, intensidade);
-        dado.colidivel = false;
+        dado.parouEm = null;
+        dado.entrou = false;
     }
     return {
         dados, limites, intensidade, tempo: 0,
@@ -99,6 +103,12 @@ function resolverImpacto(a, b) {
     // Um impacto fora do centro também pode mudar o giro.
     const tangente = (a.vx - b.vx) * -nz + (a.vz - b.vz) * nx;
     const torque = Math.max(-4, Math.min(4, tangente / alcance));
+    for (const dado of [a, b]) {
+        if (dado.parouEm !== null) {
+            dado.parouEm = null;
+            dado.orientacao.copy(dado.fim);
+        }
+    }
     a.rodopio += torque * parteA;
     b.rodopio -= torque * parteB;
 }
@@ -109,13 +119,13 @@ export function avancarLancamento(lancamento, tempo) {
         lancamento.tempo += PASSO_MS;
 
         for (const dado of dados) {
-            const progresso = progressoDoDado(dado, lancamento.tempo);
-            dado.emMovimento = lancamento.tempo >= dado.atraso && progresso < 1;
-            dado.colidivel = dado.emMovimento && progresso < 0.72;
-            if (!dado.emMovimento) continue;
+            dado.entrou = lancamento.tempo >= dado.atraso;
+            if (!dado.entrou || dado.parouEm !== null) continue;
 
+            const progresso = progressoDoDado(dado, lancamento.tempo);
             dado.alturaFisica = alturaDoSalto(progresso) * dado.forca * intensidade * dado.escala;
-            const atrito = dado.alturaFisica > dado.escala * 0.12 ? 0.994 : 0.975;
+            const noAr = dado.alturaFisica > dado.escala * 0.12;
+            const atrito = noAr ? 0.994 : intensidade < 1 ? 0.923 : 0.964;
             dado.vx *= atrito;
             dado.vz *= atrito;
             dado.x += dado.vx * PASSO_S;
@@ -124,22 +134,31 @@ export function avancarLancamento(lancamento, tempo) {
         }
 
         for (let i = 0; i < dados.length; i += 1) {
-            if (!dados[i].colidivel) continue;
+            const a = dados[i];
+            if (!a.entrou) continue;
             for (let j = i + 1; j < dados.length; j += 1) {
-                if (dados[j].colidivel) resolverImpacto(dados[i], dados[j]);
+                const b = dados[j];
+                if (b.entrou && (a.parouEm === null || b.parouEm === null)) resolverImpacto(a, b);
             }
         }
 
         for (const dado of dados) {
-            if (!dado.emMovimento) continue;
-            if (!dado.colidivel) continue;
+            if (!dado.entrou) continue;
             rebaterNasBordas(dado, limites);
-            dado.rodopio *= 0.994;
+            if (dado.parouEm !== null) continue;
+
+            dado.rodopio *= dado.alturaFisica > 0 ? 0.994 : 0.963;
             eixo.set(dado.vz / dado.raio, dado.rodopio, -dado.vx / dado.raio);
             const velocidadeAngular = eixo.length();
             if (velocidadeAngular > 0) {
                 giro.setFromAxisAngle(eixo.multiplyScalar(1 / velocidadeAngular), Math.min(velocidadeAngular, 28) * PASSO_S);
-                dado.orientacao.premultiply(giro);
+                dado.orientacao.premultiply(giro).normalize();
+            }
+
+            if (!dado.alturaFisica && Math.hypot(dado.vx, dado.vz) < dado.escala * 0.15 &&
+                Math.abs(dado.rodopio) < 0.5) {
+                dado.vx = dado.vz = dado.rodopio = 0;
+                dado.parouEm = lancamento.tempo;
             }
         }
     }
