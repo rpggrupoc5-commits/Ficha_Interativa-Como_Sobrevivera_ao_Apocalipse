@@ -31,6 +31,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
+import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados } from './temas-dados.js';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -2513,6 +2514,108 @@ async function sincronizarDiretorioPersonagens(documentosFichas) {
     if (operacoes.length) await Promise.all(operacoes);
 }
 
+const fichasParaPersonalizar = new Map();
+
+function aplicarTemaDados(elemento, id) {
+    const tema = TEMAS_DADOS[normalizarTemaDados(id)];
+    elemento.style.setProperty('--cor-dado', tema.corpo[0]);
+    elemento.style.setProperty('--cor-faceta-dado', tema.corpo[1] || tema.corpo[0]);
+    elemento.style.setProperty('--cor-terceira-dado', tema.corpo[2] || tema.corpo[0]);
+    elemento.style.setProperty('--cor-numeros-dado', tema.numeros);
+}
+
+function preencherFichasDaPersonalizacao(documentos) {
+    const seletor = document.getElementById('personalizar-personagem');
+    const selecionada = seletor.value;
+    fichasParaPersonalizar.clear();
+    seletor.replaceChildren(new Option(documentos.length ? 'Escolha um personagem' : 'Nenhuma ficha cadastrada', ''));
+    for (const documento of documentos) {
+        const ficha = documento.data();
+        fichasParaPersonalizar.set(documento.id, normalizarTemaDados(ficha.temaDados));
+        const nome = String(ficha.nome || '').trim() || 'Personagem sem nome';
+        const vinculo = ficha.tipo === 'pdm' ? 'PDM' : ficha.proprietarioNome || ficha.proprietarioEmail;
+        seletor.add(new Option(vinculo ? `${nome} (${vinculo})` : nome, documento.id));
+    }
+    seletor.value = fichasParaPersonalizar.has(selecionada) ? selecionada : (documentos[0]?.id || '');
+    seletor.dispatchEvent(new Event('change'));
+}
+
+function configurarPersonalizacaoDados() {
+    const formulario = document.getElementById('personalizar-dados-form');
+    if (!formulario) return;
+
+    const seletor = document.getElementById('personalizar-personagem');
+    const opcoes = document.getElementById('personalizar-cores');
+    const campoCores = document.getElementById('personalizar-cores-campo');
+    const salvar = document.getElementById('personalizar-dados-salvar');
+    const retorno = document.getElementById('personalizar-dados-retorno');
+    let salvando = false;
+
+    for (const [id, tema] of Object.entries(TEMAS_DADOS)) {
+        const opcao = document.createElement('label');
+        opcao.className = 'personalizar-cor';
+        const controle = document.createElement('input');
+        controle.type = 'radio';
+        controle.name = 'tema-dados';
+        controle.value = id;
+        const miniatura = document.createElement('span');
+        miniatura.className = 'personalizar-amostra';
+        miniatura.textContent = '20';
+        miniatura.setAttribute('aria-hidden', 'true');
+        aplicarTemaDados(miniatura, id);
+        if (tema.translucido) miniatura.classList.add('personalizar-acrilico');
+        const legenda = document.createElement('span');
+        legenda.textContent = tema.nome;
+        opcao.append(controle, miniatura, legenda);
+        opcoes.appendChild(opcao);
+    }
+
+    const sincronizar = () => {
+        const existe = fichasParaPersonalizar.has(seletor.value);
+        seletor.disabled = salvando || !fichasParaPersonalizar.size;
+        campoCores.disabled = salvando || !existe;
+        salvar.disabled = salvando || !existe ||
+            new FormData(formulario).get('tema-dados') === fichasParaPersonalizar.get(seletor.value);
+    };
+
+    seletor.addEventListener('change', () => {
+        const tema = fichasParaPersonalizar.get(seletor.value);
+        for (const controle of opcoes.querySelectorAll('input')) controle.checked = controle.value === tema;
+        retorno.textContent = '';
+        sincronizar();
+    });
+
+    opcoes.addEventListener('change', () => {
+        retorno.textContent = '';
+        sincronizar();
+    });
+
+    formulario.addEventListener('submit', async evento => {
+        evento.preventDefault();
+        if (!commEhMestre() || salvando || salvar.disabled) return;
+        const id = seletor.value;
+        const temaDados = normalizarTemaDados(new FormData(formulario).get('tema-dados'));
+        salvando = true;
+        retorno.textContent = 'Salvando a cor…';
+        sincronizar();
+        try {
+            await updateDoc(doc(db, 'fichas', id), { temaDados });
+            fichasParaPersonalizar.set(id, temaDados);
+            retorno.textContent = 'Cor salva.';
+        } catch (erro) {
+            console.error('Falha ao personalizar os dados:', erro);
+            retorno.textContent = 'Não foi possível salvar a cor. Tente novamente.';
+        } finally {
+            salvando = false;
+            sincronizar();
+        }
+    });
+
+    sincronizar();
+}
+
+configurarPersonalizacaoDados();
+
 async function carregarDashboardMestre() {
     const lista = document.getElementById('cards-mestre');
     lista.innerHTML = '<p class="text-[#111] text-lg">Carregando todas as fichas...</p>';
@@ -2525,6 +2628,7 @@ async function carregarDashboardMestre() {
         iniciarListenerTransferenciasMestre();
         lista.innerHTML = '';
         const docs = [...snapshot.docs].sort((a,b) => (a.data().nome || '').localeCompare(b.data().nome || '', 'pt-BR'));
+        preencherFichasDaPersonalizacao(docs);
         const pdms = docs.filter(d => d.data().tipo === 'pdm').length;
         document.getElementById('contador-fichas').textContent = `Fichas: ${docs.length}`;
         document.getElementById('contador-pdms').textContent = `PDMs: ${pdms}`;
@@ -3535,7 +3639,7 @@ function rolagemReceberPeloRadio(mensagens) {
     for (const mensagem of mensagens) {
         const id = rolagemIdDaMensagem(mensagem);
         if (!id || mensagem.recipientUid !== uid) continue;
-        const partes = /^🎲 Rolagem privada: ([^\n]+)\nDados: (-?\d+(?:, -?\d+)*)\nTotal: (-?\d+)$/u.exec(mensagem.texto || '');
+        const partes = /^🎲 Rolagem privada: ([^\n]+)\nDados: (-?\d+(?:, -?\d+)*)\nTotal: (-?\d+)(?:\nTema: ([a-z]+))?$/u.exec(mensagem.texto || '');
         if (!partes) continue;
 
         const rolagem = {
@@ -3545,6 +3649,7 @@ function rolagemReceberPeloRadio(mensagens) {
             expressao: partes[1],
             dados: partes[2].split(', ').map(Number),
             total: Number(partes[3]),
+            temaDados: normalizarTemaDados(partes[4]),
             criadoEm: mensagem.criadoEm,
             criadoEmMs: mensagem.criadoEmMs,
             fechada: false
@@ -3779,7 +3884,7 @@ async function rolagemAtivarDados3D(alvo, animacao) {
 
         const dados = [...alvo.querySelectorAll('.dado-animado')];
         if (!dados.length) return;
-        modelos = montarDados3D(THREE, dados);
+        modelos = montarDados3D(THREE, dados, alvo.dataset.temaDados);
         if (modelos.objetos.length !== dados.length) {
             limpar();
             return;
@@ -3820,11 +3925,20 @@ function rolagemMostrarAnimacao(rolagem) {
     titulo.textContent = `${rolagem.remetenteNome || 'Jogador'} está rolando os dados`;
 
     palco.innerHTML = '';
+    palco.dataset.temaDados = normalizarTemaDados(rolagem.temaDados);
+    aplicarTemaDados(palco, palco.dataset.temaDados);
     palco.classList.toggle('rolagem-iniciada-aqui', Boolean(usuarioAtual?.uid && rolagem.remetenteUid === usuarioAtual.uid));
 
     rolagemMostrarDadosVisuais(palco, rolagem);
 
     resultado.textContent = `${rolagem.expressao} — Total: ${rolagem.total}`;
+    const percentis = [...palco.querySelectorAll('.dado-percentil-total')];
+    if (percentis.length) {
+        const resumo = document.createElement('small');
+        resumo.className = 'rolagem-resumo-percentis';
+        resumo.textContent = percentis.map(percentil => percentil.textContent).join('  •  ');
+        resultado.appendChild(resumo);
+    }
     const resultadoTeste = String(rolagem.expressao || '').match(/\b(SUCESSO|FALHA)\b/i)?.[1]?.toUpperCase();
     if (destaqueStatus) {
         if (resultadoTeste) {
@@ -4172,6 +4286,39 @@ function rolagemIniciarListener() {
     rolagemUnsubscribers.push(unsubscribePublica, unsubscribePrivada);
 }
 
+async function gravarRolagem(registro, fichaId, destinatario) {
+    const colecao = collection(db, 'rolagens');
+    if (!fichaId && !destinatario) {
+        await addDoc(colecao, registro);
+        return;
+    }
+
+    const ref = doc(colecao);
+    const horario = Date.now();
+    const gravar = async (lote, temaDados = TEMA_DADOS_PADRAO) => {
+        lote.set(ref, temaDados === TEMA_DADOS_PADRAO ? registro : { ...registro, fichaId, temaDados });
+        if (destinatario) {
+            const idMensagem = `rolagem_${ref.id}`;
+            const tema = temaDados === TEMA_DADOS_PADRAO ? '' : `\nTema: ${temaDados}`;
+            const texto = `🎲 Rolagem privada: ${registro.expressao}\nDados: ${registro.dados.join(', ')}\nTotal: ${registro.total}${tema}`;
+            await commEnviarPara(destinatario.uid, destinatario.nome || destinatario.email,
+                texto, idMensagem, lote, horario, idMensagem);
+        }
+    };
+
+    if (fichaId) {
+        // Seleciona a cor registrada na ficha no momento da jogada.
+        await runTransaction(db, async transacao => {
+            const ficha = await transacao.get(doc(db, 'fichas', fichaId));
+            await gravar(transacao, normalizarTemaDados(ficha.data()?.temaDados));
+        });
+    } else {
+        const lote = writeBatch(db);
+        await gravar(lote);
+        await lote.commit();
+    }
+}
+
 async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtributo = null) {
     if (!usuarioAtual) {
         alert('Você precisa estar conectado para rolar os dados.');
@@ -4293,19 +4440,10 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
             fechadaPor: null
         };
 
-        const colecao = collection(db, 'rolagens');
-        if (jogadorDestinatario) {
-            const ref = doc(colecao);
-            const lote = writeBatch(db);
-            const idMensagem = `rolagem_${ref.id}`;
-            const texto = `🎲 Rolagem privada: ${registro.expressao}\nDados: ${registro.dados.join(', ')}\nTotal: ${registro.total}`;
-            lote.set(ref, registro);
-            await commEnviarPara(jogadorDestinatario.uid, jogadorDestinatario.nome || jogadorDestinatario.email,
-                texto, idMensagem, lote, Date.now(), idMensagem);
-            await lote.commit();
-        } else {
-            await addDoc(colecao, registro);
-        }
+        const areaFichaVisivel = !document.getElementById('area-ficha').classList.contains('hidden');
+        const fichaId = areaFichaVisivel && ['dono', 'mestre', 'convidado-editar', 'convidado-visualizar'].includes(modoAcesso)
+            ? fichaAtualId : null;
+        await gravarRolagem(registro, fichaId, jogadorDestinatario);
 
         if (formulaSobrescrita === null) campoFormula.value = '';
         return true;
