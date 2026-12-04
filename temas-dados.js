@@ -16,3 +16,33 @@ export const TEMAS_DADOS = Object.freeze({
 export function normalizarTemaDados(id) {
     return Object.hasOwn(TEMAS_DADOS, id) ? id : TEMA_DADOS_PADRAO;
 }
+
+export const TIPOS_DE_DADOS = [4, 6, 8, 10, 12, 20, 100];
+
+export function normalizarPerfilDados(perfil) {
+    if (perfil === 'aleatorio') return perfil;
+    if (typeof perfil === 'string' && perfil.startsWith('tipos:')) {
+        const cores = perfil.slice(6).split(',');
+        if (cores.length === TIPOS_DE_DADOS.length && cores.every(cor => Object.hasOwn(TEMAS_DADOS, cor))) return perfil;
+    }
+    return normalizarTemaDados(perfil);
+}
+
+export function coresDaRolagem(perfil, id) {
+    if (perfil.startsWith('tipos:')) {
+        const cores = perfil.slice(6).split(',');
+        return lados => cores[TIPOS_DE_DADOS.indexOf(lados)] || TEMA_DADOS_PADRAO;
+    }
+    if (perfil !== 'aleatorio') return () => perfil;
+
+    // O ID é igual para todos que recebem a rolagem.
+    let estado = 2166136261;
+    for (const letra of String(id)) estado = Math.imul(estado ^ letra.charCodeAt(0), 16777619) >>> 0;
+    const cores = Object.keys(TEMAS_DADOS);
+    for (let i = cores.length - 1; i > 0; i -= 1) {
+        estado = (Math.imul(estado, 1664525) + 1013904223) >>> 0;
+        const j = Math.floor(estado / 2 ** 32 * (i + 1));
+        [cores[i], cores[j]] = [cores[j], cores[i]];
+    }
+    return (lados, indice) => cores[indice % cores.length];
+}
