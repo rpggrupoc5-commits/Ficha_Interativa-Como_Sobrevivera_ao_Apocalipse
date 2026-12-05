@@ -845,6 +845,63 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
 }
 #dashboard-mestre .gm-overview-link > i:last-child { color: var(--gm-ouro); }
 
+@media (min-width: 901px) {
+    #dashboard-mestre #gm-painel-visao .gm-overview-link {
+        --gm-face: linear-gradient(180deg, #5d6c41, #424e2e 43%, #25301c);
+        --gm-contorno: #b2c08b;
+        color: #fff8e8;
+        min-height: 94px;
+        grid-template-columns: 42px minmax(0, 1fr) 16px;
+        column-gap: 14px;
+        padding: 14px;
+        background: linear-gradient(115deg, #ffffff0c, transparent 55%), var(--gm-face);
+        border-inline-start-color: var(--gm-contorno);
+        box-shadow: inset 0 1px #fff7, inset 0 -3px #0007, 0 2px #0b0c08, 0 5px 12px #0006;
+    }
+
+    #dashboard-mestre #gm-painel-visao .gm-overview-link:is(
+        [data-gm-open="trilhas"], [data-gm-open="pedidos"], [data-gm-open="loot"]
+    ) {
+        --gm-face: linear-gradient(180deg, #815d3e, #5e402b 43%, #39261c);
+        --gm-contorno: #cea777;
+    }
+
+    #dashboard-mestre #gm-painel-visao .gm-overview-link:is(
+        [data-gm-open="rolagens"], [data-gm-open="personalizar"]
+    ) {
+        --gm-face: linear-gradient(180deg, #53564c, #373b33 43%, #20231e);
+        --gm-contorno: #a4a694;
+    }
+
+    #dashboard-mestre #gm-painel-visao .gm-overview-link strong {
+        font-size: 1.375rem;
+        letter-spacing: .015em;
+    }
+
+    #dashboard-mestre #gm-painel-visao .gm-overview-link small {
+        font-size: 1.0625rem;
+        line-height: 1.25;
+        color: #fff3dc;
+    }
+
+    #dashboard-mestre #gm-painel-visao .gm-overview-link > :is(i, svg):first-child {
+        box-sizing: border-box;
+        width: 42px;
+        height: 42px;
+        padding: 10px;
+        border: 1px solid var(--gm-contorno);
+        border-radius: 7px;
+        background: #14171175;
+        color: #ffebbc;
+        box-shadow: inset 0 2px 4px #0007;
+    }
+
+    #dashboard-mestre #gm-painel-visao .gm-overview-link > :is(i, svg):last-child {
+        justify-self: center;
+        color: #ffebbc;
+    }
+}
+
 #dashboard-mestre #gm-painel-trilhas .trilha-categorias {
     padding: clamp(12px, 2.1vw, 26px);
     border: 1px solid #726649;
