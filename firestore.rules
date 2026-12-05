@@ -185,6 +185,52 @@ service cloud.firestore {
       allow read, write: if mestre();
     }
 
+    match /trilhasAudioAcesso/{uid} {
+      allow create, update: if mestre()
+        && request.resource.data.keys().hasOnly(['audio', 'atualizadoEm'])
+        && request.resource.data.audio is string
+        && request.resource.data.audio.matches('^a_[a-f0-9]{32}$')
+        && request.resource.data.atualizadoEm == request.time;
+      allow delete: if mestre();
+    }
+
+    match /trilhasAudio/{audioId} {
+      function podeOuvirTrilha() {
+        let acesso = /databases/$(database)/documents/trilhasAudioAcesso/$(request.auth.uid);
+        return logado()
+          && exists(acesso)
+          && get(acesso).data.audio == audioId
+          && request.time < get(acesso).data.atualizadoEm + duration.value(8, 'h');
+      }
+
+      allow get: if mestre() || (logado() && podeOuvirTrilha());
+      allow create, update: if mestre()
+        && audioId.matches('^a_[a-f0-9]{32}$')
+        && request.resource.data.keys().hasOnly(['nome', 'tipo', 'tamanho', 'total', 'criadoEm'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0
+        && request.resource.data.nome.size() <= 160
+        && request.resource.data.tipo in ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/flac']
+        && request.resource.data.tamanho is int
+        && request.resource.data.tamanho > 0
+        && request.resource.data.tamanho <= 20971520
+        && request.resource.data.total is int
+        && request.resource.data.total > 0
+        && request.resource.data.total <= 43
+        && request.resource.data.criadoEm == request.time;
+
+      match /partes/{numero} {
+        allow get, list: if mestre() || (logado() && podeOuvirTrilha());
+        allow create, update: if mestre()
+          && audioId.matches('^a_[a-f0-9]{32}$')
+          && numero.matches('^[0-9]{1,2}$')
+          && request.resource.data.keys().hasOnly(['bytes'])
+          && request.resource.data.bytes is bytes
+          && request.resource.data.bytes.size() > 0
+          && request.resource.data.bytes.size() <= 491520;
+      }
+    }
+
     match /comunicacoes/{docId} {
       allow read: if mestre()
         || (logado() && (

@@ -2,20 +2,20 @@ export const GRUPO_TRILHA = 'trilha_radio_v1';
 export const GRUPO_PLAYLIST = 'playlist_radio_v1';
 const LIMITE_FAIXAS = 30;
 const VALIDADE_TRILHA = 8 * 60 * 60 * 1000;
-const ID_VIDEO = /^[\w-]{11}$/;
+export const ID_AUDIO = /^a_[a-f0-9]{32}$/;
+export const MAX_AUDIO = 20 * 1024 * 1024;
+export const TAMANHO_PARTE = 480 * 1024;
+export const FORMATOS_AUDIO = new Map([
+    ['mp3', 'audio/mpeg'], ['wav', 'audio/wav'], ['ogg', 'audio/ogg'],
+    ['m4a', 'audio/mp4'], ['aac', 'audio/aac'], ['flac', 'audio/flac'], ['opus', 'audio/ogg']
+]);
 
-export function videoDoYoutube(link) {
-    try {
-        const url = new URL(link.trim());
-        if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.port) return null;
-        const partes = url.pathname.split('/').filter(Boolean);
-        const host = url.hostname.toLowerCase();
-        if (host === 'youtu.be') return ID_VIDEO.test(partes[0] || '') ? partes[0] : null;
-        if (!['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'www.youtube-nocookie.com'].includes(host)) return null;
-        const id = partes[0] === 'watch' ? url.searchParams.get('v')
-            : ['shorts', 'live', 'embed', 'v'].includes(partes[0]) ? partes[1] : null;
-        return id && ID_VIDEO.test(id) ? id : null;
-    } catch { return null; }
+export function formatoAudio(arquivo) {
+    const extensao = arquivo.name.split('.').at(-1)?.toLowerCase();
+    const tipo = FORMATOS_AUDIO.get(extensao);
+    if (!tipo) throw new Error('Formato não aceito: ' + arquivo.name + '. Use um arquivo de áudio válido.');
+    if (arquivo.size < 1 || arquivo.size > MAX_AUDIO) throw new Error(arquivo.name + ' precisa ter até 20 MB.');
+    return tipo;
 }
 
 export function ehRegistroDaTrilha(doc) {
@@ -40,7 +40,7 @@ export function trilhasMaisRecentes(lista) {
         if (porDestinatario.has(doc.recipientUid)) continue;
         const dados = decodificar(doc);
         if (!dados || typeof dados.sessao !== 'string' || !['tocando', 'pausado', 'parado'].includes(dados.modo)) continue;
-        if (dados.modo !== 'parado' && (typeof dados.video !== 'string' || !ID_VIDEO.test(dados.video) || !Number.isFinite(dados.posicao) || dados.posicao < 0)) continue;
+        if (dados.modo !== 'parado' && (typeof dados.audio !== 'string' || !ID_AUDIO.test(dados.audio) || !Number.isFinite(dados.posicao) || dados.posicao < 0)) continue;
         porDestinatario.set(doc.recipientUid, {
             ...dados, id: doc.id, uid: doc.recipientUid, horario: horario(doc),
             expirou: Date.now() - horario(doc) > VALIDADE_TRILHA
@@ -53,169 +53,115 @@ function posicaoAtual(sinal) {
     return (sinal.posicao || 0) + (sinal.modo === 'tocando' ? Math.max(0, Date.now() - sinal.horario) / 1000 : 0);
 }
 
-let apiPendente;
-function carregarYoutube() {
-    if (window.YT?.Player) return Promise.resolve(window.YT);
-    if (apiPendente) return apiPendente;
-    apiPendente = new Promise((resolver, rejeitar) => {
-        const script = document.createElement('script');
-        const anterior = window.onYouTubeIframeAPIReady;
-        const tempo = setTimeout(falhar, 11000);
-        function limpar() {
-            clearTimeout(tempo);
-            window.onYouTubeIframeAPIReady = anterior;
-        }
-        function falhar() {
-            limpar();
-            script.remove();
-            rejeitar(new Error('O YouTube não carregou. Confira a conexão e tente de novo.'));
-        }
-        window.onYouTubeIframeAPIReady = () => {
-            limpar();
-            resolver(window.YT);
-            anterior?.();
-        };
-        script.src = 'https://www.youtube.com/iframe_api';
-        script.async = true;
-        script.onerror = falhar;
-        document.head.append(script);
-    }).catch(erro => { apiPendente = null; throw erro; });
-    return apiPendente;
-}
-
-function montarPlayer(painel, { aoTerminar = () => {} } = {}) {
+function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
     const janela = painel.querySelector('[data-trilha-player]');
     const status = painel.querySelector('[data-trilha-player-status]');
     const controleVolume = painel.querySelector('[data-trilha-volume]');
-    let sinal, player, preparando, disponivel = false, aceitou = false, visivel = false, videoAtual = '';
-    let versao = 0;
-    let reproducaoBloqueada = false;
-    try { controleVolume.value = localStorage.getItem('volume-trilha-radio') ?? controleVolume.defaultValue; } catch {}
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'auto';
+    audio.setAttribute('aria-label', 'Reproduzir trilha');
+    janela.replaceChildren(audio);
+    let sinal = null, faixa = '', url = '', versao = 0, pedido = '';
+    let permitir = false;
 
+    try { controleVolume.value = localStorage.getItem('volume-trilha-radio') ?? controleVolume.defaultValue; } catch {}
     function ajustarVolume() {
-        player?.setVolume?.(Number(controleVolume.value));
+        audio.volume = Number(controleVolume.value) / 100;
         try { localStorage.setItem('volume-trilha-radio', controleVolume.value); } catch {}
     }
+    ajustarVolume();
     controleVolume.addEventListener('input', ajustarVolume);
 
-    function destruir() {
+    function liberar() {
         versao++;
-        player?.destroy?.();
-        player = null;
-        preparando = null;
-        disponivel = false;
-        videoAtual = '';
-        janela.replaceChildren();
+        pedido = '';
+        faixa = '';
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        if (url) URL.revokeObjectURL(url);
+        url = '';
     }
 
-    function sincronizar() {
-        if (!disponivel || !sinal || !player) return;
-        const mesmaFaixa = videoAtual === sinal.video;
-        if (!visivel || document.hidden || !aceitou || sinal.modo !== 'tocando' || reproducaoBloqueada) {
-            player.pauseVideo();
-            if (!mesmaFaixa && aceitou) {
-                player.cueVideoById({ videoId: sinal.video, startSeconds: posicaoAtual(sinal) });
-                videoAtual = sinal.video;
-            }
+    function sincronizar(forcar = false) {
+        if (!permitir || !sinal || faixa !== sinal.audio || audio.readyState < 1) return;
+        const posicao = posicaoAtual(sinal);
+        const proximaPosicao = forcar && sinal.posicao === 0 && posicao <= 3 ? 0 : posicao;
+        const duracao = Number.isFinite(audio.duration) ? audio.duration : Infinity;
+        if (forcar || Math.abs(audio.currentTime - proximaPosicao) > 2) {
+            audio.currentTime = Math.max(0, Math.min(proximaPosicao, duracao));
+        }
+        if (sinal.modo !== 'tocando') {
+            audio.pause();
             return;
         }
-        const inicio = posicaoAtual(sinal);
-        if (!mesmaFaixa) {
-            videoAtual = sinal.video;
-            player.loadVideoById({ videoId: sinal.video, startSeconds: inicio });
-        } else {
-            if (Math.abs((player.getCurrentTime() || 0) - inicio) > 2) player.seekTo(inicio, true);
-            player.playVideo();
-        }
+        if (proximaPosicao >= duracao) return;
+        const atual = sinal;
+        audio.play().catch(erro => {
+            if (atual !== sinal || erro.name === 'AbortError') return;
+            status.textContent = erro.name === 'NotAllowedError'
+                ? 'Toque em Play para liberar o áudio neste navegador.'
+                : 'Não foi possível reproduzir esse formato neste navegador.';
+        });
     }
+
+    audio.addEventListener('loadedmetadata', () => sincronizar(true));
+    audio.addEventListener('playing', () => { status.textContent = ''; });
+    audio.addEventListener('error', () => {
+        if (faixa) status.textContent = 'O arquivo não pôde ser reproduzido neste navegador.';
+    });
+    audio.addEventListener('ended', () => {
+        if (sinal?.modo === 'tocando' && sinal.audio === faixa) aoTerminar(sinal);
+    });
 
     async function preparar() {
-        if (player || preparando || !sinal || !aceitou) return;
-        const tentativa = ++versao;
-        preparando = carregarYoutube();
+        if (!permitir || !sinal || !sinal.audio || pedido === sinal.audio) return;
+        if (faixa === sinal.audio) { sincronizar(); return; }
+        liberar();
+        const id = pedido = sinal.audio;
+        const tentativa = versao;
+        status.textContent = 'Carregando áudio…';
         try {
-            const youtube = await preparando;
-            if (versao !== tentativa || !sinal || !aceitou) return;
-            const iframe = document.createElement('iframe');
-            const dados = new URLSearchParams({ enablejsapi: '1', playsinline: '1', origin: location.origin });
-            iframe.src = 'https://www.youtube.com/embed/' + sinal.video + '?' + dados;
-            iframe.title = 'Vídeo do YouTube da trilha';
-            iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-            iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-            iframe.allowFullscreen = true;
-            janela.replaceChildren(iframe);
-            videoAtual = sinal.video;
-            player = new youtube.Player(iframe, { events: {
-                onReady: () => {
-                    if (versao !== tentativa) return;
-                    disponivel = true;
-                    ajustarVolume();
-                    sincronizar();
-                },
-                onAutoplayBlocked: () => {
-                    if (versao !== tentativa) return;
-                    reproducaoBloqueada = true;
-                    status.textContent = 'Toque em ▶ no vídeo para liberar a reprodução.';
-                },
-                onError: () => {
-                    if (versao !== tentativa) return;
-                    status.textContent = 'Este vídeo não pôde tocar aqui. Pode estar privado, indisponível ou bloquear a reprodução incorporada.';
-                },
-                onStateChange: evento => {
-                    if (versao !== tentativa) return;
-                    if (evento.data === 1) {
-                        reproducaoBloqueada = false;
-                        status.textContent = '';
-                    }
-                    if (evento.data === 0 && sinal?.modo === 'tocando') aoTerminar(sinal);
-                }
-            } });
+            const blob = await baixarAudio(id);
+            if (tentativa !== versao || !permitir || sinal?.audio !== id) return;
+            faixa = id;
+            url = URL.createObjectURL(blob);
+            audio.src = url;
+            status.textContent = '';
         } catch (erro) {
-            if (versao === tentativa) status.textContent = erro.message;
+            if (tentativa === versao) {
+                status.textContent = 'Não foi possível carregar a faixa. Confira a conexão e tente retomar.';
+                console.error('Falha ao abrir a faixa:', erro);
+            }
         } finally {
-            if (versao === tentativa) preparando = null;
+            if (tentativa === versao) pedido = '';
         }
     }
 
-    const observador = new IntersectionObserver(entradas => {
-        visivel = entradas.some(entrada => entrada.isIntersecting && entrada.intersectionRatio >= .51);
-        sincronizar();
-    }, { threshold: [.51] });
-    observador.observe(janela);
-    document.addEventListener('visibilitychange', sincronizar);
-
     return {
-        atualizar(proximo, permitir) {
-            const anterior = sinal;
+        atualizar(proximo, ativo) {
+            const mudouSessao = sinal && proximo?.sessao !== sinal.sessao;
             sinal = proximo;
-            aceitou = permitir;
-            if (!sinal || sinal.modo === 'parado' || !permitir) {
-                janela.hidden = true;
+            permitir = ativo;
+            janela.hidden = !proximo || proximo.modo === 'parado' || !ativo;
+            if (janela.hidden) {
+                if (faixa || pedido) liberar();
                 status.textContent = '';
-                destruir();
                 return;
             }
-            if (anterior?.video !== sinal.video) {
-                reproducaoBloqueada = false;
-                status.textContent = '';
-            }
-            janela.hidden = false;
-            preparar();
-            sincronizar();
+            if (mudouSessao && faixa === proximo.audio) sincronizar(true);
+            else preparar();
         },
-        retomar() {
-            reproducaoBloqueada = false;
-            preparar();
-            sincronizar();
-        }
+        retomar() { preparar(); }
     };
 }
 
-export function configurarTrilhaJogador(painel, { mudarDock, abrirChat, indicar }) {
+export function configurarTrilhaJogador(painel, { mudarDock, abrirChat, indicar, baixarAudio }) {
     const texto = painel.querySelector('[data-trilha-jogador-status]');
     const ouvir = painel.querySelector('[data-trilha-ouvir]');
     const fechar = painel.querySelector('[data-trilha-fechar-player]');
-    const player = montarPlayer(painel);
+    const player = montarPlayer(painel, baixarAudio);
     let sinal = null, playerAberto = false, pausaLocal = false;
 
     function exibir() {
@@ -272,9 +218,9 @@ export function configurarTrilhaJogador(painel, { mudarDock, abrirChat, indicar 
     };
 }
 
-export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPlaylist, apagarPlaylist }) {
+export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPlaylist, apagarPlaylist, enviarArquivo, baixarAudio, lerNome }) {
     const form = painel.querySelector('form');
-    const links = painel.querySelector('[data-trilha-links]');
+    const arquivos = painel.querySelector('[data-trilha-arquivos]');
     const escolha = painel.querySelector('[data-trilha-destino]');
     const listaJogadores = painel.querySelector('[data-trilha-jogadores]');
     const nome = painel.querySelector('[data-trilha-nome]');
@@ -291,16 +237,13 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
     const filaVazia = painel.querySelector('[data-trilha-fila-vazia]');
     const moldura = consoleRadio.querySelector('[data-trilha-moldura]');
     const tela = consoleRadio.querySelector('[data-trilha-player]');
-    const adicionar = painel.querySelector('[data-trilha-adicionar]');
     const nova = painel.querySelector('[data-trilha-nova]');
     let faixasEditadas = [];
     let nomeCarregado = '';
     let jogadores = [], registros = [], playlists = [], atual = null, ocupado = false;
-    const player = montarPlayer(consoleRadio, {
-        aoTerminar: sinal => {
-            if (ocupado || atual?.sinal.id !== sinal.id) return;
-            executar(temProxima() ? avancar : encerrar);
-        }
+    const player = montarPlayer(consoleRadio, baixarAudio, sinal => {
+        if (ocupado || atual?.sinal.id !== sinal.id) return;
+        executar(temProxima() ? avancar : encerrar);
     });
 
     function destinatarios() {
@@ -312,57 +255,63 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
         fila.replaceChildren();
         filaVazia.hidden = faixasEditadas.length > 0;
         total.textContent = faixasEditadas.length ? '· ' + faixasEditadas.length : '';
-        for (const [indice, id] of faixasEditadas.entries()) {
+        for (const [indice, faixa] of faixasEditadas.entries()) {
             const item = document.createElement('li');
-            const video = document.createElement('a');
-            video.textContent = 'Vídeo ' + (indice + 1);
-            video.href = 'https://www.youtube.com/watch?v=' + id;
-            video.target = '_blank';
-            video.rel = 'noopener noreferrer';
-            video.title = 'Abrir no YouTube';
+            const nomeFaixa = document.createElement('span');
+            nomeFaixa.textContent = (indice + 1) + '. ' + faixa.nome;
             const remover = document.createElement('button');
             remover.type = 'button';
             remover.textContent = 'Remover';
-            remover.setAttribute('aria-label', 'Remover vídeo ' + (indice + 1));
+            remover.setAttribute('aria-label', 'Remover faixa ' + (indice + 1));
             remover.addEventListener('click', () => {
                 if (ocupado) return;
                 faixasEditadas.splice(indice, 1);
                 renderizarFila();
-                (fila.children[Math.min(indice, fila.children.length - 1)]?.querySelector('button') || links).focus();
+                (fila.children[Math.min(indice, fila.children.length - 1)]?.querySelector('button') || arquivos).focus();
             });
-            item.append(video, remover);
+            item.append(nomeFaixa, remover);
             fila.append(item);
         }
     }
 
-    function adicionarPendentes() {
-        const linhas = links.value.split(/\r?\n/).map(link => link.trim()).filter(Boolean);
-        if (!linhas.length) return 0;
-        if (faixasEditadas.length + linhas.length > LIMITE_FAIXAS) {
-            throw new Error('A playlist comporta até ' + LIMITE_FAIXAS + ' vídeos.');
-        }
-        const videos = linhas.map((link, indice) => {
-            const id = videoDoYoutube(link);
-            if (!id) throw new Error('O link da linha ' + (indice + 1) + ' precisa apontar para um vídeo do YouTube.');
-            return id;
+    arquivos.addEventListener('change', () => {
+        const selecionados = [...arquivos.files];
+        arquivos.value = '';
+        if (!selecionados.length) return;
+        executar(() => {
+            if (faixasEditadas.length + selecionados.length > LIMITE_FAIXAS) {
+                throw new Error('A playlist comporta até ' + LIMITE_FAIXAS + ' faixas.');
+            }
+            for (const arquivo of selecionados) formatoAudio(arquivo);
+            faixasEditadas.push(...selecionados.map(arquivo => ({ nome: arquivo.name, arquivo })));
+            renderizarFila();
+            status.textContent = 'Faixas na lista: ' + faixasEditadas.length + '.';
         });
-        faixasEditadas.push(...videos);
-        links.value = '';
-        renderizarFila();
-        return videos.length;
+    });
+
+    async function lerFaixas() {
+        if (!faixasEditadas.length) throw new Error('Selecione pelo menos um arquivo de áudio.');
+        const ids = [];
+        for (const [indice, faixa] of faixasEditadas.entries()) {
+            if (!faixa.id) {
+                status.textContent = 'Enviando faixa ' + (indice + 1) + ' de ' + faixasEditadas.length + '…';
+                faixa.id = await enviarArquivo(faixa.arquivo);
+                delete faixa.arquivo;
+            }
+            ids.push(faixa.id);
+        }
+        return ids;
     }
 
-    function lerFaixas() {
-        adicionarPendentes();
-        if (!faixasEditadas.length) throw new Error('Adicione pelo menos um vídeo.');
-        return [...faixasEditadas];
+    async function abrirFaixas(ids) {
+        return Promise.all(ids.map(async (id, indice) => ({ id, nome: await lerNome(id).catch(() => 'Faixa ' + (indice + 1)) })));
     }
 
     function temProxima() { return Boolean(atual && atual.indice + 1 < atual.faixas.length); }
 
     function atualizarBotoes() {
         listaJogadores.hidden = escolha.value !== 'escolher';
-        adicionar.disabled = nova.disabled = links.disabled = nome.disabled = ocupado;
+        nova.disabled = arquivos.disabled = nome.disabled = ocupado;
         consoleRadio.dataset.trilhaEstado = atual?.sinal.modo || 'espera';
         consoleRadio.hidden = !atual;
         iniciar.disabled = ocupado || !destinatarios().length;
@@ -391,12 +340,12 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
     }
 
     async function transmitir(base, modo, indice, posicao) {
-        const sinal = { sessao: base.sessao, modo, video: base.faixas[indice] || '', posicao };
+        const sinal = { sessao: base.sessao, modo, audio: base.faixas[indice] || '', posicao };
         const ativos = [...trilhasMaisRecentes(registros).values()].filter(doc => !doc.expirou && doc.modo !== 'parado');
         const anteriores = new Set([...(atual?.destinos || []), ...ativos.map(doc => doc.uid)]);
         const comandos = new Map(base.destinos.map(uid => [uid, sinal]));
         for (const uid of anteriores) {
-            if (!comandos.has(uid)) comandos.set(uid, { sessao: base.sessao, modo: 'parado', video: '', posicao: 0 });
+            if (!comandos.has(uid)) comandos.set(uid, { sessao: base.sessao, modo: 'parado', audio: '', posicao: 0 });
         }
         const retorno = await enviar(comandos, registros);
         atual = modo === 'parado' ? null : { ...base, indice, sinal: { ...sinal, id: retorno.id, horario: retorno.horario } };
@@ -412,18 +361,14 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
         executar(async () => {
             const destinos = destinatarios();
             if (!destinos.length) throw new Error('Escolha quem vai ouvir.');
-            const faixas = lerFaixas();
+            const faixas = await lerFaixas();
             await transmitir({ sessao: crypto.randomUUID(), destinos, faixas }, 'tocando', 0, 0);
         });
     });
-    adicionar.addEventListener('click', () => executar(() => {
-        const quantidade = adicionarPendentes();
-        status.textContent = quantidade ? 'Vídeos na lista: ' + faixasEditadas.length + '.' : 'Cole um link do YouTube.';
-    }));
     nova.addEventListener('click', () => {
         faixasEditadas = [];
         nomeCarregado = '';
-        links.value = nome.value = salvas.value = '';
+        arquivos.value = nome.value = salvas.value = '';
         status.textContent = '';
         renderizarFila();
         atualizarBotoes();
@@ -444,25 +389,25 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
         if (!rotulo) throw new Error('Dê um nome para a playlist.');
         const chave = rotulo.toLocaleLowerCase('pt-BR');
         const anterior = playlists.find(p => p.nome.toLocaleLowerCase('pt-BR') === chave);
-        const novas = lerFaixas();
+        const novas = await lerFaixas();
         const faixas = anterior && nomeCarregado !== chave ? [...anterior.faixas, ...novas] : novas;
         if (faixas.length > LIMITE_FAIXAS) throw new Error('A playlist comporta até ' + LIMITE_FAIXAS + ' vídeos. Carregue a lista para ajustar os vídeos.');
         await gravarPlaylist({ nome: rotulo, faixas }, anterior?.documento);
         nomeCarregado = chave;
-        faixasEditadas = faixas;
+        faixasEditadas = await abrirFaixas(faixas);
         renderizarFila();
-        status.textContent = 'Playlist “' + rotulo + '” salva com ' + faixas.length + (faixas.length === 1 ? ' vídeo.' : ' vídeos.');
+        status.textContent = 'Playlist “' + rotulo + '” salva com ' + faixas.length + (faixas.length === 1 ? ' faixa.' : ' faixas.');
     }));
-    painel.querySelector('[data-trilha-carregar]').addEventListener('click', () => {
+    painel.querySelector('[data-trilha-carregar]').addEventListener('click', () => executar(async () => {
         const playlist = playlists.find(p => p.documento.id === salvas.value);
         if (!playlist) return;
+        faixasEditadas = await abrirFaixas(playlist.faixas);
         nome.value = playlist.nome;
         nomeCarregado = playlist.nome.toLocaleLowerCase('pt-BR');
-        links.value = '';
-        faixasEditadas = [...playlist.faixas];
+        arquivos.value = '';
         renderizarFila();
         status.textContent = 'Playlist carregada. Escolha quem vai ouvir e clique em Tocar trilha.';
-    });
+    }));
     excluir.addEventListener('click', () => {
         const playlist = playlists.find(p => p.documento.id === salvas.value);
         if (!playlist || !confirm('Excluir a playlist “'+playlist.nome+'”?')) return;
@@ -494,14 +439,14 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
             registros = lista.filter(ehRegistroDaTrilha);
             playlists = registros.filter(doc => doc.grupoId === GRUPO_PLAYLIST && doc.recipientUid === uid)
                 .sort(maisRecente).map(doc => ({ ...decodificar(doc), documento: doc }))
-                .filter(p => typeof p.nome === 'string' && Array.isArray(p.faixas) && p.faixas.every(id => ID_VIDEO.test(id)));
+                .filter(p => typeof p.nome === 'string' && Array.isArray(p.faixas) && p.faixas.length > 0 && p.faixas.every(id => ID_AUDIO.test(id)));
             const selecionada = salvas.value;
-            salvas.replaceChildren(new Option('Playlists salvas', ''), ...playlists.map(p => new Option(p.nome + ' (' + p.faixas.length + (p.faixas.length === 1 ? ' vídeo)' : ' vídeos)'), p.documento.id)));
+            salvas.replaceChildren(new Option('Playlists salvas', ''), ...playlists.map(p => new Option(p.nome + ' (' + p.faixas.length + (p.faixas.length === 1 ? ' faixa)' : ' faixas)'), p.documento.id)));
             if (playlists.some(p => p.documento.id === selecionada)) salvas.value = selecionada;
             const ativas = [...trilhasMaisRecentes(registros).values()].filter(s => !s.expirou && s.modo !== 'parado');
             if (!atual && !ocupado && ativas.length) {
                 const sinal = ativas.sort((a,b) => b.horario - a.horario)[0];
-                atual = { sinal, sessao: sinal.sessao, destinos: ativas.filter(s => s.sessao === sinal.sessao).map(s => s.uid), indice: 0, faixas: [sinal.video] };
+                atual = { sinal, sessao: sinal.sessao, destinos: ativas.filter(s => s.sessao === sinal.sessao).map(s => s.uid), indice: 0, faixas: [sinal.audio] };
                 player.atualizar(sinal, true);
                 moldura.hidden = tela.hidden;
             }
@@ -513,7 +458,7 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
             playlists = [];
             faixasEditadas = [];
             nomeCarregado = '';
-            nome.value = links.value = '';
+            nome.value = arquivos.value = '';
             salvas.replaceChildren(new Option('Playlists salvas', ''));
             renderizarFila();
             player.atualizar(null, false);

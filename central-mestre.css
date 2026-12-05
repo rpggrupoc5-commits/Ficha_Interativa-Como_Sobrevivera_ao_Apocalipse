@@ -390,12 +390,10 @@
 .trilha-radio-status:empty { display: none; }
 .trilha-radio-tela {
     width: 100%;
-    min-height: 200px;
     background: #0b1210;
     border-radius: 6px;
     overflow: hidden;
 }
-.trilha-radio-tela iframe { display: block; width: 100%; min-height: 200px; aspect-ratio: 16 / 9; border: 0; }
 .trilha-radio-volume { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
 .trilha-radio-volume input { min-width: 0; width: 100%; accent-color: #a9bf7c; }
 .trilha-radio-jogador .trilha-radio-volume,
@@ -513,8 +511,7 @@
     background: linear-gradient(#242926, #455148);
     box-shadow: 0 3px 9px #000b, inset 0 1px 2px #c5cc9d55;
 }
-.trilha-console .trilha-radio-tela iframe { height: 200px; }
-#dashboard-mestre .trilha-console-acoes button {
+.trilha-console #dashboard-mestre .trilha-console-acoes button {
     border-color: #a2ac7f;
     background: linear-gradient(#596743, #343e2a 62%, #252e21);
 }
@@ -548,3 +545,16 @@ body:has(.trilha-console-flutuante:not([hidden]), #comm-modal-jogador.trilha-cha
     .trilha-console-flutuante { width: min(calc(100% - 16px), 295px); padding: 8px; }
     .trilha-console-flutuante .trilha-radio-acoes button { min-height: 36px; padding-inline: 7px; }
 }
+.trilha-radio-tela audio { display: block; width: 100%; }
+.trilha-editor input[type="file"] { max-width: 100%; min-width: 0; color: #f5ecd5; }
+.trilha-editor input[type="file"]::file-selector-button {
+    margin-inline-end: 8px;
+    min-height: 42px;
+    padding: 6px 10px;
+    color: #fff8e7;
+    border: 1px solid #9da779;
+    border-radius: 6px;
+    background: linear-gradient(#526549, #303d2b);
+    cursor: pointer;
+}
+.trilha-editor-fila li span { min-width: 0; overflow-wrap: anywhere; }

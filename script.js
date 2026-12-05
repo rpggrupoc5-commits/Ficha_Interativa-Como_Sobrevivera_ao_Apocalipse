@@ -12,6 +12,7 @@ import {
 
 import {
     getFirestore,
+    Bytes,
     doc,
     setDoc,
     getDoc,
@@ -33,7 +34,7 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=visor-3';
 import { configurarTrilhaMestre, configurarTrilhaJogador, ehRegistroDaTrilha, trilhasMaisRecentes,
-    GRUPO_TRILHA, GRUPO_PLAYLIST } from './trilhas-radio.js?v=trilhas-3';
+    GRUPO_TRILHA, GRUPO_PLAYLIST, ID_AUDIO, MAX_AUDIO, TAMANHO_PARTE, formatoAudio } from './trilhas-radio.js?v=arquivos-1';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 
@@ -3693,14 +3694,67 @@ async function commExcluirMensagensSelecionadas() {
     }
 }
 
+async function enviarArquivoTrilha(arquivo) {
+    if (!commEhMestre()) throw new Error('Apenas o Mestre pode enviar áudios.');
+    const tipo = formatoAudio(arquivo);
+    const dados = new Uint8Array(await arquivo.arrayBuffer());
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', dados));
+    const id = 'a_' + Array.from(hash.slice(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
+    const ref = doc(db, 'trilhasAudio', id);
+    if ((await getDoc(ref)).exists()) return id;
+    const total = Math.ceil(dados.length / TAMANHO_PARTE);
+    for (let grupo = 0; grupo < total; grupo += 6) {
+        const lote = writeBatch(db);
+        for (let numero = grupo; numero < Math.min(grupo + 6, total); numero++) {
+            const trecho = dados.subarray(numero * TAMANHO_PARTE, (numero + 1) * TAMANHO_PARTE);
+            lote.set(doc(ref, 'partes', String(numero)), { bytes: Bytes.fromUint8Array(trecho) });
+        }
+        await lote.commit();
+    }
+    await setDoc(ref, {
+        nome: arquivo.name.slice(0, 160), tipo, tamanho: dados.length, total, criadoEm: serverTimestamp()
+    });
+    return id;
+}
+
+async function lerMetadadosTrilha(id) {
+    if (!ID_AUDIO.test(id)) throw new Error('Arquivo inválido.');
+    const snapshot = await getDoc(doc(db, 'trilhasAudio', id));
+    if (!snapshot.exists()) throw new Error('Arquivo indisponível.');
+    return snapshot.data();
+}
+
+async function baixarArquivoTrilha(id) {
+    const dados = await lerMetadadosTrilha(id);
+    if (!Number.isInteger(dados.total) || !Number.isInteger(dados.tamanho)
+        || dados.tamanho < 1 || dados.tamanho > MAX_AUDIO
+        || dados.total !== Math.ceil(dados.tamanho / TAMANHO_PARTE)) {
+        throw new Error('Arquivo incompleto.');
+    }
+    const snapshot = await getDocs(collection(db, 'trilhasAudio', id, 'partes'));
+    const partes = new Map(snapshot.docs.map(d => [d.id, d.data().bytes?.toUint8Array()]));
+    const trechos = Array.from({ length: dados.total }, (_, numero) => partes.get(String(numero)));
+    if (trechos.some((trecho, numero) => !trecho
+        || trecho.byteLength !== Math.min(TAMANHO_PARTE, dados.tamanho - numero * TAMANHO_PARTE))) {
+        throw new Error('Arquivo incompleto.');
+    }
+    return new Blob(trechos, { type: dados.tipo });
+}
+
 async function publicarComandosTrilha(comandos, registros) {
     if (!commEhMestre()) throw new Error('Apenas o Mestre pode transmitir trilhas.');
     const hora = Date.now();
     const id = doc(collection(db, 'comunicacoes')).id;
     const lote = writeBatch(db);
     const registrosAntigos = registros.filter(registro => registro.grupoId === GRUPO_TRILHA && comandos.has(registro.recipientUid));
-    if (comandos.size + registrosAntigos.length > 500) throw new Error('Há jogadores demais para transmitir de uma vez. Escolha um grupo menor.');
+    if (2 * comandos.size + registrosAntigos.length > 500) throw new Error('Há jogadores demais para transmitir de uma vez. Escolha um grupo menor.');
     for (const [uid, sinal] of comandos) {
+        const acesso = doc(db, 'trilhasAudioAcesso', uid);
+        if (sinal.modo === 'parado') {
+            lote.delete(acesso);
+        } else {
+            lote.set(acesso, { audio: sinal.audio, atualizadoEm: serverTimestamp() });
+        }
         await commEnviarPara(uid, '', JSON.stringify(sinal), GRUPO_TRILHA, lote, hora, null, false);
     }
     for (const antigo of registrosAntigos) lote.delete(doc(db, 'comunicacoes', antigo.id));
@@ -3742,6 +3796,7 @@ function atualizarDockTrilhaJogador(ativo) {
 function configurarRecepcaoTrilha() {
     if (!trilhaJogador) {
         trilhaJogador = configurarTrilhaJogador(document.getElementById('trilha-jogador'), {
+            baixarAudio: baixarArquivoTrilha,
             mudarDock: atualizarDockTrilhaJogador,
             abrirChat: commAbrirModalJogador,
             indicar(ativa) {
@@ -3813,7 +3868,10 @@ function iniciarComunicacaoMestre() {
         trilhaMestre = configurarTrilhaMestre(document.getElementById('trilha-mestre'), document.getElementById('trilha-console-mestre'), {
             enviar: publicarComandosTrilha,
             gravarPlaylist: gravarPlaylistTrilha,
-            apagarPlaylist: apagarPlaylistTrilha
+            apagarPlaylist: apagarPlaylistTrilha,
+            enviarArquivo: enviarArquivoTrilha,
+            baixarAudio: baixarArquivoTrilha,
+            lerNome: async id => (await lerMetadadosTrilha(id)).nome
         });
     }
     commCarregarJogadores();

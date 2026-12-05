@@ -1945,7 +1945,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=trilhas-3">
+    <link rel="stylesheet" href="central-mestre.css?v=arquivos-1">
 </head>
 <body>
     <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4">
@@ -2085,13 +2085,13 @@
                         <div class="trilha-mestre-layout">
                             <div class="trilha-editor">
                                 <form>
-                                    <label>Links de vídeo do YouTube
-                                        <textarea rows="2" maxlength="3600" data-trilha-links placeholder="Cole um link de vídeo ou vários, um por linha"></textarea>
+                                    <label>Selecionar arquivos de áudio
+                                        <input type="file" multiple accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,audio/*" data-trilha-arquivos aria-describedby="trilha-limite">
                                     </label>
-                                    <div class="trilha-radio-acoes"><button type="button" data-trilha-adicionar>Adicionar à lista</button></div>
+                                    <p id="trilha-limite">Selecione até 30 faixas. Limite de 20 MB por arquivo.</p>
                                     <div class="trilha-editor-fila">
-                                        <h3>Vídeos da playlist <span data-trilha-total></span></h3>
-                                        <p data-trilha-fila-vazia>Nenhum vídeo adicionado.</p>
+                                        <h3>Áudios da playlist <span data-trilha-total></span></h3>
+                                        <p data-trilha-fila-vazia>Nenhum áudio adicionado.</p>
                                         <ol data-trilha-fila></ol>
                                     </div>
                                     <label>Quem vai ouvir
@@ -2720,7 +2720,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=trilhas-3"></script>
+    <script type="module" src="script.js?v=arquivos-1"></script>
 </body>
 </html>
 
