@@ -1955,7 +1955,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-7">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-8">
 </head>
 <body>
     <div id="tela-transicao">
@@ -2357,9 +2357,42 @@
                             </div>
                     </div>
                 </section>
-                <section class="gm-tab-panel" id="gm-painel-personalizar" aria-labelledby="personalizar-titulo" hidden>
+                <section class="gm-tab-panel" id="gm-painel-personalizar" aria-label="Personalizar" hidden>
+                    <section class="gm-dashboard-card personalizar-painel" id="personalizar-aparencia" aria-labelledby="personalizar-aparencia-titulo">
+                        <h2 id="personalizar-aparencia-titulo" class="fonte-titulo">Aparência da Central</h2>
+                        <div class="personalizar-aparencia-campos">
+                            <div>
+                                <label for="personalizar-cor-botoes">Cor dos botões</label>
+                                <select id="personalizar-cor-botoes">
+                                    <option value="padrao">Padrão do painel</option>
+                                    <option value="militar">Verde militar</option>
+                                    <option value="marrom">Marrom cobre</option>
+                                    <option value="grafite">Grafite</option>
+                                    <option value="azul">Azul petróleo</option>
+                                    <option value="vinho">Vinho</option>
+                                    <option value="roxo">Roxo ametista</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="personalizar-cor-letras">Cor das letras</label>
+                                <select id="personalizar-cor-letras">
+                                    <option value="padrao">Padrão do painel</option>
+                                    <option value="marfim">Marfim</option>
+                                    <option value="neve">Branco-neve</option>
+                                    <option value="areia">Areia</option>
+                                    <option value="verde">Verde-claro</option>
+                                    <option value="azul">Azul-claro</option>
+                                    <option value="lavanda">Lavanda</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="personalizar-acoes">
+                            <button type="button" class="btn-metal px-4 py-2" id="personalizar-aparencia-restaurar">Restaurar padrão</button>
+                            <p id="personalizar-aparencia-status" role="status">As escolhas são aplicadas na hora e salvas neste navegador.</p>
+                        </div>
+                    </section>
                     <section class="gm-dashboard-card personalizar-painel">
-                        <h2 id="personalizar-titulo" class="fonte-titulo">Personalizar</h2>
+                        <h2 id="personalizar-titulo" class="fonte-titulo">Cores dos dados</h2>
                         <form id="personalizar-dados-form">
                             <label for="personalizar-personagem">Mestre ou personagem</label>
                             <select id="personalizar-personagem" disabled><option value="">Carregando fichas…</option></select>
@@ -2818,7 +2851,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=acesso-1"
+    <script type="module" src="script.js?v=aparencia-1"
         onerror="document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

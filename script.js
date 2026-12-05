@@ -2832,6 +2832,50 @@ function configurarPersonalizacaoDados() {
 
 configurarPersonalizacaoDados();
 
+function configurarAparenciaCentral() {
+    const central = document.getElementById('dashboard-mestre');
+    const botoes = document.getElementById('personalizar-cor-botoes');
+    const letras = document.getElementById('personalizar-cor-letras');
+    const restaurar = document.getElementById('personalizar-aparencia-restaurar');
+    const status = document.getElementById('personalizar-aparencia-status');
+    if (!central || !botoes || !letras || !restaurar || !status) return;
+
+    const chave = 'central-mestre-aparencia';
+    function aplicar() {
+        central.dataset.gmBotoes = botoes.value;
+        central.dataset.gmLetras = letras.value;
+    }
+
+    function salvar() {
+        aplicar();
+        try {
+            localStorage.setItem(chave, JSON.stringify({ botoes: botoes.value, letras: letras.value }));
+            status.textContent = 'Aparência salva neste navegador.';
+        } catch (erro) {
+            status.textContent = 'Cores aplicadas nesta página. O navegador não permitiu salvar.';
+        }
+    }
+
+    try {
+        const preferencias = JSON.parse(localStorage.getItem(chave));
+        if ([...botoes.options].some(opcao => opcao.value === preferencias?.botoes)) botoes.value = preferencias.botoes;
+        if ([...letras.options].some(opcao => opcao.value === preferencias?.letras)) letras.value = preferencias.letras;
+    } catch (erro) {
+        // A Central continua disponível mesmo com o armazenamento local indisponível.
+    }
+
+    aplicar();
+    botoes.addEventListener('change', salvar);
+    letras.addEventListener('change', salvar);
+    restaurar.addEventListener('click', () => {
+        botoes.value = 'padrao';
+        letras.value = 'padrao';
+        salvar();
+    });
+}
+
+configurarAparenciaCentral();
+
 async function carregarDashboardMestre() {
     const lista = document.getElementById('cards-mestre');
     lista.innerHTML = '<p class="text-[#111] text-lg">Carregando todas as fichas...</p>';
