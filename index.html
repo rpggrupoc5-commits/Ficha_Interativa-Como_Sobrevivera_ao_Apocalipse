@@ -1677,48 +1677,6 @@
         }
         #dashboard-mestre #comm-master-historico .comm-message-meta { color: #e0e6f4; opacity: 1; }
 
-        #dashboard-mestre :where(.btn-metal, .btn-cinza, #comm-selecionar-mensagens, #comm-selecionar-rolagens) {
-            --gm-action-top: #444a55;
-            --gm-action-bottom: #292d35;
-            --gm-action-border: #929daa;
-        }
-        #dashboard-mestre :where(.btn-azul, #comm-master-enviar) {
-            --gm-action-top: #235e9b;
-            --gm-action-bottom: #183d6b;
-            --gm-action-border: #81bdff;
-        }
-        #dashboard-mestre :where(.btn-verde, #transferencias-itens-lista button.bg-emerald-800) {
-            --gm-action-top: #2c633f;
-            --gm-action-bottom: #194627;
-            --gm-action-border: #9fdbab;
-        }
-        #dashboard-mestre :where(.btn-perigo, #comm-excluir-mensagens, #comm-excluir-rolagens, #transferencias-itens-lista button.bg-red-800) {
-            --gm-action-top: #8d3030;
-            --gm-action-bottom: #591d23;
-            --gm-action-border: #f2948e;
-        }
-        #dashboard-mestre :where(.btn-roxo, #rolagem-executar-mestre) {
-            --gm-action-top: #644385;
-            --gm-action-bottom: #412a61;
-            --gm-action-border: #c3a4ee;
-        }
-        #dashboard-mestre :where(#btn-criar-pdm-dashboard, .gm-dashboard-loot .btn-metal) {
-            --gm-action-top: #725027;
-            --gm-action-bottom: #493218;
-            --gm-action-border: #f2bd78;
-        }
-        #dashboard-mestre :is(.btn-metal, .btn-cinza, .btn-azul, .btn-verde, .btn-perigo, .btn-roxo,
-            #comm-master-enviar, #comm-selecionar-mensagens, #comm-selecionar-rolagens,
-            #comm-excluir-mensagens, #comm-excluir-rolagens, #rolagem-executar-mestre,
-            #transferencias-itens-lista button.bg-emerald-800, #transferencias-itens-lista button.bg-red-800) {
-            color: #fff;
-            border: 1px solid var(--gm-action-border);
-            background: linear-gradient(var(--gm-action-top), var(--gm-action-bottom));
-            box-shadow: inset 0 1px #ffffff25, 0 2px 4px #0006;
-            min-height: 40px;
-        }
-        #dashboard-mestre button:not(:disabled):hover { filter: brightness(1.12); }
-        #dashboard-mestre button:disabled { cursor: not-allowed; opacity: .52; }
         #dashboard-mestre #gm-painel-pedidos .gm-dashboard-card { border-inline-start: 3px solid var(--gm-amber) !important; }
         @media (max-width: 767px) {
             #dashboard-mestre :is(#comm-master-enviar, #rolagem-executar-mestre, .gm-dashboard-loot button) { min-height: 44px; }
@@ -1757,63 +1715,6 @@
             color: #fff;
             font-weight: bold;
         }
-    
-        /* Acabamento dos botões da Central do Mestre */
-        #dashboard-mestre button {
-            color: #fff5e3;
-            border: 1px solid #aa8961;
-            border-radius: 8px;
-            background: linear-gradient(180deg, #785b3b, #4b3523 55%, #302116);
-            box-shadow: inset 0 1px 1px #ffffff38, 0 3px 6px #0007;
-            text-shadow: 0 1px 2px #170e08;
-            transition: filter .15s ease, transform .15s ease, box-shadow .15s ease;
-        }
-        #dashboard-mestre button:hover:not(:disabled) {
-            filter: brightness(1.18);
-            box-shadow: inset 0 1px 2px #ffffff55, 0 4px 9px #0009;
-        }
-        #dashboard-mestre button:active:not(:disabled) { transform: translateY(1px); }
-        #dashboard-mestre button:focus-visible { outline: 3px solid #ead3a6; outline-offset: 2px; }
-        #dashboard-mestre button:disabled { opacity: .52; cursor: not-allowed; }
-        #dashboard-mestre :is(.gm-overview-link, .gm-voltar-visao, .btn-verde, .btn-azul,
-            #comm-master-enviar, #rolagem-executar-mestre, #transferencias-itens-lista button.bg-emerald-800) {
-            color: #fff8e7;
-            border-color: #a8af78;
-            background: linear-gradient(180deg, #66714c, #414b30 55%, #2a3220);
-        }
-        #dashboard-mestre .gm-overview-link {
-            min-height: 98px;
-            color: #fff9eb;
-            border: 1px solid #a8b27e;
-            border-inline-start: 4px solid #d5ca9a;
-            background: linear-gradient(165deg, #556242, #343d27 60%, #292f21);
-            text-shadow: none;
-        }
-        #dashboard-mestre .gm-overview-link:hover { border-color: #e2d4a7; }
-        #dashboard-mestre .gm-overview-link strong { display: block; font-size: 1.3rem; line-height: 1.16; }
-        #dashboard-mestre .gm-overview-link small { margin-top: 4px; color: #f1e9d0; font-size: 1rem; line-height: 1.2; }
-        #dashboard-mestre .gm-overview-link :is(i, svg) { justify-self: center; color: #f5e4ac; font-size: 1.25rem; }
-        #dashboard-mestre .gm-overview-link :last-child:is(i, svg) { font-size: 1rem; }
-        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item {
-            color: #fff5e3;
-            border: 1px solid #987e5c;
-            border-radius: 8px;
-            background: linear-gradient(#74583d, #39291c);
-        }
-        #dashboard-mestre #central-comunicacao-mestre .comm-conversa-item.ativa {
-            color: #fffbe9;
-            border-color: #c7d49e;
-            background: linear-gradient(#69764d, #344027);
-            box-shadow: inset 3px 0 #d7e4ad, inset 0 1px #ffffff38;
-        }
-        #dashboard-mestre :is(.btn-perigo, #comm-excluir-mensagens, #comm-excluir-rolagens,
-            #transferencias-itens-lista button.bg-red-800) {
-            color: #fff5e3;
-            border-color: #c49473;
-            background: linear-gradient(#765039, #493021);
-        }
-        #dashboard-mestre .gm-voltar-visao { min-height: 44px; }
-        @media (prefers-reduced-motion: reduce) { #dashboard-mestre button { transition: none; } }
     
         /* Lista de jogadores ajustada à largura da conversa */
         #central-comunicacao-mestre .gm-chat-lista,
@@ -1945,7 +1846,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=midia-6">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-1">
 </head>
 <body>
     <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4">
@@ -2119,12 +2020,13 @@
                         <div class="trilha-radio-bloco">
                             <label>Playlists salvas <select data-trilha-playlists><option value="">Selecione uma playlist</option></select></label>
                             <div class="trilha-radio-acoes">
-                                <button type="button" data-trilha-carregar disabled>Abrir playlist</button>
-                                <button type="button" data-trilha-nova>Nova playlist</button>
-                                <button type="button" data-trilha-excluir disabled>Excluir</button>
+                                <button type="button" data-trilha-carregar disabled><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Abrir playlist</button>
+                                <button type="button" data-trilha-nova><i class="fa-solid fa-plus" aria-hidden="true"></i> Nova playlist</button>
+                                <button type="button" data-trilha-excluir disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Excluir</button>
                             </div>
                         </div>
                         <form>
+                            <div class="trilha-editor-origem">
                             <label data-trilha-entrada-arquivos><span data-trilha-arquivo-rotulo></span>
                                 <input type="file" multiple accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.mp4,.webm,.mov" data-trilha-arquivos aria-describedby="trilha-limite">
                             </label>
@@ -2138,15 +2040,18 @@
                                 <p data-trilha-fila-vazia>Nenhum áudio ou vídeo adicionado.</p>
                                 <ol data-trilha-fila></ol>
                             </div>
+                            </div>
+                            <div class="trilha-editor-transmissao">
                             <div class="trilha-salvar-playlist">
                                 <label>Nome da playlist <input data-trilha-nome type="text" maxlength="80" placeholder="Ex.: Exploração noturna"></label>
-                                <div class="trilha-radio-acoes"><button type="button" data-trilha-salvar>Salvar playlist</button></div>
+                                <div class="trilha-radio-acoes"><button type="button" data-trilha-salvar><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salvar playlist</button></div>
                             </div>
                             <label>Enviar para
                                 <select data-trilha-destino><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option></select>
                             </label>
                             <div class="trilha-jogadores" data-trilha-jogadores hidden></div>
                             <div class="trilha-radio-acoes"><button type="submit" data-trilha-iniciar disabled>Reproduzir para jogadores</button></div>
+                            </div>
                             <div class="trilha-envio" data-trilha-envio hidden>
                                 <label for="trilha-envio-progresso" data-trilha-envio-texto>Preparando envio…</label>
                                 <progress id="trilha-envio-progresso" max="100" value="0"></progress>
