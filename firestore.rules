@@ -210,7 +210,8 @@ service cloud.firestore {
         && request.resource.data.nome is string
         && request.resource.data.nome.size() > 0
         && request.resource.data.nome.size() <= 160
-        && request.resource.data.tipo in ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/flac']
+        && request.resource.data.tipo in ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/flac',
+          'video/mp4', 'video/webm', 'video/quicktime']
         && request.resource.data.tamanho is int
         && request.resource.data.tamanho > 0
         && request.resource.data.tamanho <= 20971520
@@ -419,4 +420,5 @@ service cloud.firestore {
     }
   }
 }
+
 

@@ -34,7 +34,7 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=visor-3';
 import { configurarTrilhaMestre, configurarTrilhaJogador, ehRegistroDaTrilha, trilhasMaisRecentes,
-    GRUPO_TRILHA, GRUPO_PLAYLIST, ID_AUDIO, MAX_AUDIO, TAMANHO_PARTE, formatoAudio } from './trilhas-radio.js?v=arquivos-1';
+    GRUPO_TRILHA, GRUPO_PLAYLIST, ID_AUDIO, MAX_AUDIO, TAMANHO_PARTE, formatoAudio } from './trilhas-radio.js?v=midia-1';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 
@@ -3694,14 +3694,17 @@ async function commExcluirMensagensSelecionadas() {
     }
 }
 
-async function enviarArquivoTrilha(arquivo) {
-    if (!commEhMestre()) throw new Error('Apenas o Mestre pode enviar áudios.');
+async function enviarArquivoTrilha(arquivo, avancarEnvio) {
+    if (!commEhMestre()) throw new Error('Apenas o Mestre pode enviar arquivos.');
     const tipo = formatoAudio(arquivo);
     const dados = new Uint8Array(await arquivo.arrayBuffer());
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', dados));
     const id = 'a_' + Array.from(hash.slice(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
     const ref = doc(db, 'trilhasAudio', id);
-    if ((await getDoc(ref)).exists()) return id;
+    if ((await getDoc(ref)).exists()) {
+        avancarEnvio(dados.length);
+        return id;
+    }
     const total = Math.ceil(dados.length / TAMANHO_PARTE);
     for (let grupo = 0; grupo < total; grupo += 6) {
         const lote = writeBatch(db);
@@ -3710,6 +3713,7 @@ async function enviarArquivoTrilha(arquivo) {
             lote.set(doc(ref, 'partes', String(numero)), { bytes: Bytes.fromUint8Array(trecho) });
         }
         await lote.commit();
+        avancarEnvio(Math.min(dados.length, (grupo + 6) * TAMANHO_PARTE));
     }
     await setDoc(ref, {
         nome: arquivo.name.slice(0, 160), tipo, tamanho: dados.length, total, criadoEm: serverTimestamp()
@@ -3750,7 +3754,7 @@ async function publicarComandosTrilha(comandos, registros) {
     if (2 * comandos.size + registrosAntigos.length > 500) throw new Error('Há jogadores demais para transmitir de uma vez. Escolha um grupo menor.');
     for (const [uid, sinal] of comandos) {
         const acesso = doc(db, 'trilhasAudioAcesso', uid);
-        if (sinal.modo === 'parado') {
+        if (sinal.modo === 'parado' || !ID_AUDIO.test(sinal.audio)) {
             lote.delete(acesso);
         } else {
             lote.set(acesso, { audio: sinal.audio, atualizadoEm: serverTimestamp() });
@@ -3871,7 +3875,10 @@ function iniciarComunicacaoMestre() {
             apagarPlaylist: apagarPlaylistTrilha,
             enviarArquivo: enviarArquivoTrilha,
             baixarAudio: baixarArquivoTrilha,
-            lerNome: async id => (await lerMetadadosTrilha(id)).nome
+            lerNome: async id => {
+                const { nome, tipo } = await lerMetadadosTrilha(id);
+                return { nome, tipo };
+            }
         });
     }
     commCarregarJogadores();
@@ -5033,3 +5040,4 @@ function atualizarContagemPedidosCentral(tipo, quantidade) {
 }
 
 configurarNavegacaoCentralMestre();
+
