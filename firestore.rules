@@ -354,9 +354,10 @@ service cloud.firestore {
     }
 
     function perfilDeDadosValido(tema) {
+      let cores = '(preto|branco|vermelho|acrilico|amarelo|misto|azul|verde|roxo|laranja|ouro|vidro|rajadaverde|rajadaamarela|fogo|neve|dragao|vampiro)';
       return tema is string && (tema == 'aleatorio'
-        || tema.matches('^(preto|branco|vermelho|acrilico|amarelo|misto|azul|verde|roxo|laranja)$')
-        || tema.matches('^tipos:(preto|branco|vermelho|acrilico|amarelo|misto|azul|verde|roxo|laranja)(,(preto|branco|vermelho|acrilico|amarelo|misto|azul|verde|roxo|laranja)){6}$'));
+        || tema.matches('^' + cores + '$')
+        || tema.matches('^tipos:' + cores + '(,' + cores + '){6}$'));
     }
 
     match /configuracoes/dadosMestre {
