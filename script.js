@@ -33,7 +33,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
-import { criarRadioMestre } from './radio-mestre.js?v=visor-3';
+import { criarRadioMestre } from './radio-mestre.js?v=som-1';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha,
     GRUPO_PLAYLIST, ID_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=midia-8';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';

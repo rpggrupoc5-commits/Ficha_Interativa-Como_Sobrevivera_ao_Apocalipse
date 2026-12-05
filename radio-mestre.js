@@ -19,7 +19,22 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
     let ciclo = null;
     let fim = null;
     let amostra = null;
-    let somAtivo = false;
+    let somAtivo = true;
+    let aguardandoLiberacao = false;
+
+    function tratarFalha(erro) {
+        if (!somAtivo || erro.name === 'AbortError') return;
+        aguardandoLiberacao = erro.name === 'NotAllowedError';
+        atualizarSom();
+        aviso.textContent = aguardandoLiberacao ? 'Toque em Liberar som para autorizar o áudio neste navegador.'
+            : 'O som do rádio está indisponível neste momento.';
+    }
+
+    function confirmarSom() {
+        aguardandoLiberacao = false;
+        atualizarSom();
+        aviso.textContent = '';
+    }
 
     function pausar() {
         audio.pause();
@@ -38,12 +53,7 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
     function tocar() {
         if (!somAtivo || alertaAte <= Date.now() || audio.volume === 0) return;
         pausar();
-        audio.play().catch(erro => {
-            if (!somAtivo || erro.name === 'AbortError') return;
-            somAtivo = false;
-            atualizarSom();
-            aviso.textContent = 'Toque na alavanca para liberar o som no navegador.';
-        });
+        audio.play().then(confirmarSom).catch(tratarFalha);
     }
 
     audio.preload = 'auto';
@@ -64,7 +74,7 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
 
     function atualizarSom() {
         alavanca.setAttribute('aria-checked', String(somAtivo));
-        rotuloSom.textContent = somAtivo ? 'Som ligado' : 'Ativar som';
+        rotuloSom.textContent = aguardandoLiberacao ? 'Liberar som' : somAtivo ? 'Som ligado' : 'Ativar som';
     }
 
     function atualizarVolume() {
@@ -89,7 +99,8 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
         try { localStorage.setItem('radio-volume-mestre', volume.value); } catch {}
     });
     alavanca.addEventListener('click', () => {
-        somAtivo = !somAtivo;
+        if (!aguardandoLiberacao) somAtivo = !somAtivo;
+        aguardandoLiberacao = false;
         atualizarSom();
         aviso.textContent = '';
         clearTimeout(amostra);
@@ -104,13 +115,12 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
         }
         if (audio.volume === 0) return;
         audio.play().then(() => {
+            confirmarSom();
             if (somAtivo && alertaAte <= Date.now()) amostra = setTimeout(pausar, 450);
-        }).catch(erro => {
-            if (!somAtivo || erro.name === 'AbortError') return;
-            somAtivo = false;
-            atualizarSom();
-            aviso.textContent = 'O navegador bloqueou o som. Toque na alavanca para tentar de novo.';
-        });
+        }).catch(tratarFalha);
+    });
+    document.addEventListener('click', evento => {
+        if (aguardandoLiberacao && alertaAte > Date.now() && !alavanca.contains(evento.target)) tocar();
     });
 
     function renderizar() {
@@ -184,10 +194,12 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
             naoLidas.clear();
             recebidas = [];
             conhecidas = null;
-            somAtivo = false;
+            somAtivo = true;
+            aguardandoLiberacao = false;
             atualizarSom();
             aviso.textContent = '';
             renderizar();
         }
     };
 }
+
