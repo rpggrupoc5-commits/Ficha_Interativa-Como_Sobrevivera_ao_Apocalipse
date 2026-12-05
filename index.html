@@ -1945,7 +1945,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=trilhas-1">
+    <link rel="stylesheet" href="central-mestre.css?v=trilhas-2">
 </head>
 <body>
     <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4">
@@ -2066,31 +2066,51 @@
                 <section class="gm-tab-panel" id="gm-painel-trilhas" aria-labelledby="gm-trilhas-titulo" hidden>
                     <div id="trilha-mestre" class="trilha-radio trilha-mestre">
                         <h2 id="gm-trilhas-titulo" class="fonte-titulo text-3xl">Trilhas e efeitos sonoros</h2>
-                        <form>
-                            <label>Links de vídeo do YouTube
-                                <textarea rows="2" maxlength="3600" data-trilha-links placeholder="Cole um link por linha"></textarea>
-                            </label>
-                            <label>Quem vai ouvir
-                                <select data-trilha-destino><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option></select>
-                            </label>
-                            <div class="trilha-jogadores" data-trilha-jogadores hidden></div>
-                            <div class="trilha-radio-acoes">
-                                <button type="submit" data-trilha-iniciar disabled>Tocar trilha</button>
-                                <button type="button" data-trilha-pausar disabled>Pausar para jogadores</button>
-                                <button type="button" data-trilha-proxima disabled>Próxima faixa</button>
-                                <button type="button" data-trilha-parar disabled>Encerrar trilha</button>
+                        <div class="trilha-mestre-layout">
+                            <div class="trilha-editor">
+                                <form>
+                                    <label>Links de vídeo do YouTube
+                                        <textarea rows="2" maxlength="3600" data-trilha-links placeholder="Cole um link de vídeo ou vários, um por linha"></textarea>
+                                    </label>
+                                    <div class="trilha-radio-acoes"><button type="button" data-trilha-adicionar>Adicionar à lista</button></div>
+                                    <div class="trilha-editor-fila">
+                                        <h3>Vídeos da playlist <span data-trilha-total></span></h3>
+                                        <p data-trilha-fila-vazia>Nenhum vídeo adicionado.</p>
+                                        <ol data-trilha-fila></ol>
+                                    </div>
+                                    <label>Quem vai ouvir
+                                        <select data-trilha-destino><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option></select>
+                                    </label>
+                                    <div class="trilha-jogadores" data-trilha-jogadores hidden></div>
+                                    <div class="trilha-radio-acoes"><button type="submit" data-trilha-iniciar disabled>Tocar trilha</button></div>
+                                </form>
+                                <div class="trilha-radio-bloco">
+                                    <label>Nome da playlist <input data-trilha-nome type="text" maxlength="80" placeholder="Ex.: Exploração noturna"></label>
+                                    <div class="trilha-radio-acoes">
+                                        <button type="button" data-trilha-salvar>Salvar playlist</button>
+                                        <button type="button" data-trilha-nova>Nova playlist</button>
+                                    </div>
+                                    <label>Playlists <select data-trilha-playlists><option value="">Playlists salvas</option></select></label>
+                                    <div class="trilha-radio-acoes"><button type="button" data-trilha-carregar disabled>Carregar</button><button type="button" data-trilha-excluir disabled>Excluir playlist</button></div>
+                                    <p class="trilha-radio-status" data-trilha-mestre-status role="status"></p>
+                                </div>
                             </div>
-                        </form>
-                        <div class="trilha-radio-bloco">
-                            <p data-trilha-faixa>Nenhuma trilha no ar.</p>
-                            <div class="trilha-radio-tela" data-trilha-player hidden></div>
-                            <label class="trilha-radio-volume">Seu volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
-                            <p class="trilha-radio-status" data-trilha-player-status role="status"></p>
-                            <label>Nome da playlist <input data-trilha-nome type="text" maxlength="80" placeholder="Ex.: Exploração noturna"></label>
-                            <div class="trilha-radio-acoes"><button type="button" data-trilha-salvar>Salvar playlist</button></div>
-                            <label>Playlists <select data-trilha-playlists><option value="">Playlists salvas</option></select></label>
-                            <div class="trilha-radio-acoes"><button type="button" data-trilha-carregar disabled>Carregar</button><button type="button" data-trilha-excluir disabled>Excluir playlist</button></div>
-                            <p class="trilha-radio-status" data-trilha-mestre-status role="status"></p>
+                            <section class="trilha-console" aria-labelledby="trilha-console-titulo" data-trilha-estado="espera">
+                                <header class="trilha-console-cabecalho">
+                                    <h3 id="trilha-console-titulo">Rádio da mesa</h3>
+                                    <p data-trilha-faixa role="status">Nenhuma trilha no ar.</p>
+                                </header>
+                                <div class="trilha-console-moldura" data-trilha-moldura hidden>
+                                    <div class="trilha-radio-tela" data-trilha-player hidden></div>
+                                </div>
+                                <label class="trilha-radio-volume">Seu volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
+                                <div class="trilha-radio-acoes trilha-console-acoes">
+                                    <button type="button" data-trilha-pausar disabled>Pausar para jogadores</button>
+                                    <button type="button" data-trilha-proxima disabled>Próxima faixa</button>
+                                    <button type="button" data-trilha-parar disabled>Encerrar trilha</button>
+                                </div>
+                                <p class="trilha-radio-status" data-trilha-player-status role="status"></p>
+                            </section>
                         </div>
                     </div>
                 </section>
@@ -2700,7 +2720,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=trilhas-1"></script>
+    <script type="module" src="script.js?v=trilhas-2"></script>
 </body>
 </html>
 

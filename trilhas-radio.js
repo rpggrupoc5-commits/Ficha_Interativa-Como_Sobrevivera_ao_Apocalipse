@@ -282,6 +282,16 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
     const proxima = painel.querySelector('[data-trilha-proxima]');
     const parar = painel.querySelector('[data-trilha-parar]');
     const excluir = painel.querySelector('[data-trilha-excluir]');
+    const fila = painel.querySelector('[data-trilha-fila]');
+    const total = painel.querySelector('[data-trilha-total]');
+    const filaVazia = painel.querySelector('[data-trilha-fila-vazia]');
+    const consoleRadio = painel.querySelector('[data-trilha-estado]');
+    const moldura = painel.querySelector('[data-trilha-moldura]');
+    const tela = painel.querySelector('[data-trilha-player]');
+    const adicionar = painel.querySelector('[data-trilha-adicionar]');
+    const nova = painel.querySelector('[data-trilha-nova]');
+    let faixasEditadas = [];
+    let nomeCarregado = '';
     let jogadores = [], registros = [], playlists = [], atual = null, ocupado = false;
     const player = montarPlayer(painel, {
         aoTerminar: sinal => {
@@ -295,20 +305,62 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
             : [...listaJogadores.querySelectorAll('input:checked')].map(campo => campo.value);
     }
 
-    function lerFaixas() {
+    function renderizarFila() {
+        fila.replaceChildren();
+        filaVazia.hidden = faixasEditadas.length > 0;
+        total.textContent = faixasEditadas.length ? '· ' + faixasEditadas.length : '';
+        for (const [indice, id] of faixasEditadas.entries()) {
+            const item = document.createElement('li');
+            const video = document.createElement('a');
+            video.textContent = 'Vídeo ' + (indice + 1);
+            video.href = 'https://www.youtube.com/watch?v=' + id;
+            video.target = '_blank';
+            video.rel = 'noopener noreferrer';
+            video.title = 'Abrir no YouTube';
+            const remover = document.createElement('button');
+            remover.type = 'button';
+            remover.textContent = 'Remover';
+            remover.setAttribute('aria-label', 'Remover vídeo ' + (indice + 1));
+            remover.addEventListener('click', () => {
+                if (ocupado) return;
+                faixasEditadas.splice(indice, 1);
+                renderizarFila();
+                (fila.children[Math.min(indice, fila.children.length - 1)]?.querySelector('button') || links).focus();
+            });
+            item.append(video, remover);
+            fila.append(item);
+        }
+    }
+
+    function adicionarPendentes() {
         const linhas = links.value.split(/\r?\n/).map(link => link.trim()).filter(Boolean);
-        if (linhas.length < 1 || linhas.length > LIMITE_FAIXAS) throw new Error('Cole de 1 a '+LIMITE_FAIXAS+' links de vídeo, um por linha.');
-        return linhas.map((link, indice) => {
+        if (!linhas.length) return 0;
+        if (faixasEditadas.length + linhas.length > LIMITE_FAIXAS) {
+            throw new Error('A playlist comporta até ' + LIMITE_FAIXAS + ' vídeos.');
+        }
+        const videos = linhas.map((link, indice) => {
             const id = videoDoYoutube(link);
             if (!id) throw new Error('O link da linha ' + (indice + 1) + ' precisa apontar para um vídeo do YouTube.');
             return id;
         });
+        faixasEditadas.push(...videos);
+        links.value = '';
+        renderizarFila();
+        return videos.length;
+    }
+
+    function lerFaixas() {
+        adicionarPendentes();
+        if (!faixasEditadas.length) throw new Error('Adicione pelo menos um vídeo.');
+        return [...faixasEditadas];
     }
 
     function temProxima() { return Boolean(atual && atual.indice + 1 < atual.faixas.length); }
 
     function atualizarBotoes() {
         listaJogadores.hidden = escolha.value !== 'escolher';
+        adicionar.disabled = nova.disabled = links.disabled = nome.disabled = ocupado;
+        consoleRadio.dataset.trilhaEstado = atual?.sinal.modo || 'espera';
         iniciar.disabled = ocupado || !destinatarios().length;
         pausar.disabled = ocupado || !atual;
         pausar.textContent = atual?.sinal.modo === 'pausado' ? 'Retomar para jogadores' : 'Pausar para jogadores';
@@ -345,6 +397,7 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
         const retorno = await enviar(comandos, registros);
         atual = modo === 'parado' ? null : { ...base, indice, sinal: { ...sinal, id: retorno.id, horario: retorno.horario } };
         player.atualizar(atual?.sinal || null, Boolean(atual));
+        moldura.hidden = tela.hidden;
     }
 
     async function avancar() { if (temProxima()) await transmitir(atual, 'tocando', atual.indice + 1, 0); }
@@ -357,8 +410,21 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
             if (!destinos.length) throw new Error('Escolha quem vai ouvir.');
             const faixas = lerFaixas();
             await transmitir({ sessao: crypto.randomUUID(), destinos, faixas }, 'tocando', 0, 0);
-            painel.querySelector('[data-trilha-player]').scrollIntoView({ block: 'nearest' });
+            tela.scrollIntoView({ block: 'nearest' });
         });
+    });
+    adicionar.addEventListener('click', () => executar(() => {
+        const quantidade = adicionarPendentes();
+        status.textContent = quantidade ? 'Vídeos na lista: ' + faixasEditadas.length + '.' : 'Cole um link do YouTube.';
+    }));
+    nova.addEventListener('click', () => {
+        faixasEditadas = [];
+        nomeCarregado = '';
+        links.value = nome.value = salvas.value = '';
+        status.textContent = '';
+        renderizarFila();
+        atualizarBotoes();
+        nome.focus();
     });
     escolha.addEventListener('change', atualizarBotoes);
     listaJogadores.addEventListener('change', atualizarBotoes);
@@ -373,16 +439,25 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
     painel.querySelector('[data-trilha-salvar]').addEventListener('click', () => executar(async () => {
         const rotulo = nome.value.trim();
         if (!rotulo) throw new Error('Dê um nome para a playlist.');
-        const faixas = lerFaixas();
-        const anterior = playlists.find(p => p.nome.toLocaleLowerCase('pt-BR') === rotulo.toLocaleLowerCase('pt-BR'));
+        const chave = rotulo.toLocaleLowerCase('pt-BR');
+        const anterior = playlists.find(p => p.nome.toLocaleLowerCase('pt-BR') === chave);
+        const novas = lerFaixas();
+        const faixas = anterior && nomeCarregado !== chave ? [...anterior.faixas, ...novas] : novas;
+        if (faixas.length > LIMITE_FAIXAS) throw new Error('A playlist comporta até ' + LIMITE_FAIXAS + ' vídeos. Carregue a lista para ajustar os vídeos.');
         await gravarPlaylist({ nome: rotulo, faixas }, anterior?.documento);
-        status.textContent = 'Playlist salva.';
+        nomeCarregado = chave;
+        faixasEditadas = faixas;
+        renderizarFila();
+        status.textContent = 'Playlist “' + rotulo + '” salva com ' + faixas.length + (faixas.length === 1 ? ' vídeo.' : ' vídeos.');
     }));
     painel.querySelector('[data-trilha-carregar]').addEventListener('click', () => {
         const playlist = playlists.find(p => p.documento.id === salvas.value);
         if (!playlist) return;
         nome.value = playlist.nome;
-        links.value = playlist.faixas.map(id => 'https://www.youtube.com/watch?v=' + id).join('\n');
+        nomeCarregado = playlist.nome.toLocaleLowerCase('pt-BR');
+        links.value = '';
+        faixasEditadas = [...playlist.faixas];
+        renderizarFila();
         status.textContent = 'Playlist carregada. Escolha quem vai ouvir e clique em Tocar trilha.';
     });
     excluir.addEventListener('click', () => {
@@ -418,7 +493,7 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
                 .sort(maisRecente).map(doc => ({ ...decodificar(doc), documento: doc }))
                 .filter(p => typeof p.nome === 'string' && Array.isArray(p.faixas) && p.faixas.every(id => ID_VIDEO.test(id)));
             const selecionada = salvas.value;
-            salvas.replaceChildren(new Option('Playlists salvas', ''), ...playlists.map(p => new Option(p.nome, p.documento.id)));
+            salvas.replaceChildren(new Option('Playlists salvas', ''), ...playlists.map(p => new Option(p.nome + ' (' + p.faixas.length + (p.faixas.length === 1 ? ' vídeo)' : ' vídeos)'), p.documento.id)));
             if (playlists.some(p => p.documento.id === selecionada)) salvas.value = selecionada;
             const ativas = [...trilhasMaisRecentes(registros).values()].filter(s => !s.expirou && s.modo !== 'parado');
             if (!atual && !ocupado && ativas.length) {
@@ -431,7 +506,14 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
         reiniciar() {
             atual = null;
             registros = [];
+            playlists = [];
+            faixasEditadas = [];
+            nomeCarregado = '';
+            nome.value = links.value = '';
+            salvas.replaceChildren(new Option('Playlists salvas', ''));
+            renderizarFila();
             player.atualizar(null, false);
+            moldura.hidden = true;
             atualizarBotoes();
         }
     };

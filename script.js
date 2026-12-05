@@ -33,7 +33,7 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=visor-3';
 import { configurarTrilhaMestre, configurarTrilhaJogador, ehRegistroDaTrilha, trilhasMaisRecentes,
-    GRUPO_TRILHA, GRUPO_PLAYLIST } from './trilhas-radio.js';
+    GRUPO_TRILHA, GRUPO_PLAYLIST } from './trilhas-radio.js?v=trilhas-2';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 

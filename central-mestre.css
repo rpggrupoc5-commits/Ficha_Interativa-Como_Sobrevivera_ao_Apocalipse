@@ -431,3 +431,101 @@
     #comm-modal-jogador.trilha-chat-minimizado .trilha-radio { padding: 8px; }
     #comm-modal-jogador.trilha-chat-minimizado .trilha-radio-acoes button { min-height: 36px; padding-inline: 6px; font-size: .93rem; }
 }
+
+.trilha-mestre-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 396px);
+    align-items: start;
+    gap: 16px;
+    margin-top: 14px;
+}
+.trilha-editor { min-width: 0; }
+.trilha-editor form { margin-top: 0; }
+.trilha-editor-fila {
+    padding: 8px 10px;
+    border: 1px solid #52665b;
+    border-radius: 8px;
+    background: #101a17;
+}
+.trilha-editor-fila h3, .trilha-editor-fila p, .trilha-editor-fila ol { margin: 0; }
+.trilha-editor-fila h3 { color: #f1ebd4; font-weight: 700; }
+.trilha-editor-fila p { color: #bdcec3; }
+.trilha-editor-fila ol { list-style: none; padding: 0; max-height: 240px; overflow-y: auto; }
+.trilha-editor-fila li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-top: 1px solid #354941;
+}
+.trilha-editor-fila a { color: #c8ecb2; text-decoration: underline; }
+#dashboard-mestre .trilha-editor-fila button { min-height: 36px; padding: 4px 9px; }
+.trilha-console {
+    min-width: 0;
+    display: grid;
+    gap: 11px;
+    padding: 12px;
+    border: 2px solid #30332c;
+    border-top-color: #9c9a86;
+    border-radius: 12px;
+    background: linear-gradient(150deg, #383a3650, #1d241ec7),
+        url('./metal-radio-envelhecido.jpg') center / 400px auto, #343734;
+    box-shadow: inset 0 2px 2px #f3e9ba50, inset 0 -4px 8px #0008, 0 6px 13px #0009;
+}
+.trilha-console-cabecalho {
+    position: relative;
+    min-width: 0;
+    padding: 8px 34px 8px 10px;
+    border: 1px solid #81907a;
+    border-radius: 7px;
+    background: linear-gradient(145deg, #243628, #101b15);
+    box-shadow: inset 0 2px 7px #000b;
+}
+.trilha-console-cabecalho h3 { margin: 0; color: #f5efdb; font-size: 1.12rem; font-weight: 700; }
+.trilha-console-cabecalho p { margin: 4px 0 0; color: #ddedcf; font-size: .95rem; overflow-wrap: anywhere; }
+.trilha-console-cabecalho::after {
+    content: '';
+    position: absolute;
+    inset: 13px 10px auto auto;
+    width: 13px;
+    height: 13px;
+    border: 1px solid #788373;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #64705b, #242b21 70%);
+    box-shadow: 0 0 0 2px #101812;
+}
+.trilha-console[data-trilha-estado="tocando"] .trilha-console-cabecalho::after {
+    background: radial-gradient(circle at 35% 30%, #f0ffba, #8ac553 40%, #436727 78%);
+    box-shadow: 0 0 0 2px #222d1d, 0 0 10px #a2df69ae;
+}
+.trilha-console[data-trilha-estado="pausado"] .trilha-console-cabecalho::after {
+    background: radial-gradient(circle at 35% 30%, #ffe9ac, #be872c 40%, #6b451c 78%);
+}
+.trilha-console-moldura {
+    justify-self: center;
+    box-sizing: border-box;
+    width: min(100%, 368px);
+    padding: 4px;
+    border: 2px solid #181e1a;
+    border-top-color: #939589;
+    border-radius: 10px;
+    background: linear-gradient(#242926, #455148);
+    box-shadow: 0 3px 9px #000b, inset 0 1px 2px #c5cc9d55;
+}
+.trilha-console .trilha-radio-tela iframe { height: 200px; }
+#dashboard-mestre .trilha-console-acoes button {
+    border-color: #a2ac7f;
+    background: linear-gradient(#596743, #343e2a 62%, #252e21);
+}
+#dashboard-mestre .trilha-console-acoes [data-trilha-parar] {
+    border-color: #b68c71;
+    background: linear-gradient(#78563e, #463327 65%, #342619);
+}
+@media (max-width: 830px) {
+    .trilha-mestre-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 380px) {
+    .trilha-console { padding: 7px; }
+    .trilha-console-moldura { padding: 3px; }
+}
