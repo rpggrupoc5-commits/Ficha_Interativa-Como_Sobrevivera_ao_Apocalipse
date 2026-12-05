@@ -2311,6 +2311,12 @@
                                 </div>
 
                                 <label class="flex flex-col gap-1 text-sm mt-3">
+                                    Bônus ou penalidade (opcional)
+                                    <input id="rolagem-modificador-mestre" class="rolagem-formula" type="text" maxlength="5" placeholder="Ex.: +3 ou -2" autocomplete="off">
+                                    <span class="text-xs text-amber-100/70">Use um número positivo para somar ou negativo para subtrair.</span>
+                                </label>
+
+                                <label class="flex flex-col gap-1 text-sm mt-3">
                                     Privacidade da rolagem:
                                     <select id="rolagem-privacidade-mestre" class="rolagem-select">
                                         <option value="publica">Pública — todos os jogadores</option>
@@ -2798,6 +2804,12 @@
                 </div>
 
                 <label class="flex flex-col gap-1 text-sm mt-3">
+                    Bônus ou penalidade (opcional)
+                    <input id="rolagem-modificador-jogador" class="rolagem-formula" type="text" maxlength="5" placeholder="Ex.: +3 ou -2" autocomplete="off">
+                    <span class="text-xs text-amber-100/70">Use um número positivo para somar ou negativo para subtrair.</span>
+                </label>
+
+                <label class="flex flex-col gap-1 text-sm mt-3">
                     Privacidade:
                     <select id="rolagem-privacidade-jogador" class="rolagem-select">
                         <option value="publica">Pública — todos os jogadores</option>
@@ -2855,7 +2867,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=acabamentos-1"
+    <script type="module" src="script.js?v=rolagem-modificador-1"
         onerror="document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

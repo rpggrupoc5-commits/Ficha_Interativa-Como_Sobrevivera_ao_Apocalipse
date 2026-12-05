@@ -4784,6 +4784,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
     const prefixo = ehMestre ? 'mestre' : 'jogador';
 
     const campoFormula = document.getElementById(`rolagem-formula-${prefixo}`);
+    const campoModificador = document.getElementById(`rolagem-modificador-${prefixo}`);
     const botao = document.getElementById(`rolagem-executar-${prefixo}`);
 
     if (!campoFormula || !botao) {
@@ -4807,6 +4808,25 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
     if (!formulaParaUsar) {
         alert('Escolha uma quantidade e um tipo de dado, ou digite uma fórmula.');
         return false;
+    }
+
+    if (formulaSobrescrita === null && campoModificador) {
+        const texto = campoModificador.value.trim().replace(/^−/, '-');
+        if (texto && !/^[+-]?\d{1,4}$/.test(texto)) {
+            alert('Digite um número inteiro de até quatro algarismos para o bônus ou a penalidade.');
+            campoModificador.focus();
+            return false;
+        }
+        const modificador = Number(texto);
+        if (modificador) {
+            const sinal = modificador > 0 ? '+' : '-';
+            formulaParaUsar = `${formulaParaUsar.replace(/\s+/g, '')}${sinal}${Math.abs(modificador)}`;
+            if (formulaParaUsar.length > 50) {
+                alert('A fórmula, incluindo o bônus ou a penalidade, pode ter até 50 caracteres.');
+                campoFormula.focus();
+                return false;
+            }
+        }
     }
 
     let resultado;
@@ -4901,7 +4921,10 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
             ? fichaAtualId : null;
         await gravarRolagem(registro, fichaId, jogadorDestinatario);
 
-        if (formulaSobrescrita === null) campoFormula.value = '';
+        if (formulaSobrescrita === null) {
+            campoFormula.value = '';
+            if (campoModificador) campoModificador.value = '';
+        }
         return true;
 
     } catch (erro) {
