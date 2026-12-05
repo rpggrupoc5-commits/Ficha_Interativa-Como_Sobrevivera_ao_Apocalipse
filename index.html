@@ -913,7 +913,6 @@
         .esquiva-ajuda[open] .esquiva-ajuda-balao { display:block; }
         .esquiva-ajuda-balao-cabecalho { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #9c6f24; }
         .esquiva-ajuda-balao-cabecalho strong { font:700 1.2rem 'Oswald',sans-serif; }
-        .esquiva-ajuda-fechar { display:inline-flex; align-items:center; justify-content:center; flex:0 0 30px; width:30px; height:30px; border:1px solid #5c3a21; border-radius:50%; background:#5c3a21; color:#fff1d1; font:700 1.35rem/1 'Barlow Condensed',sans-serif; cursor:pointer; }
         .esquiva-ajuda-balao p { margin:0 0 8px; }
         .esquiva-exemplos { width:100%; margin:4px 0 8px; border-collapse:collapse; table-layout:fixed; font-size:clamp(12px,3.6vw,15px); }
         .esquiva-exemplos th, .esquiva-exemplos td { padding:4px 3px; border-bottom:1px solid rgba(92,58,33,.35); text-align:center; }
@@ -1955,7 +1954,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-10">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-11">
 </head>
 <body>
     <div id="tela-transicao">
@@ -2095,7 +2094,7 @@
                             <button type="button" data-trilha-mover title="Arraste ou use as setas para mover">Mover</button>
                             <button type="button" data-trilha-restaurar-posicao title="Restaurar posição do rádio" aria-label="Restaurar posição do rádio" hidden>↶</button>
                             <button type="button" data-trilha-compactar aria-expanded="true" aria-controls="trilha-console-corpo">Recolher</button>
-                            <button type="button" data-trilha-fechar aria-label="Fechar player" title="Fechar player">×</button>
+                            <button type="button" data-trilha-fechar class="botao-fechar" aria-label="Fechar player" title="Fechar player"></button>
                         </div>
                         <p data-trilha-faixa role="status">Nenhuma trilha no ar.</p>
                     </header>
@@ -2444,7 +2443,7 @@
                     </div>
                     
                     <div id="resultado-loot" class="hidden bg-[#1a110a] text-[#d8c3a5] p-4 rounded-lg font-papel text-center text-xl border-4 border-[#5c3a21] shadow-lg relative">
-                        <button onclick="document.getElementById('resultado-loot').classList.add('hidden')" class="absolute top-2 right-2 text-red-500 hover:text-red-700 text-lg font-bold">X</button>
+                        <button type="button" class="botao-fechar" aria-label="Fechar resultado" title="Fechar resultado" onclick="document.getElementById('resultado-loot').classList.add('hidden')"></button>
                         <div id="loot-conteudo"></div>
                         <form id="loot-envio">
                             <label for="loot-destino">Personagem que vai receber</label>
@@ -2570,7 +2569,7 @@
                             </div>
                         </div>
                         <div class="bg-black/10 p-3 md:p-4 mt-auto linha-esquiva grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center font-bold text-[#1a110a] border-t-2 border-[#3a2517] fonte-papel">
-                            <div class="esquiva-label flex flex-col items-start text-sm min-w-0"><div class="flex items-center gap-2"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA: <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="esquiva-ajuda-fechar" aria-label="Fechar explicação">×</button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details></div><label class="talento-esquiva inline-flex items-center gap-1 cursor-pointer text-sm leading-snug max-w-full"><input type="checkbox" id="talento-esquiva" class="h-4 w-4"><span>Talento Esquiva Aprimorada?</span></label></div>
+                            <div class="esquiva-label flex flex-col items-start text-sm min-w-0"><div class="flex items-center gap-2"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA: <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details></div><label class="talento-esquiva inline-flex items-center gap-1 cursor-pointer text-sm leading-snug max-w-full"><input type="checkbox" id="talento-esquiva" class="h-4 w-4"><span>Talento Esquiva Aprimorada?</span></label></div>
                             <span></span>
                             <span class="esquiva-percentual"><input type="number" id="esquiva" class="input-campo" step="any" readonly aria-label="Valor calculado da Esquiva"><span>%</span></span>
                             <button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="ESQ" data-rotulo="Esquiva" data-dado="100" data-valor-id="esquiva" data-percentual="true" aria-label="Rolar d100 de Esquiva">D100</button>
@@ -2674,7 +2673,7 @@
                 <div class="arma-modal-card p-4 md:p-6">
                     <div class="flex items-center justify-between gap-3 border-b-2 border-[#80613d] pb-3 mb-4">
                         <div><p class="text-xs font-bold uppercase tracking-[.2em] text-[#80613d]">Equipamento do sobrevivente</p><h2 id="arma-modal-titulo" class="fonte-titulo text-2xl md:text-3xl text-[#24170d]">ADICIONAR ARMA</h2></div>
-                        <button type="button" data-fecha-modal-arma class="btn-metal rounded-lg px-3 py-2 text-xl" aria-label="Fechar">×</button>
+                        <button type="button" data-fecha-modal-arma class="botao-fechar" aria-label="Fechar editor de arma" title="Fechar editor de arma"></button>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label class="sm:col-span-2">Nome da arma<input id="arma-modal-nome" type="text" maxlength="60" placeholder="Ex.: Pistola 9 mm"></label>
@@ -2748,7 +2747,7 @@
     <!-- MODAL DO CHAT -->
     <div id="comm-modal-jogador" class="comm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="comm-modal-titulo">
         <div class="comm-modal-card">
-            <div class="flex justify-between items-center gap-3 border-b border-slate-700 pb-3"><div><h2 id="comm-modal-titulo" class="fonte-titulo text-2xl text-sky-200">CANAL DE COMUNICAÇÃO</h2><p class="text-xs text-slate-400">Mensagens recebidas e enviadas</p></div><button id="comm-fechar-modal" class="text-2xl text-slate-300 hover:text-white" aria-label="Fechar">×</button></div>
+            <div class="flex justify-between items-center gap-3 border-b border-slate-700 pb-3"><div><h2 id="comm-modal-titulo" class="fonte-titulo text-2xl text-sky-200">CANAL DE COMUNICAÇÃO</h2><p class="text-xs text-slate-400">Mensagens recebidas e enviadas</p></div><button id="comm-fechar-modal" type="button" class="botao-fechar" aria-label="Fechar canal de comunicação" title="Fechar canal de comunicação"></button></div>
             <div id="comm-jogador-historico" class="comm-chat-list"></div>
             <div class="border-t border-slate-700 pt-3"><textarea id="comm-jogador-texto" rows="2" maxlength="2000" placeholder="Digite uma resposta para o Mestre..." class="w-full rounded bg-slate-900 border border-slate-600 p-3 text-white"></textarea><div class="flex justify-end mt-2"><button id="comm-jogador-enviar" class="rounded bg-sky-700 hover:bg-sky-600 px-5 py-2 font-bold">ENVIAR</button></div></div>
         </div>
@@ -2760,7 +2759,7 @@
 
             <div class="flex justify-between items-center gap-3 border-b border-slate-700 pb-3">
                 <h2 class="fonte-titulo text-2xl text-amber-200">ROLAGEM DE DADOS</h2>
-                <a href="#walkie-area" class="text-2xl text-slate-300" aria-label="Fechar">×</a>
+                <a href="#walkie-area" class="botao-fechar" aria-label="Fechar rolagem de dados" title="Fechar rolagem de dados"></a>
             </div>
 
             <div class="rounded border border-amber-700 bg-black/30 p-3">
@@ -2842,7 +2841,7 @@
         <div class="comm-modal-card rolagem-atributo-card">
             <div class="flex justify-between items-center gap-3 border-b border-slate-700 pb-3">
                 <h2 id="rolagem-atributo-titulo" class="fonte-titulo text-xl text-amber-200">ROLAR ATRIBUTO</h2>
-                <button id="rolagem-atributo-fechar" type="button" class="text-2xl text-slate-300" aria-label="Fechar">×</button>
+                <button id="rolagem-atributo-fechar" type="button" class="botao-fechar" aria-label="Fechar teste de atributo" title="Fechar teste de atributo"></button>
             </div>
             <p id="rolagem-atributo-instrucao" class="text-sm text-amber-100/80"></p>
             <label class="flex flex-col gap-2 text-sm"><span id="rolagem-atributo-bonus-label">Bônus (pode ser positivo ou negativo):</span>
