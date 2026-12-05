@@ -95,7 +95,7 @@ export function trilhasMaisRecentes(lista) {
     for (const doc of lista.filter(doc => ehRegistroDaTrilha(doc) && doc.grupoId === GRUPO_TRILHA).sort(maisRecente)) {
         if (porDestinatario.has(doc.recipientUid)) continue;
         const dados = decodificar(doc);
-        if (!dados || typeof dados.sessao !== 'string' || !['tocando', 'pausado', 'parado'].includes(dados.modo)) continue;
+        if (!dados || typeof dados.sessao !== 'string' || !['tocando', 'pausado', 'aguardando', 'parado'].includes(dados.modo)) continue;
         if (dados.modo !== 'parado' && (!idValido(dados.audio) || !Number.isFinite(dados.posicao) || dados.posicao < 0)) continue;
         porDestinatario.set(doc.recipientUid, {
             ...dados, id: doc.id, uid: doc.recipientUid, horario: horario(doc),
@@ -109,10 +109,68 @@ function posicaoAtual(sinal) {
     return (sinal.posicao || 0) + (sinal.modo === 'tocando' ? Math.max(0, Date.now() - sinal.horario) / 1000 : 0);
 }
 
-function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
+function configurarCompactacao(painel) {
+    const botao = painel.querySelector('[data-trilha-compactar]');
+    botao.addEventListener('click', () => {
+        const compacto = painel.toggleAttribute('data-trilha-compacto');
+        botao.setAttribute('aria-expanded', String(!compacto));
+        botao.textContent = compacto ? 'Expandir' : 'Recolher';
+    });
+}
+
+function configurarMovimento(painel) {
+    const mover = painel.querySelector('[data-trilha-mover]');
+    const margem = 8;
+    let posicao, arrasto;
+
+    function posicionar(x, y) {
+        if (painel.hidden || getComputedStyle(painel).position !== 'fixed') return;
+        const { offsetWidth, offsetHeight } = painel;
+        posicao = {
+            x: Math.max(margem, Math.min(x, document.documentElement.clientWidth - offsetWidth - margem)),
+            y: Math.max(margem, Math.min(y, window.innerHeight - offsetHeight - margem))
+        };
+        painel.style.setProperty('--trilha-x', posicao.x + 'px');
+        painel.style.setProperty('--trilha-y', posicao.y + 'px');
+        painel.setAttribute('data-trilha-posicionada', '');
+    }
+
+    function ajustar() { if (posicao) posicionar(posicao.x, posicao.y); }
+    new ResizeObserver(ajustar).observe(painel);
+    window.addEventListener('resize', ajustar);
+
+    mover.addEventListener('pointerdown', evento => {
+        if (evento.button !== 0 || arrasto) return;
+        const { left, top } = painel.getBoundingClientRect();
+        arrasto = { id: evento.pointerId, x: evento.clientX - left, y: evento.clientY - top };
+        mover.setPointerCapture(arrasto.id);
+    });
+    window.addEventListener('pointermove', evento => {
+        if (arrasto?.id === evento.pointerId) posicionar(evento.clientX - arrasto.x, evento.clientY - arrasto.y);
+    });
+    function soltar(evento) { if (arrasto?.id === evento.pointerId) arrasto = null; }
+    window.addEventListener('pointerup', soltar);
+    window.addEventListener('pointercancel', soltar);
+    mover.addEventListener('keydown', evento => {
+        if (evento.key === 'Home') {
+            evento.preventDefault();
+            posicao = null;
+            painel.removeAttribute('data-trilha-posicionada');
+            return;
+        }
+        const passos = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[evento.key];
+        if (!passos) return;
+        evento.preventDefault();
+        const { left, top } = painel.getBoundingClientRect();
+        posicionar(left + passos[0], top + passos[1]);
+    });
+}
+
+function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () => {} } = {}) {
     const janela = painel.querySelector('[data-trilha-player]');
     const status = painel.querySelector('[data-trilha-player-status]');
     const controleVolume = painel.querySelector('[data-trilha-volume]');
+    const liberarReproducao = painel.querySelector('[data-trilha-liberar]');
     const audio = document.createElement('audio');
     const video = document.createElement('video');
     video.playsInline = true;
@@ -121,7 +179,7 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
     janela.replaceChildren(audio);
     let sinal = null, faixa = '', url = '', versao = 0, pedido = '';
     let permitir = false;
-    let midia = audio, youtube = null, youtubePronto = false, prazoYoutube, carregamentoArquivo;
+    let midia = audio, youtube = null, youtubePronto = false, prazoYoutube, carregamentoArquivo, finalizado;
 
     try { controleVolume.value = localStorage.getItem('volume-trilha-radio') ?? controleVolume.defaultValue; } catch {}
     function ajustarVolume() {
@@ -137,6 +195,8 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
         versao++;
         pedido = '';
         faixa = '';
+        liberarReproducao.hidden = true;
+        liberarReproducao.textContent = 'Liberar reprodução';
         carregamentoArquivo?.abort();
         carregamentoArquivo = null;
         clearTimeout(prazoYoutube);
@@ -149,6 +209,7 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
         if (url) URL.revokeObjectURL(url);
         url = '';
         janela.removeAttribute('data-trilha-video');
+        janela.removeAttribute('data-trilha-youtube-player');
     }
 
     function sincronizar(forcar = false) {
@@ -158,7 +219,10 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
         if (youtubePronto) {
             if (forcar || Math.abs(youtube.getCurrentTime() - proximaPosicao) > 2) youtube.seekTo(proximaPosicao, true);
             if (sinal.modo === 'tocando') youtube.playVideo();
-            else youtube.pauseVideo();
+            else {
+                liberarReproducao.hidden = true;
+                youtube.pauseVideo();
+            }
             return;
         }
         if (ID_YOUTUBE.test(faixa) || midia.readyState < 1) return;
@@ -167,24 +231,32 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
             midia.currentTime = Math.max(0, Math.min(proximaPosicao, duracao));
         }
         if (sinal.modo !== 'tocando') {
+            liberarReproducao.hidden = true;
             midia.pause();
             return;
         }
-        if (proximaPosicao >= duracao) return;
+        if (proximaPosicao >= duracao) {
+            terminou(duracao);
+            return;
+        }
         const atual = sinal;
         midia.play().catch(erro => {
             if (atual !== sinal || erro.name === 'AbortError') return;
-            status.textContent = erro.name === 'NotAllowedError'
-                ? 'Toque em Play no player para liberar a reprodução.'
-                : 'Não foi possível reproduzir esse formato neste navegador.';
+            liberarReproducao.hidden = erro.name !== 'NotAllowedError';
+            status.textContent = liberarReproducao.hidden
+                ? 'Não foi possível reproduzir esse formato neste navegador.'
+                : 'O navegador pediu um toque para liberar a reprodução.';
         });
     }
 
-    function terminou() {
-        if (sinal?.modo === 'tocando' && sinal.audio === faixa) aoTerminar(sinal);
+    function terminou(duracao) {
+        if (sinal?.modo !== 'tocando' || sinal.audio !== faixa || finalizado === sinal.id) return;
+        finalizado = sinal.id;
+        aoTerminar(sinal, Number.isFinite(duracao) ? duracao : posicaoAtual(sinal));
     }
     for (const elemento of [audio, video]) {
-        elemento.controls = true;
+        elemento.controls = !jogador;
+        elemento.disableRemotePlayback = jogador;
         elemento.preload = 'auto';
         elemento.addEventListener('loadedmetadata', () => {
             if (elemento !== midia || !url) return;
@@ -194,14 +266,27 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
         elemento.addEventListener('error', () => {
             if (elemento === midia && url) status.textContent = 'Este arquivo não pôde ser reproduzido. Para vídeo, tente MP4.';
         });
-        elemento.addEventListener('ended', terminou);
+        elemento.addEventListener('playing', () => {
+            if (elemento !== midia) return;
+            liberarReproducao.hidden = true;
+            status.textContent = '';
+        });
+        elemento.addEventListener('ended', () => {
+            if (elemento === midia) terminou(midia.duration);
+        });
     }
+    video.disablePictureInPicture = jogador;
+    liberarReproducao.addEventListener('click', () => {
+        if (faixa) sincronizar();
+        else preparar();
+    });
 
     async function prepararYoutube(id, tentativa) {
         const YT = await apiYoutube();
         if (tentativa !== versao) return;
         faixa = id;
         janela.setAttribute('data-trilha-video', '');
+        janela.setAttribute('data-trilha-youtube-player', '');
         const suporte = document.createElement('div');
         janela.replaceChildren(suporte);
         function falhou() {
@@ -212,7 +297,7 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
         prazoYoutube = setTimeout(falhou, 15000);
         youtube = new YT.Player(suporte, {
             videoId: id.slice(2),
-            playerVars: { playsinline: 1, origin: location.origin },
+            playerVars: { playsinline: 1, origin: location.origin, controls: jogador ? 0 : 1, disablekb: jogador ? 1 : 0, fs: jogador ? 0 : 1 },
             events: {
                 onReady(evento) {
                     if (tentativa !== versao) return;
@@ -224,11 +309,21 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
                     sincronizar(true);
                 },
                 onStateChange(evento) {
-                    if (tentativa === versao && evento.data === YT.PlayerState.ENDED) terminou();
+                    if (tentativa !== versao) return;
+                    if (evento.data === YT.PlayerState.ENDED) terminou(youtube.getDuration());
+                    else if (evento.data === YT.PlayerState.PLAYING) {
+                        liberarReproducao.hidden = true;
+                        status.textContent = '';
+                        if (jogador && sinal?.modo !== 'tocando') youtube.pauseVideo();
+                    }
+                    else if (evento.data === YT.PlayerState.PAUSED && jogador && sinal?.modo === 'tocando'
+                        && !document.hidden && liberarReproducao.hidden) sincronizar();
                 },
                 onError: falhou,
                 onAutoplayBlocked() {
-                    if (tentativa === versao) status.textContent = 'Toque em Play no vídeo para começar.';
+                    if (tentativa !== versao) return;
+                    liberarReproducao.hidden = false;
+                    status.textContent = 'O navegador pediu um toque para liberar o vídeo.';
                 }
             }
         });
@@ -261,6 +356,8 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
         } catch (erro) {
             if (tentativa === versao) {
                 status.textContent = 'Não foi possível carregar a faixa. Confira a conexão e tente retomar.';
+                liberarReproducao.textContent = 'Tentar carregar novamente';
+                liberarReproducao.hidden = false;
                 console.error('Falha ao abrir a faixa:', erro);
             }
         } finally {
@@ -273,7 +370,8 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
 
     return {
         atualizar(proximo, ativo) {
-            const mudouSessao = sinal && proximo?.sessao !== sinal.sessao;
+            const reiniciarFaixa = sinal && (proximo?.sessao !== sinal.sessao || proximo?.indice !== sinal.indice
+                || (sinal.modo === 'aguardando' && proximo?.modo === 'tocando'));
             sinal = proximo;
             permitir = ativo;
             janela.hidden = !proximo || proximo.modo === 'parado' || !ativo;
@@ -282,71 +380,29 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
                 status.textContent = '';
                 return;
             }
-            if (mudouSessao && faixa === proximo.audio) sincronizar(true);
+            if (reiniciarFaixa && faixa === proximo.audio) sincronizar(true);
             else preparar();
-        },
-        retomar() { preparar(); }
+        }
     };
 }
 
-export function configurarTrilhaJogador(painel, { mudarDock, abrirChat, indicar, baixarAudio }) {
-    const texto = painel.querySelector('[data-trilha-jogador-status]');
-    const ouvir = painel.querySelector('[data-trilha-ouvir]');
-    const fechar = painel.querySelector('[data-trilha-fechar-player]');
-    const player = montarPlayer(painel, baixarAudio);
-    let sinal = null, playerAberto = false, pausaLocal = false;
-
-    function exibir() {
-        painel.hidden = !sinal;
-        painel.toggleAttribute('data-trilha-aceita', playerAberto);
-        if (sinal) texto.textContent = sinal.modo === 'pausado' ? 'O Mestre pausou a reprodução.' : 'Reprodução do Mestre.';
-        ouvir.textContent = !playerAberto ? 'Reabrir player' : pausaLocal ? 'Retomar trilha' : 'Pausar trilha';
-        ouvir.disabled = sinal?.modo === 'pausado' && !playerAberto;
-        indicar(Boolean(sinal));
-        mudarDock(playerAberto && Boolean(sinal));
-    }
-
-    ouvir.addEventListener('click', () => {
-        if (!sinal) return;
-        if (!playerAberto) {
-            playerAberto = true;
-            pausaLocal = false;
-            player.atualizar(sinal, true);
-        } else if (pausaLocal) {
-            pausaLocal = false;
-            player.atualizar(sinal, true);
-            player.retomar();
-        } else {
-            pausaLocal = true;
-            player.atualizar({ ...sinal, modo: 'pausado' }, true);
-        }
-        painel.toggleAttribute('data-trilha-pausa-local', pausaLocal);
-        exibir();
-    });
-
-    fechar.addEventListener('click', () => {
-        playerAberto = pausaLocal = false;
-        painel.removeAttribute('data-trilha-pausa-local');
-        player.atualizar(sinal, false);
-        exibir();
-    });
-    painel.querySelector('[data-trilha-chat]').addEventListener('click', abrirChat);
+export function configurarTrilhaJogador(painel, { indicar, baixarAudio }) {
+    const titulo = painel.querySelector('h3');
+    const player = montarPlayer(painel, baixarAudio, { jogador: true });
+    configurarCompactacao(painel);
+    let sinal = null;
 
     return {
         atualizar(proximo) {
             if (!proximo || proximo.expirou || proximo.modo === 'parado') proximo = null;
             if (proximo?.id === sinal?.id) return;
-            if (proximo?.sessao !== sinal?.sessao) {
-                playerAberto = Boolean(proximo);
-                pausaLocal = false;
-                painel.removeAttribute('data-trilha-pausa-local');
-            }
             sinal = proximo;
-            exibir();
-            if (playerAberto && pausaLocal) player.atualizar({ ...sinal, modo: 'pausado' }, true);
-            else player.atualizar(sinal, playerAberto);
-        },
-        dockAtivo: () => playerAberto && Boolean(sinal)
+            painel.hidden = !sinal;
+            titulo.textContent = sinal?.modo === 'aguardando' ? 'Aguardando o Mestre'
+                : sinal?.modo === 'pausado' ? 'Rádio pausado pelo Mestre' : 'Rádio da mesa';
+            indicar(Boolean(sinal));
+            player.atualizar(sinal, Boolean(sinal));
+        }
     };
 }
 
@@ -363,6 +419,7 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
     const pausar = consoleRadio.querySelector('[data-trilha-pausar]');
     const proxima = consoleRadio.querySelector('[data-trilha-proxima]');
     const parar = consoleRadio.querySelector('[data-trilha-parar]');
+    const autoAvancar = consoleRadio.querySelector('[data-trilha-avanco]');
     const excluir = painel.querySelector('[data-trilha-excluir]');
     const fila = painel.querySelector('[data-trilha-fila]');
     const total = painel.querySelector('[data-trilha-total]');
@@ -378,10 +435,21 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
     const percentualEnvio = envio.querySelector('[data-trilha-envio-percentual]');
     let faixasEditadas = [];
     let nomeCarregado = '';
-    let jogadores = [], registros = [], playlists = [], atual = null, ocupado = false;
-    const player = montarPlayer(consoleRadio, baixarAudio, sinal => {
-        if (ocupado || atual?.sinal.id !== sinal.id) return;
-        executar(temProxima() ? avancar : encerrar);
+    let jogadores = [], registros = [], playlists = [], atual = null, ocupado = false, fimPendente = null;
+    const chaveFila = 'trilha-radio-fila-ativa';
+    const chaveAvanco = 'trilha-radio-avanco-automatico';
+    configurarCompactacao(consoleRadio);
+    configurarMovimento(consoleRadio);
+    try { autoAvancar.checked = localStorage.getItem(chaveAvanco) !== 'nao'; } catch {}
+    autoAvancar.addEventListener('change', () => {
+        try { localStorage.setItem(chaveAvanco, autoAvancar.checked ? 'sim' : 'nao'); } catch {}
+    });
+    const player = montarPlayer(consoleRadio, baixarAudio, {
+        aoTerminar(sinal, duracao) {
+            if (atual?.sinal.id !== sinal.id) return;
+            fimPendente = { id: sinal.id, duracao };
+            tratarFimDaFaixa();
+        }
     });
 
     function destinatarios() {
@@ -489,6 +557,18 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
 
     function temProxima() { return Boolean(atual && atual.indice + 1 < atual.faixas.length); }
 
+    function tratarFimDaFaixa() {
+        if (ocupado || !fimPendente) return;
+        const fim = fimPendente;
+        fimPendente = null;
+        if (atual?.sinal.id !== fim.id) return;
+        executar(() => {
+            if (!temProxima()) return encerrar();
+            if (autoAvancar.checked) return avancar();
+            return transmitir(atual, 'aguardando', atual.indice, fim.duracao);
+        });
+    }
+
     function atualizarBotoes() {
         listaJogadores.hidden = escolha.value !== 'escolher';
         nova.disabled = arquivos.disabled = nome.disabled = linkYoutube.disabled = adicionarYoutube.disabled = ocupado;
@@ -496,13 +576,15 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
         consoleRadio.hidden = !atual;
         iniciar.disabled = ocupado || !destinatarios().length || !faixasEditadas.length;
         pausar.disabled = ocupado || !atual;
-        pausar.textContent = atual?.sinal.modo === 'pausado' ? 'Retomar para jogadores' : 'Pausar para jogadores';
+        pausar.textContent = atual?.sinal.modo === 'aguardando' ? 'Repetir faixa'
+            : atual?.sinal.modo === 'pausado' ? 'Retomar para jogadores' : 'Pausar para jogadores';
         proxima.disabled = ocupado || !temProxima();
         parar.disabled = ocupado || !atual;
         excluir.disabled = ocupado || !salvas.value;
         painel.querySelector('[data-trilha-salvar]').disabled = ocupado || !faixasEditadas.length;
         painel.querySelector('[data-trilha-carregar]').disabled = ocupado || !salvas.value;
-        andamento.textContent = atual ? (atual.sinal.modo === 'pausado' ? 'Pausada' : 'No ar') + ' · Faixa ' + (atual.indice + 1) + ' de ' + atual.faixas.length + ' · ' + atual.destinos.length + (atual.destinos.length === 1 ? ' jogador' : ' jogadores') : 'Nenhuma trilha no ar.';
+        const estados = { tocando: 'No ar', pausado: 'Pausada', aguardando: 'Aguardando próxima faixa' };
+        andamento.textContent = atual ? estados[atual.sinal.modo] + ' · Faixa ' + (atual.indice + 1) + ' de ' + atual.faixas.length + ' · ' + atual.destinos.length + (atual.destinos.length === 1 ? ' jogador' : ' jogadores') : 'Nenhuma trilha no ar.';
     }
 
     async function executar(acao) {
@@ -518,11 +600,12 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
         } finally {
             ocupado = false;
             atualizarBotoes();
+            tratarFimDaFaixa();
         }
     }
 
     async function transmitir(base, modo, indice, posicao) {
-        const sinal = { sessao: base.sessao, modo, audio: base.faixas[indice] || '', posicao };
+        const sinal = { sessao: base.sessao, modo, audio: base.faixas[indice] || '', posicao, indice };
         const ativos = [...trilhasMaisRecentes(registros).values()].filter(doc => !doc.expirou && doc.modo !== 'parado');
         const anteriores = new Set([...(atual?.destinos || []), ...ativos.map(doc => doc.uid)]);
         const comandos = new Map(base.destinos.map(uid => [uid, sinal]));
@@ -531,6 +614,10 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
         }
         const retorno = await enviar(comandos, registros);
         atual = modo === 'parado' ? null : { ...base, indice, sinal: { ...sinal, id: retorno.id, horario: retorno.horario } };
+        try {
+            if (atual) sessionStorage.setItem(chaveFila, JSON.stringify({ sessao: base.sessao, faixas: base.faixas }));
+            else sessionStorage.removeItem(chaveFila);
+        } catch {}
         player.atualizar(atual?.sinal || null, Boolean(atual));
         moldura.hidden = tela.hidden;
     }
@@ -565,6 +652,10 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
     parar.addEventListener('click', () => executar(encerrar));
     pausar.addEventListener('click', () => executar(async () => {
         if (!atual) return;
+        if (atual.sinal.modo === 'aguardando') {
+            await transmitir(atual, 'tocando', atual.indice, 0);
+            return;
+        }
         const modo = atual.sinal.modo === 'tocando' ? 'pausado' : 'tocando';
         await transmitir(atual, modo, atual.indice, posicaoAtual(atual.sinal));
     }));
@@ -633,7 +724,16 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
             const ativas = [...trilhasMaisRecentes(registros).values()].filter(s => !s.expirou && s.modo !== 'parado');
             if (!atual && !ocupado && ativas.length) {
                 const sinal = ativas.sort((a,b) => b.horario - a.horario)[0];
-                atual = { sinal, sessao: sinal.sessao, destinos: ativas.filter(s => s.sessao === sinal.sessao).map(s => s.uid), indice: 0, faixas: [sinal.audio] };
+                let faixas = [sinal.audio], indice = 0;
+                try {
+                    const filaAnterior = JSON.parse(sessionStorage.getItem(chaveFila));
+                    if (filaAnterior?.sessao === sinal.sessao && Array.isArray(filaAnterior.faixas)
+                        && filaAnterior.faixas.every(idValido) && filaAnterior.faixas[sinal.indice] === sinal.audio) {
+                        faixas = filaAnterior.faixas;
+                        indice = sinal.indice;
+                    }
+                } catch {}
+                atual = { sinal, sessao: sinal.sessao, destinos: ativas.filter(s => s.sessao === sinal.sessao).map(s => s.uid), indice, faixas };
                 player.atualizar(sinal, true);
                 moldura.hidden = tela.hidden;
             }
@@ -641,6 +741,7 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
         },
         reiniciar() {
             atual = null;
+            fimPendente = null;
             registros = [];
             playlists = [];
             faixasEditadas = [];

@@ -35,7 +35,7 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=visor-3';
 import { configurarTrilhaMestre, configurarTrilhaJogador, ehRegistroDaTrilha, trilhasMaisRecentes,
-    GRUPO_TRILHA, GRUPO_PLAYLIST, ID_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=midia-2';
+    GRUPO_TRILHA, GRUPO_PLAYLIST, ID_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=midia-3';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 
@@ -3827,30 +3827,10 @@ async function apagarPlaylistTrilha(registro) {
     await deleteDoc(doc(db, 'comunicacoes', registro.id));
 }
 
-function minimizarChatParaTrilha(modal) {
-    modal.classList.remove('hidden');
-    modal.classList.add('trilha-chat-minimizado');
-    modal.setAttribute('aria-modal', 'false');
-    modal.removeAttribute('aria-labelledby');
-    modal.setAttribute('aria-label', 'Player da trilha do Mestre');
-}
-
-function atualizarDockTrilhaJogador(ativo) {
-    const modal = document.getElementById('comm-modal-jogador');
-    if (ativo && modal.classList.contains('hidden')) {
-        minimizarChatParaTrilha(modal);
-    } else if (!ativo && modal.classList.contains('trilha-chat-minimizado')) {
-        modal.classList.remove('trilha-chat-minimizado');
-        modal.classList.add('hidden');
-    }
-}
-
 function configurarRecepcaoTrilha() {
     if (!trilhaJogador) {
         trilhaJogador = configurarTrilhaJogador(document.getElementById('trilha-jogador'), {
             baixarAudio: baixarArquivoTrilha,
-            mudarDock: atualizarDockTrilhaJogador,
-            abrirChat: commAbrirModalJogador,
             indicar(ativa) {
                 document.getElementById('walkie-trilha-status').textContent = ativa ? 'TRILHA DISPONÍVEL' : 'CANAL SEGURO';
             }
@@ -3863,21 +3843,12 @@ function commAbrirModalJogador() {
 
     commPararAlerta();
     const modal = document.getElementById('comm-modal-jogador');
-    modal.classList.remove('hidden', 'trilha-chat-minimizado');
-    modal.removeAttribute('aria-label');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-labelledby', 'comm-modal-titulo');
+    modal.classList.remove('hidden');
     const tela=document.getElementById('walkie-screen-main');if(tela)tela.textContent='CANAL DE COMUNICAÇÃO';
     commRenderizarHistoricoJogador();
 }
 function commFecharModalJogador() {
-    const modal = document.getElementById('comm-modal-jogador');
-    if (!trilhaJogador?.dockAtivo()) {
-        modal.classList.add('hidden');
-        return;
-    }
-    minimizarChatParaTrilha(modal);
-    modal.querySelector('[data-trilha-chat]').focus();
+    document.getElementById('comm-modal-jogador').classList.add('hidden');
 }
 
 function commProcessarMensagensJogador(lista) {
@@ -3887,7 +3858,7 @@ function commProcessarMensagensJogador(lista) {
 
     const recebidas = lista.filter(m => m.recipientUid === usuarioAtual?.uid && !rolagemIdDaMensagem(m));
 
-    const modalAberto = document.getElementById('comm-modal-jogador').matches(':not(.hidden):not(.trilha-chat-minimizado)');
+    const modalAberto = document.getElementById('comm-modal-jogador').matches(':not(.hidden)');
 
     const novasRecebidas = recebidas.filter(m => !anteriores.has(m.id));
 

@@ -1945,7 +1945,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=midia-1">
+    <link rel="stylesheet" href="central-mestre.css?v=midia-3">
 </head>
 <body>
     <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4">
@@ -2067,19 +2067,27 @@
                 <section id="trilha-console-mestre" class="trilha-radio trilha-console trilha-console-flutuante" hidden aria-labelledby="trilha-console-titulo" data-trilha-estado="espera">
                     <header class="trilha-console-cabecalho">
                         <h3 id="trilha-console-titulo">Rádio da mesa</h3>
+                        <div class="trilha-painel-botoes">
+                            <button type="button" data-trilha-mover aria-label="Mover rádio" title="Arraste ou use as setas para mover. Home volta ao canto."><i class="fa-solid fa-up-down-left-right" aria-hidden="true"></i></button>
+                            <button type="button" data-trilha-compactar aria-expanded="true" aria-controls="trilha-console-corpo">Recolher</button>
+                        </div>
                         <p data-trilha-faixa role="status">Nenhuma trilha no ar.</p>
                     </header>
+                    <div class="trilha-console-corpo" id="trilha-console-corpo">
                     <div class="trilha-visor-espera" aria-hidden="true"><i class="fa-solid fa-tower-broadcast"></i></div>
                     <div class="trilha-console-moldura" data-trilha-moldura hidden>
                         <div class="trilha-radio-tela" data-trilha-player hidden></div>
                     </div>
                     <label class="trilha-radio-volume">Seu volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
+                    <label class="trilha-avanco"><input type="checkbox" data-trilha-avanco checked> Tocar próxima faixa automaticamente</label>
                     <div class="trilha-radio-acoes trilha-console-acoes">
                         <button type="button" data-trilha-pausar disabled>Pausar para jogadores</button>
                         <button type="button" data-trilha-proxima disabled>Próxima faixa</button>
                         <button type="button" data-trilha-parar disabled>Encerrar trilha</button>
                     </div>
+                    <button type="button" class="trilha-liberar" data-trilha-liberar hidden>Liberar reprodução</button>
                     <p class="trilha-radio-status" data-trilha-player-status role="status"></p>
+                    </div>
                 </section>
                 <section class="gm-tab-panel" id="gm-painel-trilhas" aria-labelledby="gm-trilhas-titulo" hidden>
                     <div id="trilha-mestre" class="trilha-radio trilha-mestre">
@@ -2600,22 +2608,23 @@
         </div>
     </div>
 
+    <section id="trilha-jogador" class="trilha-radio trilha-radio-jogador" aria-labelledby="trilha-jogador-titulo" hidden>
+        <header class="trilha-jogador-cabecalho">
+            <h3 id="trilha-jogador-titulo">Rádio da mesa</h3>
+            <button type="button" data-trilha-compactar aria-expanded="true" aria-controls="trilha-jogador-controles">Recolher</button>
+        </header>
+        <div class="trilha-radio-tela" data-trilha-player hidden></div>
+        <div id="trilha-jogador-controles" class="trilha-jogador-controles">
+            <label class="trilha-radio-volume">Volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
+        </div>
+        <button type="button" class="trilha-liberar" data-trilha-liberar hidden>Liberar reprodução</button>
+        <p data-trilha-player-status class="trilha-radio-status" role="status"></p>
+    </section>
+
     <!-- MODAL DO CHAT -->
     <div id="comm-modal-jogador" class="comm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="comm-modal-titulo">
         <div class="comm-modal-card">
             <div class="flex justify-between items-center gap-3 border-b border-slate-700 pb-3"><div><h2 id="comm-modal-titulo" class="fonte-titulo text-2xl text-sky-200">CANAL DE COMUNICAÇÃO</h2><p class="text-xs text-slate-400">Mensagens recebidas e enviadas</p></div><button id="comm-fechar-modal" class="text-2xl text-slate-300 hover:text-white" aria-label="Fechar">×</button></div>
-            <section id="trilha-jogador" class="trilha-radio trilha-radio-jogador" aria-label="Trilha do Mestre" hidden>
-                <h3>Trilha do Mestre</h3>
-                <p data-trilha-jogador-status role="status"></p>
-                <div class="trilha-radio-acoes">
-                    <button type="button" data-trilha-ouvir>Pausar trilha</button>
-                    <button type="button" data-trilha-chat>Abrir chat</button>
-                    <button type="button" data-trilha-fechar-player>Fechar player</button>
-                </div>
-                <label class="trilha-radio-volume">Volume da trilha <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
-                <div class="trilha-radio-tela" data-trilha-player hidden></div>
-                <p data-trilha-player-status class="trilha-radio-status" role="status"></p>
-            </section>
             <div id="comm-jogador-historico" class="comm-chat-list"></div>
             <div class="border-t border-slate-700 pt-3"><textarea id="comm-jogador-texto" rows="2" maxlength="2000" placeholder="Digite uma resposta para o Mestre..." class="w-full rounded bg-slate-900 border border-slate-600 p-3 text-white"></textarea><div class="flex justify-end mt-2"><button id="comm-jogador-enviar" class="rounded bg-sky-700 hover:bg-sky-600 px-5 py-2 font-bold">ENVIAR</button></div></div>
         </div>
@@ -2729,7 +2738,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=midia-2"></script>
+    <script type="module" src="script.js?v=midia-3"></script>
 </body>
 </html>
 
