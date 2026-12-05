@@ -366,6 +366,37 @@
         /* Mochila compacta e cofre de armazenamento */
         .inventario-grid { align-content: start; grid-auto-rows: auto; flex: none; gap: 10px; }
         .inventario-grid > .slot-vazio { aspect-ratio: 1; min-width: 0; }
+        .inventario-resumo {
+            margin: 0;
+            padding: 6px 12px;
+            border: 2px solid #6f5034;
+            border-radius: 7px;
+            background: #211913;
+            color: #fff3dc;
+            font: 600 1.0625rem/1.2 'Barlow Condensed', sans-serif;
+        }
+        .inventario-resumo > div {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: baseline;
+            gap: .65rem;
+            padding: .46rem 0;
+        }
+        .inventario-resumo > div + div { border-top: 1px solid #59402d; }
+        .inventario-resumo dt { overflow-wrap: anywhere; }
+        .inventario-resumo dd {
+            margin: 0;
+            text-align: right;
+            white-space: nowrap;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .inventario-resumo .inventario-resumo-total {
+            border-top-color: #bc976a;
+            color: #ffe0a4;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
         .cofre-panel { margin: 0 16px 16px; padding: 12px; border: 2px solid #5c3a21; border-radius: 8px; background: linear-gradient(145deg, rgba(39,29,20,.94), rgba(18,15,12,.97)); color: #ead9bc; box-shadow: inset 0 0 16px rgba(0,0,0,.55), 0 4px 10px rgba(0,0,0,.35); }
         .cofre-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start; }
         .cofre-slot { aspect-ratio: 1; min-width: 0; border: 2px solid #80613d; border-radius: 6px; background: linear-gradient(145deg, rgba(94,68,42,.92), rgba(39,29,20,.98)); color: #ead9bc; box-shadow: inset 0 0 10px rgba(0,0,0,.5), 0 2px 5px rgba(0,0,0,.35); }
@@ -2562,16 +2593,24 @@
                         <h3 class="titulo-painel">INVENTÁRIO DA MOCHILA</h3>
                         <div class="p-3 md:p-4 flex-1 flex flex-col">
                             <div class="inventario-grid grid grid-cols-4 gap-2 mb-4" id="inventario"></div>
-                            <div class="flex flex-col gap-1 font-bold bg-[#1f1814] text-[#d8c3a5] p-2 rounded text-xs md:text-sm font-papel border-2 border-[#5c3a21]">
-                                <div class="flex flex-col md:flex-row justify-between items-center gap-1 md:gap-0">
-                                    <span><i class="fa-solid fa-briefcase text-lg mr-1"></i> ESPAÇOS: <span id="espacos">0</span>/16</span>
-                                    <span>PESO DOS ITENS: <span id="peso-total">0</span> kg</span>
+                            <dl class="inventario-resumo">
+                                <div>
+                                    <dt><i class="fa-solid fa-briefcase mr-1" aria-hidden="true"></i> Espaços</dt>
+                                    <dd><span id="espacos">0</span>/16</dd>
                                 </div>
-                                <div class="flex flex-col md:flex-row justify-between items-center border-t border-[#5c3a21] pt-1 mt-1 gap-1 md:gap-0">
-                                    <span>PESO DO PERSONAGEM + EQUIPAMENTO: <span id="peso-total-personagem">0</span> kg</span>
-                                    <span class="text-[#c42929]">PESO TOTAL: <span id="peso-total-geral">0</span> kg</span>
+                                <div>
+                                    <dt>Peso do inventário</dt>
+                                    <dd><span id="peso-total">0.00</span> kg</dd>
                                 </div>
-                            </div>
+                                <div>
+                                    <dt>Peso do personagem + equipamentos</dt>
+                                    <dd><span id="peso-total-personagem">0.00</span> kg</dd>
+                                </div>
+                                <div class="inventario-resumo-total">
+                                    <dt>Peso total</dt>
+                                    <dd><span id="peso-total-geral">0.00</span> kg</dd>
+                                </div>
+                            </dl>
                             <div id="walkie-desktop-slot" aria-label="Rádio comunicador"></div>
                         </div>
                     </section>
