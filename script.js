@@ -4161,11 +4161,19 @@ function rolagemAtualizarPrivacidadeMestre() {
     }
 }
 
-function rolagemInterpretarFormula(texto) {
-    const formula = String(texto || '').toLowerCase().replace(/\s+/g, '');
+function rolagemInterpretarFormula(texto, modificadorExtra = 0) {
+    // Um espaço entre o fim de um termo e o próximo dado equivale a uma soma.
+    let formula = String(texto || '').toLowerCase()
+        .replaceAll('−', '-')
+        .replace(/(\d)\s+(?=\d{1,2}\s*d\s*\d)/g, '$1+')
+        .replace(/\s+/g, '');
 
-    if (!formula || formula.length > 50) {
-        throw new Error('Digite uma fórmula de dados válida.');
+    if (modificadorExtra) {
+        formula += `${modificadorExtra > 0 ? '+' : '-'}${Math.abs(modificadorExtra)}`;
+    }
+    if (!formula) throw new Error('Digite uma fórmula de dados válida.');
+    if (formula.length > 50) {
+        throw new Error('A fórmula, incluindo o bônus ou a penalidade, pode ter até 50 caracteres.');
     }
 
     let posicao = 0;
@@ -4181,7 +4189,7 @@ function rolagemInterpretarFormula(texto) {
             /^([+-]?)(?:(\d{1,2})d(100|20|12|10|8|6|4)|(\d{1,4}))/i
         );
 
-        if (!correspondencia) {
+        if (!correspondencia || (posicao > 0 && !correspondencia[1])) {
             throw new Error('Fórmula inválida. Exemplos: 2d6+4 ou 1d4+1d8+4.');
         }
 
@@ -4219,7 +4227,7 @@ function rolagemInterpretarFormula(texto) {
         throw new Error('A fórmula precisa conter pelo menos um dado.');
     }
 
-    return { dados, total };
+    return { dados, total, formula };
 }
 
 function rolagemCriarDadoVisual(lados, valor, rotulo, tema) {
@@ -4810,6 +4818,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         return false;
     }
 
+    let modificador = 0;
     if (formulaSobrescrita === null && campoModificador) {
         const texto = campoModificador.value.trim().replace(/^−/, '-');
         if (texto && !/^[+-]?\d{1,4}$/.test(texto)) {
@@ -4817,22 +4826,13 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
             campoModificador.focus();
             return false;
         }
-        const modificador = Number(texto);
-        if (modificador) {
-            const sinal = modificador > 0 ? '+' : '-';
-            formulaParaUsar = `${formulaParaUsar.replace(/\s+/g, '')}${sinal}${Math.abs(modificador)}`;
-            if (formulaParaUsar.length > 50) {
-                alert('A fórmula, incluindo o bônus ou a penalidade, pode ter até 50 caracteres.');
-                campoFormula.focus();
-                return false;
-            }
-        }
+        modificador = Number(texto);
     }
 
     let resultado;
 
     try {
-        resultado = rolagemInterpretarFormula(formulaParaUsar);
+        resultado = rolagemInterpretarFormula(formulaParaUsar, modificador);
     } catch (erro) {
         alert(erro.message);
         campoFormula.focus();
@@ -4876,6 +4876,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         }
     }
 
+    formulaParaUsar = resultado.formula;
     let expressaoRegistrada = formulaParaUsar;
     if (contextoAtributo?.tipo === 'percentual') {
         const base = Number(contextoAtributo.base);
