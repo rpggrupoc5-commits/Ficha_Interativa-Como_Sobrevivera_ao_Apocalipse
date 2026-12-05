@@ -33,7 +33,7 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=visor-3';
 import { configurarTrilhaMestre, configurarTrilhaJogador, ehRegistroDaTrilha, trilhasMaisRecentes,
-    GRUPO_TRILHA, GRUPO_PLAYLIST } from './trilhas-radio.js?v=trilhas-2';
+    GRUPO_TRILHA, GRUPO_PLAYLIST } from './trilhas-radio.js?v=trilhas-3';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 
@@ -3721,13 +3721,21 @@ async function apagarPlaylistTrilha(registro) {
     await deleteDoc(doc(db, 'comunicacoes', registro.id));
 }
 
+function minimizarChatParaTrilha(modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('trilha-chat-minimizado');
+    modal.setAttribute('aria-modal', 'false');
+    modal.removeAttribute('aria-labelledby');
+    modal.setAttribute('aria-label', 'Player da trilha do Mestre');
+}
+
 function atualizarDockTrilhaJogador(ativo) {
     const modal = document.getElementById('comm-modal-jogador');
-    if (modal.classList.contains('trilha-chat-minimizado') && !ativo) {
+    if (ativo && modal.classList.contains('hidden')) {
+        minimizarChatParaTrilha(modal);
+    } else if (!ativo && modal.classList.contains('trilha-chat-minimizado')) {
         modal.classList.remove('trilha-chat-minimizado');
         modal.classList.add('hidden');
-        modal.setAttribute('aria-modal', 'true');
-        modal.setAttribute('aria-labelledby', 'comm-modal-titulo');
     }
 }
 
@@ -3749,6 +3757,7 @@ function commAbrirModalJogador() {
     commPararAlerta();
     const modal = document.getElementById('comm-modal-jogador');
     modal.classList.remove('hidden', 'trilha-chat-minimizado');
+    modal.removeAttribute('aria-label');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'comm-modal-titulo');
     const tela=document.getElementById('walkie-screen-main');if(tela)tela.textContent='CANAL DE COMUNICAÇÃO';
@@ -3760,9 +3769,7 @@ function commFecharModalJogador() {
         modal.classList.add('hidden');
         return;
     }
-    modal.classList.add('trilha-chat-minimizado');
-    modal.setAttribute('aria-modal', 'false');
-    modal.removeAttribute('aria-labelledby');
+    minimizarChatParaTrilha(modal);
     modal.querySelector('[data-trilha-chat]').focus();
 }
 
@@ -3803,7 +3810,7 @@ function iniciarComunicacaoMestre() {
         });
     }
     if (!trilhaMestre) {
-        trilhaMestre = configurarTrilhaMestre(document.getElementById('trilha-mestre'), {
+        trilhaMestre = configurarTrilhaMestre(document.getElementById('trilha-mestre'), document.getElementById('trilha-console-mestre'), {
             enviar: publicarComandosTrilha,
             gravarPlaylist: gravarPlaylistTrilha,
             apagarPlaylist: apagarPlaylistTrilha
@@ -3831,7 +3838,6 @@ function iniciarComunicacaoJogador() {
     configurarRecepcaoTrilha();
     let primeiraAtualizacao = true;
     const atualizar = () => {
-        trilhaJogador.atualizar(trilhasMaisRecentes(recebidas).get(usuarioAtual?.uid));
         const mensagens = [...new Map([...recebidas, ...enviadas].map(m => [m.id, m])).values()]
             .filter(mensagem => !ehRegistroDaTrilha(mensagem));
         if (primeiraAtualizacao || mensagens.length !== commMensagens.size || mensagens.some(m => !commMensagens.has(m.id))) {
@@ -3839,7 +3845,14 @@ function iniciarComunicacaoJogador() {
             commProcessarMensagensJogador(mensagens);
         }
     };
-    commUnsubscribers.push(onSnapshot(query(collection(db,'comunicacoes'),where('recipientUid','==',usuarioAtual.uid)),snap=>{recebidas=snap.docs.map(d=>({id:d.id,...d.data()}));atualizar();},e=>console.error('Falha ao carregar mensagens recebidas:',e)));
+    const consultaRecebidas = query(collection(db, 'comunicacoes'), where('recipientUid', '==', usuarioAtual.uid));
+    commUnsubscribers.push(onSnapshot(consultaRecebidas, { includeMetadataChanges: true }, snap => {
+        recebidas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+        if (snap.metadata?.fromCache !== true) {
+            trilhaJogador.atualizar(trilhasMaisRecentes(recebidas).get(usuarioAtual?.uid));
+        }
+        atualizar();
+    }, erro => console.error('Falha ao carregar mensagens recebidas:', erro)));
     commUnsubscribers.push(onSnapshot(query(collection(db,'comunicacoes'),where('senderUid','==',usuarioAtual.uid)),snap=>{enviadas=snap.docs.map(d=>({id:d.id,...d.data()}));atualizar();},e=>console.error('Falha ao carregar mensagens enviadas:',e)));
 }
 

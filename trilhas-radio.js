@@ -178,9 +178,9 @@ function montarPlayer(painel, { aoTerminar = () => {} } = {}) {
     }
 
     const observador = new IntersectionObserver(entradas => {
-        visivel = entradas.some(entrada => entrada.isIntersecting && entrada.intersectionRatio >= .5);
+        visivel = entradas.some(entrada => entrada.isIntersecting && entrada.intersectionRatio >= .51);
         sincronizar();
-    }, { threshold: [.5] });
+    }, { threshold: [.51] });
     observador.observe(janela);
     document.addEventListener('visibilitychange', sincronizar);
 
@@ -216,22 +216,22 @@ export function configurarTrilhaJogador(painel, { mudarDock, abrirChat, indicar 
     const ouvir = painel.querySelector('[data-trilha-ouvir]');
     const fechar = painel.querySelector('[data-trilha-fechar-player]');
     const player = montarPlayer(painel);
-    let sinal = null, aceitou = false, pausaLocal = false;
+    let sinal = null, playerAberto = false, pausaLocal = false;
 
     function exibir() {
         painel.hidden = !sinal;
-        painel.toggleAttribute('data-trilha-aceita', aceitou);
-        if (sinal) texto.textContent = sinal.modo === 'pausado' ? 'O Mestre pausou a trilha.' : 'Trilha do Mestre disponível.';
-        ouvir.textContent = !aceitou ? 'Ouvir trilha' : pausaLocal ? 'Retomar trilha' : 'Pausar trilha';
-        ouvir.disabled = sinal?.modo === 'pausado' && !aceitou;
+        painel.toggleAttribute('data-trilha-aceita', playerAberto);
+        if (sinal) texto.textContent = sinal.modo === 'pausado' ? 'O Mestre pausou a trilha.' : 'Trilha do Mestre.';
+        ouvir.textContent = !playerAberto ? 'Reabrir player' : pausaLocal ? 'Retomar trilha' : 'Pausar trilha';
+        ouvir.disabled = sinal?.modo === 'pausado' && !playerAberto;
         indicar(Boolean(sinal));
-        mudarDock(aceitou && Boolean(sinal));
+        mudarDock(playerAberto && Boolean(sinal));
     }
 
     ouvir.addEventListener('click', () => {
         if (!sinal) return;
-        if (!aceitou) {
-            aceitou = true;
+        if (!playerAberto) {
+            playerAberto = true;
             pausaLocal = false;
             player.atualizar(sinal, true);
         } else if (pausaLocal) {
@@ -247,7 +247,7 @@ export function configurarTrilhaJogador(painel, { mudarDock, abrirChat, indicar 
     });
 
     fechar.addEventListener('click', () => {
-        aceitou = pausaLocal = false;
+        playerAberto = pausaLocal = false;
         painel.removeAttribute('data-trilha-pausa-local');
         player.atualizar(sinal, false);
         exibir();
@@ -258,17 +258,21 @@ export function configurarTrilhaJogador(painel, { mudarDock, abrirChat, indicar 
         atualizar(proximo) {
             if (!proximo || proximo.expirou || proximo.modo === 'parado') proximo = null;
             if (proximo?.id === sinal?.id) return;
+            if (proximo?.sessao !== sinal?.sessao) {
+                playerAberto = Boolean(proximo);
+                pausaLocal = false;
+                painel.removeAttribute('data-trilha-pausa-local');
+            }
             sinal = proximo;
-            if (!sinal) aceitou = pausaLocal = false;
             exibir();
-            if (aceitou && pausaLocal) player.atualizar({ ...sinal, modo: 'pausado' }, true);
-            else player.atualizar(sinal, aceitou);
+            if (playerAberto && pausaLocal) player.atualizar({ ...sinal, modo: 'pausado' }, true);
+            else player.atualizar(sinal, playerAberto);
         },
-        dockAtivo: () => aceitou && Boolean(sinal)
+        dockAtivo: () => playerAberto && Boolean(sinal)
     };
 }
 
-export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarPlaylist }) {
+export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPlaylist, apagarPlaylist }) {
     const form = painel.querySelector('form');
     const links = painel.querySelector('[data-trilha-links]');
     const escolha = painel.querySelector('[data-trilha-destino]');
@@ -276,24 +280,23 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
     const nome = painel.querySelector('[data-trilha-nome]');
     const salvas = painel.querySelector('[data-trilha-playlists]');
     const status = painel.querySelector('[data-trilha-mestre-status]');
-    const andamento = painel.querySelector('[data-trilha-faixa]');
+    const andamento = consoleRadio.querySelector('[data-trilha-faixa]');
     const iniciar = painel.querySelector('[data-trilha-iniciar]');
-    const pausar = painel.querySelector('[data-trilha-pausar]');
-    const proxima = painel.querySelector('[data-trilha-proxima]');
-    const parar = painel.querySelector('[data-trilha-parar]');
+    const pausar = consoleRadio.querySelector('[data-trilha-pausar]');
+    const proxima = consoleRadio.querySelector('[data-trilha-proxima]');
+    const parar = consoleRadio.querySelector('[data-trilha-parar]');
     const excluir = painel.querySelector('[data-trilha-excluir]');
     const fila = painel.querySelector('[data-trilha-fila]');
     const total = painel.querySelector('[data-trilha-total]');
     const filaVazia = painel.querySelector('[data-trilha-fila-vazia]');
-    const consoleRadio = painel.querySelector('[data-trilha-estado]');
-    const moldura = painel.querySelector('[data-trilha-moldura]');
-    const tela = painel.querySelector('[data-trilha-player]');
+    const moldura = consoleRadio.querySelector('[data-trilha-moldura]');
+    const tela = consoleRadio.querySelector('[data-trilha-player]');
     const adicionar = painel.querySelector('[data-trilha-adicionar]');
     const nova = painel.querySelector('[data-trilha-nova]');
     let faixasEditadas = [];
     let nomeCarregado = '';
     let jogadores = [], registros = [], playlists = [], atual = null, ocupado = false;
-    const player = montarPlayer(painel, {
+    const player = montarPlayer(consoleRadio, {
         aoTerminar: sinal => {
             if (ocupado || atual?.sinal.id !== sinal.id) return;
             executar(temProxima() ? avancar : encerrar);
@@ -361,6 +364,7 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
         listaJogadores.hidden = escolha.value !== 'escolher';
         adicionar.disabled = nova.disabled = links.disabled = nome.disabled = ocupado;
         consoleRadio.dataset.trilhaEstado = atual?.sinal.modo || 'espera';
+        consoleRadio.hidden = !atual;
         iniciar.disabled = ocupado || !destinatarios().length;
         pausar.disabled = ocupado || !atual;
         pausar.textContent = atual?.sinal.modo === 'pausado' ? 'Retomar para jogadores' : 'Pausar para jogadores';
@@ -410,7 +414,6 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
             if (!destinos.length) throw new Error('Escolha quem vai ouvir.');
             const faixas = lerFaixas();
             await transmitir({ sessao: crypto.randomUUID(), destinos, faixas }, 'tocando', 0, 0);
-            tela.scrollIntoView({ block: 'nearest' });
         });
     });
     adicionar.addEventListener('click', () => executar(() => {
@@ -499,7 +502,8 @@ export function configurarTrilhaMestre(painel, { enviar, gravarPlaylist, apagarP
             if (!atual && !ocupado && ativas.length) {
                 const sinal = ativas.sort((a,b) => b.horario - a.horario)[0];
                 atual = { sinal, sessao: sinal.sessao, destinos: ativas.filter(s => s.sessao === sinal.sessao).map(s => s.uid), indice: 0, faixas: [sinal.video] };
-                player.atualizar(sinal, false);
+                player.atualizar(sinal, true);
+                moldura.hidden = tela.hidden;
             }
             atualizarBotoes();
         },

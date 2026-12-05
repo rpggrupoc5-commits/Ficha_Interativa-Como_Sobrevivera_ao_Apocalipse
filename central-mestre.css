@@ -529,3 +529,22 @@
     .trilha-console { padding: 7px; }
     .trilha-console-moldura { padding: 3px; }
 }
+
+.trilha-mestre-layout { grid-template-columns: minmax(0, 1fr); }
+.trilha-console-flutuante {
+    position: fixed;
+    z-index: 40;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    width: min(calc(100% - 16px), 360px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+}
+.trilha-console-flutuante[hidden] { display: none !important; }
+.trilha-console-flutuante .trilha-console-moldura { width: 100%; }
+body:has(.trilha-console-flutuante:not([hidden]), #comm-modal-jogador.trilha-chat-minimizado:not(.hidden)) { padding-bottom: 405px; }
+@media (max-width: 520px) {
+    .trilha-console-flutuante { width: min(calc(100% - 16px), 295px); padding: 8px; }
+    .trilha-console-flutuante .trilha-radio-acoes button { min-height: 36px; padding-inline: 7px; }
+}

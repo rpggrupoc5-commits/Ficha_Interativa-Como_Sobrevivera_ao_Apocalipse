@@ -1945,7 +1945,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=trilhas-2">
+    <link rel="stylesheet" href="central-mestre.css?v=trilhas-3">
 </head>
 <body>
     <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4">
@@ -2063,6 +2063,22 @@
                         <button type="button" class="gm-overview-link" data-gm-open="loot" aria-controls="gm-painel-loot"><i class="fa-solid fa-box-open" aria-hidden="true"></i><span><strong>Gerador de itens</strong><small>Suprimentos e equipamentos</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                     </div>
                 </section>
+                <section id="trilha-console-mestre" class="trilha-radio trilha-console trilha-console-flutuante" hidden aria-labelledby="trilha-console-titulo" data-trilha-estado="espera">
+                    <header class="trilha-console-cabecalho">
+                        <h3 id="trilha-console-titulo">Rádio da mesa</h3>
+                        <p data-trilha-faixa role="status">Nenhuma trilha no ar.</p>
+                    </header>
+                    <div class="trilha-console-moldura" data-trilha-moldura hidden>
+                        <div class="trilha-radio-tela" data-trilha-player hidden></div>
+                    </div>
+                    <label class="trilha-radio-volume">Seu volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
+                    <div class="trilha-radio-acoes trilha-console-acoes">
+                        <button type="button" data-trilha-pausar disabled>Pausar para jogadores</button>
+                        <button type="button" data-trilha-proxima disabled>Próxima faixa</button>
+                        <button type="button" data-trilha-parar disabled>Encerrar trilha</button>
+                    </div>
+                    <p class="trilha-radio-status" data-trilha-player-status role="status"></p>
+                </section>
                 <section class="gm-tab-panel" id="gm-painel-trilhas" aria-labelledby="gm-trilhas-titulo" hidden>
                     <div id="trilha-mestre" class="trilha-radio trilha-mestre">
                         <h2 id="gm-trilhas-titulo" class="fonte-titulo text-3xl">Trilhas e efeitos sonoros</h2>
@@ -2095,22 +2111,6 @@
                                     <p class="trilha-radio-status" data-trilha-mestre-status role="status"></p>
                                 </div>
                             </div>
-                            <section class="trilha-console" aria-labelledby="trilha-console-titulo" data-trilha-estado="espera">
-                                <header class="trilha-console-cabecalho">
-                                    <h3 id="trilha-console-titulo">Rádio da mesa</h3>
-                                    <p data-trilha-faixa role="status">Nenhuma trilha no ar.</p>
-                                </header>
-                                <div class="trilha-console-moldura" data-trilha-moldura hidden>
-                                    <div class="trilha-radio-tela" data-trilha-player hidden></div>
-                                </div>
-                                <label class="trilha-radio-volume">Seu volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
-                                <div class="trilha-radio-acoes trilha-console-acoes">
-                                    <button type="button" data-trilha-pausar disabled>Pausar para jogadores</button>
-                                    <button type="button" data-trilha-proxima disabled>Próxima faixa</button>
-                                    <button type="button" data-trilha-parar disabled>Encerrar trilha</button>
-                                </div>
-                                <p class="trilha-radio-status" data-trilha-player-status role="status"></p>
-                            </section>
                         </div>
                     </div>
                 </section>
@@ -2599,7 +2599,7 @@
                 <h3>Trilha do Mestre</h3>
                 <p data-trilha-jogador-status role="status"></p>
                 <div class="trilha-radio-acoes">
-                    <button type="button" data-trilha-ouvir>Ouvir trilha</button>
+                    <button type="button" data-trilha-ouvir>Pausar trilha</button>
                     <button type="button" data-trilha-chat>Abrir chat</button>
                     <button type="button" data-trilha-fechar-player>Fechar player</button>
                 </div>
@@ -2720,7 +2720,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=trilhas-2"></script>
+    <script type="module" src="script.js?v=trilhas-3"></script>
 </body>
 </html>
 
