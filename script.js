@@ -20,6 +20,7 @@ import {
     getDocs,
     query,
     where,
+    documentId,
     limit,
     deleteDoc,
     writeBatch,
@@ -34,7 +35,7 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=visor-3';
 import { configurarTrilhaMestre, configurarTrilhaJogador, ehRegistroDaTrilha, trilhasMaisRecentes,
-    GRUPO_TRILHA, GRUPO_PLAYLIST, ID_AUDIO, MAX_AUDIO, TAMANHO_PARTE, formatoAudio } from './trilhas-radio.js?v=midia-1';
+    GRUPO_TRILHA, GRUPO_PLAYLIST, ID_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=midia-2';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 
@@ -1021,6 +1022,7 @@ onAuthStateChanged(auth, async (user) => {
         commLimparListeners();
         radioMestre?.reiniciar();
         trilhaMestre?.reiniciar();
+        ultimoArquivoGrandeTrilha = null;
         trilhaJogador?.atualizar(null);
         pararListenerLoot?.();
         pararListenerLoot = null;
@@ -3694,31 +3696,67 @@ async function commExcluirMensagensSelecionadas() {
     }
 }
 
+const enviosTrilha = new WeakMap();
+let ultimoArquivoGrandeTrilha;
+
+async function idArquivoTrilha(arquivo) {
+    const digerir = dados => crypto.subtle.digest('SHA-256', dados);
+    let hash;
+    if (arquivo.size <= MAX_ARQUIVO_PADRAO) {
+        hash = await digerir(await arquivo.arrayBuffer());
+    } else {
+        // Identifica o mesmo MP3 sem carregar o arquivo inteiro na memória.
+        const tamanhoBloco = 4 * 1024 * 1024;
+        const hashes = new Uint8Array(Math.ceil(arquivo.size / tamanhoBloco) * 32);
+        for (let inicio = 0, indice = 0; inicio < arquivo.size; inicio += tamanhoBloco, indice++) {
+            const dados = await arquivo.slice(inicio, inicio + tamanhoBloco).arrayBuffer();
+            hashes.set(new Uint8Array(await digerir(dados)), indice * 32);
+        }
+        hash = await digerir(hashes);
+    }
+    return 'a_' + Array.from(new Uint8Array(hash, 0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 async function enviarArquivoTrilha(arquivo, avancarEnvio) {
     if (!commEhMestre()) throw new Error('Apenas o Mestre pode enviar arquivos.');
     const tipo = formatoAudio(arquivo);
-    const dados = new Uint8Array(await arquivo.arrayBuffer());
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', dados));
-    const id = 'a_' + Array.from(hash.slice(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
+    let envio = enviosTrilha.get(arquivo);
+    if (!envio) {
+        envio = { id: await idArquivoTrilha(arquivo), partesConfirmadas: 0 };
+        enviosTrilha.set(arquivo, envio);
+    }
+    const { id } = envio;
+    const tamanho = arquivo.size;
     const ref = doc(db, 'trilhasAudio', id);
-    if ((await getDoc(ref)).exists()) {
-        avancarEnvio(dados.length);
+    function concluir() {
+        enviosTrilha.delete(arquivo);
+        if (tamanho > MAX_ARQUIVO_PADRAO) ultimoArquivoGrandeTrilha = { id, blob: arquivo.slice(0, tamanho, tipo) };
         return id;
     }
-    const total = Math.ceil(dados.length / TAMANHO_PARTE);
-    for (let grupo = 0; grupo < total; grupo += 6) {
+    if ((await getDoc(ref)).exists()) {
+        avancarEnvio(tamanho);
+        return concluir();
+    }
+    const total = Math.ceil(tamanho / TAMANHO_PARTE);
+    avancarEnvio(Math.min(tamanho, envio.partesConfirmadas * TAMANHO_PARTE));
+    while (envio.partesConfirmadas < total) {
+        const inicio = envio.partesConfirmadas;
+        const fim = Math.min(inicio + 6, total);
         const lote = writeBatch(db);
-        for (let numero = grupo; numero < Math.min(grupo + 6, total); numero++) {
-            const trecho = dados.subarray(numero * TAMANHO_PARTE, (numero + 1) * TAMANHO_PARTE);
+        const dados = new Uint8Array(await arquivo.slice(inicio * TAMANHO_PARTE, fim * TAMANHO_PARTE).arrayBuffer());
+        for (let numero = inicio; numero < fim; numero++) {
+            const offset = (numero - inicio) * TAMANHO_PARTE;
+            const trecho = dados.subarray(offset, offset + TAMANHO_PARTE);
             lote.set(doc(ref, 'partes', String(numero)), { bytes: Bytes.fromUint8Array(trecho) });
         }
         await lote.commit();
-        avancarEnvio(Math.min(dados.length, (grupo + 6) * TAMANHO_PARTE));
+        envio.partesConfirmadas = fim;
+        avancarEnvio(Math.min(tamanho, fim * TAMANHO_PARTE));
     }
     await setDoc(ref, {
-        nome: arquivo.name.slice(0, 160), tipo, tamanho: dados.length, total, criadoEm: serverTimestamp()
+        nome: arquivo.name.slice(0, 160), tipo, tamanho, total, criadoEm: serverTimestamp()
     });
-    return id;
+    return concluir();
 }
 
 async function lerMetadadosTrilha(id) {
@@ -3728,21 +3766,31 @@ async function lerMetadadosTrilha(id) {
     return snapshot.data();
 }
 
-async function baixarArquivoTrilha(id) {
+async function baixarArquivoTrilha(id, avancarCarregamento, sinal) {
+    if (commEhMestre() && ultimoArquivoGrandeTrilha?.id === id) return ultimoArquivoGrandeTrilha.blob;
     const dados = await lerMetadadosTrilha(id);
     if (!Number.isInteger(dados.total) || !Number.isInteger(dados.tamanho)
-        || dados.tamanho < 1 || dados.tamanho > MAX_AUDIO
+        || dados.tamanho < 1 || dados.tamanho > limiteArquivoTrilha(dados.tipo)
         || dados.total !== Math.ceil(dados.tamanho / TAMANHO_PARTE)) {
         throw new Error('Arquivo incompleto.');
     }
-    const snapshot = await getDocs(collection(db, 'trilhasAudio', id, 'partes'));
-    const partes = new Map(snapshot.docs.map(d => [d.id, d.data().bytes?.toUint8Array()]));
-    const trechos = Array.from({ length: dados.total }, (_, numero) => partes.get(String(numero)));
-    if (trechos.some((trecho, numero) => !trecho
-        || trecho.byteLength !== Math.min(TAMANHO_PARTE, dados.tamanho - numero * TAMANHO_PARTE))) {
-        throw new Error('Arquivo incompleto.');
+    const partes = collection(db, 'trilhasAudio', id, 'partes');
+    const blocos = [];
+    for (let inicio = 0; inicio < dados.total; inicio += 10) {
+        sinal?.throwIfAborted();
+        const fim = Math.min(inicio + 10, dados.total);
+        const ids = Array.from({ length: fim - inicio }, (_, indice) => String(inicio + indice));
+        const snapshot = await getDocs(query(partes, where(documentId(), 'in', ids)));
+        sinal?.throwIfAborted();
+        const porId = new Map(snapshot.docs.map(d => [d.id, d.data().bytes?.toUint8Array()]));
+        const trechos = ids.map(idParte => porId.get(idParte));
+        const tamanhoValido = trechos.every((trecho, indice) =>
+            trecho?.byteLength === Math.min(TAMANHO_PARTE, dados.tamanho - (inicio + indice) * TAMANHO_PARTE));
+        if (!tamanhoValido) throw new Error('Arquivo incompleto.');
+        blocos.push(new Blob(trechos));
+        avancarCarregamento?.(Math.min(dados.tamanho, fim * TAMANHO_PARTE), dados.tamanho);
     }
-    return new Blob(trechos, { type: dados.tipo });
+    return new Blob(blocos, { type: dados.tipo });
 }
 
 async function publicarComandosTrilha(comandos, registros) {

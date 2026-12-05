@@ -5,7 +5,8 @@ const VALIDADE_TRILHA = 8 * 60 * 60 * 1000;
 export const ID_AUDIO = /^a_[a-f0-9]{32}$/;
 const ID_YOUTUBE = /^y_([\w-]{11})$/;
 const idValido = id => typeof id === 'string' && (ID_AUDIO.test(id) || ID_YOUTUBE.test(id));
-export const MAX_AUDIO = 20 * 1024 * 1024;
+export const MAX_ARQUIVO_PADRAO = 20 * 1024 * 1024;
+const MAX_MP3 = 200 * 1024 * 1024;
 export const TAMANHO_PARTE = 480 * 1024;
 export const FORMATOS_AUDIO = new Map([
     ['mp3', 'audio/mpeg'], ['wav', 'audio/wav'], ['ogg', 'audio/ogg'],
@@ -13,12 +14,20 @@ export const FORMATOS_AUDIO = new Map([
     ['mp4', 'video/mp4'], ['webm', 'video/webm'], ['mov', 'video/quicktime']
 ]);
 
+export function limiteArquivoTrilha(tipo) {
+    return tipo === 'audio/mpeg' ? MAX_MP3 : MAX_ARQUIVO_PADRAO;
+}
+
 export function formatoAudio(arquivo) {
     const extensao = arquivo.name.split('.').at(-1)?.toLowerCase();
     const tipo = FORMATOS_AUDIO.get(extensao);
     if (!tipo) throw new Error('Formato não aceito: ' + arquivo.name + '. Para vídeo, use MP4, WebM ou MOV.');
     if (!arquivo.size) throw new Error(arquivo.name + ' está vazio.');
-    if (arquivo.size > MAX_AUDIO) throw new Error(arquivo.name + ' passa de 20 MB. Divida ou comprima o arquivo.');
+    const limite = limiteArquivoTrilha(tipo);
+    if (arquivo.size > limite) {
+        const limiteMB = limite / (1024 * 1024);
+        throw new Error(arquivo.name + ' passa do limite de ' + limiteMB + ' MB por arquivo.');
+    }
     return tipo;
 }
 
@@ -112,7 +121,7 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
     janela.replaceChildren(audio);
     let sinal = null, faixa = '', url = '', versao = 0, pedido = '';
     let permitir = false;
-    let midia = audio, youtube = null, youtubePronto = false, prazoYoutube;
+    let midia = audio, youtube = null, youtubePronto = false, prazoYoutube, carregamentoArquivo;
 
     try { controleVolume.value = localStorage.getItem('volume-trilha-radio') ?? controleVolume.defaultValue; } catch {}
     function ajustarVolume() {
@@ -128,6 +137,8 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
         versao++;
         pedido = '';
         faixa = '';
+        carregamentoArquivo?.abort();
+        carregamentoArquivo = null;
         clearTimeout(prazoYoutube);
         youtubePronto = false;
         youtube?.destroy();
@@ -235,7 +246,10 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
                 await prepararYoutube(id, tentativa);
                 return;
             }
-            const blob = await baixarAudio(id);
+            carregamentoArquivo = new AbortController();
+            const blob = await baixarAudio(id, (bytes, total) => {
+                if (tentativa === versao) status.textContent = 'Carregando mídia… ' + Math.floor(100 * bytes / total) + '%';
+            }, carregamentoArquivo.signal);
             if (tentativa !== versao || !permitir || sinal?.audio !== id) return;
             faixa = id;
             url = URL.createObjectURL(blob);
@@ -250,7 +264,10 @@ function montarPlayer(painel, baixarAudio, aoTerminar = () => {}) {
                 console.error('Falha ao abrir a faixa:', erro);
             }
         } finally {
-            if (tentativa === versao) pedido = '';
+            if (tentativa === versao) {
+                pedido = '';
+                carregamentoArquivo = null;
+            }
         }
     }
 
@@ -495,7 +512,9 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
         atualizarBotoes();
         try { await acao(); } catch (erro) {
             console.error('Falha na trilha:', erro);
-            status.textContent = erro.code ? 'O rádio não conseguiu salvar ou transmitir. Tente de novo.' : erro.message;
+            status.textContent = erro.code === 'resource-exhausted'
+                ? 'O Firebase atingiu um limite de uso. Tente de novo mais tarde.'
+                : erro.code ? 'O rádio não conseguiu salvar ou transmitir. Tente de novo.' : erro.message;
         } finally {
             ocupado = false;
             atualizarBotoes();
