@@ -857,11 +857,12 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
 
     #dashboard-mestre #gm-visao-titulo,
     #dashboard-mestre #gm-painel-visao .gm-dashboard-stats span {
-        color: #fff !important;
+        color: snow !important;
+        text-shadow: 0 0 5px #fffafa38;
     }
 
     #dashboard-mestre #gm-painel-visao .gm-overview-heading p {
-        color: #fff;
+        color: snow;
     }
 
     #dashboard-mestre #gm-painel-visao .gm-dashboard-stats span {
@@ -887,18 +888,20 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
     }
 
     #dashboard-mestre #gm-painel-visao .gm-overview-link strong {
+        color: snow;
         font-size: 1.375rem;
         letter-spacing: .015em;
+        text-shadow: 0 0 5px #fffafa38;
     }
 
     #dashboard-mestre #gm-painel-visao .gm-overview-link small {
         font-size: 1.0625rem;
         line-height: 1.25;
-        color: #fff;
+        color: snow;
     }
 
     #dashboard-mestre #gm-painel-visao .gm-tab-count {
-        color: #fff;
+        color: snow;
         background: #202a16;
         border: 1px solid #b0c88b;
     }
