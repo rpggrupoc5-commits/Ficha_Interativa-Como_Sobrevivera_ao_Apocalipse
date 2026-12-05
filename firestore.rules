@@ -192,15 +192,30 @@ service cloud.firestore {
         && request.resource.data.audio.matches('^a_[a-f0-9]{32}$')
         && request.resource.data.atualizadoEm == request.time;
       allow delete: if mestre();
+
+      match /canais/{canal} {
+        allow create, update: if mestre()
+          && canal in ['video', 'efeito']
+          && request.resource.data.keys().hasOnly(['audio', 'atualizadoEm'])
+          && request.resource.data.audio is string
+          && request.resource.data.audio.matches('^a_[a-f0-9]{32}$')
+          && request.resource.data.atualizadoEm == request.time;
+        allow delete: if mestre() && canal in ['video', 'efeito'];
+      }
     }
 
     match /trilhasAudio/{audioId} {
-      function podeOuvirTrilha() {
-        let acesso = /databases/$(database)/documents/trilhasAudioAcesso/$(request.auth.uid);
-        return logado()
-          && exists(acesso)
+      function temAcessoTrilha(acesso) {
+        return exists(acesso)
           && get(acesso).data.audio == audioId
           && request.time < get(acesso).data.atualizadoEm + duration.value(8, 'h');
+      }
+
+      function podeOuvirTrilha() {
+        let acesso = /databases/$(database)/documents/trilhasAudioAcesso/$(request.auth.uid);
+        let video = /databases/$(database)/documents/trilhasAudioAcesso/$(request.auth.uid)/canais/video;
+        let efeito = /databases/$(database)/documents/trilhasAudioAcesso/$(request.auth.uid)/canais/efeito;
+        return temAcessoTrilha(acesso) || temAcessoTrilha(video) || temAcessoTrilha(efeito);
       }
 
       allow get: if mestre() || (logado() && podeOuvirTrilha());

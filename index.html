@@ -1945,7 +1945,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=midia-5">
+    <link rel="stylesheet" href="central-mestre.css?v=midia-6">
 </head>
 <body>
     <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4">
@@ -2063,7 +2063,10 @@
                         <button type="button" class="gm-overview-link" data-gm-open="loot" aria-controls="gm-painel-loot"><i class="fa-solid fa-box-open" aria-hidden="true"></i><span><strong>Gerador de itens</strong><small>Suprimentos e equipamentos</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                     </div>
                 </section>
-                <div class="trilha-media-layout">
+                <div id="trilha-central" class="trilha-central">
+                <div data-trilha-consoles></div>
+                <div class="trilha-controles-no-ar" data-trilha-bandeja aria-label="Players recolhidos"></div>
+                <template data-trilha-modelo-console>
                 <section id="trilha-console-mestre" class="trilha-radio trilha-console trilha-console-flutuante" hidden aria-labelledby="trilha-console-titulo" data-trilha-estado="espera">
                     <header class="trilha-console-cabecalho">
                         <h3 id="trilha-console-titulo">Rádio da mesa</h3>
@@ -2076,7 +2079,6 @@
                         <p data-trilha-faixa role="status">Nenhuma trilha no ar.</p>
                     </header>
                     <div class="trilha-console-corpo" id="trilha-console-corpo">
-                    <div class="trilha-visor-espera" aria-hidden="true"><i class="fa-solid fa-tower-broadcast"></i></div>
                     <div class="trilha-console-moldura" data-trilha-moldura hidden>
                         <div class="trilha-radio-tela" data-trilha-player hidden></div>
                     </div>
@@ -2098,10 +2100,22 @@
                     <p class="trilha-radio-status" data-trilha-player-status role="status"></p>
                     </div>
                 </section>
-                <button type="button" class="trilha-reabrir" data-trilha-reabrir aria-controls="trilha-console-mestre" hidden>Abrir player</button>
+                </template>
                 <section class="gm-tab-panel" id="gm-painel-trilhas" aria-labelledby="gm-trilhas-titulo" hidden>
-                    <div id="trilha-mestre" class="trilha-radio trilha-mestre">
+                    <div class="trilha-categorias">
                         <h2 id="gm-trilhas-titulo" class="fonte-titulo text-3xl">Playlists da mesa</h2>
+                        <p>As categorias podem tocar ao mesmo tempo. Em Áudios, use o efeito avulso para tocar um som sobre a trilha.</p>
+                        <nav aria-label="Categorias da central de mídia">
+                            <button type="button" data-trilha-categoria="audio" aria-expanded="false"><i class="fa-solid fa-music" aria-hidden="true"></i> Áudios</button>
+                            <button type="button" data-trilha-categoria="video" aria-expanded="false"><i class="fa-solid fa-film" aria-hidden="true"></i> Vídeos</button>
+                            <button type="button" data-trilha-categoria="youtube" aria-expanded="false"><i class="fa-solid fa-play" aria-hidden="true"></i> Links do YouTube</button>
+                        </nav>
+                        <div data-trilha-editores></div>
+                    </div>
+                </section>
+                <template data-trilha-modelo-editor>
+                    <div id="trilha-mestre" class="trilha-radio trilha-mestre">
+                        <h3 class="fonte-titulo text-2xl" data-trilha-editor-titulo></h3>
                         <div class="trilha-radio-bloco">
                             <label>Playlists salvas <select data-trilha-playlists><option value="">Selecione uma playlist</option></select></label>
                             <div class="trilha-radio-acoes">
@@ -2111,7 +2125,7 @@
                             </div>
                         </div>
                         <form>
-                            <label>Adicionar áudio ou vídeo do aparelho
+                            <label data-trilha-entrada-arquivos><span data-trilha-arquivo-rotulo></span>
                                 <input type="file" multiple accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.mp4,.webm,.mov" data-trilha-arquivos aria-describedby="trilha-limite">
                             </label>
                             <p id="trilha-limite">Até 30 faixas por playlist. Cada MP3 pode ter até 200 MB. Para os outros formatos, o limite é 20 MB por arquivo. O envio começa quando você salva ou inicia a reprodução.</p>
@@ -2124,8 +2138,10 @@
                                 <p data-trilha-fila-vazia>Nenhum áudio ou vídeo adicionado.</p>
                                 <ol data-trilha-fila></ol>
                             </div>
-                            <label>Nome da playlist <input data-trilha-nome type="text" maxlength="80" placeholder="Ex.: Exploração noturna"></label>
-                            <div class="trilha-radio-acoes"><button type="button" data-trilha-salvar>Salvar playlist</button></div>
+                            <div class="trilha-salvar-playlist">
+                                <label>Nome da playlist <input data-trilha-nome type="text" maxlength="80" placeholder="Ex.: Exploração noturna"></label>
+                                <div class="trilha-radio-acoes"><button type="button" data-trilha-salvar>Salvar playlist</button></div>
+                            </div>
                             <label>Enviar para
                                 <select data-trilha-destino><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option></select>
                             </label>
@@ -2139,7 +2155,7 @@
                             <p class="trilha-radio-status" data-trilha-mestre-status role="status"></p>
                         </form>
                     </div>
-                </section>
+                </template>
                 </div>
                 <section class="gm-tab-panel" id="gm-painel-comunicacao" aria-label="Comunicação" hidden>
                 <section id="central-comunicacao-mestre" class="text-slate-100" data-mobile-chat="lista">
@@ -2627,7 +2643,15 @@
                 <button type="button" data-trilha-compactar aria-expanded="true" aria-controls="trilha-jogador-controles">Recolher</button>
             </div>
         </header>
-        <div class="trilha-radio-tela" data-trilha-player hidden></div>
+        <div class="trilha-canais-jogador" data-trilha-canais-jogador></div>
+        <template>
+            <section class="trilha-canal-jogador" hidden>
+                <strong></strong>
+                <div class="trilha-radio-tela" data-trilha-player hidden></div>
+                <button type="button" class="trilha-liberar" data-trilha-liberar hidden>Liberar reprodução</button>
+                <p data-trilha-player-status class="trilha-radio-status" role="status"></p>
+            </section>
+        </template>
         <div id="trilha-jogador-controles" class="trilha-jogador-controles">
             <label class="trilha-radio-volume">Volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
             <label class="trilha-transparencia">
@@ -2635,8 +2659,6 @@
                 <span data-trilha-transparencia-valor aria-hidden="true">0%</span>
             </label>
         </div>
-        <button type="button" class="trilha-liberar" data-trilha-liberar hidden>Liberar reprodução</button>
-        <p data-trilha-player-status class="trilha-radio-status" role="status"></p>
     </section>
 
     <!-- MODAL DO CHAT -->
@@ -2756,7 +2778,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=midia-5"></script>
+    <script type="module" src="script.js?v=midia-6"></script>
 </body>
 </html>
 

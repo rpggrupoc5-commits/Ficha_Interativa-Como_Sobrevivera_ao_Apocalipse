@@ -34,8 +34,8 @@ import {
 
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=visor-3';
-import { configurarTrilhaMestre, configurarTrilhaJogador, ehRegistroDaTrilha, trilhasMaisRecentes,
-    GRUPO_TRILHA, GRUPO_PLAYLIST, ID_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=midia-5';
+import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha,
+    GRUPO_PLAYLIST, ID_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=midia-6';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
 
@@ -3793,21 +3793,25 @@ async function baixarArquivoTrilha(id, avancarCarregamento, sinal) {
     return new Blob(blocos, { type: dados.tipo });
 }
 
-async function publicarComandosTrilha(comandos, registros) {
+async function publicarComandosTrilha(canal, comandos, registros) {
     if (!commEhMestre()) throw new Error('Apenas o Mestre pode transmitir trilhas.');
     const hora = Date.now();
     const id = doc(collection(db, 'comunicacoes')).id;
     const lote = writeBatch(db);
-    const registrosAntigos = registros.filter(registro => registro.grupoId === GRUPO_TRILHA && comandos.has(registro.recipientUid));
+    const grupo = grupoTrilha(canal);
+    const registrosAntigos = registros.filter(registro => registro.grupoId === grupo && comandos.has(registro.recipientUid));
     if (2 * comandos.size + registrosAntigos.length > 500) throw new Error('Há jogadores demais para transmitir de uma vez. Escolha um grupo menor.');
     for (const [uid, sinal] of comandos) {
-        const acesso = doc(db, 'trilhasAudioAcesso', uid);
-        if (sinal.modo === 'parado' || !ID_AUDIO.test(sinal.audio)) {
-            lote.delete(acesso);
-        } else {
-            lote.set(acesso, { audio: sinal.audio, atualizadoEm: serverTimestamp() });
+        if (canal !== 'youtube') {
+            const acesso = canal === 'audio' ? doc(db, 'trilhasAudioAcesso', uid)
+                : doc(db, 'trilhasAudioAcesso', uid, 'canais', canal);
+            if (sinal.modo === 'parado' || !ID_AUDIO.test(sinal.audio)) {
+                lote.delete(acesso);
+            } else {
+                lote.set(acesso, { audio: sinal.audio, atualizadoEm: serverTimestamp() });
+            }
         }
-        await commEnviarPara(uid, '', JSON.stringify(sinal), GRUPO_TRILHA, lote, hora, null, false);
+        await commEnviarPara(uid, '', JSON.stringify(sinal), grupo, lote, hora, null, false);
     }
     for (const antigo of registrosAntigos) lote.delete(doc(db, 'comunicacoes', antigo.id));
     await lote.commit();
@@ -3888,7 +3892,7 @@ function iniciarComunicacaoMestre() {
         });
     }
     if (!trilhaMestre) {
-        trilhaMestre = configurarTrilhaMestre(document.getElementById('trilha-mestre'), document.getElementById('trilha-console-mestre'), {
+        trilhaMestre = configurarCentralTrilhasMestre(document.getElementById('trilha-central'), {
             enviar: publicarComandosTrilha,
             gravarPlaylist: gravarPlaylistTrilha,
             apagarPlaylist: apagarPlaylistTrilha,
@@ -3933,7 +3937,7 @@ function iniciarComunicacaoJogador() {
     commUnsubscribers.push(onSnapshot(consultaRecebidas, { includeMetadataChanges: true }, snap => {
         recebidas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         if (snap.metadata?.fromCache !== true) {
-            trilhaJogador.atualizar(trilhasMaisRecentes(recebidas).get(usuarioAtual?.uid));
+            trilhaJogador.atualizar(recebidas, usuarioAtual?.uid);
         }
         atualizar();
     }, erro => console.error('Falha ao carregar mensagens recebidas:', erro)));
