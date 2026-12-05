@@ -1008,6 +1008,35 @@
         .rolagem-com-3d :is(.dado-tipo, .dado-papel, .dado-percentil-total) { visibility: hidden; }
         .rolagem-resumo-percentis { display: none; font-size: .85em; color: #e7efcb; margin-top: 5px; }
         .rolagem-com-3d + #rolagem-resultado-animacao .rolagem-resumo-percentis { display: block; }
+        .rolagem-subtotais {
+            display: grid;
+            gap: 5px;
+            margin: 7px 0;
+            padding: 0;
+            list-style: none;
+            text-align: left;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .rolagem-subtotais li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: baseline;
+            gap: 8px;
+            padding: 5px 9px;
+            border: 1px solid #716746;
+            border-radius: 5px;
+            background: #20291c;
+        }
+        .rolagem-subtotais span { overflow-wrap: anywhere; }
+        .rolagem-subtotais strong { color: #ffdfa1; font-variant-numeric: tabular-nums; }
+        .rolagem-ajuste-geral { display: block; font-size: .9em; margin-bottom: 5px; }
+        #rolagem-resultado-animacao:has(.rolagem-subtotais) { width: 100%; }
+        #rolagem-resultado-animacao .rolagem-subtotais {
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+            max-height: min(28vh, 12rem);
+            overflow-y: auto;
+        }
         .rolagem-em-movimento .dado-tipo, .rolagem-em-movimento .dado-papel,
         .rolagem-em-movimento .dado-percentil-total { opacity: 0; }
         .dado-animado {
@@ -2275,7 +2304,7 @@
                                 <label class="flex flex-col gap-1 text-sm mb-3">
                                     Fórmula da rolagem (opcional):
                                     <input id="rolagem-formula-mestre" class="rolagem-formula" type="text" maxlength="80" placeholder="Ex.: 2d6+4 ou 1d4+1d8+4" autocomplete="off">
-                                    <span class="text-xs text-amber-100/70">Use + ou um espaço entre grupos de dados. Deixe em branco para usar quantidade e tipo.</span>
+                                    <span class="text-xs text-amber-100/70">Separe com espaço para ver o resultado de cada grupo. Deixe em branco para usar quantidade e tipo.</span>
                                 </label>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2768,7 +2797,7 @@
                 <label class="flex flex-col gap-1 text-sm mb-3">
                     Fórmula da rolagem (opcional):
                     <input id="rolagem-formula-jogador" class="rolagem-formula" type="text" maxlength="80" placeholder="Ex.: 2d6+4 ou 1d4+1d8+4" autocomplete="off">
-                    <span class="text-xs text-amber-100/70">Use + ou um espaço entre grupos de dados. Deixe em branco para usar quantidade e tipo.</span>
+                    <span class="text-xs text-amber-100/70">Separe com espaço para ver o resultado de cada grupo. Deixe em branco para usar quantidade e tipo.</span>
                 </label>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -2866,7 +2895,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=rolagem-grupos-1"
+    <script type="module" src="script.js?v=rolagem-subtotais-1"
         onerror="document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

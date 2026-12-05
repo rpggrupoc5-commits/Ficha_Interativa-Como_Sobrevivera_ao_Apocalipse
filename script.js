@@ -3503,9 +3503,12 @@ function commRenderizarHistoricoJogador() {
             formula.textContent = 'Fórmula: ' + String(rolagem.expressao || '');
             const valores = document.createElement('div');
             valores.textContent = 'Resultados: ' + (Array.isArray(rolagem.dados) ? rolagem.dados.join(' + ') : '');
+            card.append(titulo, formula);
+            const agrupada = rolagemAdicionarSubtotais(card, rolagem);
+            if (!agrupada) card.appendChild(valores);
             const total = document.createElement('strong');
-            total.textContent = 'TOTAL: ' + String(rolagem.total ?? '');
-            card.append(titulo, formula, valores, total);
+            total.textContent = (agrupada ? 'TOTAL GERAL: ' : 'TOTAL: ') + String(rolagem.total ?? '');
+            card.appendChild(total);
             alvo.appendChild(card);
         });
     }
@@ -4161,73 +4164,106 @@ function rolagemAtualizarPrivacidadeMestre() {
     }
 }
 
-function rolagemInterpretarFormula(texto, modificadorExtra = 0) {
-    // Um espaço entre o fim de um termo e o próximo dado equivale a uma soma.
-    let formula = String(texto || '').toLowerCase()
-        .replaceAll('−', '-')
-        .replace(/(\d)\s+(?=\d{1,2}\s*d\s*\d)/g, '$1+')
-        .replace(/\s+/g, '');
+function formatarAjusteRolagem(valor) {
+    return valor > 0 ? `+${valor}` : String(valor);
+}
 
-    if (modificadorExtra) {
-        formula += `${modificadorExtra > 0 ? '+' : '-'}${Math.abs(modificadorExtra)}`;
-    }
-    if (!formula) throw new Error('Digite uma fórmula de dados válida.');
+function rolagemInterpretarFormula(texto, modificadorExtra = 0, obterValor = lados => Math.floor(Math.random() * lados) + 1) {
+    const grupos = String(texto || '').toLowerCase()
+        .replaceAll('−', '-')
+        .split(/(?<=\d)\s+(?=\d{1,2}\s*d\s*\d)/)
+        .map(grupo => grupo.replace(/\s+/g, ''));
+    if (!grupos[0]) throw new Error('Digite uma fórmula de dados válida.');
+
+    const ajusteGeral = grupos.length > 1 ? modificadorExtra : 0;
+    if (modificadorExtra && !ajusteGeral) grupos[0] += formatarAjusteRolagem(modificadorExtra);
+
+    // Os espaços e o ajuste entre colchetes preservam os grupos no histórico e no rádio.
+    const formula = grupos.join(' ') + (ajusteGeral ? `[${formatarAjusteRolagem(ajusteGeral)}]` : '');
     if (formula.length > 50) {
         throw new Error('A fórmula, incluindo o bônus ou a penalidade, pode ter até 50 caracteres.');
     }
 
-    let posicao = 0;
-    let totalDados = 0;
-    let total = 0;
-    let dados = [];
-    let possuiDado = false;
+    const dados = [];
+    const subtotais = grupos.map(grupo => {
+        let posicao = 0;
+        let subtotal = 0;
+        const primeiroDado = dados.length;
 
-    while (posicao < formula.length) {
-        const restante = formula.slice(posicao);
+        while (posicao < grupo.length) {
+            const termo = grupo.slice(posicao).match(/^([+-]?)(?:(\d{1,2})d(100|20|12|10|8|6|4)|(\d{1,4}))/);
+            if (!termo || (posicao > 0 && !termo[1])) {
+                throw new Error('Fórmula inválida. Exemplos: 2d6+4 ou 1d4+1d8+4.');
+            }
 
-        const correspondencia = restante.match(
-            /^([+-]?)(?:(\d{1,2})d(100|20|12|10|8|6|4)|(\d{1,4}))/i
-        );
-
-        if (!correspondencia || (posicao > 0 && !correspondencia[1])) {
-            throw new Error('Fórmula inválida. Exemplos: 2d6+4 ou 1d4+1d8+4.');
+            const sinal = termo[1] === '-' ? -1 : 1;
+            if (termo[3]) {
+                const quantidade = Number(termo[2]);
+                const lados = Number(termo[3]);
+                if (quantidade < 1 || quantidade > 10) {
+                    throw new Error('Cada tipo de dado pode ter de 1 a 10 unidades.');
+                }
+                if (dados.length + quantidade > 30) {
+                    throw new Error('O limite é de 30 dados por rolagem.');
+                }
+                for (let i = 0; i < quantidade; i++) {
+                    const valor = obterValor(lados, dados.length);
+                    if (!Number.isInteger(valor) || valor < 1 || valor > lados) {
+                        throw new Error('Resultado de dado inválido.');
+                    }
+                    dados.push(valor);
+                    subtotal += valor * sinal;
+                }
+            } else {
+                subtotal += Number(termo[4]) * sinal;
+            }
+            posicao += termo[0].length;
         }
 
-        const sinal = correspondencia[1] === '-' ? -1 : 1;
-        const quantidade = correspondencia[2] ? Number(correspondencia[2]) : 0;
-        const lados = correspondencia[3] ? Number(correspondencia[3]) : 0;
-        const modificador = correspondencia[4] ? Number(correspondencia[4]) : 0;
-
-        if (lados) {
-            if (quantidade < 1 || quantidade > 10) {
-                throw new Error('Cada tipo de dado pode ter de 1 a 10 unidades.');
-            }
-
-            totalDados += quantidade;
-
-            if (totalDados > 30) {
-                throw new Error('O limite é de 30 dados por rolagem.');
-            }
-
-            possuiDado = true;
-
-            for (let i = 0; i < quantidade; i++) {
-                const resultado = Math.floor(Math.random() * lados) + 1;
-                dados.push(resultado);
-                total += resultado * sinal;
-            }
-        } else {
-            total += modificador * sinal;
+        if (dados.length === primeiroDado) {
+            throw new Error('Cada grupo da fórmula precisa conter pelo menos um dado.');
         }
+        return { formula: grupo, total: subtotal };
+    });
 
-        posicao += correspondencia[0].length;
+    const total = subtotais.reduce((soma, grupo) => soma + grupo.total, ajusteGeral);
+    return { dados, total, formula, subtotais, ajusteGeral };
+}
+
+function rolagemAdicionarSubtotais(alvo, rolagem) {
+    const { expressao, dados, total } = rolagem;
+    if (!/\d\s+\d{1,2}d/.test(expressao) || !Array.isArray(dados)) return false;
+
+    const ajuste = /\[([+-]\d{1,4})\]$/.exec(expressao);
+    const formula = ajuste ? expressao.slice(0, ajuste.index) : expressao;
+    let resultado;
+    try {
+        resultado = rolagemInterpretarFormula(formula, Number(ajuste?.[1] || 0), (_, indice) => dados[indice]);
+    } catch {
+        return false;
     }
+    if (resultado.subtotais.length < 2 || resultado.dados.length !== dados.length || resultado.total !== total) return false;
 
-    if (!possuiDado) {
-        throw new Error('A fórmula precisa conter pelo menos um dado.');
+    const lista = document.createElement('ol');
+    lista.className = 'rolagem-subtotais';
+    lista.setAttribute('aria-label', 'Resultados por grupo');
+    resultado.subtotais.forEach((grupo, indice) => {
+        const item = document.createElement('li');
+        const legenda = document.createElement('span');
+        const valor = document.createElement('strong');
+        legenda.textContent = `${indice + 1}. ${grupo.formula}`;
+        valor.textContent = String(grupo.total);
+        item.append(legenda, valor);
+        lista.appendChild(item);
+    });
+    alvo.appendChild(lista);
+    if (resultado.ajusteGeral) {
+        const nota = document.createElement('small');
+        nota.className = 'rolagem-ajuste-geral';
+        nota.textContent = `Ajuste no total: ${formatarAjusteRolagem(resultado.ajusteGeral)}`;
+        alvo.appendChild(nota);
     }
-
-    return { dados, total, formula };
+    return true;
 }
 
 function rolagemCriarDadoVisual(lados, valor, rotulo, tema) {
@@ -4388,7 +4424,14 @@ function rolagemMostrarAnimacao(rolagem) {
 
     rolagemMostrarDadosVisuais(palco, rolagem);
 
-    resultado.textContent = `${rolagem.expressao} — Total: ${rolagem.total}`;
+    resultado.replaceChildren();
+    if (rolagemAdicionarSubtotais(resultado, rolagem)) {
+        const total = document.createElement('strong');
+        total.textContent = `Total geral: ${rolagem.total}`;
+        resultado.appendChild(total);
+    } else {
+        resultado.textContent = `${rolagem.expressao} — Total: ${rolagem.total}`;
+    }
     const percentis = [...palco.querySelectorAll('.dado-percentil-total')];
     if (percentis.length) {
         const resumo = document.createElement('small');
@@ -4507,9 +4550,6 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
             destaqueStatus.textContent = passou ? '✓ SUCESSO' : '✕ FALHA';
         }
 
-        const total = document.createElement('strong');
-        total.textContent = `TOTAL: ${rolagem.total}`;
-
         const estado = document.createElement('div');
         estado.className = 'text-xs mt-1 text-amber-300';
         estado.textContent = rolagem.fechada
@@ -4528,7 +4568,11 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
         }
         card.appendChild(formula);
         if (destaqueStatus) card.appendChild(destaqueStatus);
-        card.append(valores, total, estado);
+        const agrupada = rolagemAdicionarSubtotais(card, rolagem);
+        if (!agrupada) card.appendChild(valores);
+        const total = document.createElement('strong');
+        total.textContent = `${agrupada ? 'TOTAL GERAL' : 'TOTAL'}: ${rolagem.total}`;
+        card.append(total, estado);
 
         if (paraMestre) {
             const selecao = document.createElement('label');
