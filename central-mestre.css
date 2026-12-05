@@ -969,10 +969,31 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
 .personalizar-aparencia-campos {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: 14px;
+    align-items: start;
+    gap: 10px;
     max-width: 46rem;
 }
-.personalizar-aparencia-campos select { display: block; width: 100%; }
+.personalizar-aparencia-campos .personalizar-recolhivel {
+    min-width: 0;
+    padding: 0 12px;
+    border: 1px solid #70654a;
+    border-radius: 7px;
+    background: #181c17;
+}
+#dashboard-mestre .personalizar-painel.personalizar-recolhivel {
+    padding-block: 0;
+}
+.personalizar-recolhivel > summary {
+    color: var(--gm-marfim);
+    font: 600 1.2rem/1.2 'Barlow Condensed', sans-serif;
+}
+.personalizar-recolhivel[open] > summary {
+    border-bottom: 1px solid #70654a;
+    margin-bottom: 10px;
+}
+.personalizar-aparencia-campos select { width: 100%; margin-bottom: 12px; }
+.personalizar-recolhivel > form { padding-bottom: 14px; }
+#personalizar-aparencia:not(:has(.personalizar-recolhivel[open])) > .personalizar-acoes { display: none; }
 #personalizar-aparencia-status { margin: 0; color: var(--gm-neutro); }
 
 #dashboard-mestre[data-gm-letras]:not([data-gm-letras="padrao"]) :is(

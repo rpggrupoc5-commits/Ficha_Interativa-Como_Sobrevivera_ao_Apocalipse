@@ -1955,7 +1955,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-8">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-9">
 </head>
 <body>
     <div id="tela-transicao">
@@ -2361,9 +2361,9 @@
                     <section class="gm-dashboard-card personalizar-painel" id="personalizar-aparencia" aria-labelledby="personalizar-aparencia-titulo">
                         <h2 id="personalizar-aparencia-titulo" class="fonte-titulo">Aparência da Central</h2>
                         <div class="personalizar-aparencia-campos">
-                            <div>
-                                <label for="personalizar-cor-botoes">Cor dos botões</label>
-                                <select id="personalizar-cor-botoes">
+                            <details class="ficha-recolhivel personalizar-recolhivel">
+                                <summary id="personalizar-botoes-titulo">Cor dos botões</summary>
+                                <select id="personalizar-cor-botoes" aria-labelledby="personalizar-botoes-titulo">
                                     <option value="padrao">Padrão do painel</option>
                                     <option value="militar">Verde militar</option>
                                     <option value="marrom">Marrom cobre</option>
@@ -2372,10 +2372,10 @@
                                     <option value="vinho">Vinho</option>
                                     <option value="roxo">Roxo ametista</option>
                                 </select>
-                            </div>
-                            <div>
-                                <label for="personalizar-cor-letras">Cor das letras</label>
-                                <select id="personalizar-cor-letras">
+                            </details>
+                            <details class="ficha-recolhivel personalizar-recolhivel">
+                                <summary id="personalizar-letras-titulo">Cor das letras</summary>
+                                <select id="personalizar-cor-letras" aria-labelledby="personalizar-letras-titulo">
                                     <option value="padrao">Padrão do painel</option>
                                     <option value="marfim">Marfim</option>
                                     <option value="neve">Branco-neve</option>
@@ -2384,15 +2384,15 @@
                                     <option value="azul">Azul-claro</option>
                                     <option value="lavanda">Lavanda</option>
                                 </select>
-                            </div>
+                            </details>
                         </div>
                         <div class="personalizar-acoes">
                             <button type="button" class="btn-metal px-4 py-2" id="personalizar-aparencia-restaurar">Restaurar padrão</button>
                             <p id="personalizar-aparencia-status" role="status">As escolhas são aplicadas na hora e salvas neste navegador.</p>
                         </div>
                     </section>
-                    <section class="gm-dashboard-card personalizar-painel">
-                        <h2 id="personalizar-titulo" class="fonte-titulo">Cores dos dados</h2>
+                    <details class="gm-dashboard-card personalizar-painel ficha-recolhivel personalizar-recolhivel">
+                        <summary>Cores dos dados</summary>
                         <form id="personalizar-dados-form">
                             <label for="personalizar-personagem">Mestre ou personagem</label>
                             <select id="personalizar-personagem" disabled><option value="">Carregando fichas…</option></select>
@@ -2413,7 +2413,7 @@
                                 <p id="personalizar-dados-retorno" role="status" aria-live="polite"></p>
                             </div>
                         </form>
-                    </section>
+                    </details>
                 </section>
                 <section class="gm-tab-panel" id="gm-painel-loot" aria-label="Gerador de itens" hidden>
                 <section class="gm-dashboard-loot mb-8 rounded-lg border-2 border-[#3a2517] bg-black/5 p-3 md:p-4">
