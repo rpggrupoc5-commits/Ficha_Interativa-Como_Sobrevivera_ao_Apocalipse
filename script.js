@@ -4405,6 +4405,11 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
         return;
     }
 
+    const formatoHorario = new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'medium'
+    });
+
     recentes.forEach(rolagem => {
         const card = document.createElement('div');
         card.className = 'comm-rolagem-registro rounded-lg border border-amber-700 bg-[#20251d] p-3 my-2 text-amber-100';
@@ -4436,7 +4441,17 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
             ? 'Animação encerrada'
             : 'Rolagem registrada';
 
-        card.append(remetente, formula);
+        card.appendChild(remetente);
+        const instante = rolagem.criadoEm?.toMillis?.() || rolagem.criadoEmMs;
+        const dataRolagem = new Date(instante);
+        if (instante > 0 && Number.isFinite(dataRolagem.getTime())) {
+            const horario = document.createElement('time');
+            horario.className = 'block text-sm text-amber-200';
+            horario.dateTime = dataRolagem.toISOString();
+            horario.textContent = formatoHorario.format(dataRolagem);
+            card.appendChild(horario);
+        }
+        card.appendChild(formula);
         if (destaqueStatus) card.appendChild(destaqueStatus);
         card.append(valores, total, estado);
 
@@ -4653,17 +4668,8 @@ function rolagemIniciarListener() {
             if (recente) rolagemMostrarAnimacao(recente);
         }
         primeiraLeituraPrivada = false;
-        const aviso = document.getElementById('rolagem-privada-status');
-        if (aviso) aviso.hidden = true;
         rolagemAtualizarLista();
-    }, erro => {
-        console.error('Erro nas rolagens privadas:', erro);
-        const aviso = document.getElementById('rolagem-privada-status');
-        if (aviso) {
-            aviso.hidden = false;
-            aviso.textContent = 'Parte do histórico de rolagens não carregou. Confira também o chat do Walk Talk.';
-        }
-    });
+    }, erro => console.error('Erro nas rolagens privadas:', erro));
 
     rolagemUnsubscribers.push(unsubscribePublica, unsubscribePrivada);
 }
