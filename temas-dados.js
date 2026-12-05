@@ -10,7 +10,15 @@ export const TEMAS_DADOS = Object.freeze({
     azul: { nome: 'Azul cobalto', corpo: ['#204893'], numeros: '#f0f8ff' },
     verde: { nome: 'Verde militar', corpo: ['#3d5028'], numeros: '#fff2b3' },
     roxo: { nome: 'Roxo ametista', corpo: ['#532c77'], numeros: '#fff2fa' },
-    laranja: { nome: 'Laranja queimado', corpo: ['#a83913'], numeros: '#fff6e0' }
+    laranja: { nome: 'Laranja queimado', corpo: ['#a83913'], numeros: '#fff6e0' },
+    ouro: { nome: 'Ouro', corpo: ['#e5b448', '#c7952d', '#f4cb65'], numeros: '#251605', metalico: .32, verniz: .55, rugosidade: .31 },
+    vidro: { nome: 'Vidro', corpo: ['#bee9e9'], numeros: '#102b3a', translucido: true, opacidade: .74, verniz: .9, rugosidade: .18 },
+    rajadaverde: { nome: 'Rajada militar verde', corpo: ['#435433', '#596746', '#292e21'], numeros: '#fff6d9', camuflagem: true },
+    rajadaamarela: { nome: 'Rajada militar amarelo', corpo: ['#d6ac59', '#ecd18f', '#a68141'], numeros: '#1c150b', camuflagem: true },
+    fogo: { nome: 'Fogo', corpo: ['#a33114', '#85202a', '#b7460d'], numeros: '#fff2c3', verniz: .54, rugosidade: .43 },
+    neve: { nome: 'Neve', corpo: ['#f4f9fd', '#c6dced', '#e2edf8'], numeros: '#20334b', rugosidade: .66 },
+    dragao: { nome: 'Dragão', corpo: ['#1d6653', '#55447e', '#1b343b'], numeros: '#fff0aa', metalico: .18, verniz: .63, rugosidade: .42 },
+    vampiro: { nome: 'Vampiro', corpo: ['#68182d', '#391321', '#7c2338'], numeros: '#fff0ee', verniz: .56, rugosidade: .36 }
 });
 
 export function normalizarTemaDados(id) {
@@ -46,3 +54,4 @@ export function coresDaRolagem(perfil, id) {
     }
     return (lados, indice) => cores[indice % cores.length];
 }
+

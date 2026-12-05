@@ -1,4 +1,4 @@
-import { TEMAS_DADOS, normalizarTemaDados } from './temas-dados.js';
+import { TEMAS_DADOS, normalizarTemaDados } from './temas-dados.js?v=acabamentos-1';
 
 function facesDoDado(THREE, lados) {
     if (lados === 10 || lados === 100) {
@@ -105,7 +105,7 @@ function adicionarPoligono(posicoes, vertices) {
     }
 }
 
-function geometriaDoCorpo(THREE, faces, cores) {
+function geometriaDoCorpo(THREE, faces, cores, texturizado) {
     const posicoes = [];
     const grupos = [];
     const cantos = new Map();
@@ -140,6 +140,16 @@ function geometriaDoCorpo(THREE, faces, cores) {
 
     const geometria = new THREE.BufferGeometry();
     geometria.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
+    if (texturizado) {
+        const uv = [];
+        for (let i = 0; i < posicoes.length; i += 3) {
+            const x = posicoes[i];
+            const y = posicoes[i + 1];
+            const z = posicoes[i + 2];
+            uv.push(x * 0.8 + z * 0.45, y * 0.9 + z * 0.55);
+        }
+        geometria.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    }
     geometria.computeVertexNormals();
     if (cores > 1) {
         for (const grupo of grupos) geometria.addGroup(...grupo);
@@ -287,6 +297,29 @@ export function planejarFaceEmRepouso(THREE, dado, orientacao) {
     return { ajuste, simetria };
 }
 
+function criarTexturaCamuflagem(THREE, cores) {
+    const tela = document.createElement('canvas');
+    tela.width = tela.height = 32;
+    const pincel = tela.getContext('2d');
+    pincel.fillStyle = cores[0];
+    pincel.fillRect(0, 0, 32, 32);
+
+    const manchas = [
+        [[0, 3, 11, 4], [5, 7, 11, 4], [12, 11, 5, 5], [25, 18, 7, 5], [19, 23, 13, 4], [2, 26, 6, 4]],
+        [[20, 0, 8, 5], [17, 5, 7, 4], [1, 16, 7, 5], [6, 20, 8, 4], [14, 29, 8, 3], [28, 10, 4, 4]]
+    ];
+    manchas.forEach((blocos, indice) => {
+        pincel.fillStyle = cores[indice + 1];
+        blocos.forEach(bloco => pincel.fillRect(...bloco));
+    });
+
+    const textura = new THREE.CanvasTexture(tela);
+    textura.colorSpace = THREE.SRGBColorSpace;
+    textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+    textura.magFilter = THREE.NearestFilter;
+    return textura;
+}
+
 function pontosDeApoio(THREE, geometria) {
     const atributo = geometria.getAttribute('position');
     const pontos = new Map();
@@ -303,16 +336,31 @@ export function montarDados3D(THREE, elementos, temaId) {
     function materiais(id) {
         if (estilos.has(id)) return estilos.get(id);
         const tema = TEMAS_DADOS[id];
-        const corpos = tema.corpo.map(color => tema.translucido
-            ? new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: 0.82, roughness: 0.3, clearcoat: 0.8 })
-            : new THREE.MeshStandardMaterial({ color, metalness: 0, roughness: 0.87 }));
+        const camuflagem = tema.camuflagem ? criarTexturaCamuflagem(THREE, tema.corpo) : null;
+        const corpos = camuflagem
+            ? [new THREE.MeshStandardMaterial({ map: camuflagem, roughness: 0.87 })]
+            : tema.corpo.map(color => {
+                const material = {
+                    color,
+                    metalness: tema.metalico ?? 0,
+                    roughness: tema.rugosidade ?? (tema.translucido ? 0.3 : 0.87)
+                };
+                if (!tema.verniz && !tema.translucido) return new THREE.MeshStandardMaterial(material);
+                return new THREE.MeshPhysicalMaterial({
+                    ...material,
+                    clearcoat: tema.verniz ?? 0.8,
+                    clearcoatRoughness: tema.verniz ? 0.24 : 0,
+                    transparent: Boolean(tema.translucido),
+                    opacity: tema.opacidade ?? (tema.translucido ? 0.82 : 1)
+                });
+            });
         const corpo = corpos.length === 1 ? corpos[0] : corpos;
         const pintura = new THREE.MeshBasicMaterial({ color: tema.numeros, map: textura, alphaTest: 0.45, toneMapped: false });
         const pinturaDasOutrasFaces = pintura.clone();
         const tintaEscura = pintura.color.r + pintura.color.g + pintura.color.b < 0.6;
         pinturaDasOutrasFaces.color.lerp(corpos[0].color, tintaEscura ? 0.06 : 0.14);
         const pinturasEmRepouso = [pinturaDasOutrasFaces, pintura];
-        const estilo = { corpos, corpo, pintura, pinturaDasOutrasFaces, pinturasEmRepouso };
+        const estilo = { corpos, corpo, pintura, pinturaDasOutrasFaces, pinturasEmRepouso, camuflagem };
         estilos.set(id, estilo);
         return estilo;
     }
@@ -320,12 +368,12 @@ export function montarDados3D(THREE, elementos, temaId) {
     const objetos = elementos.map(elemento => {
         const lados = Number(elemento.dataset.lados);
         const id = normalizarTemaDados(elemento.dataset.temaDados || temaId);
-        const { corpos, corpo, pintura, pinturasEmRepouso } = materiais(id);
-        const chave = `${lados}:${corpos.length}`;
+        const { corpos, corpo, pintura, pinturasEmRepouso, camuflagem } = materiais(id);
+        const chave = `${lados}:${corpos.length}:${Boolean(camuflagem)}`;
         if (!modelos.has(chave)) {
             const faces = montarFaces(THREE, lados);
             const marcas = marcasDoDado(faces, lados);
-            const geometria = geometriaDoCorpo(THREE, faces, corpos.length);
+            const geometria = geometriaDoCorpo(THREE, faces, corpos.length, Boolean(camuflagem));
             modelos.set(chave, {
                 faces, marcas, corpo: geometria,
                 numeros: geometriaDosNumeros(THREE, marcas, coordenadas),
@@ -366,6 +414,7 @@ export function montarDados3D(THREE, elementos, temaId) {
                 for (const resultado of modelo.resultados.values()) resultado.dispose();
             }
             for (const estilo of estilos.values()) {
+                estilo.camuflagem?.dispose();
                 estilo.corpos.forEach(material => material.dispose());
                 estilo.pinturaDasOutrasFaces.dispose();
                 estilo.pintura.dispose();
@@ -374,3 +423,4 @@ export function montarDados3D(THREE, elementos, temaId) {
         }
     };
 }
+

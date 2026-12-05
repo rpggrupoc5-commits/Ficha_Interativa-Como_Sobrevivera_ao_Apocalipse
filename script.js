@@ -37,7 +37,7 @@ import { criarRadioMestre } from './radio-mestre.js?v=som-1';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha,
     GRUPO_PLAYLIST, ID_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=midia-8';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
-import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js';
+import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -4300,7 +4300,7 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
 function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
-        import('./dados-3d.js'),
+        import('./dados-3d.js?v=acabamentos-1'),
         import('./mesa-dados-3d.js')
     ]).catch(erro => {
         rolagemThreePromise = null;
