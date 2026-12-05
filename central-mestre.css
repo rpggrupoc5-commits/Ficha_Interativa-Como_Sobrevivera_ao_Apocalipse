@@ -533,7 +533,7 @@
     background: linear-gradient(145deg, #343933, #191e1a 60%, #302720);
     box-shadow: inset 0 1px #d3c59d55, inset 0 -3px #0009, 0 8px 16px #0009;
 }
-.trilha-media-layout:has(#gm-painel-trilhas:not([hidden])) .trilha-console[hidden] { display: grid !important; }
+.trilha-media-layout:has(#gm-painel-trilhas:not([hidden])) .trilha-console[hidden]:not([data-trilha-fechado]) { display: grid !important; }
 .trilha-media-layout #gm-painel-trilhas { padding: 0; margin: 0; }
 .trilha-media-layout .trilha-mestre { padding: clamp(10px, 2vw, 18px); border-color: #777250; background: #23281e; }
 .trilha-mestre h2 { margin: 0; color: #f6e4ba; }
@@ -627,7 +627,7 @@
 .trilha-media-layout:has(#gm-painel-trilhas:not([hidden])) .trilha-console[data-trilha-posicionada] {
     inset: var(--trilha-y) auto auto var(--trilha-x);
 }
-.trilha-media-layout:has(#gm-painel-trilhas:not([hidden])) .trilha-console[data-trilha-posicionada]:not([hidden]) {
+.trilha-media-layout:has(#gm-painel-trilhas:not([hidden])) .trilha-console[data-trilha-posicionada]:not([hidden], [data-trilha-fechado]) {
     position: fixed;
     width: min(calc(100% - 16px), 360px);
     max-height: calc(100dvh - 16px);
@@ -665,10 +665,54 @@
 @media (max-width: 520px) {
     .trilha-painel-botoes [data-trilha-mover],
     .trilha-painel-botoes [data-trilha-restaurar-posicao] { min-height: 42px; min-width: 42px; }
-    .trilha-media-layout:has(#gm-painel-trilhas:not([hidden])) .trilha-console[data-trilha-posicionada]:not([hidden]) {
+    .trilha-media-layout:has(#gm-painel-trilhas:not([hidden])) .trilha-console[data-trilha-posicionada]:not([hidden], [data-trilha-fechado]) {
         width: min(calc(100% - 16px), 295px);
     }
 }
 body:has(.trilha-radio-jogador:not([hidden])) { padding-bottom: 104px; }
 body:has(.trilha-radio-jogador:not([hidden]):has([data-trilha-video])) { padding-bottom: min(310px, 55dvh); }
+
+.trilha-console, .trilha-radio-jogador { opacity: var(--trilha-opacidade, 1); }
+.trilha-radio label.trilha-transparencia {
+    grid-template-columns: auto minmax(0, 1fr) 2.6em;
+    align-items: center;
+    gap: 6px;
+}
+.trilha-transparencia input { min-width: 0; width: 100%; accent-color: #a9bf7c; }
+.trilha-transparencia [data-trilha-transparencia-valor] { font-variant-numeric: tabular-nums; text-align: right; }
+.trilha-painel-botoes [data-trilha-fechar] { min-width: 36px; font-size: 1.2rem; line-height: 1; }
+#dashboard-mestre .trilha-reabrir {
+    position: fixed;
+    z-index: 41;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    min-height: 44px;
+    padding: 8px 14px;
+    color: #fff6dd;
+    border: 1px solid #9eae76;
+    border-radius: 8px;
+    background: linear-gradient(#4f653e, #293822);
+    box-shadow: 0 4px 12px #0008;
+}
+.trilha-media-layout:has(#gm-painel-trilhas:not([hidden])):has(.trilha-console[data-trilha-fechado]) {
+    grid-template-columns: minmax(0, 1fr);
+}
+#trilha-console-mestre[data-trilha-fechado]:not(:has([data-trilha-youtube-player]:not([hidden]))) { display: none; }
+.trilha-media-layout #trilha-console-mestre[data-trilha-fechado]:has([data-trilha-youtube-player]:not([hidden])) {
+    position: fixed;
+    inset: auto max(8px, env(safe-area-inset-right)) max(60px, calc(env(safe-area-inset-bottom) + 52px)) auto;
+    width: min(270px, calc(100% - 16px));
+    padding: 5px;
+}
+#trilha-console-mestre[data-trilha-fechado] .trilha-console-cabecalho,
+#trilha-console-mestre[data-trilha-fechado] .trilha-console-corpo > :not(.trilha-console-moldura) { display: none; }
+#trilha-console-mestre[data-trilha-fechado] .trilha-console-moldura { width: 100%; }
+.trilha-radio[data-trilha-translucido]:has([data-trilha-youtube-player]) {
+    opacity: 1;
+    background: rgb(23 35 27 / var(--trilha-opacidade, 1));
+}
+.trilha-radio[data-trilha-translucido]:has([data-trilha-youtube-player]) :is(
+    .trilha-console-cabecalho, .trilha-console-corpo > :not(.trilha-console-moldura), .trilha-jogador-cabecalho,
+    .trilha-jogador-controles, .trilha-liberar, .trilha-radio-status
+) { opacity: var(--trilha-opacidade, 1); }
 

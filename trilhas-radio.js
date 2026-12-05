@@ -118,6 +118,25 @@ function configurarCompactacao(painel) {
     });
 }
 
+function configurarTransparencia(painel) {
+    const controle = painel.querySelector('[data-trilha-transparencia]');
+    const valor = painel.querySelector('[data-trilha-transparencia-valor]');
+    const chave = controle.id;
+    try { controle.value = localStorage.getItem(chave) ?? controle.defaultValue; } catch {}
+    function aplicar() {
+        const nivel = Number(controle.value);
+        painel.style.setProperty('--trilha-opacidade', String((100 - nivel) / 100));
+        painel.toggleAttribute('data-trilha-translucido', nivel > 0);
+        valor.textContent = nivel + '%';
+        controle.setAttribute('aria-valuetext', nivel + '% de transparência');
+    }
+    aplicar();
+    controle.addEventListener('input', aplicar);
+    controle.addEventListener('change', () => {
+        try { localStorage.setItem(chave, controle.value); } catch {}
+    });
+}
+
 function configurarMovimento(painel) {
     const mover = painel.querySelector('[data-trilha-mover]');
     const restaurar = painel.querySelector('[data-trilha-restaurar-posicao]');
@@ -447,6 +466,7 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio }) {
     const player = montarPlayer(painel, baixarAudio, { jogador: true });
     configurarCompactacao(painel);
     configurarMovimento(painel);
+    configurarTransparencia(painel);
     let sinal = null;
 
     return {
@@ -477,6 +497,8 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
     const proxima = consoleRadio.querySelector('[data-trilha-proxima]');
     const parar = consoleRadio.querySelector('[data-trilha-parar]');
     const autoAvancar = consoleRadio.querySelector('[data-trilha-avanco]');
+    const fechar = consoleRadio.querySelector('[data-trilha-fechar]');
+    const reabrir = consoleRadio.parentElement.querySelector('[data-trilha-reabrir]');
     const excluir = painel.querySelector('[data-trilha-excluir]');
     const fila = painel.querySelector('[data-trilha-fila]');
     const total = painel.querySelector('[data-trilha-total]');
@@ -497,6 +519,19 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
     const chaveAvanco = 'trilha-radio-avanco-automatico';
     configurarCompactacao(consoleRadio);
     configurarMovimento(consoleRadio);
+    configurarTransparencia(consoleRadio);
+    function exibirPlayer(mostrar) {
+        consoleRadio.toggleAttribute('data-trilha-fechado', !mostrar);
+        reabrir.hidden = mostrar;
+    }
+    fechar.addEventListener('click', () => {
+        exibirPlayer(false);
+        reabrir.focus({ preventScroll: true });
+    });
+    reabrir.addEventListener('click', () => {
+        exibirPlayer(true);
+        fechar.focus({ preventScroll: true });
+    });
     try { autoAvancar.checked = localStorage.getItem(chaveAvanco) !== 'nao'; } catch {}
     autoAvancar.addEventListener('change', () => {
         try { localStorage.setItem(chaveAvanco, autoAvancar.checked ? 'sim' : 'nao'); } catch {}
@@ -662,6 +697,7 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
     }
 
     async function transmitir(base, modo, indice, posicao) {
+        const novaSessao = base.sessao !== atual?.sessao;
         const sinal = { sessao: base.sessao, modo, audio: base.faixas[indice] || '', posicao, indice };
         const ativos = [...trilhasMaisRecentes(registros).values()].filter(doc => !doc.expirou && doc.modo !== 'parado');
         const anteriores = new Set([...(atual?.destinos || []), ...ativos.map(doc => doc.uid)]);
@@ -671,6 +707,7 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
         }
         const retorno = await enviar(comandos, registros);
         atual = modo === 'parado' ? null : { ...base, indice, sinal: { ...sinal, id: retorno.id, horario: retorno.horario } };
+        if (!atual || novaSessao) exibirPlayer(true);
         try {
             if (atual) sessionStorage.setItem(chaveFila, JSON.stringify({ sessao: base.sessao, faixas: base.faixas }));
             else sessionStorage.removeItem(chaveFila);
@@ -798,6 +835,7 @@ export function configurarTrilhaMestre(painel, consoleRadio, { enviar, gravarPla
         },
         reiniciar() {
             atual = null;
+            exibirPlayer(true);
             fimPendente = null;
             registros = [];
             playlists = [];
