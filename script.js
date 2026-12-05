@@ -844,8 +844,21 @@ SAUDE_ATRIBUTOS_IDS.filter(id => !['forca-acao', 'destreza-acao', 'esquiva'].inc
 });
 
 const telaLogin = document.getElementById('tela-login');
+const telaTransicao = document.getElementById('tela-transicao');
 const sitePrincipal = document.getElementById('site-principal');
 const mensagemErro = document.getElementById('mensagem-erro');
+
+function mostrarTransicaoAcesso(texto) {
+    document.getElementById('transicao-status').textContent = texto;
+    telaLogin.hidden = true;
+    telaTransicao.hidden = false;
+}
+
+function mostrarLogin() {
+    sitePrincipal.classList.add('hidden');
+    telaTransicao.hidden = true;
+    telaLogin.hidden = false;
+}
 
 document.getElementById('toggle-senha').onclick = () => {
     const inputSenha = document.getElementById('login-senha');
@@ -880,11 +893,13 @@ document.getElementById('btn-entrar').onclick = () => {
     const email = document.getElementById('login-email').value;
     const senha = document.getElementById('login-senha').value;
     mensagemErro.classList.add('hidden');
+    mostrarTransicaoAcesso('Verificando acesso…');
 
     signInWithEmailAndPassword(auth, email, senha).catch((error) => {
         console.error("Falha no login Firebase:", error);
         mensagemErro.innerText = `Erro no login (${error.code || "desconhecido"}): ${error.message}`;
         mensagemErro.classList.remove('hidden');
+        mostrarLogin();
     });
 };
 
@@ -972,15 +987,16 @@ onAuthStateChanged(auth, async (user) => {
             document.getElementById('campos-login')?.classList.add('hidden');
             document.getElementById('aviso-verificacao-mestre')?.classList.remove('hidden');
             document.getElementById('mensagem-erro')?.classList.add('hidden');
-            telaLogin.classList.remove('hidden');
-            sitePrincipal.classList.add('hidden');
+            mostrarLogin();
             return;
         }
 
         usuarioAtual = user;
+        const fichaId = fichaSolicitada();
+        mostrarTransicaoAcesso(fichaId ? 'Abrindo ficha do personagem…'
+            : emailEhDoMestre ? 'Abrindo a Central do Mestre…'
+            : 'Abrindo o painel do jogador…');
         rolagemIniciarListener();
-
-        const mestreLogado = (user.email || '').trim().toLowerCase() === emailMestre.toLowerCase();
 
         if (user.email) {
             try {
@@ -990,18 +1006,24 @@ onAuthStateChanged(auth, async (user) => {
             }
         }
 
-        const fichaId = fichaSolicitada();
-        const convite = ehConvite();
-
-        telaLogin.classList.add('hidden');
+        if (usuarioAtual !== user) return;
         sitePrincipal.classList.remove('hidden');
 
         if (fichaId) {
-            await abrirRotaFicha(fichaId, convite);
+            try {
+                await abrirRotaFicha(fichaId, ehConvite());
+            } catch (erro) {
+                console.error('Erro ao abrir a ficha:', erro);
+                alert('Não foi possível abrir esta ficha. Você voltará ao painel.');
+                window.location.href = window.location.pathname;
+            } finally {
+                if (usuarioAtual === user) telaTransicao.hidden = true;
+            }
             return;
         }
 
-        if (mestreLogado) {
+        telaTransicao.hidden = true;
+        if (emailEhDoMestre) {
             document.getElementById('dashboard-mestre').classList.remove('hidden');
             document.getElementById('dashboard-jogador').classList.add('hidden');
             document.getElementById('area-ficha').classList.add('hidden');
@@ -1030,16 +1052,17 @@ onAuthStateChanged(auth, async (user) => {
         entregasLootVistas.clear();
         usuarioAtual = null;
         if (ehConvite() && fichaSolicitada()) {
+            mostrarTransicaoAcesso('Conectando como convidado…');
             try {
                 await signInAnonymously(auth);
             } catch (e) {
                 console.error("Falha no login anônimo:", e);
+                mostrarLogin();
                 alert(`Não foi possível entrar como convidado (${e.code || 'erro'}): ${e.message}. Verifique se a autenticação anônima está habilitada no Firebase.`);
             }
             return;
         }
-        telaLogin.classList.remove('hidden');
-        sitePrincipal.classList.add('hidden');
+        mostrarLogin();
     }
 });
 
