@@ -1029,7 +1029,8 @@
             background: #20291c;
         }
         .rolagem-subtotais span { overflow-wrap: anywhere; }
-        .rolagem-subtotais strong { color: #ffdfa1; font-variant-numeric: tabular-nums; }
+        .rolagem-subtotais strong { color: #ffdfa1; text-align: right; font-variant-numeric: tabular-nums; }
+        .rolagem-subtotais strong small { display: block; font-size: .78em; font-weight: 500; }
         .rolagem-conta-dados {
             display: block;
             margin: 3px 0 5px;
@@ -2905,7 +2906,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=rolagem-valores-1"
+    <script type="module" src="script.js?v=rolagem-rotulo-1"
         onerror="document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

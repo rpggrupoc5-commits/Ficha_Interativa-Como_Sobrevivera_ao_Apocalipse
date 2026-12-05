@@ -3504,7 +3504,7 @@ function commRenderizarHistoricoJogador() {
             card.append(titulo, formula);
             const agrupada = rolagemAdicionarResultados(card, rolagem);
             const total = document.createElement('strong');
-            total.textContent = (agrupada ? 'TOTAL GERAL: ' : 'TOTAL: ') + String(rolagem.total ?? '');
+            total.textContent = (agrupada ? 'Total geral: ' : 'Resultado: ') + String(rolagem.total ?? '');
             card.appendChild(total);
             alvo.appendChild(card);
         });
@@ -4267,8 +4267,10 @@ function rolagemAdicionarResultados(alvo, rolagem) {
         const item = document.createElement('li');
         const legenda = document.createElement('span');
         const valor = document.createElement('strong');
+        const rotulo = document.createElement('small');
         legenda.textContent = `${indice + 1}. ${grupo.formula}`;
-        valor.textContent = String(grupo.total);
+        rotulo.textContent = 'Resultado:';
+        valor.append(rotulo, document.createTextNode(String(grupo.total)));
         item.append(legenda, valor, rolagemCriarContaDados(grupo.valores, grupo.ajuste));
         lista.appendChild(item);
     });
@@ -4445,7 +4447,7 @@ function rolagemMostrarAnimacao(rolagem) {
     const total = document.createElement('strong');
     total.textContent = agrupada
         ? `Total geral: ${rolagem.total}`
-        : `${rolagem.expressao} — Total: ${rolagem.total}`;
+        : `${rolagem.expressao} — Resultado: ${rolagem.total}`;
     resultado.appendChild(total);
     const percentis = [...palco.querySelectorAll('.dado-percentil-total')];
     if (percentis.length) {
@@ -4582,7 +4584,7 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
         if (destaqueStatus) card.appendChild(destaqueStatus);
         const agrupada = rolagemAdicionarResultados(card, rolagem);
         const total = document.createElement('strong');
-        total.textContent = `${agrupada ? 'TOTAL GERAL' : 'TOTAL'}: ${rolagem.total}`;
+        total.textContent = `${agrupada ? 'Total geral' : 'Resultado'}: ${rolagem.total}`;
         card.append(total, estado);
 
         if (paraMestre) {
