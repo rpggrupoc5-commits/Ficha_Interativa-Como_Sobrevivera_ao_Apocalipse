@@ -598,6 +598,32 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             const tipo = document.createElement('small');
             tipo.textContent = ID_YOUTUBE.test(faixa.id) ? 'YouTube' : faixa.tipo?.startsWith('video/') ? 'Vídeo do aparelho' : 'Áudio do aparelho';
             nomeFaixa.append(rotulo, tipo);
+            const acoes = document.createElement('div');
+            acoes.className = 'trilha-fila-acoes';
+            if (limiteFaixas > 1) {
+                for (const [passo, seta, verbo] of [[-1, '↑', 'Subir'], [1, '↓', 'Descer']]) {
+                    const mover = document.createElement('button');
+                    const destino = indice + passo;
+                    mover.type = 'button';
+                    mover.dataset.trilhaMoverFaixa = String(passo);
+                    mover.textContent = seta;
+                    mover.title = verbo + ' faixa';
+                    mover.setAttribute('aria-label', verbo + ' a faixa ' + (indice + 1) + ': ' + faixa.nome);
+                    mover.disabled = destino < 0 || destino >= faixasEditadas.length;
+                    mover.addEventListener('click', () => {
+                        if (ocupado || mover.disabled) return;
+                        faixasEditadas.splice(indice, 1);
+                        faixasEditadas.splice(destino, 0, faixa);
+                        alterada = true;
+                        renderizarFila();
+                        const botoes = fila.children[destino];
+                        (botoes.querySelector('[data-trilha-mover-faixa="' + passo + '"]:not(:disabled)')
+                            || botoes.querySelector('button:not(:disabled)')).focus();
+                        status.textContent = faixa.nome + ' está na posição ' + (destino + 1) + '.';
+                    });
+                    acoes.append(mover);
+                }
+            }
             const remover = document.createElement('button');
             remover.type = 'button';
             remover.textContent = 'Remover';
@@ -609,9 +635,11 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
                 envio.hidden = true;
                 renderizarFila();
                 atualizarBotoes();
-                (fila.children[Math.min(indice, fila.children.length - 1)]?.querySelector('button') || arquivos).focus();
+                (fila.children[Math.min(indice, fila.children.length - 1)]?.querySelector('button:not(:disabled)')
+                    || (canal === 'youtube' ? linkYoutube : arquivos)).focus();
             });
-            item.append(nomeFaixa, remover);
+            acoes.append(remover);
+            item.append(nomeFaixa, acoes);
             fila.append(item);
         }
     }

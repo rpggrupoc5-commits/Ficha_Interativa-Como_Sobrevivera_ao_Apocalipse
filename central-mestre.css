@@ -920,6 +920,13 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
 .trilha-mestre .trilha-editor-fila { border-color: #67664f; background: #1c2219; }
 .trilha-mestre .trilha-editor-fila p { color: #d7cfb9; }
 .trilha-mestre .trilha-editor-fila li { border-color: #535641; }
+.trilha-fila-acoes { display: flex; flex: none; flex-wrap: wrap; gap: 4px; }
+#dashboard-mestre .trilha-fila-acoes [data-trilha-mover-faixa] { min-width: 42px; min-height: 42px; font-size: 1.2rem; }
+@media (max-width: 540px) {
+    .trilha-editor-fila li { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+    .trilha-fila-acoes { grid-column: 2; }
+    #dashboard-mestre .trilha-fila-acoes button { min-height: 44px; }
+}
 .trilha-mestre form > :is(.trilha-envio, .trilha-radio-status) { grid-column: 1 / -1; }
 
 @media (min-width: 1000px) {
