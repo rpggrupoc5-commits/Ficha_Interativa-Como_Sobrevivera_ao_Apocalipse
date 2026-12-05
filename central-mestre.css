@@ -765,7 +765,7 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
 #dashboard-mestre .gm-dashboard-shell button:where(
     .btn-verde, .btn-azul, .gm-overview-link, .gm-voltar-visao, .gm-radio-atender,
     #comm-master-enviar, #rolagem-executar-mestre, .bg-emerald-800, .comm-conversa-item.ativa,
-    [data-trilha-categoria="audio"], [data-trilha-categoria][aria-expanded="true"], [data-trilha-iniciar],
+    [data-trilha-categoria="audio"], [data-trilha-iniciar],
     [data-trilha-salvar], [data-trilha-carregar]
 ) {
     --gm-face: var(--gm-verde-metal);
@@ -779,9 +779,9 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
     --gm-contorno: var(--gm-preto-borda);
 }
 #dashboard-mestre .gm-dashboard-shell button[data-trilha-categoria][aria-expanded="true"] {
-    --gm-face: var(--gm-verde-metal);
-    --gm-contorno: var(--gm-ouro);
-    box-shadow: inset 0 1px #fff5, inset 0 -3px #c6ac6b, 0 3px #12150d, 0 5px 10px #0008;
+    --gm-face: linear-gradient(180deg, #87362e, #6c2924 40%, #52201c 63%, #371614);
+    --gm-contorno: #e3a28a;
+    box-shadow: inset 0 1px #fff5, inset 0 -3px #d38c73, 0 3px #210e0c, 0 5px 10px #0008;
 }
 #dashboard-mestre .gm-dashboard-shell button:not(:disabled):hover { filter: brightness(1.12); }
 #dashboard-mestre .gm-dashboard-shell button:not(:disabled):active {
