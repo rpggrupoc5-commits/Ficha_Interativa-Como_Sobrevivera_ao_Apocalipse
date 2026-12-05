@@ -1846,7 +1846,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-2">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-3">
 </head>
 <body>
     <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4">
@@ -2017,15 +2017,18 @@
                 <template data-trilha-modelo-editor>
                     <div id="trilha-mestre" class="trilha-radio trilha-mestre">
                         <h3 class="fonte-titulo text-2xl" data-trilha-editor-titulo></h3>
-                        <div class="trilha-radio-bloco">
+                        <div class="trilha-radio-acoes trilha-modos" data-trilha-modos aria-label="Ações de playlist">
+                            <button type="button" data-trilha-nova aria-pressed="false"><i class="fa-solid fa-plus" aria-hidden="true"></i> Nova playlist</button>
+                            <button type="button" data-trilha-carregar aria-pressed="false"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Editar playlist</button>
+                            <button type="button" data-trilha-reproduzir aria-pressed="false"><i class="fa-solid fa-play" aria-hidden="true"></i> Reproduzir playlist</button>
+                        </div>
+                        <div class="trilha-radio-bloco" data-trilha-bloco-salvas hidden>
                             <label>Playlists salvas <select data-trilha-playlists><option value="">Selecione uma playlist</option></select></label>
                             <div class="trilha-radio-acoes">
-                                <button type="button" data-trilha-carregar disabled><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Abrir playlist</button>
-                                <button type="button" data-trilha-nova><i class="fa-solid fa-plus" aria-hidden="true"></i> Nova playlist</button>
-                                <button type="button" data-trilha-excluir disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Excluir</button>
+                                <button type="button" data-trilha-excluir disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Excluir playlist</button>
                             </div>
                         </div>
-                        <form>
+                        <form hidden>
                             <div class="trilha-editor-origem">
                             <label data-trilha-entrada-arquivos><span data-trilha-arquivo-rotulo></span>
                                 <input type="file" multiple accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.mp4,.webm,.mov" data-trilha-arquivos aria-describedby="trilha-limite">
@@ -2046,19 +2049,21 @@
                                 <label>Nome da playlist <input data-trilha-nome type="text" maxlength="80" placeholder="Ex.: Exploração noturna"></label>
                                 <div class="trilha-radio-acoes"><button type="button" data-trilha-salvar><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salvar playlist</button></div>
                             </div>
+                            <div data-trilha-transmitir>
                             <label>Enviar para
                                 <select data-trilha-destino><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option></select>
                             </label>
                             <div class="trilha-jogadores" data-trilha-jogadores hidden></div>
                             <div class="trilha-radio-acoes"><button type="submit" data-trilha-iniciar disabled>Reproduzir para jogadores</button></div>
                             </div>
+                            </div>
                             <div class="trilha-envio" data-trilha-envio hidden>
                                 <label for="trilha-envio-progresso" data-trilha-envio-texto>Preparando envio…</label>
                                 <progress id="trilha-envio-progresso" max="100" value="0"></progress>
                                 <span data-trilha-envio-percentual aria-hidden="true">0%</span>
                             </div>
-                            <p class="trilha-radio-status" data-trilha-mestre-status role="status"></p>
                         </form>
+                        <p class="trilha-radio-status" data-trilha-mestre-status role="status"></p>
                     </div>
                 </template>
                 </div>
@@ -2683,7 +2688,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=midia-6"></script>
+    <script type="module" src="script.js?v=midia-7"></script>
 </body>
 </html>
 

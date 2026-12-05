@@ -533,6 +533,12 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     const moldura = consoleRadio.querySelector('[data-trilha-moldura]');
     const tela = consoleRadio.querySelector('[data-trilha-player]');
     const nova = painel.querySelector('[data-trilha-nova]');
+    const editar = painel.querySelector('[data-trilha-carregar]');
+    const reproduzir = painel.querySelector('[data-trilha-reproduzir]');
+    const blocoSalvas = painel.querySelector('[data-trilha-bloco-salvas]');
+    const origem = painel.querySelector('.trilha-editor-origem');
+    const blocoSalvar = painel.querySelector('.trilha-salvar-playlist');
+    const blocoTransmitir = painel.querySelector('[data-trilha-transmitir]');
     const linkYoutube = painel.querySelector('[data-trilha-youtube]');
     const adicionarYoutube = painel.querySelector('[data-trilha-adicionar-youtube]');
     const envio = painel.querySelector('[data-trilha-envio]');
@@ -540,7 +546,8 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     const textoEnvio = envio.querySelector('[data-trilha-envio-texto]');
     const percentualEnvio = envio.querySelector('[data-trilha-envio-percentual]');
     let faixasEditadas = [];
-    let nomeCarregado = '';
+    let modoEditor = canal === 'efeito' ? 'efeito' : '';
+    let editada = null, alterada = false;
     let jogadores = [], registros = [], playlists = [], atual = null, ocupado = false, fimPendente = null;
     const sufixo = canal === 'audio' ? '' : '-' + canal;
     const chaveFila = 'trilha-radio-fila-ativa' + sufixo;
@@ -598,6 +605,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             remover.addEventListener('click', () => {
                 if (ocupado) return;
                 faixasEditadas.splice(indice, 1);
+                alterada = true;
                 envio.hidden = true;
                 renderizarFila();
                 atualizarBotoes();
@@ -613,6 +621,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             canal === 'efeito' ? 'Remova o efeito atual antes de adicionar outro.' : 'A playlist comporta até 30 faixas.'
         );
         faixasEditadas.push(...faixas);
+        alterada = true;
         envio.hidden = true;
         renderizarFila();
     }
@@ -700,19 +709,33 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     }
 
     function atualizarBotoes() {
+        const selecionada = playlists.find(p => p.documento.id === salvas.value);
+        const podeEditar = modoEditor === 'nova' || (modoEditor === 'editar' && editada?.documento.id === selecionada?.documento.id && Boolean(editada));
+        const podeTocar = modoEditor === 'reproduzir' && Boolean(selecionada);
+        painel.dataset.trilhaModo = modoEditor;
+        blocoSalvas.hidden = !['editar', 'reproduzir'].includes(modoEditor);
+        form.hidden = !podeEditar && !podeTocar && modoEditor !== 'efeito';
+        origem.hidden = !podeEditar && modoEditor !== 'efeito';
+        blocoSalvar.hidden = !podeEditar;
+        blocoTransmitir.hidden = !podeTocar && modoEditor !== 'efeito';
+        excluir.hidden = modoEditor !== 'editar';
+        for (const [botao, modo] of [[nova, 'nova'], [editar, 'editar'], [reproduzir, 'reproduzir']]) {
+            botao.disabled = ocupado;
+            botao.setAttribute('aria-pressed', String(modoEditor === modo));
+        }
+        salvas.disabled = ocupado;
         listaJogadores.hidden = escolha.value !== 'escolher';
-        nova.disabled = arquivos.disabled = nome.disabled = linkYoutube.disabled = adicionarYoutube.disabled = ocupado;
+        arquivos.disabled = nome.disabled = linkYoutube.disabled = adicionarYoutube.disabled = ocupado;
         consoleRadio.dataset.trilhaEstado = atual?.sinal.modo || 'espera';
         consoleRadio.hidden = !atual;
-        iniciar.disabled = ocupado || !destinatarios().length || !faixasEditadas.length;
+        iniciar.disabled = ocupado || !destinatarios().length || (!podeTocar && !(modoEditor === 'efeito' && faixasEditadas.length));
         pausar.disabled = ocupado || !atual;
         pausar.textContent = atual?.sinal.modo === 'aguardando' ? 'Repetir faixa'
             : atual?.sinal.modo === 'pausado' ? 'Retomar para jogadores' : 'Pausar para jogadores';
         proxima.disabled = ocupado || !temProxima();
         parar.disabled = ocupado || !atual;
-        excluir.disabled = ocupado || !salvas.value || Boolean(playlists.find(p => p.documento.id === salvas.value)?.mista);
-        painel.querySelector('[data-trilha-salvar]').disabled = ocupado || !faixasEditadas.length;
-        painel.querySelector('[data-trilha-carregar]').disabled = ocupado || !salvas.value;
+        excluir.disabled = ocupado || !editada || editada.mista || !podeEditar;
+        painel.querySelector('[data-trilha-salvar]').disabled = ocupado || !podeEditar || !faixasEditadas.length;
         const estados = { tocando: 'No ar', pausado: 'Pausada', aguardando: 'Aguardando próxima faixa' };
         andamento.textContent = atual ? estados[atual.sinal.modo] + ' · Faixa ' + (atual.indice + 1) + ' de ' + atual.faixas.length + ' · ' + atual.destinos.length + (atual.destinos.length === 1 ? ' jogador' : ' jogadores') : 'Nenhuma trilha no ar.';
     }
@@ -760,27 +783,62 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
 
     form.addEventListener('submit', evento => {
         evento.preventDefault();
+        if (!['reproduzir', 'efeito'].includes(modoEditor)) return;
         executar(async () => {
             const destinos = destinatarios();
             if (!destinos.length) throw new Error('Escolha quem vai receber a reprodução.');
-            const faixas = await lerFaixas();
+            const faixas = modoEditor === 'efeito' ? await lerFaixas() : playlists.find(p => p.documento.id === salvas.value)?.faixas;
+            if (!faixas?.length) throw new Error('Escolha uma playlist para reproduzir.');
             await transmitir({ sessao: crypto.randomUUID(), destinos, faixas }, 'tocando', 0, 0);
             status.textContent = 'Reprodução enviada aos jogadores.';
         });
     });
-    nova.addEventListener('click', () => {
+    function limparEditor() {
         faixasEditadas = [];
-        nomeCarregado = '';
-        arquivos.value = nome.value = salvas.value = linkYoutube.value = '';
+        editada = null;
+        alterada = false;
+        arquivos.value = nome.value = linkYoutube.value = '';
         envio.hidden = true;
-        status.textContent = '';
         renderizarFila();
+    }
+    function confirmarDescarte() {
+        return !alterada || confirm('Descartar as alterações que ainda não foram salvas?');
+    }
+    function abrirModo(modo) {
+        if (ocupado || modoEditor === modo || !confirmarDescarte()) return;
+        limparEditor();
+        modoEditor = modo;
+        salvas.value = '';
+        status.textContent = '';
         atualizarBotoes();
-        nome.focus();
+        (modo === 'nova' ? nome : salvas).focus();
+    }
+    nova.addEventListener('click', () => abrirModo('nova'));
+    editar.addEventListener('click', () => abrirModo('editar'));
+    reproduzir.addEventListener('click', () => abrirModo('reproduzir'));
+    nome.addEventListener('input', () => { alterada = true; });
+    salvas.addEventListener('change', () => {
+        if (modoEditor !== 'editar') {
+            atualizarBotoes();
+            return;
+        }
+        if (!confirmarDescarte()) {
+            salvas.value = editada?.documento.id || '';
+            return;
+        }
+        executar(async () => {
+            limparEditor();
+            const playlist = playlists.find(p => p.documento.id === salvas.value);
+            if (!playlist) return;
+            faixasEditadas = await abrirFaixas(playlist.faixas);
+            editada = playlist;
+            nome.value = playlist.nome;
+            renderizarFila();
+            if (playlist.mista) status.textContent = 'Ao salvar, esta categoria será criada como uma playlist separada.';
+        });
     });
     escolha.addEventListener('change', atualizarBotoes);
     listaJogadores.addEventListener('change', atualizarBotoes);
-    salvas.addEventListener('change', atualizarBotoes);
     proxima.addEventListener('click', () => executar(avancar));
     parar.addEventListener('click', () => executar(encerrar));
     pausar.addEventListener('click', () => executar(async () => {
@@ -796,34 +854,24 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         const rotulo = nome.value.trim();
         if (!rotulo) throw new Error('Dê um nome para a playlist.');
         const chave = rotulo.toLocaleLowerCase('pt-BR');
-        const anterior = playlists.find(p => !p.mista && p.nome.toLocaleLowerCase('pt-BR') === chave);
-        if (anterior && nomeCarregado !== chave && anterior.faixas.length + faixasEditadas.length > LIMITE_FAIXAS) {
-            throw new Error('A playlist comporta até 30 faixas. Abra a lista salva para ajustar as faixas.');
+        const anterior = editada?.mista ? null : editada?.documento;
+        if (anterior && !playlists.some(p => p.documento.id === anterior.id)) throw new Error('Essa playlist mudou em outra aba. Abra a versão atual antes de salvar.');
+        if (playlists.some(p => !p.mista && p.documento.id !== anterior?.id && p.nome.toLocaleLowerCase('pt-BR') === chave)) {
+            throw new Error('Já existe uma playlist com esse nome nesta categoria. Escolha outro nome.');
         }
-        const novas = await lerFaixas();
-        const faixas = anterior && nomeCarregado !== chave ? [...anterior.faixas, ...novas] : novas;
-        await gravarPlaylist({ nome: rotulo, faixas, canal }, anterior?.documento);
-        nomeCarregado = chave;
-        faixasEditadas = await abrirFaixas(faixas);
-        renderizarFila();
+        const faixas = await lerFaixas();
+        await gravarPlaylist({ nome: rotulo, faixas, canal }, anterior);
+        limparEditor();
+        modoEditor = '';
         status.textContent = 'Playlist “' + rotulo + '” salva com ' + faixas.length + (faixas.length === 1 ? ' faixa.' : ' faixas.');
-    }));
-    painel.querySelector('[data-trilha-carregar]').addEventListener('click', () => executar(async () => {
-        const playlist = playlists.find(p => p.documento.id === salvas.value);
-        if (!playlist) return;
-        faixasEditadas = await abrirFaixas(playlist.faixas);
-        nome.value = playlist.nome;
-        nomeCarregado = playlist.nome.toLocaleLowerCase('pt-BR');
-        arquivos.value = '';
-        envio.hidden = true;
-        renderizarFila();
-        status.textContent = 'Playlist aberta. Escolha os jogadores para enviar a reprodução.';
     }));
     excluir.addEventListener('click', () => {
         const playlist = playlists.find(p => p.documento.id === salvas.value);
         if (!playlist || playlist.mista || !confirm('Excluir a playlist “'+playlist.nome+'”?')) return;
         executar(async () => {
             await apagarPlaylist(playlist.documento);
+            limparEditor();
+            salvas.value = '';
             status.textContent = 'Playlist excluída.';
         });
     });
@@ -879,10 +927,8 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             fimPendente = null;
             registros = [];
             playlists = [];
-            faixasEditadas = [];
-            nomeCarregado = '';
-            nome.value = arquivos.value = linkYoutube.value = '';
-            envio.hidden = true;
+            limparEditor();
+            modoEditor = canal === 'efeito' ? 'efeito' : '';
             salvas.replaceChildren(new Option('Playlists salvas', ''));
             renderizarFila();
             player.atualizar(null, false);
@@ -947,8 +993,7 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
         if (canal === 'youtube') arquivos.removeAttribute('aria-describedby');
         if (canal === 'efeito') {
             arquivos.multiple = false;
-            editor.querySelector('.trilha-radio-bloco').hidden = true;
-            editor.querySelector('.trilha-salvar-playlist').hidden = true;
+            editor.querySelector('[data-trilha-modos]').hidden = true;
             editor.querySelector('[data-trilha-iniciar]').textContent = 'Tocar efeito para jogadores';
             consoleRadio.querySelector('.trilha-avanco').hidden = true;
             consoleRadio.querySelector('[data-trilha-proxima]').hidden = true;
