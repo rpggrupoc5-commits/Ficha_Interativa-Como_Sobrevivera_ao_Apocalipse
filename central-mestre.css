@@ -846,10 +846,33 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
 #dashboard-mestre .gm-overview-link > i:last-child { color: var(--gm-ouro); }
 
 @media (min-width: 901px) {
+    #dashboard-mestre .gm-navigation-heading:has(#gm-visao-titulo:not([hidden])),
+    #dashboard-mestre #gm-painel-visao {
+        background: #080808;
+    }
+
+    #dashboard-mestre .gm-navigation-heading:has(#gm-visao-titulo:not([hidden])) {
+        border-color: #4a5836;
+    }
+
+    #dashboard-mestre #gm-visao-titulo,
+    #dashboard-mestre #gm-painel-visao .gm-dashboard-stats span {
+        color: #fff !important;
+    }
+
+    #dashboard-mestre #gm-painel-visao .gm-overview-heading p {
+        color: #fff;
+    }
+
+    #dashboard-mestre #gm-painel-visao .gm-dashboard-stats span {
+        background: #111211 !important;
+        border-color: #65764a !important;
+    }
+
     #dashboard-mestre #gm-painel-visao .gm-overview-link {
-        --gm-face: linear-gradient(180deg, #5d6c41, #424e2e 43%, #25301c);
-        --gm-contorno: #b2c08b;
-        color: #fff8e8;
+        --gm-face: linear-gradient(180deg, #62754a, #455832 43%, #26321d);
+        --gm-contorno: #b0c88b;
+        color: #fff;
         min-height: 94px;
         grid-template-columns: 42px minmax(0, 1fr) 16px;
         column-gap: 14px;
@@ -859,18 +882,8 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
         box-shadow: inset 0 1px #fff7, inset 0 -3px #0007, 0 2px #0b0c08, 0 5px 12px #0006;
     }
 
-    #dashboard-mestre #gm-painel-visao .gm-overview-link:is(
-        [data-gm-open="trilhas"], [data-gm-open="pedidos"], [data-gm-open="loot"]
-    ) {
-        --gm-face: linear-gradient(180deg, #815d3e, #5e402b 43%, #39261c);
-        --gm-contorno: #cea777;
-    }
-
-    #dashboard-mestre #gm-painel-visao .gm-overview-link:is(
-        [data-gm-open="rolagens"], [data-gm-open="personalizar"]
-    ) {
-        --gm-face: linear-gradient(180deg, #53564c, #373b33 43%, #20231e);
-        --gm-contorno: #a4a694;
+    #dashboard-mestre #gm-painel-visao .gm-overview-link:focus-visible {
+        outline-color: #c5e29d;
     }
 
     #dashboard-mestre #gm-painel-visao .gm-overview-link strong {
@@ -881,7 +894,13 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
     #dashboard-mestre #gm-painel-visao .gm-overview-link small {
         font-size: 1.0625rem;
         line-height: 1.25;
-        color: #fff3dc;
+        color: #fff;
+    }
+
+    #dashboard-mestre #gm-painel-visao .gm-tab-count {
+        color: #fff;
+        background: #202a16;
+        border: 1px solid #b0c88b;
     }
 
     #dashboard-mestre #gm-painel-visao .gm-overview-link > :is(i, svg):first-child {
@@ -892,13 +911,13 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
         border: 1px solid var(--gm-contorno);
         border-radius: 7px;
         background: #14171175;
-        color: #ffebbc;
+        color: #fff;
         box-shadow: inset 0 2px 4px #0007;
     }
 
     #dashboard-mestre #gm-painel-visao .gm-overview-link > :is(i, svg):last-child {
         justify-self: center;
-        color: #ffebbc;
+        color: #fff;
     }
 }
 
