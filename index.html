@@ -1536,6 +1536,7 @@
             border: 1px solid #43586e;
             border-radius: 9px;
         }
+        #gm-painel-trilhas .trilha-mestre { margin: 0; }
         #dashboard-mestre .gm-overview-link i { color: #9cc8f1; }
         #dashboard-mestre .gm-overview-link small { display: block; color: #c4d1de; }
         #dashboard-mestre .gm-tab-panel > * { grid-column: 1 / -1 !important; min-width: 0; }
@@ -2054,6 +2055,7 @@
                 </div>
                     <div class="gm-overview-grid">
                         <button type="button" class="gm-overview-link" data-gm-open="comunicacao" aria-controls="gm-painel-comunicacao"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span><strong>Comunicação</strong><small>Canal geral e conversas privadas</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="gm-overview-link" data-gm-open="trilhas" aria-controls="gm-painel-trilhas"><i class="fa-solid fa-music" aria-hidden="true"></i><span><strong>Trilhas e efeitos sonoros</strong><small>Reprodução e playlists</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="jogadores" aria-controls="gm-painel-jogadores"><i class="fa-solid fa-users" aria-hidden="true"></i><span><strong>Jogadores</strong><small>Fichas, contas e PDMs</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="pedidos" aria-controls="gm-painel-pedidos"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span><strong>Pedidos <span class="gm-tab-count" data-gm-count hidden></span></strong><small>Acessos e transferências de itens</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="rolagens" aria-controls="gm-painel-rolagens"><i class="fa-solid fa-dice" aria-hidden="true"></i><span><strong>Rolagens</strong><small>Dados e histórico da mesa</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
@@ -2061,40 +2063,42 @@
                         <button type="button" class="gm-overview-link" data-gm-open="loot" aria-controls="gm-painel-loot"><i class="fa-solid fa-box-open" aria-hidden="true"></i><span><strong>Gerador de itens</strong><small>Suprimentos e equipamentos</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                     </div>
                 </section>
+                <section class="gm-tab-panel" id="gm-painel-trilhas" aria-labelledby="gm-trilhas-titulo" hidden>
+                    <div id="trilha-mestre" class="trilha-radio trilha-mestre">
+                        <h2 id="gm-trilhas-titulo" class="fonte-titulo text-3xl">Trilhas e efeitos sonoros</h2>
+                        <form>
+                            <label>Links de vídeo do YouTube
+                                <textarea rows="2" maxlength="3600" data-trilha-links placeholder="Cole um link por linha"></textarea>
+                            </label>
+                            <label>Quem vai ouvir
+                                <select data-trilha-destino><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option></select>
+                            </label>
+                            <div class="trilha-jogadores" data-trilha-jogadores hidden></div>
+                            <div class="trilha-radio-acoes">
+                                <button type="submit" data-trilha-iniciar disabled>Tocar trilha</button>
+                                <button type="button" data-trilha-pausar disabled>Pausar para jogadores</button>
+                                <button type="button" data-trilha-proxima disabled>Próxima faixa</button>
+                                <button type="button" data-trilha-parar disabled>Encerrar trilha</button>
+                            </div>
+                        </form>
+                        <div class="trilha-radio-bloco">
+                            <p data-trilha-faixa>Nenhuma trilha no ar.</p>
+                            <div class="trilha-radio-tela" data-trilha-player hidden></div>
+                            <label class="trilha-radio-volume">Seu volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
+                            <p class="trilha-radio-status" data-trilha-player-status role="status"></p>
+                            <label>Nome da playlist <input data-trilha-nome type="text" maxlength="80" placeholder="Ex.: Exploração noturna"></label>
+                            <div class="trilha-radio-acoes"><button type="button" data-trilha-salvar>Salvar playlist</button></div>
+                            <label>Playlists <select data-trilha-playlists><option value="">Playlists salvas</option></select></label>
+                            <div class="trilha-radio-acoes"><button type="button" data-trilha-carregar disabled>Carregar</button><button type="button" data-trilha-excluir disabled>Excluir playlist</button></div>
+                            <p class="trilha-radio-status" data-trilha-mestre-status role="status"></p>
+                        </div>
+                    </div>
+                </section>
                 <section class="gm-tab-panel" id="gm-painel-comunicacao" aria-label="Comunicação" hidden>
                 <section id="central-comunicacao-mestre" class="text-slate-100" data-mobile-chat="lista">
                     <div class="gm-comms-header border-b border-sky-700 pb-3 mb-3">
                         <h2 class="fonte-titulo text-3xl text-sky-200">Comunicação</h2>
                     </div>
-                      <details id="trilha-mestre" class="trilha-radio trilha-mestre">
-                          <summary>Trilhas e efeitos sonoros</summary>
-                          <form>
-                              <label>Links de vídeo do YouTube
-                                  <textarea rows="2" maxlength="3600" data-trilha-links placeholder="Cole um link por linha"></textarea>
-                              </label>
-                              <label>Quem vai ouvir
-                                  <select data-trilha-destino><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option></select>
-                              </label>
-                              <div class="trilha-jogadores" data-trilha-jogadores hidden></div>
-                              <div class="trilha-radio-acoes">
-                                  <button type="submit" data-trilha-iniciar disabled>Tocar trilha</button>
-                                  <button type="button" data-trilha-pausar disabled>Pausar para jogadores</button>
-                                  <button type="button" data-trilha-proxima disabled>Próxima faixa</button>
-                                  <button type="button" data-trilha-parar disabled>Encerrar trilha</button>
-                              </div>
-                          </form>
-                          <div class="trilha-radio-bloco">
-                              <p data-trilha-faixa>Nenhuma trilha no ar.</p>
-                              <div class="trilha-radio-tela" data-trilha-player hidden></div>
-                              <label class="trilha-radio-volume">Seu volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
-                              <p class="trilha-radio-status" data-trilha-player-status role="status"></p>
-                              <label>Nome da playlist <input data-trilha-nome type="text" maxlength="80" placeholder="Ex.: Exploração noturna"></label>
-                              <div class="trilha-radio-acoes"><button type="button" data-trilha-salvar>Salvar playlist</button></div>
-                              <label>Playlists <select data-trilha-playlists><option value="">Playlists salvas</option></select></label>
-                              <div class="trilha-radio-acoes"><button type="button" data-trilha-carregar disabled>Carregar</button><button type="button" data-trilha-excluir disabled>Excluir playlist</button></div>
-                              <p class="trilha-radio-status" data-trilha-mestre-status role="status"></p>
-                          </div>
-                      </details>
                     <div class="gm-chat-layout">
                         <aside class="gm-chat-lista" aria-label="Conversas">
                             <button type="button" class="comm-conversa-item ativa" id="comm-chat-geral" aria-pressed="true"><strong><i class="fa-solid fa-tower-broadcast mr-1" aria-hidden="true"></i>Grupo Geral</strong><small>Todos os jogadores</small></button>
