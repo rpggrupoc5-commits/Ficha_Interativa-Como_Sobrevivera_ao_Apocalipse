@@ -3501,11 +3501,8 @@ function commRenderizarHistoricoJogador() {
             titulo.textContent = '🎲 ' + (rolagem.remetenteNome || 'Jogador');
             const formula = document.createElement('div');
             formula.textContent = 'Fórmula: ' + String(rolagem.expressao || '');
-            const valores = document.createElement('div');
-            valores.textContent = 'Resultados: ' + (Array.isArray(rolagem.dados) ? rolagem.dados.join(' + ') : '');
             card.append(titulo, formula);
-            const agrupada = rolagemAdicionarSubtotais(card, rolagem);
-            if (!agrupada) card.appendChild(valores);
+            const agrupada = rolagemAdicionarResultados(card, rolagem);
             const total = document.createElement('strong');
             total.textContent = (agrupada ? 'TOTAL GERAL: ' : 'TOTAL: ') + String(rolagem.total ?? '');
             card.appendChild(total);
@@ -4188,7 +4185,8 @@ function rolagemInterpretarFormula(texto, modificadorExtra = 0, obterValor = lad
     const subtotais = grupos.map(grupo => {
         let posicao = 0;
         let subtotal = 0;
-        const primeiroDado = dados.length;
+        let ajuste = 0;
+        const valores = [];
 
         while (posicao < grupo.length) {
             const termo = grupo.slice(posicao).match(/^([+-]?)(?:(\d{1,2})d(100|20|12|10|8|6|4)|(\d{1,4}))/);
@@ -4212,37 +4210,55 @@ function rolagemInterpretarFormula(texto, modificadorExtra = 0, obterValor = lad
                         throw new Error('Resultado de dado inválido.');
                     }
                     dados.push(valor);
-                    subtotal += valor * sinal;
+                    const valorComSinal = valor * sinal;
+                    valores.push(valorComSinal);
+                    subtotal += valorComSinal;
                 }
             } else {
-                subtotal += Number(termo[4]) * sinal;
+                ajuste += Number(termo[4]) * sinal;
             }
             posicao += termo[0].length;
         }
 
-        if (dados.length === primeiroDado) {
+        if (!valores.length) {
             throw new Error('Cada grupo da fórmula precisa conter pelo menos um dado.');
         }
-        return { formula: grupo, total: subtotal };
+        return { formula: grupo, total: subtotal + ajuste, valores, ajuste };
     });
 
     const total = subtotais.reduce((soma, grupo) => soma + grupo.total, ajusteGeral);
     return { dados, total, formula, subtotais, ajusteGeral };
 }
 
-function rolagemAdicionarSubtotais(alvo, rolagem) {
-    const { expressao, dados, total } = rolagem;
-    if (!/\d\s+\d{1,2}d/.test(expressao) || !Array.isArray(dados)) return false;
+function rolagemCriarContaDados(valores, ajuste = 0) {
+    const linha = document.createElement('small');
+    linha.className = 'rolagem-conta-dados';
+    linha.textContent = `Dados: ${valores.join('/')}${ajuste ? formatarAjusteRolagem(ajuste) : ''}`;
+    return linha;
+}
 
-    const ajuste = /\[([+-]\d{1,4})\]$/.exec(expressao);
-    const formula = ajuste ? expressao.slice(0, ajuste.index) : expressao;
+function rolagemAdicionarResultados(alvo, rolagem) {
+    const { expressao, dados, total } = rolagem;
+    if (!Array.isArray(dados) || !dados.length) return false;
+
+    const texto = String(expressao || '').replace(/^[^:]+:\s*/, '');
+    const ajuste = /\[([+-]\d{1,4})\]$/.exec(texto);
+    const formula = ajuste ? texto.slice(0, ajuste.index) : texto;
     let resultado;
     try {
         resultado = rolagemInterpretarFormula(formula, Number(ajuste?.[1] || 0), (_, indice) => dados[indice]);
     } catch {
+        // Registros antigos ou testes de atributo ainda podem mostrar os valores brutos.
+    }
+    if (!resultado || resultado.dados.length !== dados.length || resultado.total !== total) {
+        alvo.appendChild(rolagemCriarContaDados(dados));
         return false;
     }
-    if (resultado.subtotais.length < 2 || resultado.dados.length !== dados.length || resultado.total !== total) return false;
+    if (resultado.subtotais.length === 1) {
+        const [grupo] = resultado.subtotais;
+        alvo.appendChild(rolagemCriarContaDados(grupo.valores, grupo.ajuste));
+        return false;
+    }
 
     const lista = document.createElement('ol');
     lista.className = 'rolagem-subtotais';
@@ -4253,7 +4269,7 @@ function rolagemAdicionarSubtotais(alvo, rolagem) {
         const valor = document.createElement('strong');
         legenda.textContent = `${indice + 1}. ${grupo.formula}`;
         valor.textContent = String(grupo.total);
-        item.append(legenda, valor);
+        item.append(legenda, valor, rolagemCriarContaDados(grupo.valores, grupo.ajuste));
         lista.appendChild(item);
     });
     alvo.appendChild(lista);
@@ -4425,13 +4441,12 @@ function rolagemMostrarAnimacao(rolagem) {
     rolagemMostrarDadosVisuais(palco, rolagem);
 
     resultado.replaceChildren();
-    if (rolagemAdicionarSubtotais(resultado, rolagem)) {
-        const total = document.createElement('strong');
-        total.textContent = `Total geral: ${rolagem.total}`;
-        resultado.appendChild(total);
-    } else {
-        resultado.textContent = `${rolagem.expressao} — Total: ${rolagem.total}`;
-    }
+    const agrupada = rolagemAdicionarResultados(resultado, rolagem);
+    const total = document.createElement('strong');
+    total.textContent = agrupada
+        ? `Total geral: ${rolagem.total}`
+        : `${rolagem.expressao} — Total: ${rolagem.total}`;
+    resultado.appendChild(total);
     const percentis = [...palco.querySelectorAll('.dado-percentil-total')];
     if (percentis.length) {
         const resumo = document.createElement('small');
@@ -4538,9 +4553,6 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
         const formula = document.createElement('div');
         formula.textContent = `Fórmula: ${rolagem.expressao}`;
 
-        const valores = document.createElement('div');
-        valores.textContent = `Resultados: ${(rolagem.dados || []).join(' + ')}`;
-
         const resultadoTeste = String(rolagem.expressao || '').match(/\b(SUCESSO|FALHA)\b/i)?.[1]?.toUpperCase();
         let destaqueStatus = null;
         if (resultadoTeste) {
@@ -4568,8 +4580,7 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
         }
         card.appendChild(formula);
         if (destaqueStatus) card.appendChild(destaqueStatus);
-        const agrupada = rolagemAdicionarSubtotais(card, rolagem);
-        if (!agrupada) card.appendChild(valores);
+        const agrupada = rolagemAdicionarResultados(card, rolagem);
         const total = document.createElement('strong');
         total.textContent = `${agrupada ? 'TOTAL GERAL' : 'TOTAL'}: ${rolagem.total}`;
         card.append(total, estado);

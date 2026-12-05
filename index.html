@@ -1030,6 +1030,16 @@
         }
         .rolagem-subtotais span { overflow-wrap: anywhere; }
         .rolagem-subtotais strong { color: #ffdfa1; font-variant-numeric: tabular-nums; }
+        .rolagem-conta-dados {
+            display: block;
+            margin: 3px 0 5px;
+            color: #f1e6cc;
+            overflow-wrap: anywhere;
+            font-size: .95rem;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+        }
+        .rolagem-subtotais .rolagem-conta-dados { grid-column: 1 / -1; margin: 0; }
         .rolagem-ajuste-geral { display: block; font-size: .9em; margin-bottom: 5px; }
         #rolagem-resultado-animacao:has(.rolagem-subtotais) { width: 100%; }
         #rolagem-resultado-animacao .rolagem-subtotais {
@@ -2895,7 +2905,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=rolagem-subtotais-1"
+    <script type="module" src="script.js?v=rolagem-valores-1"
         onerror="document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
