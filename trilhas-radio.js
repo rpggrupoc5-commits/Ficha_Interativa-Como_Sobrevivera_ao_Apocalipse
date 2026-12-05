@@ -120,11 +120,14 @@ function configurarCompactacao(painel) {
 
 function configurarMovimento(painel) {
     const mover = painel.querySelector('[data-trilha-mover]');
+    const restaurar = painel.querySelector('[data-trilha-restaurar-posicao]');
     const margem = 8;
     let posicao, arrasto;
 
     function posicionar(x, y) {
-        if (painel.hidden || getComputedStyle(painel).position !== 'fixed') return;
+        if (painel.hidden) return;
+        painel.setAttribute('data-trilha-posicionada', '');
+        restaurar.hidden = false;
         const { offsetWidth, offsetHeight } = painel;
         posicao = {
             x: Math.max(margem, Math.min(x, document.documentElement.clientWidth - offsetWidth - margem)),
@@ -132,21 +135,38 @@ function configurarMovimento(painel) {
         };
         painel.style.setProperty('--trilha-x', posicao.x + 'px');
         painel.style.setProperty('--trilha-y', posicao.y + 'px');
-        painel.setAttribute('data-trilha-posicionada', '');
     }
 
     function ajustar() { if (posicao) posicionar(posicao.x, posicao.y); }
+    function restaurarPosicao() {
+        posicao = null;
+        painel.removeAttribute('data-trilha-posicionada');
+        restaurar.hidden = true;
+        mover.focus({ preventScroll: true });
+    }
     new ResizeObserver(ajustar).observe(painel);
     window.addEventListener('resize', ajustar);
+    restaurar.addEventListener('click', restaurarPosicao);
 
     mover.addEventListener('pointerdown', evento => {
         if (evento.button !== 0 || arrasto) return;
-        const { left, top } = painel.getBoundingClientRect();
-        arrasto = { id: evento.pointerId, x: evento.clientX - left, y: evento.clientY - top };
+        const rect = mover.getBoundingClientRect();
+        arrasto = { id: evento.pointerId, inicialX: evento.clientX, inicialY: evento.clientY,
+            botaoX: evento.clientX - rect.left, botaoY: evento.clientY - rect.top };
         mover.setPointerCapture(arrasto.id);
     });
     window.addEventListener('pointermove', evento => {
-        if (arrasto?.id === evento.pointerId) posicionar(evento.clientX - arrasto.x, evento.clientY - arrasto.y);
+        if (arrasto?.id !== evento.pointerId) return;
+        if (arrasto.x === undefined) {
+            if (Math.hypot(evento.clientX - arrasto.inicialX, evento.clientY - arrasto.inicialY) < 5) return;
+            const origem = painel.getBoundingClientRect();
+            posicionar(origem.left, origem.top);
+            const painelFlutuante = painel.getBoundingClientRect();
+            const botaoFlutuante = mover.getBoundingClientRect();
+            arrasto.x = botaoFlutuante.left - painelFlutuante.left + arrasto.botaoX;
+            arrasto.y = botaoFlutuante.top - painelFlutuante.top + arrasto.botaoY;
+        }
+        posicionar(evento.clientX - arrasto.x, evento.clientY - arrasto.y);
     });
     function soltar(evento) { if (arrasto?.id === evento.pointerId) arrasto = null; }
     window.addEventListener('pointerup', soltar);
@@ -154,8 +174,7 @@ function configurarMovimento(painel) {
     mover.addEventListener('keydown', evento => {
         if (evento.key === 'Home') {
             evento.preventDefault();
-            posicao = null;
-            painel.removeAttribute('data-trilha-posicionada');
+            restaurarPosicao();
             return;
         }
         const passos = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[evento.key];
@@ -170,6 +189,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
     const janela = painel.querySelector('[data-trilha-player]');
     const status = painel.querySelector('[data-trilha-player-status]');
     const controleVolume = painel.querySelector('[data-trilha-volume]');
+    const botaoMudo = painel.querySelector('[data-trilha-mudo]');
     const liberarReproducao = painel.querySelector('[data-trilha-liberar]');
     const audio = document.createElement('audio');
     const video = document.createElement('video');
@@ -182,14 +202,42 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
     let midia = audio, youtube = null, youtubePronto = false, prazoYoutube, carregamentoArquivo, finalizado;
 
     try { controleVolume.value = localStorage.getItem('volume-trilha-radio') ?? controleVolume.defaultValue; } catch {}
+    let volume = Number(controleVolume.value);
+    let ultimoVolumeAudivel = volume || Number(controleVolume.defaultValue);
+    let mudo = false;
+
     function ajustarVolume() {
-        audio.volume = Number(controleVolume.value) / 100;
-        video.volume = audio.volume;
-        if (youtubePronto) youtube.setVolume(Number(controleVolume.value));
-        try { localStorage.setItem('volume-trilha-radio', controleVolume.value); } catch {}
+        controleVolume.value = volume;
+        if (volume > 0) ultimoVolumeAudivel = volume;
+        for (const elemento of [audio, video]) {
+            if (elemento.volume !== volume / 100) elemento.volume = volume / 100;
+            if (elemento.muted !== mudo) elemento.muted = mudo;
+        }
+        if (youtubePronto) {
+            youtube.setVolume(volume);
+            if (mudo) youtube.mute();
+            else youtube.unMute();
+        }
+        if (botaoMudo) {
+            botaoMudo.setAttribute('aria-pressed', String(mudo || volume === 0));
+            botaoMudo.textContent = mudo || volume === 0 ? 'Reativar som' : 'Silenciar';
+        }
+        try { localStorage.setItem('volume-trilha-radio', String(volume)); } catch {}
     }
     ajustarVolume();
-    controleVolume.addEventListener('input', ajustarVolume);
+    controleVolume.addEventListener('input', () => {
+        volume = Number(controleVolume.value);
+        mudo = false;
+        ajustarVolume();
+    });
+    botaoMudo?.addEventListener('click', () => {
+        if (youtubePronto) mudo = youtube.isMuted();
+        if (mudo || volume === 0) {
+            mudo = false;
+            volume ||= ultimoVolumeAudivel;
+        } else mudo = true;
+        ajustarVolume();
+    });
 
     function liberar() {
         versao++;
@@ -258,6 +306,14 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
         elemento.controls = !jogador;
         elemento.disableRemotePlayback = jogador;
         elemento.preload = 'auto';
+        if (!jogador) elemento.addEventListener('volumechange', () => {
+            if (elemento !== midia || !url) return;
+            const volumeNativo = Math.round(elemento.volume * 100);
+            if (volumeNativo === volume && elemento.muted === mudo) return;
+            volume = volumeNativo;
+            mudo = elemento.muted;
+            ajustarVolume();
+        });
         elemento.addEventListener('loadedmetadata', () => {
             if (elemento !== midia || !url) return;
             status.textContent = 'Arquivo carregado.';
@@ -390,6 +446,7 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio }) {
     const titulo = painel.querySelector('h3');
     const player = montarPlayer(painel, baixarAudio, { jogador: true });
     configurarCompactacao(painel);
+    configurarMovimento(painel);
     let sinal = null;
 
     return {

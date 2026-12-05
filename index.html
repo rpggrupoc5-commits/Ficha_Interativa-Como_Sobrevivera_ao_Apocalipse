@@ -1945,7 +1945,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=midia-3">
+    <link rel="stylesheet" href="central-mestre.css?v=midia-4">
 </head>
 <body>
     <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4">
@@ -2068,7 +2068,8 @@
                     <header class="trilha-console-cabecalho">
                         <h3 id="trilha-console-titulo">Rádio da mesa</h3>
                         <div class="trilha-painel-botoes">
-                            <button type="button" data-trilha-mover aria-label="Mover rádio" title="Arraste ou use as setas para mover. Home volta ao canto."><i class="fa-solid fa-up-down-left-right" aria-hidden="true"></i></button>
+                            <button type="button" data-trilha-mover title="Arraste ou use as setas para mover">Mover</button>
+                            <button type="button" data-trilha-restaurar-posicao title="Restaurar posição do rádio" aria-label="Restaurar posição do rádio" hidden>↶</button>
                             <button type="button" data-trilha-compactar aria-expanded="true" aria-controls="trilha-console-corpo">Recolher</button>
                         </div>
                         <p data-trilha-faixa role="status">Nenhuma trilha no ar.</p>
@@ -2078,7 +2079,10 @@
                     <div class="trilha-console-moldura" data-trilha-moldura hidden>
                         <div class="trilha-radio-tela" data-trilha-player hidden></div>
                     </div>
-                    <label class="trilha-radio-volume">Seu volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
+                    <div class="trilha-volume-mestre">
+                        <label class="trilha-radio-volume">Seu volume <input data-trilha-volume type="range" min="0" max="100" value="65"></label>
+                        <button type="button" data-trilha-mudo aria-label="Mudo neste aparelho" aria-pressed="false">Silenciar</button>
+                    </div>
                     <label class="trilha-avanco"><input type="checkbox" data-trilha-avanco checked> Tocar próxima faixa automaticamente</label>
                     <div class="trilha-radio-acoes trilha-console-acoes">
                         <button type="button" data-trilha-pausar disabled>Pausar para jogadores</button>
@@ -2611,7 +2615,11 @@
     <section id="trilha-jogador" class="trilha-radio trilha-radio-jogador" aria-labelledby="trilha-jogador-titulo" hidden>
         <header class="trilha-jogador-cabecalho">
             <h3 id="trilha-jogador-titulo">Rádio da mesa</h3>
-            <button type="button" data-trilha-compactar aria-expanded="true" aria-controls="trilha-jogador-controles">Recolher</button>
+            <div class="trilha-painel-botoes">
+                <button type="button" data-trilha-mover title="Arraste ou use as setas para mover">Mover</button>
+                <button type="button" data-trilha-restaurar-posicao title="Restaurar posição do rádio" aria-label="Restaurar posição do rádio" hidden>↶</button>
+                <button type="button" data-trilha-compactar aria-expanded="true" aria-controls="trilha-jogador-controles">Recolher</button>
+            </div>
         </header>
         <div class="trilha-radio-tela" data-trilha-player hidden></div>
         <div id="trilha-jogador-controles" class="trilha-jogador-controles">
@@ -2738,7 +2746,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=midia-3"></script>
+    <script type="module" src="script.js?v=midia-4"></script>
 </body>
 </html>
 
