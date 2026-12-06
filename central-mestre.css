@@ -512,6 +512,40 @@
 .trilha-central, .trilha-central > [data-trilha-consoles] { display: contents; }
 .trilha-categorias { min-width: 0; }
 .trilha-categorias h2, .trilha-mestre h3 { margin: 0; color: #f6e4ba; }
+.trilha-categorias-cabecalho { position: relative; min-height: 44px; }
+.trilha-categorias-cabecalho h2 { padding-inline-end: 56px; }
+.trilha-ajuda summary {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    list-style: none;
+    cursor: pointer;
+    color: #ffd77f;
+    background: linear-gradient(#3b3321, #201b13);
+    border: 1px solid #8e794d;
+    border-radius: 8px;
+    font-size: 1.25rem;
+}
+.trilha-ajuda summary::-webkit-details-marker { display: none; }
+.trilha-ajuda summary:hover, .trilha-ajuda[open] summary { background: #554528; color: #fff0c1; }
+.trilha-ajuda summary:focus-visible { outline: 2px solid #ffd77f; outline-offset: 3px; }
+.trilha-ajuda dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 14px 20px;
+    margin: 10px 0;
+    padding: 14px;
+    border: 1px solid #7a7050;
+    border-radius: 8px;
+    background: #1a1f16;
+    color: #ece5ce;
+}
+.trilha-ajuda dt { font-weight: 700; color: #ffdfa0; }
+.trilha-ajuda dd { margin: 3px 0 0; line-height: 1.45; }
 .trilha-categorias nav {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));

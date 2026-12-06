@@ -1994,7 +1994,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-15">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-16">
 </head>
 <body>
     <div id="tela-transicao">
@@ -2115,7 +2115,7 @@
                 </div>
                     <div class="gm-overview-grid">
                         <button type="button" class="gm-overview-link" data-gm-open="comunicacao" aria-controls="gm-painel-comunicacao"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span><strong>Comunicação</strong><small>Canal geral e conversas privadas</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-                        <button type="button" class="gm-overview-link" data-gm-open="trilhas" aria-controls="gm-painel-trilhas"><i class="fa-solid fa-music" aria-hidden="true"></i><span><strong>Trilhas e efeitos sonoros</strong><small>Áudios, vídeos e playlists</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="gm-overview-link" data-gm-open="trilhas" aria-controls="gm-painel-trilhas"><i class="fa-solid fa-music" aria-hidden="true"></i><span><strong>Compartilhamentos de mídia.</strong><small>Áudios, vídeos, imagens, textos e playlists</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="jogadores" aria-controls="gm-painel-jogadores"><i class="fa-solid fa-users" aria-hidden="true"></i><span><strong>Jogadores</strong><small>Fichas, contas e PDMs</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="pedidos" aria-controls="gm-painel-pedidos"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span><strong>Pedidos <span class="gm-tab-count" data-gm-count hidden></span></strong><small>Acessos e transferências de itens</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="rolagens" aria-controls="gm-painel-rolagens"><i class="fa-solid fa-dice" aria-hidden="true"></i><span><strong>Rolagens</strong><small>Dados e histórico da mesa</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
@@ -2163,7 +2163,20 @@
                 </template>
                 <section class="gm-tab-panel" id="gm-painel-trilhas" aria-labelledby="gm-trilhas-titulo" hidden>
                     <div class="trilha-categorias">
-                        <h2 id="gm-trilhas-titulo" class="fonte-titulo text-3xl">Playlists da mesa</h2>
+                        <div class="trilha-categorias-cabecalho">
+                            <h2 id="gm-trilhas-titulo" class="fonte-titulo text-3xl">Playlists da mesa</h2>
+                            <details class="trilha-ajuda">
+                                <summary aria-label="Para que serve cada botão" title="Para que serve cada botão">
+                                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                                </summary>
+                                <dl>
+                                    <div><dt>Áudios</dt><dd>Envie músicas do computador ou celular, organize playlists e toque efeitos sonoros avulsos sobre a trilha.</dd></div>
+                                    <div><dt>Vídeos</dt><dd>Envie vídeos do aparelho e organize a ordem em que serão exibidos nas fichas.</dd></div>
+                                    <div><dt>Links do YouTube</dt><dd>Cole links de vídeos do YouTube, monte playlists e escolha quem vai assistir.</dd></div>
+                                    <div><dt>Links de Drives</dt><dd>Cole o link público de um arquivo. Use <strong>Compartilhar no Walk Talk</strong> para enviar fotos, textos, PDFs e outros arquivos pelo chat. Use <strong>Reproduzir ao vivo</strong> para transmitir áudio ou vídeo aos jogadores.</dd></div>
+                                </dl>
+                            </details>
+                        </div>
                         <p>As categorias podem tocar ao mesmo tempo. Em Áudios, use o efeito avulso para tocar um som sobre a trilha.</p>
                         <nav aria-label="Categorias da central de mídia">
                             <button type="button" data-trilha-categoria="audio" aria-expanded="false"><i class="fa-solid fa-music" aria-hidden="true"></i> Áudios</button>
