@@ -1994,7 +1994,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-14">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-15">
 </head>
 <body>
     <div id="tela-transicao">
@@ -2176,24 +2176,17 @@
                             <p>Cole o link público de um arquivo para compartilhar no chat do Walk Talk. Para músicas e vídeos, você também pode iniciar uma reprodução ao vivo.</p>
                             <form>
                                 <label>Link do arquivo <input name="link" type="text" inputmode="url" maxlength="1500" placeholder="https://…" required></label>
-                                <div class="drive-campos">
-                                    <label>Tipo de arquivo <select name="tipo">
-                                        <option value="imagem">Foto ou imagem</option><option value="texto">Texto ou documento</option>
-                                        <option value="pdf">PDF</option><option value="audio">Música ou áudio</option>
-                                        <option value="video">Vídeo</option><option value="outro">Outro arquivo</option>
-                                    </select></label>
-                                    <label>Título opcional <input name="nome" type="text" maxlength="100" placeholder="Ex.: Mapa do abrigo"></label>
-                                </div>
+                                <label>Título opcional <input name="nome" type="text" maxlength="100" placeholder="Ex.: Mapa do abrigo"></label>
                                 <div class="trilha-radio-acoes">
                                     <button type="submit" value="previa">Ver prévia</button>
-                                    <button type="submit" value="playlist" data-drive-playlist hidden>Adicionar à playlist</button>
+                                    <button type="submit" value="playlist">Adicionar à playlist</button>
                                 </div>
                                 <div data-drive-previa></div>
                                 <label>Enviar para <select name="destino"><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option></select></label>
                                 <div class="trilha-jogadores" data-drive-jogadores hidden></div>
                                 <div class="trilha-radio-acoes">
                                     <button type="submit" value="compartilhar">Compartilhar no Walk Talk</button>
-                                    <button type="submit" value="ao-vivo" data-drive-ao-vivo hidden>Reproduzir ao vivo</button>
+                                    <button type="submit" value="ao-vivo">Reproduzir ao vivo</button>
                                 </div>
                             </form>
                             <p class="trilha-radio-status" data-drive-retorno role="status"></p>
@@ -2934,7 +2927,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=reproducao-1"
+    <script type="module" src="script.js?v=midia-nomes-1"
         onerror="document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

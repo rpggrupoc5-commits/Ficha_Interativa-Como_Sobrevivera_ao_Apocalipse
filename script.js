@@ -35,8 +35,8 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=som-1';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha,
-    GRUPO_PLAYLIST, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=reproducao-1';
-import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=3';
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=midia-nomes-1';
+import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 
@@ -3835,19 +3835,25 @@ async function enviarArquivoTrilha(arquivo, avancarEnvio) {
     return concluir();
 }
 
-async function importarArquivoDrive(google, arquivo, progresso) {
+async function solicitarArquivoDrive(google, detectar = false) {
     if (!commEhMestre() || !auth.currentUser) throw new Error('Entre com a conta do Mestre para importar o arquivo.');
-    progresso('Importando arquivo do Google Drive…');
     const token = await auth.currentUser.getIdToken();
     const resposta = await fetch('/api/importar-audio-drive', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ id: google.id, chave: google.chave || '' })
+        body: JSON.stringify({ id: google.id, chave: google.chave || '', detectar }),
+        signal: detectar ? AbortSignal.timeout(6500) : undefined
     });
     if (!resposta.ok) {
         const dados = await resposta.json().catch(() => null);
         throw new Error(dados?.mensagem || 'Não foi possível importar o arquivo do Drive. Tente novamente.');
     }
+    return resposta;
+}
+
+async function importarArquivoDrive(google, arquivo, progresso) {
+    progresso('Importando arquivo do Google Drive…');
+    const resposta = await solicitarArquivoDrive(google);
     const tipo = resposta.headers.get('content-type') === 'audio/x-wav'
         ? 'audio/wav' : resposta.headers.get('content-type');
     const extensao = [...FORMATOS_AUDIO].find(([, mime]) => mime === tipo)?.[0];
@@ -3921,11 +3927,20 @@ async function publicarComandosTrilha(canal, comandos, registros) {
     return { id, horario: hora };
 }
 
-async function gravarPlaylistTrilha(playlist, anterior) {
+async function gravarPlaylistTrilha(playlist, anterior, titulos) {
     if (!commEhMestre()) throw new Error('Apenas o Mestre pode salvar playlists.');
     const lote = writeBatch(db);
-    await commEnviarPara(usuarioAtual.uid, 'Mestre', JSON.stringify(playlist), GRUPO_PLAYLIST, lote, Date.now(), null, false);
-    if (anterior) lote.delete(doc(db, 'comunicacoes', anterior.id));
+    const horario = Date.now();
+    const id = doc(collection(db, 'comunicacoes')).id;
+    await commEnviarPara(usuarioAtual.uid, 'Mestre', JSON.stringify(playlist), GRUPO_PLAYLIST, lote, horario, id, false);
+    // Três títulos por registro permitem até 30 nomes sem exceder o limite de uma mensagem.
+    for (let i = 0; i < titulos.length; i += 3) {
+        await commEnviarPara(usuarioAtual.uid, 'Mestre', JSON.stringify(titulos.slice(i, i + 3)),
+            grupoTitulosPlaylist(id), lote, horario, null, false);
+    }
+    if (anterior) {
+        for (const registro of [anterior, ...anterior.titulosDocs]) lote.delete(doc(db, 'comunicacoes', registro.id));
+    }
     await lote.commit();
 }
 
@@ -3945,7 +3960,9 @@ async function compartilharArquivoDrive(arquivo, jogadores, todos) {
 
 async function apagarPlaylistTrilha(registro) {
     if (!commEhMestre()) throw new Error('Apenas o Mestre pode excluir playlists.');
-    await deleteDoc(doc(db, 'comunicacoes', registro.id));
+    const lote = writeBatch(db);
+    for (const item of [registro, ...registro.titulosDocs]) lote.delete(doc(db, 'comunicacoes', item.id));
+    await lote.commit();
 }
 
 function configurarRecepcaoTrilha() {
@@ -4013,6 +4030,7 @@ function iniciarComunicacaoMestre() {
             enviar: publicarComandosTrilha,
             compartilharArquivo: compartilharArquivoDrive,
             importarArquivoDrive,
+            detectarGoogle: async google => (await (await solicitarArquivoDrive(google, true)).json()).tipo,
             gravarPlaylist: gravarPlaylistTrilha,
             apagarPlaylist: apagarPlaylistTrilha,
             enviarArquivo: enviarArquivoTrilha,

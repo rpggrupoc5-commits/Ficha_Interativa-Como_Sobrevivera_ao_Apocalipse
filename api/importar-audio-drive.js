@@ -48,7 +48,7 @@ module.exports = async function importarAudioDrive(req, res) {
         res.setHeader('Allow', 'POST');
         return falhar(405, 'Método inválido.');
     }
-    const { id, chave = '' } = req.body || {};
+    const { id, chave = '', detectar = false } = req.body || {};
     if (typeof id !== 'string' || !/^[\w-]{1,200}$/.test(id)
         || typeof chave !== 'string' || !/^[\w-]{0,200}$/.test(chave)) {
         return falhar(400, 'Link do Google Drive inválido.');
@@ -65,9 +65,15 @@ module.exports = async function importarAudioDrive(req, res) {
         if (chave) url.searchParams.set('resourcekey', chave);
         const arquivo = await fetch(url, {
             signal: AbortSignal.any([conexao.signal, AbortSignal.timeout(120000)]),
-            redirect: 'manual'
+            redirect: 'manual',
+            method: detectar === true ? 'HEAD' : 'GET'
         });
         const tipo = arquivo.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+        if (detectar === true && arquivo.ok) {
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ tipo }));
+            return;
+        }
         if (arquivo.status !== 200 || !arquivo.body || !formatos.has(tipo)) {
             await arquivo.body?.cancel();
             return falhar(422, 'O Google Drive não liberou o download direto deste arquivo. Confira se o leitor pode baixar ou envie o arquivo do aparelho.');

@@ -1,7 +1,9 @@
-import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=3';
+import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
 export const GRUPO_TRILHA = 'trilha_radio_v1';
 export const GRUPO_PLAYLIST = 'playlist_radio_v1';
+const PREFIXO_TITULOS_PLAYLIST = 'titulos_playlist_v1_';
+export function grupoTitulosPlaylist(id) { return PREFIXO_TITULOS_PLAYLIST + id; }
 const CANAIS = ['audio', 'video', 'youtube', 'efeito'];
 const TITULOS = { audio: 'Áudios', video: 'Vídeos', youtube: 'YouTube', efeito: 'Efeito avulso' };
 export function grupoTrilha(canal) { return canal === 'audio' ? GRUPO_TRILHA : GRUPO_TRILHA + '_' + canal; }
@@ -163,7 +165,8 @@ function apiYoutube() {
 }
 
 export function ehRegistroDaTrilha(doc) {
-    return doc.senderUid === 'MESTRE' && (doc.grupoId === GRUPO_PLAYLIST || CANAIS.some(canal => grupoTrilha(canal) === doc.grupoId));
+    return doc.senderUid === 'MESTRE' && (doc.grupoId === GRUPO_PLAYLIST
+        || doc.grupoId?.startsWith(PREFIXO_TITULOS_PLAYLIST) || CANAIS.some(canal => grupoTrilha(canal) === doc.grupoId));
 }
 
 function decodificar(doc) {
@@ -715,6 +718,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     const textoEnvio = envio.querySelector('[data-trilha-envio-texto]');
     const percentualEnvio = envio.querySelector('[data-trilha-envio-percentual]');
     let faixasEditadas = [];
+    const titulosYoutube = new Map();
     let modoEditor = canal === 'efeito' ? 'efeito' : '';
     let editada = null, alterada = false;
     let jogadores = [], registros = [], playlists = [], atual = null, ocupado = false, fimPendente = null;
@@ -789,7 +793,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             const item = document.createElement('li');
             const nomeFaixa = document.createElement('span');
             const rotulo = document.createElement('strong');
-            rotulo.textContent = faixa.nome;
+            rotulo.textContent = faixa.titulo || faixa.nomeYoutube || faixa.nome;
             const tipo = document.createElement('small');
             tipo.textContent = ID_YOUTUBE.test(faixa.id) ? 'YouTube'
                 : faixa.tipoExterno === 'video' ? 'Vídeo por link'
@@ -838,8 +842,53 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             });
             acoes.append(remover);
             item.append(nomeFaixa, acoes);
+            if (limiteFaixas > 1) {
+                const campo = document.createElement('label');
+                campo.className = 'trilha-faixa-titulo';
+                campo.textContent = 'Nome opcional';
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = 100;
+                input.setAttribute('aria-label', 'Nome opcional da faixa ' + (indice + 1));
+                input.placeholder = faixa.nome;
+                input.value = faixa.titulo || faixa.nomeYoutube || '';
+                input.addEventListener('input', () => {
+                    faixa.titulo = input.value.trim();
+                    rotulo.textContent = faixa.titulo || faixa.nomeYoutube || faixa.nome;
+                    alterada = true;
+                });
+                input.addEventListener('keydown', evento => {
+                    if (evento.key === 'Enter') evento.preventDefault();
+                });
+                campo.append(input);
+                item.append(campo);
+                if (ID_YOUTUBE.test(faixa.id) && !faixa.nomeYoutube && !faixa.titulo) {
+                    buscarTituloYoutube(faixa.id).then(titulo => {
+                        if (!titulo) return;
+                        faixa.nomeYoutube = titulo;
+                        if (!faixa.titulo) {
+                            if (!input.value) input.value = titulo;
+                            rotulo.textContent = titulo;
+                        }
+                    });
+                }
+            }
             fila.append(item);
         }
+    }
+
+    function buscarTituloYoutube(id) {
+        if (!titulosYoutube.has(id)) {
+            titulosYoutube.set(id, (async () => {
+                try {
+                    const resposta = await fetch('/api/titulo-youtube?id=' + id.slice(2), { signal: AbortSignal.timeout(5500) });
+                    if (!resposta.ok) return '';
+                    const { titulo } = await resposta.json();
+                    return typeof titulo === 'string' ? titulo.slice(0, 100) : '';
+                } catch { return ''; }
+            })());
+        }
+        return titulosYoutube.get(id);
     }
 
     function adicionarFaixas(faixas) {
@@ -1079,6 +1128,9 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             const playlist = playlists.find(p => p.documento.id === salvas.value);
             if (!playlist) return;
             faixasEditadas = await abrirFaixas(playlist.faixas);
+            for (const [i, titulo, automatico] of playlist.titulos) {
+                faixasEditadas[i][automatico ? 'nomeYoutube' : 'titulo'] = titulo;
+            }
             editada = playlist;
             nome.value = playlist.nome;
             renderizarFila();
@@ -1113,7 +1165,11 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             throw new Error('Os links deixaram a playlist grande demais para salvar. Divida as faixas em duas playlists.');
         }
         const faixas = await lerFaixas();
-        await gravarPlaylist({ nome: rotulo, faixas, canal }, anterior);
+        const titulos = faixasEditadas.flatMap((faixa, i) => {
+            const titulo = faixa.titulo || faixa.nomeYoutube;
+            return titulo ? [[i, titulo, !faixa.titulo]] : [];
+        });
+        await gravarPlaylist({ nome: rotulo, faixas, canal }, anterior, titulos);
         limparEditor();
         modoEditor = '';
         status.textContent = 'Playlist “' + rotulo + '” salva com ' + faixas.length + (faixas.length === 1 ? ' faixa.' : ' faixas.');
@@ -1135,7 +1191,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             if (ocupado) throw new Error('Aguarde a operação em andamento neste canal.');
             if (!['nova', 'editar'].includes(modoEditor) || (modoEditor === 'editar' && !editada)) abrirModo('nova');
             const faixa = descreverMidiaExterna(id, midiaExterna(id));
-            adicionarFaixas([{ ...faixa, nome: nomeEscolhido || faixa.nome }]);
+            adicionarFaixas([{ ...faixa, titulo: nomeEscolhido || '' }]);
             atualizarBotoes();
             status.textContent = 'Link adicionado à fila. Salve a playlist para guardar a alteração.';
         },
@@ -1291,6 +1347,7 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
     paineis.set('drives', painelDrives);
     const drives = configurarLinksDrives(painelDrives, {
         compartilhar: opcoes.compartilharArquivo,
+        detectarGoogle: opcoes.detectarGoogle,
         enderecoMidia: arquivo => midiaExterna(idLinkDeMidia(arquivo.url, arquivo.tipo)).url.href,
         adicionarPlaylist(arquivo) {
             const id = idLinkDeMidia(arquivo.url, arquivo.tipo);
@@ -1327,16 +1384,24 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
     }
 
     async function catalogar(lista, uid) {
-        const playlists = lista.filter(doc => doc.grupoId === GRUPO_PLAYLIST && doc.recipientUid === uid)
+        const doMestre = lista.filter(doc => doc.recipientUid === uid);
+        const playlists = doMestre.filter(doc => doc.grupoId === GRUPO_PLAYLIST)
             .sort(maisRecente).map(doc => ({ ...decodificar(doc), documento: doc }))
             .filter(p => typeof p.nome === 'string' && Array.isArray(p.faixas) && p.faixas.length > 0 && p.faixas.every(idValido));
         const grupos = await Promise.all(playlists.map(async p => {
+            const titulosDocs = doMestre.filter(doc => doc.grupoId === grupoTitulosPlaylist(p.documento.id));
+            p.documento = { ...p.documento, titulosDocs };
+            p.titulos = titulosDocs.map(decodificar).filter(Array.isArray).flat().filter(titulo =>
+                Array.isArray(titulo) && Number.isInteger(titulo[0]) && titulo[0] >= 0 && titulo[0] < p.faixas.length
+                && typeof titulo[1] === 'string' && titulo[1].length <= 100);
             if (modulos.has(p.canal)) return [p];
             const tipos = await Promise.all(p.faixas.map(tipoDaFaixa));
             const canais = [...new Set(tipos)];
-            return canais.map(canal => ({
-                ...p, canal, mista: canais.length > 1, faixas: p.faixas.filter((_, i) => tipos[i] === canal)
-            }));
+            return canais.map(canal => {
+                const indices = tipos.flatMap((tipo, i) => tipo === canal ? [i] : []);
+                return { ...p, canal, mista: canais.length > 1, faixas: indices.map(i => p.faixas[i]),
+                    titulos: p.titulos.filter(([i]) => indices.includes(i)).map(([i, ...titulo]) => [indices.indexOf(i), ...titulo]) };
+            });
         }));
         return grupos.flat();
     }
