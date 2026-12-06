@@ -47,7 +47,7 @@
         }
         .transicao-sinal {
             display: block;
-            height: 5px;
+            height: 6px;
             margin: 12px 0 0;
             overflow: hidden;
             border-radius: 3px;
@@ -56,14 +56,14 @@
         .transicao-sinal::before {
             content: '';
             display: block;
-            width: 35%;
+            width: 33.333%;
             height: 100%;
             background: linear-gradient(90deg, #53783d, #d0f19c);
             animation: transicao-varrer 1.45s ease-in-out infinite alternate;
         }
-        @keyframes transicao-varrer { to { transform: translateX(185%); } }
-        @media (prefers-reduced-motion: reduce) {
-            .transicao-sinal::before { animation: none; }
+        @keyframes transicao-varrer {
+            from { transform: translate3d(0, 0, 0); }
+            to { transform: translate3d(200%, 0, 0); }
         }
         #transicao-recarregar:not([hidden]) { margin-top: 14px; padding: 8px 14px; border-radius: 6px; }
 
@@ -1994,7 +1994,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-22">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-23">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2461,10 +2461,10 @@
                                 <summary id="personalizar-letras-titulo">Cor das letras</summary>
                                 <select id="personalizar-cor-letras" aria-labelledby="personalizar-letras-titulo">
                                     <option value="padrao">Padrão do painel</option>
-                                    <option value="papel">Papel velho</option>
+                                    <option value="vermelho">Vermelho</option>
                                     <option value="marfim">Marfim</option>
                                     <option value="neve">Branco-neve</option>
-                                    <option value="areia">Areia</option>
+                                    <option value="cobalto">Azul cobalto</option>
                                     <option value="verde">Verde-claro</option>
                                     <option value="azul">Azul-claro</option>
                                     <option value="lavanda">Lavanda</option>

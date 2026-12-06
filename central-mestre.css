@@ -883,10 +883,10 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
         linear-gradient(160deg, #564678, #292945 62%, #191b30);
     --gm-botoes-borda: #dbb36c;
 }
-#dashboard-mestre[data-gm-letras="papel"] { --gm-letras: #e9cf9c; }
+#dashboard-mestre[data-gm-letras="vermelho"] { --gm-letras: #ff8d89; }
 #dashboard-mestre[data-gm-letras="marfim"] { --gm-letras: #f3ead6; }
 #dashboard-mestre[data-gm-letras="neve"] { --gm-letras: #fffafa; }
-#dashboard-mestre[data-gm-letras="areia"] { --gm-letras: #f5dfa9; }
+#dashboard-mestre[data-gm-letras="cobalto"] { --gm-letras: #8fafff; }
 #dashboard-mestre[data-gm-letras="verde"] { --gm-letras: #d8ebbc; }
 #dashboard-mestre[data-gm-letras="azul"] { --gm-letras: #d0e8fb; }
 #dashboard-mestre[data-gm-letras="lavanda"] { --gm-letras: #e8dcfa; }
