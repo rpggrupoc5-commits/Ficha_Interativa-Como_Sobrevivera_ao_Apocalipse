@@ -398,7 +398,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
                     else if (evento.data === YT.PlayerState.PLAYING) {
                         liberarReproducao.hidden = true;
                         status.textContent = '';
-                        if (jogador && (youtubeSuspenso || sinal?.modo !== 'tocando')) youtube.pauseVideo();
+                        if (youtubeSuspenso || (jogador && sinal?.modo !== 'tocando')) youtube.pauseVideo();
                     }
                     else if (evento.data === YT.PlayerState.PAUSED && jogador && sinal?.modo === 'tocando'
                         && !youtubeSuspenso && !document.hidden && liberarReproducao.hidden) sincronizar();
@@ -518,6 +518,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     const listaJogadores = painel.querySelector('[data-trilha-jogadores]');
     const nome = painel.querySelector('[data-trilha-nome]');
     const salvas = painel.querySelector('[data-trilha-playlists]');
+    const escolhaPlaylist = salvas.options[0].text;
     const status = painel.querySelector('[data-trilha-mestre-status]');
     const andamento = consoleRadio.querySelector('[data-trilha-faixa]');
     const iniciar = painel.querySelector('[data-trilha-iniciar]');
@@ -553,7 +554,6 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     const chaveFila = 'trilha-radio-fila-ativa' + sufixo;
     const chaveAvanco = 'trilha-radio-avanco-automatico' + sufixo;
     const limiteFaixas = canal === 'efeito' ? 1 : LIMITE_FAIXAS;
-    configurarCompactacao(consoleRadio);
     configurarMovimento(consoleRadio);
     configurarTransparencia(consoleRadio);
     function exibirPlayer(mostrar) {
@@ -567,7 +567,9 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     reabrir.addEventListener('click', () => {
         destacar(canal);
         exibirPlayer(true);
-        fechar.focus({ preventScroll: true });
+        const foco = consoleRadio.hasAttribute('data-trilha-compacto')
+            ? consoleRadio.querySelector('[data-trilha-compactar]') : fechar;
+        foco.focus({ preventScroll: true });
     });
     try { autoAvancar.checked = localStorage.getItem(chaveAvanco) !== 'nao'; } catch {}
     autoAvancar.addEventListener('change', () => {
@@ -580,6 +582,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             tratarFimDaFaixa();
         }
     });
+    configurarCompactacao(consoleRadio, compacto => player.suspenderYoutube(compacto));
 
     function destinatarios() {
         return escolha.value === 'todos' ? jogadores.map(jogador => jogador.uid)
@@ -927,7 +930,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             registros = lista;
             playlists = listas;
             const selecionada = salvas.value;
-            salvas.replaceChildren(new Option('Playlists salvas', ''), ...playlists.map(p =>
+            salvas.replaceChildren(new Option(escolhaPlaylist, ''), ...playlists.map(p =>
                 new Option(p.nome + (p.mista ? ' · antiga' : '') + ' (' + p.faixas.length + ')', p.documento.id)));
             if (playlists.some(p => p.documento.id === selecionada)) salvas.value = selecionada;
             const ativas = [...trilhasMaisRecentes(registros, canal).values()].filter(s => !s.expirou && s.modo !== 'parado');
@@ -957,7 +960,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             playlists = [];
             limparEditor();
             modoEditor = canal === 'efeito' ? 'efeito' : '';
-            salvas.replaceChildren(new Option('Playlists salvas', ''));
+            salvas.replaceChildren(new Option(escolhaPlaylist, ''));
             renderizarFila();
             player.atualizar(null, false);
             moldura.hidden = true;
