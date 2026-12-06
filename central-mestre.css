@@ -590,6 +590,44 @@
     min-height: 40px;
     overflow-wrap: anywhere;
 }
+#gm-painel-rolagens {
+    font-size: 1.125rem;
+    line-height: 1.45;
+}
+#gm-painel-rolagens h3 {
+    font-size: clamp(1.35rem, 2vw, 1.6rem);
+    line-height: 1.2;
+}
+#gm-painel-rolagens :is(label, legend, select, .rolagem-formula) {
+    font-size: 1.125rem;
+    line-height: 1.35;
+}
+#gm-painel-rolagens :is(select, .rolagem-formula) { min-height: 48px; }
+#gm-painel-rolagens .gm-roll-ajuda {
+    color: #e3d6b9;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+}
+.gm-roll-historico-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.gm-roll-historico-topo label { flex-wrap: wrap; }
+.gm-roll-historico-topo select { min-width: min(100%, 10rem); }
+#dashboard-mestre #gm-painel-rolagens .gm-roll-grid button {
+    min-height: 48px;
+    font-size: 1.0625rem;
+}
+#rolagem-master-historico :is(p, time, small, .text-xs, .comm-rolagem-status) {
+    font-size: 1.0625rem;
+    line-height: 1.4;
+}
+#rolagem-master-historico .comm-rolagem-registro {
+    overflow-wrap: anywhere;
+}
 .drive-painel > p { margin: .5rem 0 0; color: #e4ddc2; }
 .drive-painel form { margin-top: 12px; }
 .arquivo-drive-cartao {

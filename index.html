@@ -1994,7 +1994,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-21">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-22">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2350,7 +2350,7 @@
                                 <label class="flex flex-col gap-1 text-sm mb-3">
                                     Fórmula da rolagem (opcional):
                                     <input id="rolagem-formula-mestre" class="rolagem-formula" type="text" maxlength="80" placeholder="Ex.: 2d6+4 ou 1d4+1d8+4" autocomplete="off">
-                                    <span class="text-xs text-amber-100/70">Separe com espaço para ver o resultado de cada grupo. Deixe em branco para usar quantidade e tipo.</span>
+                                    <span class="gm-roll-ajuda">Separe com espaço para ver o resultado de cada grupo. Deixe em branco para usar quantidade e tipo.</span>
                                 </label>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2387,7 +2387,7 @@
                                 <label class="flex flex-col gap-1 text-sm mt-3">
                                     Bônus ou penalidade (opcional)
                                     <input id="rolagem-modificador-mestre" class="rolagem-formula" type="text" maxlength="5" placeholder="Ex.: +3 ou -2" autocomplete="off">
-                                    <span class="text-xs text-amber-100/70">Use um número positivo para somar ou negativo para subtrair.</span>
+                                    <span class="gm-roll-ajuda">Use um número positivo para somar ou negativo para subtrair.</span>
                                 </label>
 
                                 <label class="flex flex-col gap-1 text-sm mt-3">
@@ -2412,7 +2412,7 @@
 
                             <!-- NOVO HISTÓRICO DE ROLAGENS DO MESTRE -->
                             <div class="rounded border border-amber-700 bg-black/30 p-3 mt-3">
-                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                                <div class="gm-roll-historico-topo mb-3">
                                     <h3 class="font-bold text-lg text-amber-200">
                                         🎲 HISTÓRICO DE ROLAGENS
                                     </h3>
