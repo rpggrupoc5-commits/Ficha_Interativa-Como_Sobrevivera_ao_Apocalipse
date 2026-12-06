@@ -1994,7 +1994,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-12">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-13">
 </head>
 <body>
     <div id="tela-transicao">
@@ -2193,6 +2193,16 @@
                                 <input type="file" multiple accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.mp4,.webm,.mov" data-trilha-arquivos aria-describedby="trilha-limite">
                             </label>
                             <p id="trilha-limite">Até 30 faixas por playlist. Cada MP3 pode ter até 200 MB. Para os outros formatos, o limite é 20 MB por arquivo. O envio começa quando você salva ou inicia a reprodução.</p>
+                            <div class="trilha-link-entrada">
+                                <label><span data-trilha-link-rotulo>Link de Drive ou arquivo</span>
+                                    <input type="text" inputmode="url" data-trilha-link placeholder="Cole o link público do arquivo" autocomplete="off">
+                                </label>
+                                <p>Use um link de arquivo que abra sem login. O teste é feito só no seu navegador.</p>
+                                <div class="trilha-radio-acoes">
+                                    <button type="button" data-trilha-testar-link>Testar link</button>
+                                    <button type="button" data-trilha-adicionar-link>Adicionar link</button>
+                                </div>
+                            </div>
                             <div class="trilha-youtube-entrada">
                                 <label>Link de vídeo do YouTube <input type="text" inputmode="url" data-trilha-youtube placeholder="Cole o link aqui" autocomplete="off"></label>
                                 <div class="trilha-radio-acoes"><button type="button" data-trilha-adicionar-youtube>Adicionar vídeo</button></div>
@@ -2906,7 +2916,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=youtube-sincronia-1"
+    <script type="module" src="script.js?v=links-midia-1"
         onerror="document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

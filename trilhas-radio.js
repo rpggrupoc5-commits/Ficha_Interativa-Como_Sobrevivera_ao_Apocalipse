@@ -7,7 +7,10 @@ const LIMITE_FAIXAS = 30;
 const VALIDADE_TRILHA = 8 * 60 * 60 * 1000;
 export const ID_AUDIO = /^a_[a-f0-9]{32}$/;
 const ID_YOUTUBE = /^y_([\w-]{11})$/;
-const idValido = id => typeof id === 'string' && (ID_AUDIO.test(id) || ID_YOUTUBE.test(id));
+const ID_MIDIA_EXTERNA = /^u_([av])_(https:\/\/.+)$/;
+const LIMITE_LINK = 1500;
+const LIMITE_DADOS_PLAYLIST = 2000;
+const idValido = id => typeof id === 'string' && (ID_AUDIO.test(id) || ID_YOUTUBE.test(id) || !!midiaExterna(id));
 export const MAX_ARQUIVO_PADRAO = 20 * 1024 * 1024;
 const MAX_MP3 = 200 * 1024 * 1024;
 export const TAMANHO_PARTE = 480 * 1024;
@@ -47,6 +50,86 @@ export function idYoutube(link) {
             : ['shorts', 'live', 'embed'].includes(partes[1]) ? partes[2] : '';
     }
     return ID_YOUTUBE.test('y_' + video) ? 'y_' + video : '';
+}
+
+function urlMidiaPublica(link) {
+    let url;
+    try { url = new URL(link); } catch { return null; }
+    if (url.protocol !== 'https:' || url.port || url.username || url.password
+        || !url.hostname.includes('.') || /\.(?:local|localhost)$/.test(url.hostname)
+        || /^\d+(?:\.\d+){3}$/.test(url.hostname)) return null;
+    return url.href.length <= LIMITE_LINK ? url : null;
+}
+
+function midiaExterna(id) {
+    if (typeof id !== 'string') return null;
+    const partes = ID_MIDIA_EXTERNA.exec(id);
+    const url = partes && urlMidiaPublica(partes[2]);
+    return url ? { url, canal: partes[1] === 'v' ? 'video' : 'audio' } : null;
+}
+
+export function idLinkDeMidia(link, canal) {
+    const url = urlMidiaPublica(link.trim());
+    if (!url) throw new Error('Cole um link público HTTPS para um arquivo de mídia, com até 1.500 caracteres.');
+    if (idYoutube(url.href)) throw new Error('Adicione links do YouTube na categoria YouTube.');
+    if (canal !== 'audio' && canal !== 'video') throw new Error('Escolha áudio ou vídeo para adicionar este link.');
+    url.hash = '';
+
+    const host = url.hostname;
+    if (host === 'drive.google.com') {
+        const id = /^\/file\/d\/([\w-]+)(?:\/|$)/.exec(url.pathname)?.[1]
+            || (['/open', '/uc'].includes(url.pathname) && url.searchParams.get('id'));
+        if (!id || !/^[\w-]+$/.test(id)) throw new Error('No Google Drive, copie o link de um arquivo individual.');
+        const chave = url.searchParams.get('resourcekey');
+        url.pathname = '/uc';
+        url.search = '';
+        url.searchParams.set('export', 'download');
+        url.searchParams.set('id', id);
+        if (chave) url.searchParams.set('resourcekey', chave);
+    } else if (['dropbox.com', 'www.dropbox.com'].includes(host)) {
+        if (!/^\/(?:s\/|scl\/fi\/)/.test(url.pathname)) throw new Error('No Dropbox, copie o link de um arquivo individual.');
+        url.searchParams.delete('dl');
+        url.searchParams.set('raw', '1');
+    } else if (host === '1drv.ms' || host === 'onedrive.live.com') {
+        url.searchParams.set('download', '1');
+    }
+
+    if (url.href.length > LIMITE_LINK) throw new Error('O link convertido excede 1.500 caracteres.');
+    return `u_${canal === 'video' ? 'v' : 'a'}_${url.href}`;
+}
+
+function descreverMidiaExterna(id, midia) {
+    const nome = midia.url.pathname.split('/').at(-1);
+    let arquivo = '';
+    try { arquivo = decodeURIComponent(nome); } catch {}
+    const extensao = arquivo.split('.').at(-1)?.toLowerCase();
+    const driveId = midia.url.hostname === 'drive.google.com' && midia.url.searchParams.get('id');
+    const rotulo = driveId ? 'Google Drive · ' + driveId.slice(-8) : midia.url.hostname.replace(/^www\./, '');
+    return {
+        id,
+        nome: FORMATOS_AUDIO.has(extensao) ? arquivo : rotulo,
+        tipoExterno: midia.canal
+    };
+}
+
+function testarMidiaExterna(midia) {
+    return new Promise((resolver, rejeitar) => {
+        const elemento = document.createElement(midia.canal);
+        function terminar(erro) {
+            clearTimeout(prazo);
+            elemento.onloadedmetadata = elemento.onerror = null;
+            elemento.removeAttribute('src');
+            elemento.load();
+            if (erro) rejeitar(erro);
+            else resolver();
+        }
+        const prazo = setTimeout(() => terminar(new Error('O link demorou para responder. Confira se ele abre sem login.')), 12000);
+        elemento.onloadedmetadata = () => terminar();
+        elemento.onerror = () => terminar(new Error('O link não abriu como mídia. Confira se ele é público e leva ao arquivo.'));
+        elemento.preload = 'metadata';
+        elemento.src = midia.url.href;
+        elemento.load();
+    });
 }
 
 let carregamentoYoutube;
@@ -283,7 +366,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
         midia.pause();
         midia.removeAttribute('src');
         midia.load();
-        if (url) URL.revokeObjectURL(url);
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
         url = '';
         janela.removeAttribute('data-trilha-video');
         janela.removeAttribute('data-trilha-youtube-player');
@@ -380,7 +463,13 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
             sincronizar(true);
         });
         elemento.addEventListener('error', () => {
-            if (elemento === midia && url) status.textContent = 'Este arquivo não pôde ser reproduzido. Para vídeo, tente MP4.';
+            if (elemento !== midia || !url) return;
+            if (midiaExterna(faixa)) {
+                faixa = '';
+                status.textContent = 'O link não abriu como mídia. Confira se ele é público e leva ao arquivo.';
+                liberarReproducao.textContent = 'Tentar abrir link novamente';
+                liberarReproducao.hidden = false;
+            } else status.textContent = 'Este arquivo não pôde ser reproduzido. Para vídeo, tente MP4.';
         });
         elemento.addEventListener('playing', () => {
             if (elemento !== midia) return;
@@ -396,6 +485,15 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
         if (faixa) sincronizar();
         else preparar();
     });
+
+    function carregarMidia(id, endereco, temVideo) {
+        faixa = id;
+        url = endereco;
+        midia = temVideo ? video : audio;
+        janela.toggleAttribute('data-trilha-video', temVideo);
+        janela.replaceChildren(midia);
+        midia.src = url;
+    }
 
     async function prepararYoutube(id, tentativa) {
         const YT = await apiYoutube();
@@ -459,18 +557,17 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
                 await prepararYoutube(id, tentativa);
                 return;
             }
+            const remoto = midiaExterna(id);
+            if (remoto) {
+                carregarMidia(id, remoto.url.href, remoto.canal === 'video');
+                return;
+            }
             carregamentoArquivo = new AbortController();
             const blob = await baixarAudio(id, (bytes, total) => {
                 if (tentativa === versao) status.textContent = 'Carregando mídia… ' + Math.floor(100 * bytes / total) + '%';
             }, carregamentoArquivo.signal);
             if (tentativa !== versao || !permitir || sinal?.audio !== id) return;
-            faixa = id;
-            url = URL.createObjectURL(blob);
-            const temVideo = blob.type.startsWith('video/');
-            midia = temVideo ? video : audio;
-            janela.toggleAttribute('data-trilha-video', temVideo);
-            janela.replaceChildren(midia);
-            midia.src = url;
+            carregarMidia(id, URL.createObjectURL(blob), blob.type.startsWith('video/'));
         } catch (erro) {
             if (tentativa === versao) {
                 status.textContent = 'Não foi possível carregar a faixa. Confira a conexão e tente retomar.';
@@ -579,6 +676,9 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     const blocoTransmitir = painel.querySelector('[data-trilha-transmitir]');
     const linkYoutube = painel.querySelector('[data-trilha-youtube]');
     const adicionarYoutube = painel.querySelector('[data-trilha-adicionar-youtube]');
+    const linkExterno = painel.querySelector('[data-trilha-link]');
+    const adicionarLink = painel.querySelector('[data-trilha-adicionar-link]');
+    const testarLink = painel.querySelector('[data-trilha-testar-link]');
     const envio = painel.querySelector('[data-trilha-envio]');
     const progresso = envio.querySelector('progress');
     const textoEnvio = envio.querySelector('[data-trilha-envio-texto]');
@@ -660,7 +760,10 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             const rotulo = document.createElement('strong');
             rotulo.textContent = faixa.nome;
             const tipo = document.createElement('small');
-            tipo.textContent = ID_YOUTUBE.test(faixa.id) ? 'YouTube' : faixa.tipo?.startsWith('video/') ? 'Vídeo do aparelho' : 'Áudio do aparelho';
+            tipo.textContent = ID_YOUTUBE.test(faixa.id) ? 'YouTube'
+                : faixa.tipoExterno === 'video' ? 'Vídeo por link'
+                : faixa.tipoExterno === 'audio' ? 'Áudio por link'
+                : faixa.tipo?.startsWith('video/') ? 'Vídeo do aparelho' : 'Áudio do aparelho';
             nomeFaixa.append(rotulo, tipo);
             const acoes = document.createElement('div');
             acoes.className = 'trilha-fila-acoes';
@@ -749,6 +852,27 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         }
     });
 
+    function incluirLinkExterno() {
+        executar(() => {
+            const id = idLinkDeMidia(linkExterno.value, canal);
+            adicionarFaixas([descreverMidiaExterna(id, midiaExterna(id))]);
+            linkExterno.value = '';
+        });
+    }
+    adicionarLink.addEventListener('click', incluirLinkExterno);
+    linkExterno.addEventListener('keydown', evento => {
+        if (evento.key === 'Enter') {
+            evento.preventDefault();
+            incluirLinkExterno();
+        }
+    });
+    testarLink.addEventListener('click', () => executar(async () => {
+        const id = idLinkDeMidia(linkExterno.value, canal);
+        status.textContent = 'Testando o link neste navegador…';
+        await testarMidiaExterna(midiaExterna(id));
+        status.textContent = 'Arquivo reconhecido. Você já pode adicionar o link.';
+    }));
+
     function mostrarEnvio(texto, valor) {
         envio.hidden = false;
         textoEnvio.textContent = texto;
@@ -781,6 +905,8 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     async function abrirFaixas(ids) {
         return Promise.all(ids.map(async (id, indice) => {
             if (ID_YOUTUBE.test(id)) return { id, nome: 'Vídeo do YouTube · ' + id.slice(2) };
+            const remoto = midiaExterna(id);
+            if (remoto) return descreverMidiaExterna(id, remoto);
             const info = await lerNome(id).catch(() => ({ nome: 'Faixa ' + (indice + 1) }));
             return { id, ...info };
         }));
@@ -818,6 +944,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         salvas.disabled = ocupado;
         listaJogadores.hidden = escolha.value !== 'escolher';
         arquivos.disabled = nome.disabled = linkYoutube.disabled = adicionarYoutube.disabled = ocupado;
+        linkExterno.disabled = adicionarLink.disabled = testarLink.disabled = ocupado;
         consoleRadio.dataset.trilhaEstado = atual?.sinal.modo || 'espera';
         consoleRadio.hidden = !atual;
         iniciar.disabled = ocupado || !destinatarios().length || (!podeTocar && !(modoEditor === 'efeito' && faixasEditadas.length));
@@ -895,7 +1022,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         faixasEditadas = [];
         editada = null;
         alterada = false;
-        arquivos.value = nome.value = linkYoutube.value = '';
+        arquivos.value = nome.value = linkYoutube.value = linkExterno.value = '';
         envio.hidden = true;
         renderizarFila();
     }
@@ -956,6 +1083,11 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         if (anterior && !playlists.some(p => p.documento.id === anterior.id)) throw new Error('Essa playlist mudou em outra aba. Abra a versão atual antes de salvar.');
         if (playlists.some(p => !p.mista && p.documento.id !== anterior?.id && p.nome.toLocaleLowerCase('pt-BR') === chave)) {
             throw new Error('Já existe uma playlist com esse nome nesta categoria. Escolha outro nome.');
+        }
+        const idsPrevistos = faixasEditadas.map(faixa => faixa.id || ('a_' + '0'.repeat(32)));
+        const tamanho = new TextEncoder().encode(JSON.stringify({ nome: rotulo, faixas: idsPrevistos, canal })).length;
+        if (tamanho > LIMITE_DADOS_PLAYLIST) {
+            throw new Error('Os links deixaram a playlist grande demais para salvar. Divida as faixas em duas playlists.');
         }
         const faixas = await lerFaixas();
         await gravarPlaylist({ nome: rotulo, faixas, canal }, anterior);
@@ -1081,6 +1213,9 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
         consoleRadio.querySelector('h3').textContent = 'No ar · ' + TITULOS[canal];
         consoleRadio.dataset.trilhaCanal = canal;
         editor.querySelector('.trilha-youtube-entrada').hidden = canal !== 'youtube';
+        editor.querySelector('.trilha-link-entrada').hidden = canal !== 'audio' && canal !== 'video';
+        editor.querySelector('[data-trilha-link-rotulo]').textContent =
+            canal === 'video' ? 'Link de vídeo do Drive ou da web' : 'Link de áudio do Drive ou da web';
         editor.querySelector('[data-trilha-entrada-arquivos]').hidden = canal === 'youtube';
         editor.querySelector('[data-trilha-arquivo-rotulo]').textContent = canal === 'video' ? 'Adicionar vídeos do aparelho' : 'Adicionar áudios do aparelho';
         editor.querySelector('[data-trilha-arquivos]').accept = canal === 'video' ? '.mp4,.webm,.mov' : '.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus';
@@ -1132,6 +1267,8 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
 
     function tipoDaFaixa(id) {
         if (ID_YOUTUBE.test(id)) return Promise.resolve('youtube');
+        const remoto = midiaExterna(id);
+        if (remoto) return Promise.resolve(remoto.canal);
         if (!tiposConhecidos.has(id)) {
             tiposConhecidos.set(id, opcoes.lerNome(id).then(({ tipo }) => tipo?.startsWith('video/') ? 'video' : 'audio')
                 .catch(() => { tiposConhecidos.delete(id); return 'audio'; }));
