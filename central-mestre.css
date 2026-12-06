@@ -831,15 +831,7 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
         linear-gradient(160deg, #564678, #292945 62%, #191b30);
     --gm-botoes-borda: #dbb36c;
 }
-#dashboard-mestre[data-gm-letras="preto"] {
-    --gm-letras: #1b1814;
-    --gm-marfim: var(--gm-letras);
-    --gm-neutro: #4c4136;
-    --gm-ouro: #664424;
-    --gm-friso: #b9a489;
-    --gm-painel-claro: #f4e9d6;
-    --gm-superficie-clara: #fff8eb;
-}
+#dashboard-mestre[data-gm-letras="preto"] { --gm-letras: #000; }
 #dashboard-mestre[data-gm-letras="papel"] { --gm-letras: #e9cf9c; }
 #dashboard-mestre[data-gm-letras="marfim"] { --gm-letras: #f3ead6; }
 #dashboard-mestre[data-gm-letras="neve"] { --gm-letras: #fffafa; }
@@ -1237,68 +1229,12 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
 ):not(:disabled) {
     box-shadow: inset 0 0 0 2px #f2d4a0, inset 0 -3px #24170f, 0 2px #160f09;
 }
-#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell {
-    background: var(--gm-painel-claro) !important;
-}
-#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-header {
-    background: linear-gradient(110deg, #f4ecdbf5, #e9dcc4eb), var(--chapa);
-    box-shadow: inset 0 1px #fff, inset 0 -2px #b9a489;
-}
-#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-header :is(h1, p) {
-    color: var(--gm-letras) !important;
-    text-shadow: none;
-}
 #dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell :is(
-    .gm-navigation-heading, .gm-tab-panel, .gm-dashboard-card, .gm-dashboard-loot,
-    #central-comunicacao-mestre, .gm-chat-lista, .gm-chat-painel, .gm-chat-heading, .gm-chat-manage,
-    .personalizar-recolhivel, .trilha-categorias, .trilha-mestre, .trilha-editor-fila,
-    .trilha-radio-bloco, .trilha-editor-origem, .trilha-editor-transmissao, .trilha-ajuda dl,
-    .arquivo-drive-cartao, .trilha-efeito summary, .comm-chat-list, .comm-message,
-    .gm-roll-grid > div, #resultado-loot, .personalizar-grade label
-) {
-    background: var(--gm-painel-claro) !important;
-    border-color: var(--gm-friso) !important;
-    color: var(--gm-letras) !important;
-    box-shadow: none;
-}
-#dashboard-mestre[data-gm-letras="preto"] .gm-tab-panel :is(
-    h2, h3, h4, summary, label, legend, label > span:not(.personalizar-amostra), p, strong, dt, dd,
-    .comm-message-text, .comm-message-meta
+    h2, h3, h4, p, label, legend, summary, small, strong, dd, dt, select, textarea,
+    input:not([type="range"], [type="checkbox"], [type="radio"]), .comm-message-text, .comm-message-meta
 ) {
     color: var(--gm-letras) !important;
-    text-shadow: none;
 }
-#dashboard-mestre[data-gm-letras="preto"] .gm-tab-panel :is(select, input:not([type="range"]), textarea),
-#dashboard-mestre[data-gm-letras="preto"] #gm-painel-visao .gm-dashboard-stats span {
-    background: var(--gm-superficie-clara) !important;
-    border-color: var(--gm-friso) !important;
-    color: var(--gm-letras) !important;
-    color-scheme: light;
-}
-#dashboard-mestre[data-gm-letras="preto"] .gm-tab-panel :is(input, textarea)::placeholder { color: var(--gm-neutro); }
-#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell button:not(.botao-fechar),
-#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell #central-comunicacao-mestre .comm-conversa-item {
-    background: linear-gradient(#fff9ed, color-mix(in srgb, var(--gm-botoes-borda, var(--gm-contorno, #ba956d)) 42%, #fff9ed)) !important;
-    color: var(--gm-letras) !important;
-    text-shadow: none;
-}
-#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell button:disabled { opacity: .68; }
-#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell :is(button:focus-visible, summary:focus-visible) {
-    outline-color: #604322;
-}
-#dashboard-mestre[data-gm-letras="preto"] .gm-overview-link > :is(i, svg):first-child {
-    background: #372a2014;
-    color: var(--gm-letras) !important;
-}
-#dashboard-mestre[data-gm-letras="preto"] :is(.gm-overview-link > :is(i, svg):last-child, .trilha-categorias nav i, .arquivo-drive-cartao a) {
-    color: var(--gm-letras);
-}
-#dashboard-mestre[data-gm-letras="preto"] :is(.gm-radio, .trilha-console) {
-    --gm-marfim: #fff5df;
-    --gm-neutro: #d1c8b3;
-}
-#dashboard-mestre[data-gm-letras="preto"] .gm-radio-tela-cabecalho h2 { color: #e9faed; }
-#dashboard-mestre[data-gm-letras="preto"] .gm-tab-count { color: #fff; }
 
 #dashboard-mestre[data-gm-fonte], #dashboard-mestre[data-gm-fonte] .gm-dashboard-shell :is(
     h1, h2, h3, h4, p, button, input, select, textarea, label, legend, summary, small, strong,
