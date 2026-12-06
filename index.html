@@ -555,7 +555,7 @@
             #comm-master-texto,
             #comm-master-resposta-texto {
                 min-height: 105px;
-                font-size: 17px !important;
+                font-size: var(--texto-interface) !important;
                 padding: 12px;
             }
 
@@ -584,7 +584,7 @@
         }
 
         .comm-message-meta {
-            font-size: 15px !important;
+            font-size: var(--texto-auxiliar) !important;
             line-height: 1.5;
         }
 
@@ -594,7 +594,7 @@
         }
 
         .comm-message button {
-            font-size: 14px !important;
+            font-size: var(--texto-auxiliar) !important;
         }
 
         .comm-selecao-mensagem {
@@ -617,16 +617,16 @@
 
         @media(max-width:640px) {
             .comm-message {
-                font-size: 17px !important;
+                font-size: var(--texto-interface) !important;
                 padding: 12px;
             }
 
             .comm-message-meta {
-                font-size: 14px !important;
+                font-size: var(--texto-auxiliar) !important;
             }
 
             .comm-message-text {
-                font-size: 17px !important;
+                font-size: var(--texto-interface) !important;
             }
         }
 
@@ -1994,7 +1994,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-23">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-24">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
