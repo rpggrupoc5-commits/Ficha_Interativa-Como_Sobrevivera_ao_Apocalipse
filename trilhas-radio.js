@@ -114,12 +114,15 @@ function posicaoAtual(sinal) {
 
 function configurarCompactacao(painel, aoMudar = () => {}) {
     const botao = painel.querySelector('[data-trilha-compactar]');
-    botao.addEventListener('click', () => {
-        const compacto = painel.toggleAttribute('data-trilha-compacto');
+    function definir(compacto, notificar = true) {
+        if (painel.hasAttribute('data-trilha-compacto') === compacto) return;
+        painel.toggleAttribute('data-trilha-compacto', compacto);
         botao.setAttribute('aria-expanded', String(!compacto));
         botao.textContent = compacto ? 'Expandir' : 'Recolher';
-        aoMudar(compacto);
-    });
+        if (notificar) aoMudar(compacto);
+    }
+    botao.addEventListener('click', () => definir(!painel.hasAttribute('data-trilha-compacto')));
+    return definir;
 }
 
 function configurarTransparencia(painel) {
@@ -208,7 +211,7 @@ function configurarMovimento(painel) {
     });
 }
 
-function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () => {}, entradaVolume } = {}) {
+function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () => {}, aoMudarYoutube, entradaVolume } = {}) {
     const janela = painel.querySelector('[data-trilha-player]');
     const status = painel.querySelector('[data-trilha-player-status]');
     const controleVolume = entradaVolume || painel.querySelector('[data-trilha-volume]');
@@ -224,6 +227,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
     let permitir = false;
     let midia = audio, youtube = null, youtubePronto = false, prazoYoutube, carregamentoArquivo, finalizado;
     let youtubeSuspenso = false;
+    let acompanhamentoYoutube, ignorarYoutubeAte = 0;
 
     try { controleVolume.value = localStorage.getItem('volume-trilha-radio') ?? controleVolume.defaultValue; } catch {}
     let volume = Number(controleVolume.value);
@@ -272,6 +276,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
         carregamentoArquivo?.abort();
         carregamentoArquivo = null;
         clearTimeout(prazoYoutube);
+        clearInterval(acompanhamentoYoutube);
         youtubePronto = false;
         youtube?.destroy();
         youtube = null;
@@ -293,7 +298,8 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
                 youtube.pauseVideo();
                 return;
             }
-            if (forcar || Math.abs(youtube.getCurrentTime() - proximaPosicao) > 2) youtube.seekTo(proximaPosicao, true);
+            ignorarYoutubeAte = Date.now() + 1500;
+            if (forcar || Math.abs(youtube.getCurrentTime() - posicao) > 1.5) youtube.seekTo(posicao, true);
             if (sinal.modo === 'tocando') youtube.playVideo();
             else {
                 liberarReproducao.hidden = true;
@@ -329,6 +335,32 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
         if (sinal?.modo !== 'tocando' || sinal.audio !== faixa || finalizado === sinal.id) return;
         finalizado = sinal.id;
         aoTerminar(sinal, Number.isFinite(duracao) ? duracao : posicaoAtual(sinal));
+    }
+
+    function posicaoYoutube() {
+        if (!youtubePronto || faixa !== sinal?.audio) return null;
+        const posicao = youtube.getCurrentTime();
+        if (posicao === 0 && sinal.posicao > 0 && Date.now() < ignorarYoutubeAte) return sinal.posicao;
+        return Number.isFinite(posicao) && posicao >= 0 ? posicao : null;
+    }
+
+    function acompanharYoutube(YT) {
+        if (youtubeSuspenso || document.hidden || Date.now() < ignorarYoutubeAte) return;
+        const posicao = posicaoYoutube();
+        if (posicao === null) return;
+        const estado = youtube.getPlayerState();
+        if (jogador) {
+            if (sinal.modo === 'tocando' && liberarReproducao.hidden
+                && (estado === YT.PlayerState.PAUSED
+                    || (estado === YT.PlayerState.PLAYING && Math.abs(posicao - posicaoAtual(sinal)) > 1.5))) sincronizar();
+            return;
+        }
+        const modo = estado === YT.PlayerState.PLAYING ? 'tocando'
+            : estado === YT.PlayerState.PAUSED ? 'pausado' : null;
+        if (modo && sinal.modo !== 'aguardando'
+            && (modo !== sinal.modo || Math.abs(posicao - posicaoAtual(sinal)) > 1.5)) {
+            aoMudarYoutube?.(sinal, modo, posicao);
+        }
     }
     for (const elemento of [audio, video]) {
         elemento.controls = !jogador;
@@ -391,6 +423,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
                     ajustarVolume();
                     status.textContent = 'Vídeo carregado.';
                     sincronizar(true);
+                    acompanhamentoYoutube = setInterval(() => acompanharYoutube(YT), 1500);
                 },
                 onStateChange(evento) {
                     if (tentativa !== versao) return;
@@ -402,6 +435,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
                     }
                     else if (evento.data === YT.PlayerState.PAUSED && jogador && sinal?.modo === 'tocando'
                         && !youtubeSuspenso && !document.hidden && liberarReproducao.hidden) sincronizar();
+                    if (!jogador) acompanharYoutube(YT);
                 },
                 onError: falhou,
                 onAutoplayBlocked() {
@@ -453,7 +487,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
     }
 
     return {
-        atualizar(proximo, ativo) {
+        atualizar(proximo, ativo, refletir = true) {
             const reiniciarFaixa = sinal && (proximo?.sessao !== sinal.sessao || proximo?.indice !== sinal.indice
                 || (sinal.modo === 'aguardando' && proximo?.modo === 'tocando'));
             sinal = proximo;
@@ -464,12 +498,14 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
                 status.textContent = '';
                 return;
             }
+            if (!refletir && faixa === proximo.audio) return;
             if (reiniciarFaixa && faixa === proximo.audio) sincronizar(true);
             else preparar();
         },
-        suspenderYoutube(suspenso) {
+        posicaoYoutube,
+        suspenderYoutube(suspenso, refletir = true) {
             youtubeSuspenso = suspenso;
-            if (youtubePronto) sincronizar();
+            if (youtubePronto && refletir) sincronizar(!suspenso);
         }
     };
 }
@@ -527,6 +563,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     const parar = consoleRadio.querySelector('[data-trilha-parar]');
     const autoAvancar = consoleRadio.querySelector('[data-trilha-avanco]');
     const fechar = consoleRadio.querySelector('[data-trilha-fechar]');
+    const compactar = consoleRadio.querySelector('[data-trilha-compactar]');
     const excluir = painel.querySelector('[data-trilha-excluir]');
     const fila = painel.querySelector('[data-trilha-fila]');
     const total = painel.querySelector('[data-trilha-total]');
@@ -550,6 +587,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     let modoEditor = canal === 'efeito' ? 'efeito' : '';
     let editada = null, alterada = false;
     let jogadores = [], registros = [], playlists = [], atual = null, ocupado = false, fimPendente = null;
+    let retomadaYoutube = null;
     const sufixo = canal === 'audio' ? '' : '-' + canal;
     const chaveFila = 'trilha-radio-fila-ativa' + sufixo;
     const chaveAvanco = 'trilha-radio-avanco-automatico' + sufixo;
@@ -561,12 +599,14 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         reabrir.hidden = mostrar || !atual;
     }
     fechar.addEventListener('click', () => {
+        if (canal === 'youtube') definirCompactacao(true);
         exibirPlayer(false);
         reabrir.focus({ preventScroll: true });
     });
     reabrir.addEventListener('click', () => {
         destacar(canal);
         exibirPlayer(true);
+        if (canal === 'youtube') definirCompactacao(false);
         const foco = consoleRadio.hasAttribute('data-trilha-compacto')
             ? consoleRadio.querySelector('[data-trilha-compactar]') : fechar;
         foco.focus({ preventScroll: true });
@@ -580,9 +620,30 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             if (atual?.sinal.id !== sinal.id) return;
             fimPendente = { id: sinal.id, duracao };
             tratarFimDaFaixa();
+        },
+        aoMudarYoutube(sinal, modo, posicao) {
+            if (atual?.sinal.id !== sinal.id) return;
+            executar(() => transmitir(atual, modo, atual.indice, posicao, false));
         }
     });
-    configurarCompactacao(consoleRadio, compacto => player.suspenderYoutube(compacto));
+    const definirCompactacao = configurarCompactacao(consoleRadio, compacto => {
+        if (canal !== 'youtube') return;
+        if (compacto) {
+            const sinal = atual?.sinal;
+            const posicao = sinal && (player.posicaoYoutube() ?? posicaoAtual(sinal));
+            player.suspenderYoutube(true);
+            if (sinal?.modo !== 'tocando') return;
+            retomadaYoutube = { sessao: atual.sessao, indice: atual.indice, posicao };
+            executar(() => transmitir(atual, 'pausado', atual.indice, posicao));
+            return;
+        }
+        const retomada = retomadaYoutube;
+        retomadaYoutube = null;
+        if (retomada && atual?.sessao === retomada.sessao && atual.indice === retomada.indice) {
+            player.suspenderYoutube(false, false);
+            executar(() => transmitir(atual, 'tocando', atual.indice, retomada.posicao));
+        } else player.suspenderYoutube(false);
+    });
 
     function destinatarios() {
         return escolha.value === 'todos' ? jogadores.map(jogador => jogador.uid)
@@ -765,6 +826,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             : atual?.sinal.modo === 'pausado' ? 'Retomar para jogadores' : 'Pausar para jogadores';
         proxima.disabled = ocupado || !temProxima();
         parar.disabled = ocupado || !atual;
+        if (canal === 'youtube') compactar.disabled = fechar.disabled = reabrir.disabled = ocupado;
         excluir.disabled = ocupado || !editada || editada.mista || !podeEditar;
         painel.querySelector('[data-trilha-salvar]').disabled = ocupado || !podeEditar || !faixasEditadas.length;
         const estados = { tocando: 'No ar', pausado: 'Pausada', aguardando: 'Aguardando próxima faixa' };
@@ -788,7 +850,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         }
     }
 
-    async function transmitir(base, modo, indice, posicao) {
+    async function transmitir(base, modo, indice, posicao, refletir = true) {
         const novaSessao = base.sessao !== atual?.sessao;
         const sinal = { sessao: base.sessao, modo, audio: base.faixas[indice] || '', posicao, indice };
         const ativos = [...trilhasMaisRecentes(registros, canal).values()].filter(doc => !doc.expirou && doc.modo !== 'parado');
@@ -799,13 +861,18 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         }
         const retorno = await enviar(canal, comandos, registros);
         atual = modo === 'parado' ? null : { ...base, indice, sinal: { ...sinal, id: retorno.id, horario: retorno.horario } };
+        if (canal === 'youtube' && (!atual || novaSessao)) {
+            retomadaYoutube = null;
+            definirCompactacao(false, false);
+            player.suspenderYoutube(false, false);
+        }
         if (atual && novaSessao) destacar(canal);
         if (!atual || novaSessao) exibirPlayer(true);
         try {
             if (atual) sessionStorage.setItem(chaveFila, JSON.stringify({ sessao: base.sessao, faixas: base.faixas }));
             else sessionStorage.removeItem(chaveFila);
         } catch {}
-        player.atualizar(atual?.sinal || null, Boolean(atual));
+        player.atualizar(atual?.sinal || null, Boolean(atual), refletir);
         moldura.hidden = tela.hidden;
     }
 
@@ -879,7 +946,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             return;
         }
         const modo = atual.sinal.modo === 'tocando' ? 'pausado' : 'tocando';
-        await transmitir(atual, modo, atual.indice, posicaoAtual(atual.sinal));
+        await transmitir(atual, modo, atual.indice, player.posicaoYoutube() ?? posicaoAtual(atual.sinal));
     }));
     painel.querySelector('[data-trilha-salvar]').addEventListener('click', () => executar(async () => {
         const rotulo = nome.value.trim();
@@ -954,6 +1021,9 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         },
         reiniciar() {
             atual = null;
+            retomadaYoutube = null;
+            definirCompactacao(false, false);
+            player.suspenderYoutube(false, false);
             exibirPlayer(true);
             fimPendente = null;
             registros = [];
