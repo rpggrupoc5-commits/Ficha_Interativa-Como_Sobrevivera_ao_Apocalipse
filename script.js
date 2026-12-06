@@ -319,7 +319,6 @@ const COMM_LIMITE_ARQUIVO = 10 * 1024 * 1024;
 // ==========================================
 // GERENCIADOR DE ÁUDIO
 // ==========================================
-const audioAbertura = new Audio('abertura.mp3');
 const audioTecla = new Audio('tecla.mp3');
 const audioClique = new Audio('clique.mp3');
 const audioSalvarAuto = new Audio('salvar_auto.mp3');
@@ -330,7 +329,6 @@ const audioEntrarPainel = new Audio('entrar_painel.mp3');
 const audioSairPainel = new Audio('sair_painel.mp3');
 const audioCancelarItem = new Audio('cancelar_item.mp3');
 
-audioAbertura.volume = 1.0;
 audioTecla.volume = 0.4;
 audioClique.volume = 0.7;
 audioSalvarAuto.volume = 0.8;
@@ -846,6 +844,7 @@ SAUDE_ATRIBUTOS_IDS.filter(id => !['forca-acao', 'destreza-acao', 'esquiva'].inc
 
 const telaLogin = document.getElementById('tela-login');
 const telaTransicao = document.getElementById('tela-transicao');
+const audioVerificacaoAcesso = document.getElementById('audio-verificacao-acesso');
 const sitePrincipal = document.getElementById('site-principal');
 const mensagemErro = document.getElementById('mensagem-erro');
 
@@ -853,13 +852,25 @@ function mostrarTransicaoAcesso(texto) {
     document.getElementById('transicao-status').textContent = texto;
     telaLogin.hidden = true;
     telaTransicao.hidden = false;
+    if (audioVerificacaoAcesso.paused) tocarSom(audioVerificacaoAcesso, false);
+}
+
+function encerrarTransicaoAcesso() {
+    audioVerificacaoAcesso.autoplay = false;
+    audioVerificacaoAcesso.pause();
+    audioVerificacaoAcesso.currentTime = 0;
+    telaTransicao.hidden = true;
 }
 
 function mostrarLogin() {
     sitePrincipal.classList.add('hidden');
-    telaTransicao.hidden = true;
+    encerrarTransicaoAcesso();
     telaLogin.hidden = false;
 }
+
+document.addEventListener('click', () => {
+    if (!telaTransicao.hidden && audioVerificacaoAcesso.paused) tocarSom(audioVerificacaoAcesso, false);
+}, true);
 
 document.getElementById('toggle-senha').onclick = () => {
     const inputSenha = document.getElementById('login-senha');
@@ -884,8 +895,6 @@ document.getElementById('btn-esqueci-senha').onclick = () => {
 };
 
 document.getElementById('btn-entrar').onclick = () => {
-    tocarSom(audioAbertura);
-
     commRadioAudio.play().then(() => {
         commRadioAudio.pause();
         commRadioAudio.currentTime = 0;
@@ -1015,28 +1024,30 @@ onAuthStateChanged(auth, async (user) => {
                 await abrirRotaFicha(fichaId, ehConvite());
             } catch (erro) {
                 console.error('Erro ao abrir a ficha:', erro);
+                if (usuarioAtual === user) encerrarTransicaoAcesso();
                 alert('Não foi possível abrir esta ficha. Você voltará ao painel.');
                 window.location.href = window.location.pathname;
             } finally {
-                if (usuarioAtual === user) telaTransicao.hidden = true;
+                if (usuarioAtual === user && !telaTransicao.hidden) encerrarTransicaoAcesso();
             }
             return;
         }
 
-        telaTransicao.hidden = true;
-        if (emailEhDoMestre) {
-            document.getElementById('dashboard-mestre').classList.remove('hidden');
-            document.getElementById('dashboard-jogador').classList.add('hidden');
+        try {
+            document.getElementById('dashboard-mestre').classList.toggle('hidden', !emailEhDoMestre);
+            document.getElementById('dashboard-jogador').classList.toggle('hidden', emailEhDoMestre);
             document.getElementById('area-ficha').classList.add('hidden');
-            tocarSom(audioEntrarPainel);
-            carregarDashboardMestre();
-            iniciarComunicacaoMestre();
-        } else {
-            document.getElementById('dashboard-jogador').classList.remove('hidden');
-            document.getElementById('dashboard-mestre').classList.add('hidden');
-            document.getElementById('area-ficha').classList.add('hidden');
-            tocarSom(audioEntrarPainel);
-            carregarDashboardJogador();
+            if (emailEhDoMestre) {
+                iniciarComunicacaoMestre();
+                await carregarDashboardMestre();
+            } else {
+                await carregarDashboardJogador();
+            }
+        } finally {
+            if (usuarioAtual === user) {
+                encerrarTransicaoAcesso();
+                tocarSom(audioEntrarPainel);
+            }
         }
     } else {
         document.getElementById('campos-login')?.classList.remove('hidden');
