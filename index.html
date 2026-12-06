@@ -1994,7 +1994,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-20">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-21">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2394,17 +2394,15 @@
                                     Privacidade da rolagem:
                                     <select id="rolagem-privacidade-mestre" class="rolagem-select">
                                         <option value="publica">Pública — todos os jogadores</option>
-                                        <option value="mestre">Privada — somente eu</option>
-                                        <option value="jogador">Privada — eu e um jogador</option>
+                                        <option value="mestre">Restrita — apenas eu</option>
+                                        <option value="selecionados">Selecionados — apenas os jogadores que eu selecionar</option>
                                     </select>
                                 </label>
 
-                                <label id="rolagem-destinatario-container" class="hidden flex-col gap-1 text-sm mt-3">
-                                    Escolher jogador:
-                                    <select id="rolagem-destinatario-mestre" class="rolagem-select">
-                                        <option value="">Selecione um jogador</option>
-                                    </select>
-                                </label>
+                                <fieldset id="rolagem-destinatario-container" class="hidden flex-col gap-1 text-sm mt-3">
+                                    <legend>Escolha os jogadores que poderão ver a rolagem</legend>
+                                    <div id="rolagem-destinatario-mestre" class="gm-chat-jogadores"></div>
+                                </fieldset>
 
                                 <button id="rolagem-executar-mestre" type="button"
                                     class="w-full mt-4 rounded bg-amber-800 hover:bg-amber-700 px-4 py-3 font-bold text-white">
@@ -2463,7 +2461,6 @@
                                 <summary id="personalizar-letras-titulo">Cor das letras</summary>
                                 <select id="personalizar-cor-letras" aria-labelledby="personalizar-letras-titulo">
                                     <option value="padrao">Padrão do painel</option>
-                                    <option value="preto">Preto</option>
                                     <option value="papel">Papel velho</option>
                                     <option value="marfim">Marfim</option>
                                     <option value="neve">Branco-neve</option>
@@ -2919,7 +2916,7 @@
                     Privacidade:
                     <select id="rolagem-privacidade-jogador" class="rolagem-select">
                         <option value="publica">Pública — todos os jogadores</option>
-                        <option value="mestre">Privada — somente Mestre</option>
+                        <option value="mestre">Escondido — apenas o jogador e o Mestre</option>
                     </select>
                 </label>
 
@@ -2973,7 +2970,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=aparencia-central-1"
+    <script type="module" src="script.js?v=rolagem-privacidade-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

@@ -18,6 +18,7 @@ import {
     getDoc,
     collection,
     getDocs,
+    getDocsFromServer,
     query,
     where,
     documentId,
@@ -3485,7 +3486,7 @@ function commCriarElementoMensagem(m, paraMestre=false) {
         div.appendChild(txt);
     }
 
-    if (paraMestre) {
+    if (paraMestre && !rolagemIdDaMensagem(m)) {
         const selecao = document.createElement('label');
         selecao.className = 'comm-selecao-mensagem';
 
@@ -4092,6 +4093,11 @@ function iniciarComunicacaoMestre() {
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
         radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true);
         commRenderizarHistoricoMestre();
+        const filtroRolagens = document.getElementById('rolagem-filtro-mestre')?.value;
+        if (filtroRolagens && filtroRolagens !== 'todas' && snap.docChanges().some(({ doc }) => {
+            const mensagem = doc.data();
+            return mensagem.recipientUid === filtroRolagens && rolagemIdDaMensagem(mensagem);
+        })) rolagemAtualizarLista();
     }, erro => {
         document.querySelector('[data-radio-aviso]').textContent = 'Não foi possível receber mensagens. Atualize a página para reconectar.';
         console.error('Falha ao ouvir central de comunicação:', erro);
@@ -4229,18 +4235,19 @@ function rolagemReceberPeloRadio(mensagens) {
 }
 
 function rolagemAtualizarDestinatariosMestre() {
-    const select = document.getElementById('rolagem-destinatario-mestre');
-    if (select) {
-        const escolhido = select.value;
-        select.replaceChildren(new Option('Selecione um jogador', ''));
-
-        commJogadores.forEach(jogador => {
-            const option = document.createElement('option');
-            option.value = jogador.uid;
-            option.textContent = jogador.nome || jogador.email || 'Jogador';
-            select.appendChild(option);
-        });
-        if (commJogadores.some(jogador => jogador.uid === escolhido)) select.value = escolhido;
+    const lista = document.getElementById('rolagem-destinatario-mestre');
+    if (lista) {
+        const marcados = new Set([...lista.querySelectorAll('input:checked')].map(campo => campo.value));
+        lista.replaceChildren(...commJogadores.map(jogador => {
+            const rotulo = document.createElement('label');
+            const campo = document.createElement('input');
+            campo.type = 'checkbox';
+            campo.value = jogador.uid;
+            campo.checked = marcados.has(jogador.uid);
+            rotulo.append(campo, document.createTextNode(jogador.nome || jogador.email || 'Jogador'));
+            return rotulo;
+        }));
+        if (!commJogadores.length) lista.textContent = 'Nenhum jogador disponível.';
     }
 
     const filtro = document.getElementById('rolagem-filtro-mestre');
@@ -4266,13 +4273,9 @@ function rolagemAtualizarPrivacidadeMestre() {
 
     if (!privacidade || !container) return;
 
-    if (privacidade.value === 'jogador') {
-        container.classList.remove('hidden');
-    } else {
-        container.classList.add('hidden');
-        const destinatario = document.getElementById('rolagem-destinatario-mestre');
-        if (destinatario) destinatario.value = '';
-    }
+    const selecionar = privacidade.value === 'selecionados';
+    container.classList.toggle('hidden', !selecionar);
+    if (!selecionar) container.querySelectorAll('input:checked').forEach(campo => { campo.checked = false; });
 }
 
 function formatarAjusteRolagem(valor) {
@@ -4633,7 +4636,9 @@ function rolagemAtualizarLista() {
 function rolagemFiltrarListaMestre(lista) {
     const uidSelecionado = document.getElementById('rolagem-filtro-mestre')?.value || 'todas';
     if (uidSelecionado === 'todas') return lista;
-    return lista.filter(rolagem => rolagem.remetenteUid === uidSelecionado
+    const viaRadio = new Set([...commMensagens.values()].filter(mensagem => mensagem.recipientUid === uidSelecionado)
+        .map(rolagemIdDaMensagem).filter(Boolean));
+    return lista.filter(rolagem => rolagem.remetenteUid === uidSelecionado || viaRadio.has(rolagem.id)
         || (rolagem.visibilidade === 'privada' && (rolagem.allowedUids || []).includes(uidSelecionado)));
 }
 
@@ -4749,16 +4754,27 @@ async function rolagemExcluirSelecionadas() {
     }
 
     try {
-        for (let inicio = 0; inicio < ids.length; inicio += 250) {
-            const lote = writeBatch(db);
-            for (const id of ids.slice(inicio, inicio + 250)) {
-                lote.delete(doc(db, 'rolagens', id));
-                const rolagem = rolagensRecebidas.get(id);
-                if (rolagem?.visibilidade === 'privada' && rolagem.allowedUids?.length === 2) {
-                    lote.delete(doc(db, 'comunicacoes', `rolagem_${id}`));
-                }
+        for (let inicio = 0; inicio < ids.length; inicio += 10) {
+            const grupo = ids.slice(inicio, inicio + 10);
+            const mensagens = await getDocsFromServer(query(collection(db, 'comunicacoes'),
+                where('grupoId', 'in', grupo.map(id => `rolagem_${id}`))));
+            const referencias = new Map(grupo.map(id => [id, [doc(db, 'rolagens', id)]]));
+            for (const mensagem of mensagens.docs) {
+                const id = rolagemIdDaMensagem(mensagem.data());
+                referencias.get(id)?.push(mensagem.ref);
             }
-            await lote.commit();
+            let lote = writeBatch(db);
+            let operacoes = 0;
+            for (const refs of referencias.values()) {
+                if (operacoes + refs.length > 500) {
+                    await lote.commit();
+                    lote = writeBatch(db);
+                    operacoes = 0;
+                }
+                refs.forEach(ref => lote.delete(ref));
+                operacoes += refs.length;
+            }
+            if (operacoes) await lote.commit();
         }
         ids.forEach(id => {
             rolagensPublicas.delete(id);
@@ -4920,10 +4936,11 @@ function rolagemIniciarListener() {
     rolagemUnsubscribers.push(unsubscribePublica, unsubscribePrivada);
 }
 
-async function gravarRolagem(registro, fichaId, destinatario) {
+async function gravarRolagem(registro, fichaId, destinatarios = []) {
     const colecao = collection(db, 'rolagens');
     const dadosRef = fichaId ? doc(db, 'fichas', fichaId) : commEhMestre() ? dadosMestreRef : null;
-    if (!dadosRef && !destinatario) {
+    if (destinatarios.length > 499) throw new Error('Selecione até 499 jogadores por rolagem.');
+    if (!dadosRef && !destinatarios.length) {
         await addDoc(colecao, registro);
         return;
     }
@@ -4932,12 +4949,15 @@ async function gravarRolagem(registro, fichaId, destinatario) {
     const horario = Date.now();
     const gravar = async (lote, temaDados = TEMA_DADOS_PADRAO) => {
         lote.set(ref, temaDados === TEMA_DADOS_PADRAO ? registro : { ...registro, fichaId, temaDados });
-        if (destinatario) {
-            const idMensagem = `rolagem_${ref.id}`;
+        if (destinatarios.length) {
+            const grupo = `rolagem_${ref.id}`;
             const tema = temaDados === TEMA_DADOS_PADRAO ? '' : `\nTema: ${temaDados}`;
             const texto = `🎲 Rolagem privada: ${registro.expressao}\nDados: ${registro.dados.join(', ')}\nTotal: ${registro.total}${tema}`;
-            await commEnviarPara(destinatario.uid, destinatario.nome || destinatario.email,
-                texto, idMensagem, lote, horario, idMensagem);
+            for (const [ind, destinatario] of destinatarios.entries()) {
+                const idMensagem = destinatarios.length === 1 ? grupo : `${grupo}_${ind}`;
+                await commEnviarPara(destinatario.uid, destinatario.nome || destinatario.email,
+                    texto, grupo, lote, horario, idMensagem);
+            }
         }
     };
 
@@ -5012,7 +5032,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
 
     let visibilidade = 'publica';
     const allowedUids = [usuarioAtual.uid];
-    let jogadorDestinatario = null;
+    let destinatarios = [];
 
     if (ehMestre) {
         const privacidade = document.getElementById(
@@ -5023,19 +5043,18 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
             visibilidade = 'privada';
         }
 
-        if (privacidade === 'jogador') {
-            const destinatario = document.getElementById(
-                'rolagem-destinatario-mestre'
-            )?.value;
-
-            jogadorDestinatario = commJogadores.find(jogador => jogador.uid === destinatario);
-            if (!jogadorDestinatario || destinatario === usuarioAtual.uid) {
-                alert('Selecione o jogador que poderá ver esta rolagem.');
+        if (privacidade === 'selecionados') {
+            const marcados = new Set([...document.querySelectorAll('#rolagem-destinatario-mestre input:checked')]
+                .map(campo => campo.value));
+            destinatarios = commJogadores.filter(jogador => jogador.uid !== usuarioAtual.uid && marcados.has(jogador.uid));
+            if (!destinatarios.length) {
+                alert('Selecione pelo menos um jogador para ver esta rolagem.');
                 return false;
             }
 
             visibilidade = 'privada';
-            allowedUids.push(destinatario);
+            // As entregas individuais do rádio dão acesso aos selecionados sem ampliar a leitura do documento original.
+            if (destinatarios.length === 1) allowedUids.push(destinatarios[0].uid);
         }
     } else {
         const privacidade = document.getElementById(
@@ -5091,7 +5110,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         const areaFichaVisivel = !document.getElementById('area-ficha').classList.contains('hidden');
         const fichaId = areaFichaVisivel && ['dono', 'mestre', 'convidado-editar', 'convidado-visualizar'].includes(modoAcesso)
             ? fichaAtualId : null;
-        await gravarRolagem(registro, fichaId, jogadorDestinatario);
+        await gravarRolagem(registro, fichaId, destinatarios);
 
         if (formulaSobrescrita === null) {
             campoFormula.value = '';
