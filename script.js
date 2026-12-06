@@ -35,7 +35,8 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=som-1';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha,
-    GRUPO_PLAYLIST, ID_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=links-midia-1';
+    GRUPO_PLAYLIST, ID_AUDIO, idLinkDeMidia, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=drives-1';
+import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=1';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 
@@ -3403,7 +3404,8 @@ function commIniciarAlerta(mensagem) {
     if (fim <= Date.now()) return;
     commMensagemAlerta = mensagem;
     const tela = document.getElementById('walkie-screen-main');
-    if (tela) tela.textContent = (mensagem.texto || 'NOVA COMUNICAÇÃO').slice(0, 65);
+    const arquivo = lerArquivoDrive(mensagem);
+    if (tela) tela.textContent = (arquivo ? 'Arquivo: ' + arquivo.nome : mensagem.texto || 'NOVA COMUNICAÇÃO').slice(0, 65);
     const led = document.getElementById('walkie-led'); if (led) led.classList.add('ativo');
     if (commAlertaAtivo) {
         if (commAlertaTimer) clearTimeout(commAlertaTimer);
@@ -3435,7 +3437,14 @@ function commCriarElementoMensagem(m, paraMestre=false) {
     meta.append(remetente, horario);
     div.appendChild(meta);
 
-    if (m.texto) {
+    const arquivo = lerArquivoDrive(m);
+    if (arquivo) {
+        let fonte;
+        if (['audio', 'video'].includes(arquivo.tipo)) {
+            try { fonte = idLinkDeMidia(arquivo.url, arquivo.tipo).slice(4); } catch {}
+        }
+        div.append(cartaoArquivoDrive(arquivo, true, fonte));
+    } else if (m.texto) {
         const txt = document.createElement('div');
         txt.className='comm-message-text';
         txt.textContent=m.texto;
@@ -3893,6 +3902,20 @@ async function gravarPlaylistTrilha(playlist, anterior) {
     await lote.commit();
 }
 
+async function compartilharArquivoDrive(arquivo, jogadores, todos) {
+    if (!commEhMestre()) throw new Error('Apenas o Mestre pode compartilhar arquivos.');
+    if (!jogadores.length || jogadores.length > 500) throw new Error('Selecione de 1 a 500 jogadores.');
+    const texto = codificarArquivoDrive(arquivo);
+    const horario = Date.now();
+    const grupo = todos ? 'grupo_geral' : jogadores.length === 1 ? 'privado_' + jogadores[0].uid : 'grupo_' + horario;
+    const lote = writeBatch(db);
+    const avisar = !['audio', 'video'].includes(arquivo.tipo);
+    for (const jogador of jogadores) {
+        await commEnviarPara(jogador.uid, jogador.nome || jogador.email || 'Jogador', texto, grupo, lote, horario, null, avisar);
+    }
+    await lote.commit();
+}
+
 async function apagarPlaylistTrilha(registro) {
     if (!commEhMestre()) throw new Error('Apenas o Mestre pode excluir playlists.');
     await deleteDoc(doc(db, 'comunicacoes', registro.id));
@@ -3961,6 +3984,7 @@ function iniciarComunicacaoMestre() {
     if (!trilhaMestre) {
         trilhaMestre = configurarCentralTrilhasMestre(document.getElementById('trilha-central'), {
             enviar: publicarComandosTrilha,
+            compartilharArquivo: compartilharArquivoDrive,
             gravarPlaylist: gravarPlaylistTrilha,
             apagarPlaylist: apagarPlaylistTrilha,
             enviarArquivo: enviarArquivoTrilha,

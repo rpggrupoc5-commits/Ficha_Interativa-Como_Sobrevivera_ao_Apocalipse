@@ -1,3 +1,5 @@
+import { configurarLinksDrives } from './links-drives.js?v=1';
+
 export const GRUPO_TRILHA = 'trilha_radio_v1';
 export const GRUPO_PLAYLIST = 'playlist_radio_v1';
 const CANAIS = ['audio', 'video', 'youtube', 'efeito'];
@@ -676,9 +678,6 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     const blocoTransmitir = painel.querySelector('[data-trilha-transmitir]');
     const linkYoutube = painel.querySelector('[data-trilha-youtube]');
     const adicionarYoutube = painel.querySelector('[data-trilha-adicionar-youtube]');
-    const linkExterno = painel.querySelector('[data-trilha-link]');
-    const adicionarLink = painel.querySelector('[data-trilha-adicionar-link]');
-    const testarLink = painel.querySelector('[data-trilha-testar-link]');
     const envio = painel.querySelector('[data-trilha-envio]');
     const progresso = envio.querySelector('progress');
     const textoEnvio = envio.querySelector('[data-trilha-envio-texto]');
@@ -852,27 +851,6 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         }
     });
 
-    function incluirLinkExterno() {
-        executar(() => {
-            const id = idLinkDeMidia(linkExterno.value, canal);
-            adicionarFaixas([descreverMidiaExterna(id, midiaExterna(id))]);
-            linkExterno.value = '';
-        });
-    }
-    adicionarLink.addEventListener('click', incluirLinkExterno);
-    linkExterno.addEventListener('keydown', evento => {
-        if (evento.key === 'Enter') {
-            evento.preventDefault();
-            incluirLinkExterno();
-        }
-    });
-    testarLink.addEventListener('click', () => executar(async () => {
-        const id = idLinkDeMidia(linkExterno.value, canal);
-        status.textContent = 'Testando o link neste navegador…';
-        await testarMidiaExterna(midiaExterna(id));
-        status.textContent = 'Arquivo reconhecido. Você já pode adicionar o link.';
-    }));
-
     function mostrarEnvio(texto, valor) {
         envio.hidden = false;
         textoEnvio.textContent = texto;
@@ -944,7 +922,6 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         salvas.disabled = ocupado;
         listaJogadores.hidden = escolha.value !== 'escolher';
         arquivos.disabled = nome.disabled = linkYoutube.disabled = adicionarYoutube.disabled = ocupado;
-        linkExterno.disabled = adicionarLink.disabled = testarLink.disabled = ocupado;
         consoleRadio.dataset.trilhaEstado = atual?.sinal.modo || 'espera';
         consoleRadio.hidden = !atual;
         iniciar.disabled = ocupado || !destinatarios().length || (!podeTocar && !(modoEditor === 'efeito' && faixasEditadas.length));
@@ -960,12 +937,16 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         andamento.textContent = atual ? estados[atual.sinal.modo] + ' · Faixa ' + (atual.indice + 1) + ' de ' + atual.faixas.length + ' · ' + atual.destinos.length + (atual.destinos.length === 1 ? ' jogador' : ' jogadores') : 'Nenhuma trilha no ar.';
     }
 
-    async function executar(acao) {
-        if (ocupado) return;
+    async function executar(acao, propagarErro = false) {
+        if (ocupado) {
+            if (propagarErro) throw new Error('Aguarde a operação em andamento neste canal.');
+            return;
+        }
         ocupado = true;
         status.textContent = '';
         atualizarBotoes();
         try { await acao(); } catch (erro) {
+            if (propagarErro) throw erro;
             console.error('Falha na trilha:', erro);
             status.textContent = erro.code === 'resource-exhausted'
                 ? 'O Firebase atingiu um limite de uso. Tente de novo mais tarde.'
@@ -1022,7 +1003,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         faixasEditadas = [];
         editada = null;
         alterada = false;
-        arquivos.value = nome.value = linkYoutube.value = linkExterno.value = '';
+        arquivos.value = nome.value = linkYoutube.value = '';
         envio.hidden = true;
         renderizarFila();
     }
@@ -1108,6 +1089,20 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
 
     atualizarBotoes();
     return {
+        adicionarLink(id, nomeEscolhido) {
+            if (ocupado) throw new Error('Aguarde a operação em andamento neste canal.');
+            if (!['nova', 'editar'].includes(modoEditor) || (modoEditor === 'editar' && !editada)) abrirModo('nova');
+            const faixa = descreverMidiaExterna(id, midiaExterna(id));
+            adicionarFaixas([{ ...faixa, nome: nomeEscolhido || faixa.nome }]);
+            atualizarBotoes();
+            status.textContent = 'Link adicionado à fila. Salve a playlist para guardar a alteração.';
+        },
+        transmitirLink(id, destinos) {
+            return executar(async () => {
+                await testarMidiaExterna(midiaExterna(id));
+                await transmitir({ sessao: crypto.randomUUID(), destinos, faixas: [id] }, 'tocando', 0, 0);
+            }, true);
+        },
         recolher() { if (atual) exibirPlayer(false); },
         jogadores(lista) {
             jogadores = lista;
@@ -1213,9 +1208,6 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
         consoleRadio.querySelector('h3').textContent = 'No ar · ' + TITULOS[canal];
         consoleRadio.dataset.trilhaCanal = canal;
         editor.querySelector('.trilha-youtube-entrada').hidden = canal !== 'youtube';
-        editor.querySelector('.trilha-link-entrada').hidden = canal !== 'audio' && canal !== 'video';
-        editor.querySelector('[data-trilha-link-rotulo]').textContent =
-            canal === 'video' ? 'Link de vídeo do Drive ou da web' : 'Link de áudio do Drive ou da web';
         editor.querySelector('[data-trilha-entrada-arquivos]').hidden = canal === 'youtube';
         editor.querySelector('[data-trilha-arquivo-rotulo]').textContent = canal === 'video' ? 'Adicionar vídeos do aparelho' : 'Adicionar áudios do aparelho';
         editor.querySelector('[data-trilha-arquivos]').accept = canal === 'video' ? '.mp4,.webm,.mov' : '.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus';
@@ -1252,6 +1244,21 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
         modulos.set(canal, configurarTrilhaMestre(editor, consoleRadio, reabrir, { ...opcoes, canal, destacar }));
     }
 
+    const painelDrives = central.querySelector('#trilha-editor-drives');
+    paineis.set('drives', painelDrives);
+    const drives = configurarLinksDrives(painelDrives, {
+        compartilhar: opcoes.compartilharArquivo,
+        enderecoMidia: arquivo => midiaExterna(idLinkDeMidia(arquivo.url, arquivo.tipo)).url.href,
+        adicionarPlaylist(arquivo) {
+            const id = idLinkDeMidia(arquivo.url, arquivo.tipo);
+            modulos.get(arquivo.tipo).adicionarLink(id, arquivo.nome);
+            const botao = central.querySelector('[data-trilha-categoria="' + arquivo.tipo + '"]');
+            if (botao.getAttribute('aria-expanded') !== 'true') botao.click();
+            paineis.get(arquivo.tipo).querySelector('[data-trilha-nome]').focus();
+        },
+        reproduzir: (arquivo, destinos) => modulos.get(arquivo.tipo)
+            .transmitirLink(idLinkDeMidia(arquivo.url, arquivo.tipo), destinos.map(jogador => jogador.uid))
+    });
     const botoes = [...central.querySelectorAll('[data-trilha-categoria]')];
     for (const botao of botoes) {
         botao.setAttribute('aria-controls', paineis.get(botao.dataset.trilhaCategoria).id);
@@ -1281,7 +1288,7 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
             .sort(maisRecente).map(doc => ({ ...decodificar(doc), documento: doc }))
             .filter(p => typeof p.nome === 'string' && Array.isArray(p.faixas) && p.faixas.length > 0 && p.faixas.every(idValido));
         const grupos = await Promise.all(playlists.map(async p => {
-            if (paineis.has(p.canal)) return [p];
+            if (modulos.has(p.canal)) return [p];
             const tipos = await Promise.all(p.faixas.map(tipoDaFaixa));
             const canais = [...new Set(tipos)];
             return canais.map(canal => ({
@@ -1292,7 +1299,10 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
     }
 
     return {
-        jogadores(lista) { for (const modulo of modulos.values()) modulo.jogadores(lista); },
+        jogadores(lista) {
+            for (const modulo of modulos.values()) modulo.jogadores(lista);
+            drives.jogadores(lista);
+        },
         async atualizar(lista, uid) {
             const versao = ++revisao;
             const registros = lista.filter(ehRegistroDaTrilha);
@@ -1304,6 +1314,7 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
             revisao++;
             tiposConhecidos.clear();
             for (const modulo of modulos.values()) modulo.reiniciar();
+            drives.reiniciar();
         }
     };
 }

@@ -1994,7 +1994,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-13">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-14">
 </head>
 <body>
     <div id="tela-transicao">
@@ -2169,7 +2169,35 @@
                             <button type="button" data-trilha-categoria="audio" aria-expanded="false"><i class="fa-solid fa-music" aria-hidden="true"></i> Áudios</button>
                             <button type="button" data-trilha-categoria="video" aria-expanded="false"><i class="fa-solid fa-film" aria-hidden="true"></i> Vídeos</button>
                             <button type="button" data-trilha-categoria="youtube" aria-expanded="false"><i class="fa-solid fa-play" aria-hidden="true"></i> Links do YouTube</button>
+                            <button type="button" data-trilha-categoria="drives" aria-expanded="false"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Links de Drives</button>
                         </nav>
+                        <section id="trilha-editor-drives" class="trilha-radio trilha-mestre drive-painel" aria-labelledby="drive-titulo" hidden>
+                            <h3 id="drive-titulo">Links de Drives</h3>
+                            <p>Cole o link público de um arquivo para compartilhar no chat do Walk Talk. Para músicas e vídeos, você também pode iniciar uma reprodução ao vivo.</p>
+                            <form>
+                                <label>Link do arquivo <input name="link" type="text" inputmode="url" maxlength="1500" placeholder="https://…" required></label>
+                                <div class="drive-campos">
+                                    <label>Tipo de arquivo <select name="tipo">
+                                        <option value="imagem">Foto ou imagem</option><option value="texto">Texto ou documento</option>
+                                        <option value="pdf">PDF</option><option value="audio">Música ou áudio</option>
+                                        <option value="video">Vídeo</option><option value="outro">Outro arquivo</option>
+                                    </select></label>
+                                    <label>Título opcional <input name="nome" type="text" maxlength="100" placeholder="Ex.: Mapa do abrigo"></label>
+                                </div>
+                                <div class="trilha-radio-acoes">
+                                    <button type="submit" value="previa">Ver prévia</button>
+                                    <button type="submit" value="playlist" data-drive-playlist hidden>Adicionar à playlist</button>
+                                </div>
+                                <div data-drive-previa></div>
+                                <label>Enviar para <select name="destino"><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option></select></label>
+                                <div class="trilha-jogadores" data-drive-jogadores hidden></div>
+                                <div class="trilha-radio-acoes">
+                                    <button type="submit" value="compartilhar">Compartilhar no Walk Talk</button>
+                                    <button type="submit" value="ao-vivo" data-drive-ao-vivo hidden>Reproduzir ao vivo</button>
+                                </div>
+                            </form>
+                            <p class="trilha-radio-status" data-drive-retorno role="status"></p>
+                        </section>
                         <div data-trilha-editores></div>
                     </div>
                 </section>
@@ -2193,16 +2221,6 @@
                                 <input type="file" multiple accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.mp4,.webm,.mov" data-trilha-arquivos aria-describedby="trilha-limite">
                             </label>
                             <p id="trilha-limite">Até 30 faixas por playlist. Cada MP3 pode ter até 200 MB. Para os outros formatos, o limite é 20 MB por arquivo. O envio começa quando você salva ou inicia a reprodução.</p>
-                            <div class="trilha-link-entrada">
-                                <label><span data-trilha-link-rotulo>Link de Drive ou arquivo</span>
-                                    <input type="text" inputmode="url" data-trilha-link placeholder="Cole o link público do arquivo" autocomplete="off">
-                                </label>
-                                <p>Use um link de arquivo que abra sem login. O teste é feito só no seu navegador.</p>
-                                <div class="trilha-radio-acoes">
-                                    <button type="button" data-trilha-testar-link>Testar link</button>
-                                    <button type="button" data-trilha-adicionar-link>Adicionar link</button>
-                                </div>
-                            </div>
                             <div class="trilha-youtube-entrada">
                                 <label>Link de vídeo do YouTube <input type="text" inputmode="url" data-trilha-youtube placeholder="Cole o link aqui" autocomplete="off"></label>
                                 <div class="trilha-radio-acoes"><button type="button" data-trilha-adicionar-youtube>Adicionar vídeo</button></div>
@@ -2916,7 +2934,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=links-midia-1"
+    <script type="module" src="script.js?v=drives-1"
         onerror="document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
