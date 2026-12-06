@@ -7,6 +7,11 @@ export function grupoTitulosPlaylist(id) { return PREFIXO_TITULOS_PLAYLIST + id;
 const CANAIS = ['audio', 'video', 'youtube', 'efeito'];
 const TITULOS = { audio: 'Áudios', video: 'Vídeos', youtube: 'YouTube', efeito: 'Efeito avulso' };
 export function grupoTrilha(canal) { return canal === 'audio' ? GRUPO_TRILHA : GRUPO_TRILHA + '_' + canal; }
+const PREFIXO_CONFIRMACAO = 'trilha_confirmacao_v1_';
+export function grupoConfirmacaoTrilha(canal) { return PREFIXO_CONFIRMACAO + canal; }
+const ESPERA_INICIO_MS = 15000;
+const ESPERA_PROXIMA_MS = 90000;
+const ANTECEDENCIA_MS = 1400;
 const LIMITE_FAIXAS = 30;
 const VALIDADE_TRILHA = 8 * 60 * 60 * 1000;
 export const ID_AUDIO = /^a_[a-f0-9]{32}$/;
@@ -165,6 +170,7 @@ function apiYoutube() {
 }
 
 export function ehRegistroDaTrilha(doc) {
+    if (doc.recipientUid === 'MESTRE' && doc.grupoId?.startsWith(PREFIXO_CONFIRMACAO)) return true;
     return doc.senderUid === 'MESTRE' && (doc.grupoId === GRUPO_PLAYLIST
         || doc.grupoId?.startsWith(PREFIXO_TITULOS_PLAYLIST) || CANAIS.some(canal => grupoTrilha(canal) === doc.grupoId));
 }
@@ -186,7 +192,8 @@ export function trilhasMaisRecentes(lista, canal) {
     for (const doc of lista.filter(doc => doc.senderUid === 'MESTRE' && doc.grupoId === grupoTrilha(canal)).sort(maisRecente)) {
         if (porDestinatario.has(doc.recipientUid)) continue;
         const dados = decodificar(doc);
-        if (!dados || typeof dados.sessao !== 'string' || !['tocando', 'pausado', 'aguardando', 'parado'].includes(dados.modo)) continue;
+        if (!dados || typeof dados.sessao !== 'string'
+            || !['preparando', 'tocando', 'pausado', 'aguardando', 'finalizando', 'parado'].includes(dados.modo)) continue;
         if (dados.modo !== 'parado' && (!idValido(dados.audio) || !Number.isFinite(dados.posicao) || dados.posicao < 0)) continue;
         porDestinatario.set(doc.recipientUid, {
             ...dados, id: doc.id, uid: doc.recipientUid, horario: horario(doc),
@@ -197,7 +204,8 @@ export function trilhasMaisRecentes(lista, canal) {
 }
 
 function posicaoAtual(sinal) {
-    return (sinal.posicao || 0) + (sinal.modo === 'tocando' ? Math.max(0, Date.now() - sinal.horario) / 1000 : 0);
+    const inicio = Number.isFinite(sinal.iniciarEm) ? sinal.iniciarEm : sinal.horario;
+    return (sinal.posicao || 0) + (sinal.modo === 'tocando' ? Math.max(0, Date.now() - inicio) / 1000 : 0);
 }
 
 function configurarCompactacao(painel, aoMudar = () => {}) {
@@ -299,7 +307,7 @@ function configurarMovimento(painel) {
     });
 }
 
-function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () => {}, aoMudarYoutube, entradaVolume } = {}) {
+function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () => {}, aoTerminar = () => {}, aoMudarYoutube, entradaVolume } = {}) {
     const janela = painel.querySelector('[data-trilha-player]');
     const status = painel.querySelector('[data-trilha-player-status]');
     const controleVolume = entradaVolume || painel.querySelector('[data-trilha-volume]');
@@ -317,6 +325,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
     let youtubeSuspenso = false;
     let acompanhamentoYoutube, ignorarYoutubeAte = 0;
     let audioPreparado = false, preparandoAudio = false;
+    let inicioAgendado, iniciouFaixa = false, iniciouAtrasado = false;
 
     try { controleVolume.value = localStorage.getItem('volume-trilha-radio') ?? controleVolume.defaultValue; } catch {}
     let volume = Number(controleVolume.value);
@@ -358,6 +367,8 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
 
     function liberar() {
         versao++;
+        clearTimeout(inicioAgendado);
+        iniciouFaixa = iniciouAtrasado = false;
         pedido = '';
         faixa = '';
         liberarReproducao.hidden = true;
@@ -380,8 +391,8 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
 
     function sincronizar(forcar = false, gesto = false) {
         if (!permitir || !sinal || faixa !== sinal.audio) return;
+        clearTimeout(inicioAgendado);
         const posicao = posicaoAtual(sinal);
-        const proximaPosicao = forcar && sinal.posicao === 0 && posicao <= 3 ? 0 : posicao;
         if (youtubePronto) {
             if (youtubeSuspenso) {
                 youtube.pauseVideo();
@@ -397,16 +408,25 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
             return;
         }
         if (ID_YOUTUBE.test(faixa) || !url || (midia.readyState < 1 && !gesto)) return;
+        const finalDoMestre = sinal.modo === 'finalizando';
+        const podeTocar = sinal.modo === 'tocando' || (jogador && finalDoMestre);
+        const espera = sinal.modo === 'tocando' ? (sinal.iniciarEm || 0) - Date.now() : 0;
+        if (espera > 0) {
+            inicioAgendado = setTimeout(() => sincronizar(true), espera);
+            return;
+        }
+        const manterPosicao = jogador && (finalDoMestre || (iniciouAtrasado && sinal.posicao === 0));
+        const proximaPosicao = !sinal.inicio && forcar && sinal.posicao === 0 && posicao <= 3 ? 0 : posicao;
         const duracao = Number.isFinite(midia.duration) ? midia.duration : Infinity;
-        if (midia.readyState >= 1 && (forcar || Math.abs(midia.currentTime - proximaPosicao) > 2)) {
+        if (!manterPosicao && midia.readyState >= 1 && (forcar || Math.abs(midia.currentTime - proximaPosicao) > 2)) {
             midia.currentTime = Math.max(0, Math.min(proximaPosicao, duracao));
         }
-        if (sinal.modo !== 'tocando') {
+        if (!podeTocar) {
             liberarReproducao.hidden = true;
             midia.pause();
             return;
         }
-        if (proximaPosicao >= duracao) {
+        if (midia.ended || (!manterPosicao && proximaPosicao >= duracao)) {
             liberarReproducao.hidden = true;
             if (jogador && midia.paused) status.textContent = 'A faixa já terminou no Mestre.';
             terminou(duracao);
@@ -424,7 +444,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
     }
 
     function ativarComInteracao() {
-        if (url && sinal?.modo === 'tocando') {
+        if (url && ['tocando', 'finalizando'].includes(sinal?.modo)) {
             sincronizar(false, true);
             return;
         }
@@ -442,8 +462,9 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
     }
 
     function terminou(duracao) {
-        if (sinal?.modo !== 'tocando' || sinal.audio !== faixa || finalizado === sinal.id) return;
-        finalizado = sinal.id;
+        if (!sinal || !(sinal.modo === 'tocando' || (jogador && sinal.modo === 'finalizando'))
+            || sinal.audio !== faixa || finalizado === (sinal.inicio || sinal.id)) return;
+        finalizado = sinal.inicio || sinal.id;
         aoTerminar(sinal, Number.isFinite(duracao) ? duracao : posicaoAtual(sinal));
     }
 
@@ -487,7 +508,16 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
         elemento.addEventListener('loadedmetadata', () => {
             if (elemento !== midia || !url) return;
             status.textContent = 'Arquivo carregado.';
+            if (jogador && !iniciouFaixa && sinal?.inicio && sinal.modo === 'tocando' && posicaoAtual(sinal) > 1) {
+                iniciouAtrasado = true;
+            }
             sincronizar(true);
+        });
+        elemento.addEventListener('canplay', () => {
+            if (elemento === midia && url && sinal?.modo === 'preparando') {
+                status.textContent = 'Aguardando início sincronizado.';
+                aoPreparar(sinal);
+            }
         });
         elemento.addEventListener('error', () => {
             if (elemento !== midia || !url) return;
@@ -500,6 +530,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
         });
         elemento.addEventListener('playing', () => {
             if (elemento !== midia || !url) return;
+            iniciouFaixa = true;
             if (elemento === audio) audioPreparado = true;
             liberarReproducao.hidden = true;
             status.textContent = '';
@@ -614,7 +645,9 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
     return {
         atualizar(proximo, ativo, refletir = true) {
             const reiniciarFaixa = sinal && (proximo?.sessao !== sinal.sessao || proximo?.indice !== sinal.indice
+                || proximo?.inicio !== sinal.inicio
                 || (sinal.modo === 'aguardando' && proximo?.modo === 'tocando'));
+            if (proximo?.inicio !== sinal?.inicio) iniciouFaixa = iniciouAtrasado = false;
             sinal = proximo;
             permitir = ativo;
             janela.hidden = !proximo || proximo.modo === 'parado' || !ativo;
@@ -624,6 +657,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
                 return;
             }
             if (!refletir && faixa === proximo.audio) return;
+            if (proximo.modo === 'preparando' && faixa === proximo.audio && midia.readyState >= 3) aoPreparar(proximo);
             if (reiniciarFaixa && faixa === proximo.audio) sincronizar(true);
             else preparar();
         },
@@ -636,7 +670,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoTerminar = () =>
     };
 }
 
-export function configurarTrilhaJogador(painel, { indicar, baixarAudio }) {
+export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirmar = () => {} }) {
     const titulo = painel.querySelector('h3');
     const volume = painel.querySelector('[data-trilha-volume]');
     const lista = painel.querySelector('[data-trilha-canais-jogador]');
@@ -646,8 +680,34 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio }) {
         elemento.dataset.trilhaCanal = canal;
         elemento.querySelector('strong').textContent = TITULOS[canal];
         lista.append(elemento);
-        return [canal, { elemento, player: montarPlayer(elemento, baixarAudio, { jogador: true, entradaVolume: volume }), sinal: null }];
+        const estado = { elemento, sinal: null, terminou: '', confirmou: '' };
+        function avisar(sinal, fase) {
+            if (typeof sinal.inicio !== 'string' || estado.confirmou === sinal.inicio + fase) return;
+            const chave = estado.confirmou = sinal.inicio + fase;
+            Promise.resolve(confirmar(canal, sinal.inicio, fase)).catch(() => {
+                if (estado.confirmou === chave) estado.confirmou = '';
+            });
+        }
+        estado.player = montarPlayer(elemento, baixarAudio, {
+            jogador: true,
+            entradaVolume: volume,
+            aoPreparar: sinal => avisar(sinal, 'pronta'),
+            aoTerminar(sinal) {
+                if (!sinal.inicio || estado.sinal?.inicio !== sinal.inicio) return;
+                estado.terminou = sinal.inicio;
+                estado.elemento.hidden = true;
+                atualizarVisibilidade();
+                avisar(sinal, 'fim');
+            }
+        });
+        return [canal, estado];
     }));
+    function atualizarVisibilidade() {
+        const ativos = [...canais.values()].filter(estado => !estado.elemento.hidden).length;
+        painel.hidden = ativos === 0;
+        titulo.textContent = ativos > 1 ? 'Rádio da mesa · ' + ativos : 'Rádio da mesa';
+        indicar(ativos > 0);
+    }
     configurarCompactacao(painel, compacto => {
         for (const { player } of canais.values()) player.suspenderYoutube(compacto);
     });
@@ -663,20 +723,19 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio }) {
     }, true);
     return {
         atualizar(registros, uid) {
-            let ativos = 0;
             for (const [canal, estado] of canais) {
                 const proximo = trilhasMaisRecentes(registros || [], canal).get(uid);
-                const sinal = proximo && !proximo.expirou && proximo.modo !== 'parado' ? proximo : null;
-                if (sinal) ativos++;
+                const finalAntigo = proximo?.modo === 'finalizando' && Date.now() - proximo.horario > ESPERA_PROXIMA_MS
+                    && proximo.inicio !== estado.sinal?.inicio;
+                const sinal = proximo && !proximo.expirou && !finalAntigo && proximo.modo !== 'parado' ? proximo : null;
                 if (estado.sinal?.id === sinal?.id) continue;
                 estado.sinal = sinal;
-                estado.elemento.hidden = !sinal;
+                const jaTerminou = Boolean(sinal?.inicio && sinal.inicio === estado.terminou);
+                estado.elemento.hidden = !sinal || jaTerminou;
                 estado.elemento.dataset.modo = sinal?.modo || '';
-                estado.player.atualizar(sinal, Boolean(sinal));
+                estado.player.atualizar(sinal, Boolean(sinal) && !jaTerminou);
             }
-            painel.hidden = ativos === 0;
-            titulo.textContent = ativos > 1 ? 'Rádio da mesa · ' + ativos : 'Rádio da mesa';
-            indicar(ativos > 0);
+            atualizarVisibilidade();
         }
     };
 }
@@ -722,6 +781,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     let modoEditor = canal === 'efeito' ? 'efeito' : '';
     let editada = null, alterada = false;
     let jogadores = [], registros = [], playlists = [], atual = null, ocupado = false, fimPendente = null;
+    let midiaPronta = '', transicaoSincronia = '', prazoSincronia;
     let retomadaYoutube = null;
     const sufixo = canal === 'audio' ? '' : '-' + canal;
     const chaveFila = 'trilha-radio-fila-ativa' + sufixo;
@@ -749,8 +809,13 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     try { autoAvancar.checked = localStorage.getItem(chaveAvanco) !== 'nao'; } catch {}
     autoAvancar.addEventListener('change', () => {
         try { localStorage.setItem(chaveAvanco, autoAvancar.checked ? 'sim' : 'nao'); } catch {}
+        sincronizarMesa();
     });
     const player = montarPlayer(consoleRadio, baixarAudio, {
+        aoPreparar(sinal) {
+            midiaPronta = sinal.inicio;
+            sincronizarMesa();
+        },
         aoTerminar(sinal, duracao) {
             if (atual?.sinal.id !== sinal.id) return;
             fimPendente = { id: sinal.id, duracao };
@@ -973,12 +1038,45 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
 
     function temProxima() { return Boolean(atual && atual.indice + 1 < atual.faixas.length); }
 
+    function todosConfirmaram(fase) {
+        const confirmados = new Set(registros.filter(registro => {
+            if (registro.grupoId !== grupoConfirmacaoTrilha(canal) || registro.recipientUid !== 'MESTRE') return false;
+            const dados = decodificar(registro);
+            return dados?.inicio === atual.sinal.inicio && dados.fase === fase;
+        }).map(registro => registro.senderUid));
+        return atual.destinos.every(uid => confirmados.has(uid));
+    }
+
+    function sincronizarMesa() {
+        clearTimeout(prazoSincronia);
+        if (ocupado || !atual?.sinal.inicio || transicaoSincronia === atual.sinal.id) return;
+        const { modo, prazo, posicao } = atual.sinal;
+        const restante = prazo - Date.now();
+        if (modo === 'preparando') {
+            if ((midiaPronta === atual.sinal.inicio && todosConfirmaram('pronta')) || restante <= 0) {
+                transicaoSincronia = atual.sinal.id;
+                executar(() => transmitir(atual, 'tocando', atual.indice, posicao));
+            } else prazoSincronia = setTimeout(sincronizarMesa, restante);
+        } else if (modo === 'finalizando') {
+            const avancarAutomaticamente = temProxima() && autoAvancar.checked;
+            if (todosConfirmaram('fim') || (avancarAutomaticamente && restante <= 0)) {
+                transicaoSincronia = atual.sinal.id;
+                executar(() => {
+                    if (!temProxima()) return encerrar();
+                    if (autoAvancar.checked) return avancar();
+                    return transmitir(atual, 'aguardando', atual.indice, posicao);
+                });
+            } else if (avancarAutomaticamente) prazoSincronia = setTimeout(sincronizarMesa, restante);
+        }
+    }
+
     function tratarFimDaFaixa() {
         if (ocupado || !fimPendente) return;
         const fim = fimPendente;
         fimPendente = null;
         if (atual?.sinal.id !== fim.id) return;
         executar(() => {
+            if (atual.sinal.inicio) return transmitir(atual, 'finalizando', atual.indice, fim.duracao);
             if (!temProxima()) return encerrar();
             if (autoAvancar.checked) return avancar();
             return transmitir(atual, 'aguardando', atual.indice, fim.duracao);
@@ -1006,7 +1104,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         consoleRadio.dataset.trilhaEstado = atual?.sinal.modo || 'espera';
         consoleRadio.hidden = !atual;
         iniciar.disabled = ocupado || !destinatarios().length || (!podeTocar && !(modoEditor === 'efeito' && faixasEditadas.length));
-        pausar.disabled = ocupado || !atual;
+        pausar.disabled = ocupado || !atual || ['preparando', 'finalizando'].includes(atual.sinal.modo);
         pausar.textContent = atual?.sinal.modo === 'aguardando' ? 'Repetir faixa'
             : atual?.sinal.modo === 'pausado' ? 'Retomar para jogadores' : 'Pausar para jogadores';
         proxima.disabled = ocupado || !temProxima();
@@ -1014,7 +1112,10 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         if (canal === 'youtube') compactar.disabled = fechar.disabled = reabrir.disabled = ocupado;
         excluir.disabled = ocupado || !editada || editada.mista || !podeEditar;
         painel.querySelector('[data-trilha-salvar]').disabled = ocupado || !podeEditar || !faixasEditadas.length;
-        const estados = { tocando: 'No ar', pausado: 'Pausada', aguardando: 'Aguardando próxima faixa' };
+        const estados = {
+            preparando: 'Sincronizando as fichas', tocando: 'No ar', pausado: 'Pausada',
+            aguardando: 'Aguardando próxima faixa', finalizando: 'As fichas podem terminar de reproduzir'
+        };
         andamento.textContent = atual ? estados[atual.sinal.modo] + ' · Faixa ' + (atual.indice + 1) + ' de ' + atual.faixas.length + ' · ' + atual.destinos.length + (atual.destinos.length === 1 ? ' jogador' : ' jogadores') : 'Nenhuma trilha no ar.';
     }
 
@@ -1036,6 +1137,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             ocupado = false;
             atualizarBotoes();
             tratarFimDaFaixa();
+            sincronizarMesa();
         }
     }
 
@@ -1051,7 +1153,19 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             base = { ...base, faixas };
         }
         const novaSessao = base.sessao !== atual?.sessao;
+        const mesmoInicio = !novaSessao && atual?.indice === indice;
+        const retomando = mesmoInicio && ['preparando', 'pausado'].includes(atual?.sinal.modo);
+        const prepararInicio = ['audio', 'video'].includes(canal) && modo === 'tocando' && posicao === 0 && !retomando;
+        if (prepararInicio) modo = 'preparando';
         const sinal = { sessao: base.sessao, modo, audio: base.faixas[indice] || '', posicao, indice };
+        if (prepararInicio) {
+            sinal.inicio = crypto.randomUUID();
+            sinal.prazo = Date.now() + ESPERA_INICIO_MS;
+        } else if (mesmoInicio && atual?.sinal.inicio && modo !== 'parado') {
+            sinal.inicio = atual.sinal.inicio;
+            if (modo === 'tocando') sinal.iniciarEm = Date.now() + ANTECEDENCIA_MS;
+            if (modo === 'finalizando') sinal.prazo = Date.now() + ESPERA_PROXIMA_MS;
+        }
         const ativos = [...trilhasMaisRecentes(registros, canal).values()].filter(doc => !doc.expirou && doc.modo !== 'parado');
         const anteriores = new Set([...(atual?.destinos || []), ...ativos.map(doc => doc.uid)]);
         const comandos = new Map(base.destinos.map(uid => [uid, sinal]));
@@ -1244,8 +1358,11 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
                 moldura.hidden = tela.hidden;
             }
             atualizarBotoes();
+            sincronizarMesa();
         },
         reiniciar() {
+            clearTimeout(prazoSincronia);
+            midiaPronta = transicaoSincronia = '';
             atual = null;
             retomadaYoutube = null;
             definirCompactacao(false, false);

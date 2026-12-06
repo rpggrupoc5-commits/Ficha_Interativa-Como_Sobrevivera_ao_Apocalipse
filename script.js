@@ -34,8 +34,8 @@ import {
 
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=som-1';
-import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=midia-nomes-1';
+import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=sincronia-1';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
@@ -3908,7 +3908,12 @@ async function publicarComandosTrilha(canal, comandos, registros) {
     const id = doc(collection(db, 'comunicacoes')).id;
     const lote = writeBatch(db);
     const grupo = grupoTrilha(canal);
-    const registrosAntigos = registros.filter(registro => registro.grupoId === grupo && comandos.has(registro.recipientUid));
+    const registrosAntigos = registros.filter(registro => {
+        if (registro.grupoId === grupo) return comandos.has(registro.recipientUid);
+        if (registro.grupoId !== grupoConfirmacaoTrilha(canal) || registro.recipientUid !== 'MESTRE') return false;
+        const modo = comandos.get(registro.senderUid)?.modo;
+        return modo === 'preparando' || modo === 'parado';
+    });
     if (2 * comandos.size + registrosAntigos.length > 500) throw new Error('Há jogadores demais para transmitir de uma vez. Escolha um grupo menor.');
     for (const [uid, sinal] of comandos) {
         if (canal !== 'youtube') {
@@ -3969,6 +3974,10 @@ function configurarRecepcaoTrilha() {
     if (!trilhaJogador) {
         trilhaJogador = configurarTrilhaJogador(document.getElementById('trilha-jogador'), {
             baixarAudio: baixarArquivoTrilha,
+            confirmar(canal, inicio, fase) {
+                return commEnviarPara('MESTRE', 'Mestre', JSON.stringify({ inicio, fase }),
+                    grupoConfirmacaoTrilha(canal), null, Date.now(), null, false);
+            },
             indicar(ativa) {
                 document.getElementById('walkie-trilha-status').textContent = ativa ? 'TRILHA DISPONÍVEL' : 'CANAL SEGURO';
             }
