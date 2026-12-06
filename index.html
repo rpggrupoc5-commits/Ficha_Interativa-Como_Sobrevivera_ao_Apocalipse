@@ -1994,7 +1994,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=metal-18">
+    <link rel="stylesheet" href="central-mestre.css?v=metal-19">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2473,6 +2473,34 @@
                                     <option value="lavanda">Lavanda</option>
                                 </select>
                             </details>
+                            <details class="ficha-recolhivel personalizar-recolhivel">
+                                <summary id="personalizar-fonte-titulo">Fonte da Central</summary>
+                                <select id="personalizar-fonte" aria-labelledby="personalizar-fonte-titulo">
+                                    <option value="">Padrão do painel</option>
+                                    <optgroup label="Sem serifa">
+                                        <option>Atkinson Hyperlegible</option><option>Barlow</option><option>Barlow Condensed</option>
+                                        <option>DM Sans</option><option>Inter</option><option>Lato</option><option>Lexend</option>
+                                        <option>Montserrat</option><option>Nunito</option><option>Open Sans</option>
+                                        <option>Oswald</option><option>Roboto</option><option>Rubik</option><option>Source Sans 3</option>
+                                        <option>Work Sans</option>
+                                    </optgroup>
+                                    <optgroup label="Com serifa" data-familia="serif">
+                                        <option>Cormorant Garamond</option><option>Crimson Text</option><option>Lora</option>
+                                        <option>Merriweather</option><option>Playfair Display</option><option>PT Serif</option>
+                                    </optgroup>
+                                    <optgroup label="Monoespaçadas" data-familia="monospace">
+                                        <option>IBM Plex Mono</option><option>JetBrains Mono</option><option>Source Code Pro</option>
+                                    </optgroup>
+                                </select>
+                            </details>
+                            <details class="ficha-recolhivel personalizar-recolhivel">
+                                <summary id="personalizar-peso-fonte-titulo">Peso das letras</summary>
+                                <select id="personalizar-peso-fonte" aria-labelledby="personalizar-peso-fonte-titulo">
+                                    <option value="">Padrão da Central</option>
+                                    <option value="400">Normal</option>
+                                    <option value="700">Negrito</option>
+                                </select>
+                            </details>
                         </div>
                         <div class="personalizar-acoes">
                             <button type="button" class="btn-metal px-4 py-2" id="personalizar-aparencia-restaurar">Restaurar padrão</button>
@@ -2945,7 +2973,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="script.js?v=audio-acesso-1"
+    <script type="module" src="script.js?v=aparencia-central-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

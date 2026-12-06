@@ -2848,40 +2848,63 @@ function configurarAparenciaCentral() {
     const central = document.getElementById('dashboard-mestre');
     const botoes = document.getElementById('personalizar-cor-botoes');
     const letras = document.getElementById('personalizar-cor-letras');
+    const fonte = document.getElementById('personalizar-fonte');
+    const peso = document.getElementById('personalizar-peso-fonte');
     const restaurar = document.getElementById('personalizar-aparencia-restaurar');
     const status = document.getElementById('personalizar-aparencia-status');
-    if (!central || !botoes || !letras || !restaurar || !status) return;
+    if (!central || !botoes || !letras || !fonte || !peso || !restaurar || !status) return;
 
     const chave = 'central-mestre-aparencia';
+    const campos = { botoes, letras, fonte, peso };
+    const folhaFonte = document.createElement('link');
+    folhaFonte.rel = 'stylesheet';
     function aplicar() {
         central.dataset.gmBotoes = botoes.value;
         central.dataset.gmLetras = letras.value;
+        central.toggleAttribute('data-gm-fonte', Boolean(fonte.value));
+        central.toggleAttribute('data-gm-peso', Boolean(peso.value));
+        if (peso.value) central.style.setProperty('--gm-peso-escolhido', peso.value);
+        else central.style.removeProperty('--gm-peso-escolhido');
+        if (fonte.value) {
+            const familiaGenerica = fonte.selectedOptions[0].parentElement.dataset.familia || 'sans-serif';
+            central.style.setProperty('--gm-fonte-escolhida', JSON.stringify(fonte.value) + ', ' + familiaGenerica);
+            const url = new URL('https://fonts.googleapis.com/css2');
+            url.searchParams.set('family', fonte.value + ':wght@400;700');
+            url.searchParams.set('display', 'swap');
+            if (folhaFonte.href !== url.href) folhaFonte.href = url.href;
+            if (!folhaFonte.isConnected) document.head.append(folhaFonte);
+        } else {
+            folhaFonte.remove();
+            central.style.removeProperty('--gm-fonte-escolhida');
+        }
     }
 
     function salvar() {
         aplicar();
         try {
-            localStorage.setItem(chave, JSON.stringify({ botoes: botoes.value, letras: letras.value }));
+            const preferencias = Object.fromEntries(Object.entries(campos).map(([id, campo]) => [id, campo.value]));
+            localStorage.setItem(chave, JSON.stringify(preferencias));
             status.textContent = 'Aparência salva neste navegador.';
         } catch (erro) {
-            status.textContent = 'Cores aplicadas nesta página. O navegador não permitiu salvar.';
+            status.textContent = 'Aparência aplicada nesta página. O navegador não permitiu salvar.';
         }
     }
 
     try {
         const preferencias = JSON.parse(localStorage.getItem(chave));
-        if ([...botoes.options].some(opcao => opcao.value === preferencias?.botoes)) botoes.value = preferencias.botoes;
-        if ([...letras.options].some(opcao => opcao.value === preferencias?.letras)) letras.value = preferencias.letras;
+        for (const [id, campo] of Object.entries(campos)) {
+            if ([...campo.options].some(opcao => opcao.value === preferencias?.[id])) campo.value = preferencias[id];
+        }
     } catch (erro) {
         // A Central continua disponível mesmo com o armazenamento local indisponível.
     }
 
     aplicar();
-    botoes.addEventListener('change', salvar);
-    letras.addEventListener('change', salvar);
+    for (const campo of Object.values(campos)) campo.addEventListener('change', salvar);
     restaurar.addEventListener('click', () => {
         botoes.value = 'padrao';
         letras.value = 'padrao';
+        fonte.value = peso.value = '';
         salvar();
     });
 }

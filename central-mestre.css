@@ -832,10 +832,13 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
     --gm-botoes-borda: #dbb36c;
 }
 #dashboard-mestre[data-gm-letras="preto"] {
-    --gm-letras: #14110e;
-    --gm-fundo-letras: #efe3cb;
-    --gm-marfim: #fff5df;
-    --gm-neutro: #d1c8b3;
+    --gm-letras: #1b1814;
+    --gm-marfim: var(--gm-letras);
+    --gm-neutro: #4c4136;
+    --gm-ouro: #664424;
+    --gm-friso: #b9a489;
+    --gm-painel-claro: #f4e9d6;
+    --gm-superficie-clara: #fff8eb;
 }
 #dashboard-mestre[data-gm-letras="papel"] { --gm-letras: #e9cf9c; }
 #dashboard-mestre[data-gm-letras="marfim"] { --gm-letras: #f3ead6; }
@@ -1115,38 +1118,6 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
     .personalizar-painel select, .rolagem-select, #gm-visao-titulo
 ) { color: var(--gm-letras); }
 
-#dashboard-mestre[data-gm-letras="preto"] :is(
-    .gm-dashboard-header h1, .gm-navigation-heading h2, .gm-players-title h2, .gm-tab-panel h2.fonte-titulo,
-    .gm-overview-heading p, .gm-tab-panel label, .gm-tab-panel legend, .gm-chat-heading strong,
-    .gm-radio-tela-cabecalho h2, .trilha-categorias > p, .trilha-editor-fila p, .personalizar-recolhivel > summary
-) {
-    color: var(--gm-letras);
-    width: fit-content;
-    max-width: 100%;
-    padding-inline: .35em;
-    background: var(--gm-fundo-letras);
-    border-radius: 4px;
-}
-#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-header h1 {
-    color: var(--gm-letras) !important;
-    text-shadow: none;
-}
-#dashboard-mestre[data-gm-letras="preto"] .personalizar-recolhivel > summary { width: auto; }
-#dashboard-mestre[data-gm-letras="preto"] :is(.personalizar-painel select, .rolagem-select),
-#dashboard-mestre[data-gm-letras="preto"] #gm-painel-visao .gm-dashboard-stats span {
-    background: var(--gm-fundo-letras) !important;
-    color: var(--gm-letras) !important;
-}
-#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell button:not(:disabled),
-#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell #central-comunicacao-mestre .comm-conversa-item,
-#dashboard-mestre[data-gm-letras="preto"] #gm-painel-visao .gm-overview-link {
-    color: var(--gm-letras);
-    background: linear-gradient(var(--gm-fundo-letras), #d8c7a7) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
-        var(--gm-botoes-face, var(--gm-face));
-}
-#dashboard-mestre[data-gm-letras="preto"] .gm-overview-link > :is(i, svg):last-child { color: var(--gm-letras); }
-#dashboard-mestre[data-gm-letras="preto"] #gm-painel-visao .gm-tab-count { color: #fff; }
-
 #dashboard-mestre #gm-painel-trilhas .trilha-categorias {
     padding: clamp(12px, 2.1vw, 26px);
     border: 1px solid #726649;
@@ -1266,9 +1237,80 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
 ):not(:disabled) {
     box-shadow: inset 0 0 0 2px #f2d4a0, inset 0 -3px #24170f, 0 2px #160f09;
 }
-#dashboard-mestre[data-gm-botoes="padrao"][data-gm-letras="preto"] .gm-dashboard-shell button:not(.botao-fechar, :disabled) {
-    background: linear-gradient(var(--gm-fundo-letras), #d8c7a7) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
-        var(--gm-botoes-face) !important;
+#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell {
+    background: var(--gm-painel-claro) !important;
+}
+#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-header {
+    background: linear-gradient(110deg, #f4ecdbf5, #e9dcc4eb), var(--chapa);
+    box-shadow: inset 0 1px #fff, inset 0 -2px #b9a489;
+}
+#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-header :is(h1, p) {
+    color: var(--gm-letras) !important;
+    text-shadow: none;
+}
+#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell :is(
+    .gm-navigation-heading, .gm-tab-panel, .gm-dashboard-card, .gm-dashboard-loot,
+    #central-comunicacao-mestre, .gm-chat-lista, .gm-chat-painel, .gm-chat-heading, .gm-chat-manage,
+    .personalizar-recolhivel, .trilha-categorias, .trilha-mestre, .trilha-editor-fila,
+    .trilha-radio-bloco, .trilha-editor-origem, .trilha-editor-transmissao, .trilha-ajuda dl,
+    .arquivo-drive-cartao, .trilha-efeito summary, .comm-chat-list, .comm-message,
+    .gm-roll-grid > div, #resultado-loot, .personalizar-grade label
+) {
+    background: var(--gm-painel-claro) !important;
+    border-color: var(--gm-friso) !important;
+    color: var(--gm-letras) !important;
+    box-shadow: none;
+}
+#dashboard-mestre[data-gm-letras="preto"] .gm-tab-panel :is(
+    h2, h3, h4, summary, label, legend, label > span:not(.personalizar-amostra), p, strong, dt, dd,
+    .comm-message-text, .comm-message-meta
+) {
+    color: var(--gm-letras) !important;
+    text-shadow: none;
+}
+#dashboard-mestre[data-gm-letras="preto"] .gm-tab-panel :is(select, input:not([type="range"]), textarea),
+#dashboard-mestre[data-gm-letras="preto"] #gm-painel-visao .gm-dashboard-stats span {
+    background: var(--gm-superficie-clara) !important;
+    border-color: var(--gm-friso) !important;
+    color: var(--gm-letras) !important;
+    color-scheme: light;
+}
+#dashboard-mestre[data-gm-letras="preto"] .gm-tab-panel :is(input, textarea)::placeholder { color: var(--gm-neutro); }
+#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell button:not(.botao-fechar),
+#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell #central-comunicacao-mestre .comm-conversa-item {
+    background: linear-gradient(#fff9ed, color-mix(in srgb, var(--gm-botoes-borda, var(--gm-contorno, #ba956d)) 42%, #fff9ed)) !important;
+    color: var(--gm-letras) !important;
+    text-shadow: none;
+}
+#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell button:disabled { opacity: .68; }
+#dashboard-mestre[data-gm-letras="preto"] .gm-dashboard-shell :is(button:focus-visible, summary:focus-visible) {
+    outline-color: #604322;
+}
+#dashboard-mestre[data-gm-letras="preto"] .gm-overview-link > :is(i, svg):first-child {
+    background: #372a2014;
+    color: var(--gm-letras) !important;
+}
+#dashboard-mestre[data-gm-letras="preto"] :is(.gm-overview-link > :is(i, svg):last-child, .trilha-categorias nav i, .arquivo-drive-cartao a) {
+    color: var(--gm-letras);
+}
+#dashboard-mestre[data-gm-letras="preto"] :is(.gm-radio, .trilha-console) {
+    --gm-marfim: #fff5df;
+    --gm-neutro: #d1c8b3;
+}
+#dashboard-mestre[data-gm-letras="preto"] .gm-radio-tela-cabecalho h2 { color: #e9faed; }
+#dashboard-mestre[data-gm-letras="preto"] .gm-tab-count { color: #fff; }
+
+#dashboard-mestre[data-gm-fonte], #dashboard-mestre[data-gm-fonte] .gm-dashboard-shell :is(
+    h1, h2, h3, h4, p, button, input, select, textarea, label, legend, summary, small, strong,
+    .fonte-titulo, .fonte-papel, .comm-message-text, .comm-message-meta, .gm-radio-mensagem
+) {
+    font-family: var(--gm-fonte-escolhida) !important;
+}
+#dashboard-mestre[data-gm-peso], #dashboard-mestre[data-gm-peso] .gm-dashboard-shell :is(
+    h1, h2, h3, h4, p, button, input, select, textarea, label, legend, summary, small, strong, b,
+    .fonte-titulo, .fonte-papel, .comm-message-text, .comm-message-meta, .gm-radio-mensagem
+) {
+    font-weight: var(--gm-peso-escolhido) !important;
 }
 
 :is(.botao-fechar, #dashboard-mestre .gm-dashboard-shell button.botao-fechar:not(:disabled)) {
