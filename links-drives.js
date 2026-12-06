@@ -224,7 +224,7 @@ export function configurarLinksDrives(painel, { compartilhar, reproduzir, endere
             } else if (acao === 'playlist') {
                 adicionarPlaylist(arquivo);
             } else if (acao === 'ao-vivo' && ['audio', 'video'].includes(arquivo.tipo)) {
-                await reproduzir(arquivo, destinos());
+                await reproduzir(arquivo, destinos(), mensagem => { retorno.textContent = mensagem; });
                 retorno.textContent = 'Reprodução iniciada para os jogadores selecionados.';
             } else {
                 await compartilhar(arquivo, destinos(), destino.value === 'todos');

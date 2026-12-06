@@ -1,4 +1,4 @@
-import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=2';
+import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=3';
 
 export const GRUPO_TRILHA = 'trilha_radio_v1';
 export const GRUPO_PLAYLIST = 'playlist_radio_v1';
@@ -1096,10 +1096,17 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             atualizarBotoes();
             status.textContent = 'Link adicionado à fila. Salve a playlist para guardar a alteração.';
         },
-        transmitirLink(id, destinos) {
+        transmitirLink(id, destinos, importar) {
             return executar(async () => {
-                await testarMidiaExterna(midiaExterna(id));
-                await transmitir({ sessao: crypto.randomUUID(), destinos, faixas: [id] }, 'tocando', 0, 0);
+                let faixa = id;
+                const midia = midiaExterna(id);
+                try { await testarMidiaExterna(midia); }
+                catch (erro) {
+                    const google = localizarArquivoGoogle(midia.url);
+                    if (!google || !importar) throw erro;
+                    faixa = await importar(google);
+                }
+                await transmitir({ sessao: crypto.randomUUID(), destinos, faixas: [faixa] }, 'tocando', 0, 0);
             }, true);
         },
         recolher() { if (atual) exibirPlayer(false); },
@@ -1255,8 +1262,9 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
             if (botao.getAttribute('aria-expanded') !== 'true') botao.click();
             paineis.get(arquivo.tipo).querySelector('[data-trilha-nome]').focus();
         },
-        reproduzir: (arquivo, destinos) => modulos.get(arquivo.tipo)
-            .transmitirLink(idLinkDeMidia(arquivo.url, arquivo.tipo), destinos.map(jogador => jogador.uid))
+        reproduzir: (arquivo, destinos, progresso) => modulos.get(arquivo.tipo)
+            .transmitirLink(idLinkDeMidia(arquivo.url, arquivo.tipo), destinos.map(jogador => jogador.uid),
+                opcoes.importarArquivoDrive && (google => opcoes.importarArquivoDrive(google, arquivo, progresso)))
     });
     const botoes = [...central.querySelectorAll('[data-trilha-categoria]')];
     for (const botao of botoes) {

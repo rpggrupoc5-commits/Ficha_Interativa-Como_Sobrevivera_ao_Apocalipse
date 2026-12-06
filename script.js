@@ -35,8 +35,8 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=som-1';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha,
-    GRUPO_PLAYLIST, ID_AUDIO, idLinkDeMidia, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=drives-2';
-import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=2';
+    GRUPO_PLAYLIST, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=drives-3';
+import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=3';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 
@@ -3835,6 +3835,33 @@ async function enviarArquivoTrilha(arquivo, avancarEnvio) {
     return concluir();
 }
 
+async function importarArquivoDrive(google, arquivo, progresso) {
+    if (!commEhMestre() || !auth.currentUser) throw new Error('Entre com a conta do Mestre para importar o arquivo.');
+    progresso('Importando arquivo do Google Drive…');
+    const token = await auth.currentUser.getIdToken();
+    const resposta = await fetch('/api/importar-audio-drive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ id: google.id, chave: google.chave || '' })
+    });
+    if (!resposta.ok) {
+        const dados = await resposta.json().catch(() => null);
+        throw new Error(dados?.mensagem || 'Não foi possível importar o arquivo do Drive. Tente novamente.');
+    }
+    const tipo = resposta.headers.get('content-type') === 'audio/x-wav'
+        ? 'audio/wav' : resposta.headers.get('content-type');
+    const extensao = [...FORMATOS_AUDIO].find(([, mime]) => mime === tipo)?.[0];
+    if (!extensao || !tipo.startsWith(arquivo.tipo + '/')) {
+        await resposta.body?.cancel();
+        throw new Error('O arquivo não corresponde ao tipo selecionado na Central.');
+    }
+    const blob = await resposta.blob();
+    if (!blob.size || blob.size > limiteArquivoTrilha(tipo)) throw new Error('O arquivo está vazio ou excede o limite da Central.');
+    const nome = arquivo.nome.toLowerCase().endsWith('.' + extensao) ? arquivo.nome : arquivo.nome + '.' + extensao;
+    return enviarArquivoTrilha(new File([blob], nome, { type: tipo }),
+        bytes => progresso('Preparando transmissão para os jogadores… ' + Math.floor(bytes / blob.size * 100) + '%'));
+}
+
 async function lerMetadadosTrilha(id) {
     if (!ID_AUDIO.test(id)) throw new Error('Arquivo inválido.');
     const snapshot = await getDoc(doc(db, 'trilhasAudio', id));
@@ -3985,6 +4012,7 @@ function iniciarComunicacaoMestre() {
         trilhaMestre = configurarCentralTrilhasMestre(document.getElementById('trilha-central'), {
             enviar: publicarComandosTrilha,
             compartilharArquivo: compartilharArquivoDrive,
+            importarArquivoDrive,
             gravarPlaylist: gravarPlaylistTrilha,
             apagarPlaylist: apagarPlaylistTrilha,
             enviarArquivo: enviarArquivoTrilha,
