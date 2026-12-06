@@ -1,6 +1,27 @@
 const TIPOS = { imagem: 'Imagem', texto: 'Texto', pdf: 'PDF', audio: 'Áudio', video: 'Vídeo', outro: 'Arquivo' };
 const MARCADOR = '[drive-v1] ';
 
+export function localizarArquivoGoogle(url) {
+    let id;
+    if (url.hostname === 'drive.google.com') {
+        id = /^\/file\/(?:u\/\d+\/)?d\/([\w-]+)(?:\/|$)/.exec(url.pathname)?.[1]
+            || (['/open', '/uc'].includes(url.pathname) && url.searchParams.get('id'));
+    } else if (url.hostname === 'drive.usercontent.google.com' && url.pathname === '/download') {
+        id = url.searchParams.get('id');
+    }
+    return id && /^[\w-]+$/.test(id) ? { id, chave: url.searchParams.get('resourcekey') } : null;
+}
+
+export function enderecoGoogleMidia(url) {
+    const arquivo = localizarArquivoGoogle(url);
+    if (!arquivo) return null;
+    const direto = new URL('https://drive.usercontent.google.com/download');
+    direto.searchParams.set('id', arquivo.id);
+    direto.searchParams.set('export', 'download');
+    if (arquivo.chave) direto.searchParams.set('resourcekey', arquivo.chave);
+    return direto;
+}
+
 export function prepararArquivoDrive(link, tipo, nome) {
     const url = new URL(link.trim());
     if (url.protocol !== 'https:' || url.username || url.password || url.port
@@ -26,15 +47,11 @@ export function lerArquivoDrive(mensagem) {
 
 function enderecoVisualizacao(arquivo) {
     const url = new URL(arquivo.url);
-    if (url.hostname === 'drive.google.com') {
-        const id = /^\/file\/d\/([\w-]+)(?:\/|$)/.exec(url.pathname)?.[1]
-            || (['/open', '/uc'].includes(url.pathname) && url.searchParams.get('id'));
-        if (id && /^[\w-]+$/.test(id)) {
-            const previa = new URL('https://drive.google.com/file/d/' + id + '/preview');
-            const chave = url.searchParams.get('resourcekey');
-            if (chave) previa.searchParams.set('resourcekey', chave);
-            return { url: previa, google: true };
-        }
+    const googleDrive = localizarArquivoGoogle(url);
+    if (googleDrive) {
+        const previa = new URL('https://drive.google.com/file/d/' + googleDrive.id + '/preview');
+        if (googleDrive.chave) previa.searchParams.set('resourcekey', googleDrive.chave);
+        return { url: previa, google: true };
     }
     if (url.hostname === 'docs.google.com' && /^\/(document|spreadsheets|presentation)\/d\/[\w-]+(?:\/|$)/.test(url.pathname)) {
         url.pathname = url.pathname.split('/').slice(0, 4).join('/') + '/preview';
@@ -102,13 +119,16 @@ export function cartaoArquivoDrive(arquivo, comTitulo = true, enderecoMidia = nu
             if (!detalhes.open) return;
             const aviso = () => { previa.textContent = 'Prévia indisponível. Use Abrir original.'; };
             const midia = ['audio', 'video'].includes(arquivo.tipo);
-            if (google && (!midia || !enderecoMidia)) {
+            const abrirVisualizadorGoogle = () => {
                 const visor = document.createElement('iframe');
                 visor.title = arquivo.nome;
                 visor.setAttribute('sandbox', 'allow-scripts allow-same-origin');
                 visor.referrerPolicy = 'no-referrer';
                 visor.src = url.href;
-                previa.append(visor);
+                previa.replaceChildren(visor);
+            };
+            if (google) {
+                abrirVisualizadorGoogle();
             } else if (arquivo.tipo === 'pdf') {
                 const visor = document.createElement('iframe');
                 visor.title = arquivo.nome;
@@ -129,7 +149,9 @@ export function cartaoArquivoDrive(arquivo, comTitulo = true, enderecoMidia = nu
                 } catch { if (!tentativa.signal.aborted) aviso(); }
             } else {
                 const elemento = document.createElement(midia ? arquivo.tipo : 'img');
-                elemento.onerror = aviso;
+                elemento.onerror = () => {
+                    if (detalhes.open && elemento.parentNode === previa) aviso();
+                };
                 if (midia) {
                     elemento.controls = true;
                     elemento.preload = 'metadata';

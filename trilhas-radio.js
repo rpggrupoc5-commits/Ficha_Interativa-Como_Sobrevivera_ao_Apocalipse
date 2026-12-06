@@ -1,4 +1,4 @@
-import { configurarLinksDrives } from './links-drives.js?v=1';
+import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=2';
 
 export const GRUPO_TRILHA = 'trilha_radio_v1';
 export const GRUPO_PLAYLIST = 'playlist_radio_v1';
@@ -67,7 +67,7 @@ function midiaExterna(id) {
     if (typeof id !== 'string') return null;
     const partes = ID_MIDIA_EXTERNA.exec(id);
     const url = partes && urlMidiaPublica(partes[2]);
-    return url ? { url, canal: partes[1] === 'v' ? 'video' : 'audio' } : null;
+    return url ? { url: enderecoGoogleMidia(url) || url, canal: partes[1] === 'v' ? 'video' : 'audio' } : null;
 }
 
 export function idLinkDeMidia(link, canal) {
@@ -78,16 +78,13 @@ export function idLinkDeMidia(link, canal) {
     url.hash = '';
 
     const host = url.hostname;
-    if (host === 'drive.google.com') {
-        const id = /^\/file\/d\/([\w-]+)(?:\/|$)/.exec(url.pathname)?.[1]
-            || (['/open', '/uc'].includes(url.pathname) && url.searchParams.get('id'));
-        if (!id || !/^[\w-]+$/.test(id)) throw new Error('No Google Drive, copie o link de um arquivo individual.');
-        const chave = url.searchParams.get('resourcekey');
-        url.pathname = '/uc';
-        url.search = '';
-        url.searchParams.set('export', 'download');
-        url.searchParams.set('id', id);
-        if (chave) url.searchParams.set('resourcekey', chave);
+    const google = enderecoGoogleMidia(url);
+    if (google) {
+        if (google.href.length > LIMITE_LINK) throw new Error('O link convertido excede 1.500 caracteres.');
+        return `u_${canal === 'video' ? 'v' : 'a'}_${google.href}`;
+    }
+    if (host === 'drive.google.com' || host === 'drive.usercontent.google.com') {
+        throw new Error('No Google Drive, copie o link de um arquivo individual.');
     } else if (['dropbox.com', 'www.dropbox.com'].includes(host)) {
         if (!/^\/(?:s\/|scl\/fi\/)/.test(url.pathname)) throw new Error('No Dropbox, copie o link de um arquivo individual.');
         url.searchParams.delete('dl');
@@ -105,7 +102,7 @@ function descreverMidiaExterna(id, midia) {
     let arquivo = '';
     try { arquivo = decodeURIComponent(nome); } catch {}
     const extensao = arquivo.split('.').at(-1)?.toLowerCase();
-    const driveId = midia.url.hostname === 'drive.google.com' && midia.url.searchParams.get('id');
+    const driveId = localizarArquivoGoogle(midia.url)?.id;
     const rotulo = driveId ? 'Google Drive · ' + driveId.slice(-8) : midia.url.hostname.replace(/^www\./, '');
     return {
         id,
@@ -127,7 +124,9 @@ function testarMidiaExterna(midia) {
         }
         const prazo = setTimeout(() => terminar(new Error('O link demorou para responder. Confira se ele abre sem login.')), 12000);
         elemento.onloadedmetadata = () => terminar();
-        elemento.onerror = () => terminar(new Error('O link não abriu como mídia. Confira se ele é público e leva ao arquivo.'));
+        elemento.onerror = () => terminar(new Error(localizarArquivoGoogle(midia.url)
+            ? 'O Drive não disponibilizou o arquivo para tocar ao vivo. Use Ver prévia ou adicione o arquivo do aparelho em Áudios ou Vídeos.'
+            : 'O link não abriu como mídia. Confira se ele é público e leva ao arquivo.'));
         elemento.preload = 'metadata';
         elemento.src = midia.url.href;
         elemento.load();
