@@ -784,18 +784,17 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
     --gm-botoes-face: linear-gradient(#25262a, #0d0e10);
     --gm-botoes-borda: #72757b;
 }
-#dashboard-mestre[data-gm-botoes="papel"] {
-    --gm-botoes-face: radial-gradient(ellipse at 15% 85%, #8f6b4333, transparent 60%),
-        linear-gradient(155deg, #6d5135, #3d2a1b);
-    --gm-botoes-borda: #d1ad75;
+#dashboard-mestre[data-gm-botoes="turquesa"] {
+    --gm-botoes-face: linear-gradient(#19746d, #10504c 55%, #123737);
+    --gm-botoes-borda: #72d3c6;
 }
 #dashboard-mestre[data-gm-botoes="militar"] {
     --gm-botoes-face: linear-gradient(#40532f, #27351e);
     --gm-botoes-borda: #a9c381;
 }
-#dashboard-mestre[data-gm-botoes="marrom"] {
-    --gm-botoes-face: linear-gradient(#68482f, #39261c);
-    --gm-botoes-borda: #c49a73;
+#dashboard-mestre[data-gm-botoes="quartzo"] {
+    --gm-botoes-face: linear-gradient(#955071, #783957 50%, #49243c);
+    --gm-botoes-borda: #efa5ca;
 }
 #dashboard-mestre[data-gm-botoes="grafite"] {
     --gm-botoes-face: linear-gradient(#494e54, #26292d);
@@ -812,6 +811,25 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
 #dashboard-mestre[data-gm-botoes="roxo"] {
     --gm-botoes-face: linear-gradient(#523d6a, #302240);
     --gm-botoes-borda: #ae99ce;
+}
+#dashboard-mestre[data-gm-botoes="prata"] {
+    --gm-botoes-face: linear-gradient(155deg, #a1afbc, #606d7b 17%, #35414c 53%, #526271 70%, #303a43);
+    --gm-botoes-borda: #d2dce5;
+}
+#dashboard-mestre[data-gm-botoes="sangue"] {
+    --gm-botoes-face: linear-gradient(#a22b38, #741824 52%, #460c18);
+    --gm-botoes-borda: #f68b91;
+}
+#dashboard-mestre[data-gm-botoes="ferrugem"] {
+    --gm-botoes-face: radial-gradient(ellipse at 92% 17%, #d4803522, transparent 42%),
+        linear-gradient(#a04c22, #713418 56%, #482116);
+    --gm-botoes-borda: #de9c66;
+}
+#dashboard-mestre[data-gm-botoes="dragao"] {
+    --gm-botoes-face: repeating-linear-gradient(55deg, #ddb9721c 0 1px, transparent 1px 9px),
+        repeating-linear-gradient(-55deg, #ddb9721c 0 1px, transparent 1px 9px),
+        linear-gradient(160deg, #564678, #292945 62%, #191b30);
+    --gm-botoes-borda: #dbb36c;
 }
 #dashboard-mestre[data-gm-letras="preto"] {
     --gm-letras: #14110e;
