@@ -1233,6 +1233,26 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
     #dashboard-mestre .gm-dashboard-shell button { transition: none; }
 }
 
+#dashboard-mestre:is(:not([data-gm-botoes]), [data-gm-botoes="padrao"]) .gm-dashboard-shell button:not(.botao-fechar) {
+    --gm-botoes-face: var(--gm-marrom-metal);
+    --gm-botoes-borda: var(--gm-marrom-borda);
+    background: var(--gm-botoes-face) !important;
+    border-color: var(--gm-botoes-borda) !important;
+}
+#dashboard-mestre:is(:not([data-gm-botoes]), [data-gm-botoes="padrao"]) .gm-dashboard-shell button:not(.botao-fechar):disabled {
+    --gm-botoes-face: linear-gradient(#44382d, #302720);
+    --gm-botoes-borda: #76614d;
+}
+#dashboard-mestre:is(:not([data-gm-botoes]), [data-gm-botoes="padrao"]) .gm-dashboard-shell button:is(
+    .ativa, [aria-pressed="true"], [data-trilha-categoria][aria-expanded="true"]
+):not(:disabled) {
+    box-shadow: inset 0 0 0 2px #f2d4a0, inset 0 -3px #24170f, 0 2px #160f09;
+}
+#dashboard-mestre[data-gm-botoes="padrao"][data-gm-letras="preto"] .gm-dashboard-shell button:not(.botao-fechar, :disabled) {
+    background: linear-gradient(var(--gm-fundo-letras), #d8c7a7) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
+        var(--gm-botoes-face) !important;
+}
+
 :is(.botao-fechar, #dashboard-mestre .gm-dashboard-shell button.botao-fechar:not(:disabled)) {
     position: relative;
     display: grid;
