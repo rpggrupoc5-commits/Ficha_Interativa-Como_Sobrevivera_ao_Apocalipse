@@ -4695,18 +4695,39 @@ function rolagemMostrarAnimacao(rolagem) {
     rolagemMostrarDadosVisuais(palco, rolagem);
 
     resultado.replaceChildren();
-    const agrupada = rolagemAdicionarResultados(resultado, rolagem);
     const total = document.createElement('strong');
-    total.textContent = agrupada
-        ? `Total geral: ${rolagem.total}`
-        : `${rolagem.expressao} — Resultado: ${rolagem.total}`;
-    resultado.appendChild(total);
-    const percentis = [...palco.querySelectorAll('.dado-percentil-total')];
-    if (percentis.length) {
-        const resumo = document.createElement('small');
-        resumo.className = 'rolagem-resumo-percentis';
-        resumo.textContent = percentis.map(percentil => percentil.textContent).join('  •  ');
-        resultado.appendChild(resumo);
+    const teste = /^([A-Z]+) (\d+(?:,\d+)?)%([+-]\d+)?=(\d+) (SUCESSO|FALHA) 1d100$/i.exec(rolagem.expressao || '');
+    if (teste) {
+        const [, atributo, base, ajuste, limite] = teste;
+        const nome = { FOR: 'Força', DES: 'Destreza', ESQ: 'Esquiva' }[atributo.toUpperCase()] || atributo;
+        const tipo = document.createElement('p');
+        tipo.className = 'rolagem-teste-tipo';
+        tipo.textContent = `Teste de ${nome} · D100`;
+        total.className = 'rolagem-teste-numero';
+        total.textContent = `Resultado: ${rolagem.total}`;
+        const regra = document.createElement('p');
+        regra.className = 'rolagem-teste-regra';
+        regra.textContent = `Para passar, tire ${limite} ou menos.`;
+        resultado.append(tipo, total, regra);
+        if (ajuste) {
+            const detalhes = document.createElement('small');
+            detalhes.className = 'rolagem-conta-dados';
+            detalhes.textContent = `Chance inicial: ${base}% · ${Number(ajuste) > 0 ? 'Bônus' : 'Penalidade'}: ${ajuste}`;
+            resultado.appendChild(detalhes);
+        }
+    } else {
+        const agrupada = rolagemAdicionarResultados(resultado, rolagem);
+        total.textContent = agrupada
+            ? `Total geral: ${rolagem.total}`
+            : `${rolagem.expressao} — Resultado: ${rolagem.total}`;
+        resultado.appendChild(total);
+        const percentis = [...palco.querySelectorAll('.dado-percentil-total')];
+        if (percentis.length) {
+            const resumo = document.createElement('small');
+            resumo.className = 'rolagem-resumo-percentis';
+            resumo.textContent = percentis.map(percentil => percentil.textContent).join('  •  ');
+            resultado.appendChild(resumo);
+        }
     }
     const resultadoTeste = String(rolagem.expressao || '').match(/\b(SUCESSO|FALHA)\b/i)?.[1]?.toUpperCase();
     if (destaqueStatus) {
