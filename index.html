@@ -2271,6 +2271,7 @@
                         <aside class="gm-chat-lista" aria-label="Conversas">
                             <button type="button" class="comm-conversa-item ativa" id="comm-chat-geral" aria-pressed="true"><strong><i class="fa-solid fa-tower-broadcast mr-1" aria-hidden="true"></i>Grupo Geral</strong><small>Todos os jogadores</small></button>
                             <h3 class="text-sm font-bold text-sky-200 mt-3 mb-2">Conversas privadas</h3>
+                            <p id="comm-lista-estado" class="text-sm text-slate-200" role="status"></p>
                             <div id="comm-master-conversas-lista" class="gm-chat-jogadores"><p>Carregando jogadores…</p></div>
                             <button type="button" class="comm-conversa-item" id="comm-chat-varios" aria-pressed="false"><strong><i class="fa-solid fa-users mr-1" aria-hidden="true"></i>Enviar para vários</strong></button>
                             <button type="button" class="comm-conversa-item" id="comm-chat-registro" aria-pressed="false"><strong><i class="fa-solid fa-clock-rotate-left mr-1" aria-hidden="true"></i>Todos os registros</strong></button>
@@ -2282,6 +2283,8 @@
                                 <button type="button" class="gm-chat-voltar btn-metal px-3 py-2 rounded" id="comm-chat-voltar">‹ Voltar</button>
                                 <h3 id="comm-master-conversa-titulo" tabindex="-1" class="font-bold text-lg text-sky-100">Grupo Geral</h3>
                             </header>
+                            <p id="comm-master-conexao" class="px-3 text-sm text-amber-200" role="status"></p>
+                            <button type="button" id="comm-chat-anteriores" class="btn-metal mx-3 my-2 px-3 py-2 rounded" hidden>Ver mensagens anteriores</button>
                             <div id="comm-master-historico" class="comm-chat-list" role="region" aria-label="Histórico de mensagens" tabindex="0"></div>
                             <details class="gm-chat-manage">
                                 <summary>
@@ -2872,6 +2875,8 @@
     <div id="comm-modal-jogador" class="comm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="comm-modal-titulo">
         <div class="comm-modal-card">
             <div class="flex justify-between items-center gap-3 border-b border-slate-700 pb-3"><div><h2 id="comm-modal-titulo" class="fonte-titulo text-2xl text-sky-200">CANAL DE COMUNICAÇÃO</h2><p class="text-xs text-slate-400">Mensagens recebidas e enviadas</p></div><button id="comm-fechar-modal" type="button" class="botao-fechar" aria-label="Fechar canal de comunicação" title="Fechar canal de comunicação"></button></div>
+            <p id="comm-jogador-conexao" class="text-sm text-amber-200" role="status"></p>
+            <button type="button" id="comm-jogador-reconectar" class="btn-metal px-3 py-2 rounded" hidden>Reconectar rádio</button>
             <div id="comm-jogador-historico" class="comm-chat-list"></div>
             <div class="border-t border-slate-700 pt-3"><textarea id="comm-jogador-texto" rows="2" maxlength="2000" placeholder="Digite uma resposta para o Mestre..." class="w-full rounded bg-slate-900 border border-slate-600 p-3 text-white"></textarea><div class="flex justify-end mt-2"><button id="comm-jogador-enviar" class="rounded bg-sky-700 hover:bg-sky-600 px-5 py-2 font-bold">ENVIAR</button></div></div>
         </div>
@@ -2990,8 +2995,8 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="ficha-abrigo.js?v=talentos-diario"></script>
-    <script type="module" src="script.js?v=rolagem-privacidade-1"
+    <script type="module" src="ficha-abrigo.js?v=radio-2"></script>
+    <script type="module" src="script.js?v=comunicacao-2"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

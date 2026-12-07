@@ -145,7 +145,8 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
             const nome = document.createElement('strong');
             nome.textContent = mensagem.senderName || 'Jogador';
             const horario = document.createElement('time');
-            if (mensagem.criadoEmMs) horario.textContent = relogio.format(new Date(mensagem.criadoEmMs));
+            const instante = Number(mensagem.criadoEmMs) || mensagem.criadoEm?.toMillis?.() || 0;
+            if (instante && Number.isFinite(new Date(instante).getTime())) horario.textContent = relogio.format(instante);
             const texto = document.createElement('span');
             texto.textContent = mensagem.texto || 'Nova comunicação';
             botao.append(nome, horario, texto);

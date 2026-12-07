@@ -34,7 +34,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
-import { criarRadioMestre } from './radio-mestre.js?v=som-1';
+import { criarRadioMestre } from './radio-mestre.js?v=som-2';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
     GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=sincronia-1';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
@@ -301,14 +301,21 @@ function adicionarArmaNaFicha() {
 // =====================================================
 let commUnsubscribers = [];
 let commJogadores = [];
+let commContatos = [];
+let commDestinosGerais = [];
+let commFichasPorConta = new Map();
+let commLimiteHistorico = 100;
+let commExclusaoEmCurso = false;
 let commMensagens = new Map();
 let commConversaSelecionadaUid = 'geral';
 let commEnvioMestreEmCurso = false;
 const commRascunhosMestre = new Map();
 let commAlertaAtivo = false;
+let commAlertaFim = 0;
 let commAlertaTimer = null;
 let commPausaTimer = null;
 let commMensagemAlerta = null;
+const commLidasJogador = new Set();
 let radioMestre = null;
 let trilhaMestre = null;
 let trilhaJogador = null;
@@ -1041,6 +1048,9 @@ onAuthStateChanged(auth, async (user) => {
             if (emailEhDoMestre) {
                 iniciarComunicacaoMestre();
                 await carregarDashboardMestre();
+                if (parametros().get('comunicacao') === '1') {
+                    document.querySelector('[data-gm-open="comunicacao"]')?.click();
+                }
             } else {
                 await carregarDashboardJogador();
             }
@@ -1055,6 +1065,10 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('aviso-verificacao-mestre')?.classList.add('hidden');
         rolagemPararListener();
         commLimparListeners();
+        commPararAlerta();
+        commMensagemAlerta = null;
+        document.getElementById('walkie-led').removeAttribute('data-mensagem-pendente');
+        commLidasJogador.clear();
         radioMestre?.reiniciar();
         trilhaMestre?.reiniciar();
         ultimoArquivoGrandeTrilha = null;
@@ -1088,6 +1102,7 @@ async function abrirRotaFicha(fichaId, veioDeConvite) {
     if (mestreLogado) {
         modoAcesso = "mestre";
         ehConvidado = false;
+        document.getElementById('walkie-screen-main').textContent = 'CENTRAL DO MESTRE';
         try {
             await carregarFicha();
             aplicarPermissoesNaTela();
@@ -1101,11 +1116,11 @@ async function abrirRotaFicha(fichaId, veioDeConvite) {
     if (fichaId === usuarioAtual.uid) {
         modoAcesso = "dono";
         ehConvidado = false;
+        iniciarComunicacaoJogador();
         try {
             await carregarFicha();
             aplicarPermissoesNaTela();
             configurarAutosave();
-            iniciarComunicacaoJogador();
         } catch (e) {
             alert(`Erro ao carregar ficha (${e.code || 'desconhecido'}): ${e.message}`);
         }
@@ -1117,10 +1132,10 @@ async function abrirRotaFicha(fichaId, veioDeConvite) {
         const permissao = acessoSnap.data().permissao || "visualizar";
         modoAcesso = permissao === "editar" ? "convidado-editar" : "convidado-visualizar";
         ehConvidado = true;
+        iniciarComunicacaoJogador();
         try {
             await carregarFicha();
             aplicarPermissoesNaTela();
-            iniciarComunicacaoJogador();
             mostrarBannerConvidado(`Acesso como <b>${permissao === 'editar' ? 'EDITOR' : 'VISUALIZADOR'}</b>.<br><span class="text-sm">Seu UID: ${usuarioAtual.uid}</span>`);
             if (modoAcesso === "convidado-editar") configurarAutosave();
             monitorarRevogacao(fichaId);
@@ -1135,10 +1150,10 @@ async function abrirRotaFicha(fichaId, veioDeConvite) {
         if (donoSnap.exists() && donoSnap.data().proprietarioUid === usuarioAtual.uid) {
             modoAcesso = "dono";
             ehConvidado = false;
+            iniciarComunicacaoJogador();
             await carregarFicha();
             aplicarPermissoesNaTela();
             configurarAutosave();
-            iniciarComunicacaoJogador();
             return;
         }
     } catch (e) {}
@@ -3411,32 +3426,34 @@ function commEhMestre() { return !!usuarioAtual && (usuarioAtual.email || '').tr
 function commLimparListeners() { commUnsubscribers.forEach(fn => { try { fn(); } catch(e) {} }); commUnsubscribers = []; }
 function commPararAlerta() {
     commAlertaAtivo = false;
+    commAlertaFim = 0;
     if (commAlertaTimer) clearTimeout(commAlertaTimer);
     if (commPausaTimer) clearTimeout(commPausaTimer);
     commAlertaTimer = null; commPausaTimer = null;
     try { commRadioAudio.pause(); commRadioAudio.currentTime = 0; } catch(e) {}
     const led = document.getElementById('walkie-led'); if (led) led.classList.remove('ativo');
 }
-function commTocarCicloRadio(fim) {
-    if (!commAlertaAtivo || Date.now() >= fim) { commPararAlerta(); return; }
+function commTocarCicloRadio() {
+    if (!commAlertaAtivo || Date.now() >= commAlertaFim) { commPararAlerta(); return; }
     try { commRadioAudio.currentTime = 0; } catch(e) {}
 
     const proximaPausa = () => {
         if (!commAlertaAtivo) return;
-        if (Date.now() >= fim) { commPararAlerta(); return; }
-        commPausaTimer = setTimeout(() => commTocarCicloRadio(fim), 3000);
+        if (Date.now() >= commAlertaFim) { commPararAlerta(); return; }
+        commPausaTimer = setTimeout(commTocarCicloRadio, 3000);
     };
 
     commRadioAudio.onended = proximaPausa;
 
     commRadioAudio.play().catch((e) => {
         console.warn("Áudio bloqueado pelo navegador. Aguardando interação.", e);
-        commPausaTimer = setTimeout(() => commTocarCicloRadio(fim), 3000);
+        if (commAlertaAtivo) commPausaTimer = setTimeout(commTocarCicloRadio, 3000);
     });
 }
 function commIniciarAlerta(mensagem) {
     const fim = Number(mensagem.alertaAteMs || (Number(mensagem.criadoEmMs || Date.now()) + 30000));
-    if (fim <= Date.now()) return;
+    if (!Number.isFinite(fim) || fim <= Date.now()) return;
+    commAlertaFim = fim;
     commMensagemAlerta = mensagem;
     const tela = document.getElementById('walkie-screen-main');
     const arquivo = lerArquivoDrive(mensagem);
@@ -3449,7 +3466,7 @@ function commIniciarAlerta(mensagem) {
     }
     commAlertaAtivo = true;
     commAlertaTimer = setTimeout(commPararAlerta, Math.max(0, fim - Date.now()));
-    commTocarCicloRadio(fim);
+    commTocarCicloRadio();
 }
 function commFormatarHora(ms) { try { return new Date(ms).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); } catch(e) { return ''; } }
 
@@ -3463,11 +3480,13 @@ function commCriarElementoMensagem(m, paraMestre=false) {
     let nomeExibir = m.senderName || (m.senderUid === 'MESTRE' ? 'Mestre' : 'Jogador');
     if (isMine && !paraMestre) nomeExibir = 'Você';
     const remetente = document.createElement('span');
-    const destinatario = paraMestre ? ` ➔ ${m.recipientName || m.recipientUid}` : '';
+    const destinatario = m.grupoId === 'grupo_geral' ? ' · Grupo Geral'
+        : paraMestre ? ` ➔ ${m.recipientName || m.recipientUid}` : '';
     remetente.textContent = `${nomeExibir}${destinatario}`;
 
     const horario = document.createElement('span');
-    horario.textContent = commFormatarHora(Number(m.criadoEmMs || Date.now()));
+    const instante = commDataMensagem(m);
+    horario.textContent = instante ? commFormatarHora(instante) : '';
 
     meta.append(remetente, horario);
     div.appendChild(meta);
@@ -3504,7 +3523,7 @@ function commCriarElementoMensagem(m, paraMestre=false) {
         apagar.type='button';
         apagar.className='block text-red-300 hover:text-red-100';
         apagar.textContent='Excluir mensagem';
-        apagar.onclick=()=>commExcluirMensagem(m);
+        apagar.onclick=()=>commExcluirMensagens([m.id]);
         div.appendChild(apagar);
     }
     return div;
@@ -3557,25 +3576,50 @@ function commRenderizarHistoricoJogador() {
     alvo.scrollTop = alvo.scrollHeight;
 }
 
-function commRenderizarHistoricoMestre() {
+function commDataMensagem(mensagem) {
+    return Number(mensagem.criadoEmMs) || mensagem.criadoEm?.toMillis?.() || 0;
+}
+
+function commChaveGrupoGeral(mensagem) {
+    const instante = commDataMensagem(mensagem);
+    if (mensagem.grupoId !== 'grupo_geral' || mensagem.senderUid !== 'MESTRE' || !instante) return null;
+    return JSON.stringify([instante, mensagem.tipo, mensagem.texto, mensagem.mediaPath]);
+}
+
+function commRenderizarHistoricoMestre(opcoes = {}) {
     const alvo = document.getElementById('comm-master-historico');
+    const anteriores = document.getElementById('comm-chat-anteriores');
     const conversa = commConversaSelecionadaUid;
-    if (!alvo || conversa === 'varios') return;
+    if (!alvo) return;
+    if (conversa === 'varios') {
+        anteriores.hidden = true;
+        return;
+    }
 
+    const grupos = new Set();
+    const uid = conversa.slice('privado:'.length);
     const lista = [...commMensagens.values()].filter(mensagem => {
-        if (conversa === 'registro') return true;
-        if (conversa === 'geral') return mensagem.grupoId === 'grupo_geral';
-        const uid = conversa.slice('privado:'.length);
-        return mensagem.grupoId !== 'grupo_geral'
-            && (mensagem.senderUid === uid || mensagem.recipientUid === uid);
-    }).sort((a, b) => Number(a.criadoEmMs || 0) - Number(b.criadoEmMs || 0));
+        if (conversa === 'geral' && mensagem.grupoId !== 'grupo_geral') return false;
+        if (conversa.startsWith('privado:') && (mensagem.grupoId === 'grupo_geral'
+            || (mensagem.senderUid !== uid && mensagem.recipientUid !== uid))) return false;
+        const chave = commChaveGrupoGeral(mensagem);
+        if (!chave) return true;
+        if (grupos.has(chave)) return false;
+        grupos.add(chave);
+        return true;
+    }).sort((a, b) => commDataMensagem(a) - commDataMensagem(b));
 
+    anteriores.hidden = lista.length <= commLimiteHistorico;
     const selecionadas = new Set([...alvo.querySelectorAll('.comm-mensagem-checkbox:checked')]
         .map(caixa => caixa.dataset.messageId));
+    const alturaAnterior = alvo.scrollHeight;
+    const posicao = alvo.scrollTop;
+    const pertoDoFim = alturaAnterior - alvo.clientHeight - posicao < 60;
     alvo.replaceChildren();
-    lista.slice(-100).forEach(mensagem => {
+    lista.slice(-commLimiteHistorico).forEach(mensagem => {
         const elemento = commCriarElementoMensagem(mensagem, true);
-        elemento.querySelector('.comm-mensagem-checkbox').checked = selecionadas.has(mensagem.id);
+        const caixa = elemento.querySelector('.comm-mensagem-checkbox');
+        if (caixa) caixa.checked = selecionadas.has(mensagem.id);
         alvo.appendChild(elemento);
     });
     if (!lista.length) {
@@ -3584,7 +3628,8 @@ function commRenderizarHistoricoMestre() {
         aviso.textContent = 'Nenhuma mensagem nesta conversa.';
         alvo.appendChild(aviso);
     }
-    alvo.scrollTop = alvo.scrollHeight;
+    alvo.scrollTop = opcoes.anteriores ? posicao + alvo.scrollHeight - alturaAnterior
+        : pertoDoFim ? alvo.scrollHeight : posicao;
     commAtualizarContadorExclusao();
 }
 
@@ -3596,6 +3641,8 @@ function commSelecionarConversaMestre(conversa, moverFoco = true) {
     if (mudou) {
         commRascunhosMestre.set(commConversaSelecionadaUid, campo.value);
         commConversaSelecionadaUid = conversa;
+        commLimiteHistorico = 100;
+        document.querySelector('#central-comunicacao-mestre .gm-chat-manage').open = false;
         campo.value = commRascunhosMestre.get(conversa) || '';
         document.getElementById('comm-master-historico').replaceChildren();
         document.getElementById('comm-chat-retorno').textContent = '';
@@ -3609,11 +3656,11 @@ function commSelecionarConversaMestre(conversa, moverFoco = true) {
         botao.classList.toggle('ativa', ativa);
         botao.setAttribute('aria-pressed', String(ativa));
     });
-    const jogador = commJogadores.find(u => 'privado:' + u.uid === conversa);
+    const jogador = commContatos.find(u => 'privado:' + u.uid === conversa);
     const titulo = document.getElementById('comm-master-conversa-titulo');
     titulo.textContent = {
         geral: 'Grupo Geral', varios: 'Enviar para vários', registro: 'Todos os registros'
-    }[conversa] || jogador?.nome || jogador?.email || 'Jogador';
+    }[conversa] || jogador?.rotulo || 'Jogador';
     document.getElementById('comm-chat-destinos').hidden = conversa !== 'varios';
     document.getElementById('comm-chat-composer').hidden = conversa === 'registro';
     document.getElementById('comm-master-historico').hidden = conversa === 'varios';
@@ -3629,12 +3676,12 @@ function commAtualizarDestinosMestre() {
     const botao = document.getElementById('comm-master-enviar');
     const destino = document.getElementById('comm-chat-para');
     if (!botao || !destino) return;
-    const jogador = commJogadores.find(u => 'privado:' + u.uid === conversa);
-    const disponivel = conversa === 'geral' ? commJogadores.length > 0
+    const jogador = commContatos.find(u => 'privado:' + u.uid === conversa);
+    const disponivel = conversa === 'geral' ? commDestinosGerais.length > 0
         : conversa === 'varios' ? marcados.length > 0 : Boolean(jogador);
     destino.textContent = conversa === 'geral' ? 'Para: Grupo Geral'
         : conversa === 'varios' ? 'Para: ' + (marcados.length ? marcados.length + ' jogador(es)' : 'selecione jogadores')
-        : 'Para: ' + (jogador?.nome || jogador?.email || 'Jogador');
+        : 'Para: ' + (jogador?.rotulo || 'Jogador');
     botao.disabled = commEnvioMestreEmCurso || !disponivel;
 }
 
@@ -3644,8 +3691,8 @@ function commAtualizarListaConversasMestre() {
     const marcados = new Set([...destinos.querySelectorAll('input:checked')].map(caixa => caixa.value));
     lista.replaceChildren();
     destinos.replaceChildren();
-    for (const jogador of commJogadores) {
-        const nome = jogador.nome || jogador.email || 'Jogador';
+    for (const jogador of commContatos) {
+        const nome = jogador.rotulo;
         const conversa = 'privado:' + jogador.uid;
         const botao = document.createElement('button');
         botao.type = 'button';
@@ -3664,30 +3711,74 @@ function commAtualizarListaConversasMestre() {
         rotulo.append(caixa, document.createTextNode(nome));
         destinos.appendChild(rotulo);
     }
-    if (!commJogadores.length) {
+    if (!commContatos.length) {
         lista.textContent = 'Nenhum jogador cadastrado.';
         destinos.textContent = 'Nenhum jogador cadastrado.';
     }
     const conversa = commConversaSelecionadaUid;
-    const ativa = conversa.startsWith('privado:') && !commJogadores.some(u => 'privado:' + u.uid === conversa)
+    const ativa = conversa.startsWith('privado:') && !commContatos.some(u => 'privado:' + u.uid === conversa)
         ? 'geral' : conversa;
     commSelecionarConversaMestre(ativa, false);
 }
 
+function commAtualizarContatos() {
+    const contas = new Map(commJogadores.map(jogador => [jogador.uid, jogador]));
+    for (const [uid, ficha] of commFichasPorConta) {
+        if (!contas.has(uid)) contas.set(uid, { uid, nome: ficha.nome });
+    }
+    commDestinosGerais = [...contas.values()];
+    for (const mensagem of commMensagens.values()) {
+        if (mensagem.recipientUid === 'MESTRE' && mensagem.senderUid && !contas.has(mensagem.senderUid)) {
+            contas.set(mensagem.senderUid, { uid: mensagem.senderUid, nome: mensagem.senderName || 'Convidado' });
+        }
+    }
+    const contatos = [...contas.values()].map(contato => {
+        const conta = contato.nome || contato.email || 'Jogador';
+        const fichas = [...(commFichasPorConta.get(contato.uid)?.personagens || [])].sort().join(', ');
+        return { ...contato, rotulo: fichas && fichas !== conta ? fichas + ' · ' + conta : conta };
+    }).sort((a, b) => a.rotulo.localeCompare(b.rotulo, 'pt-BR'));
+    if (contatos.length !== commContatos.length || contatos.some((c, i) =>
+        c.uid !== commContatos[i]?.uid || c.rotulo !== commContatos[i]?.rotulo)) {
+        commContatos = contatos;
+        commAtualizarListaConversasMestre();
+    } else {
+        commAtualizarDestinosMestre();
+    }
+}
+
 async function commCarregarJogadores() {
     if (!commEhMestre()) return;
-    try {
-        const snap = await getDocs(collection(db, 'usuarios'));
-        commJogadores = snap.docs.map(d => ({ ...d.data(), uid: d.id }))
-            .filter(u => (u.email || '').toLowerCase() !== emailMestre.toLowerCase())
+    const mestre = usuarioAtual;
+    const estado = document.getElementById('comm-lista-estado');
+    estado.textContent = 'Atualizando jogadores…';
+    const [contas, fichas] = await Promise.allSettled([
+        getDocs(collection(db, 'usuarios')),
+        getDocs(collection(db, 'fichas'))
+    ]);
+    if (usuarioAtual !== mestre) return;
+    if (contas.status === 'fulfilled') {
+        commJogadores = contas.value.docs.map(d => ({ ...d.data(), uid: d.id }))
+            .filter(u => u.uid !== mestre.uid && (u.email || '').trim().toLowerCase() !== emailMestre.toLowerCase())
             .sort((a, b) => (a.nome || a.email || '').localeCompare(b.nome || b.email || '', 'pt-BR'));
         rolagemAtualizarDestinatariosMestre();
-        commAtualizarListaConversasMestre();
         trilhaMestre?.jogadores(commJogadores);
-    } catch (erro) {
-        console.error(erro);
-        document.getElementById('comm-master-conversas-lista').textContent = 'Erro ao carregar jogadores. Tente atualizar.';
     }
+    if (fichas.status === 'fulfilled') {
+        commFichasPorConta = new Map();
+        for (const docFicha of fichas.value.docs) {
+            const { proprietarioUid: uid, proprietarioNome, nome, tipo } = docFicha.data();
+            if (!uid || uid === mestre.uid || tipo === 'pdm') continue;
+            if (!commFichasPorConta.has(uid)) {
+                commFichasPorConta.set(uid, { nome: proprietarioNome || nome || 'Jogador', personagens: new Set() });
+            }
+            if (nome) commFichasPorConta.get(uid).personagens.add(nome);
+        }
+    }
+    commAtualizarContatos();
+    const falhas = [contas, fichas].filter(resultado => resultado.status === 'rejected');
+    falhas.forEach(resultado => console.error('Falha ao carregar destinatários do rádio:', resultado.reason));
+    if (!commContatos.length) commAtualizarListaConversasMestre();
+    estado.textContent = falhas.length ? 'A lista pode estar incompleta. Use Atualizar jogadores para tentar de novo.' : '';
 }
 
 async function commEnviarPara(destinatario, nomeDestinatario, texto, grupoId, lote = null, horario = Date.now(), idMensagem = null, notificar = true) {
@@ -3718,8 +3809,8 @@ async function commEnviarMestre(evento) {
     const retorno = document.getElementById('comm-chat-retorno');
     const texto = campo.value.trim();
     const marcados = new Set([...document.querySelectorAll('#comm-master-lista-jogadores input:checked')].map(el => el.value));
-    const jogadores = commJogadores.filter(u => conversa === 'geral'
-        || (conversa === 'varios' ? marcados.has(u.uid) : conversa === 'privado:' + u.uid));
+    const jogadores = conversa === 'geral' ? commDestinosGerais : commContatos.filter(u =>
+        conversa === 'varios' ? marcados.has(u.uid) : conversa === 'privado:' + u.uid);
     if (!jogadores.length || !texto) {
         retorno.textContent = !jogadores.length ? 'Escolha um destinatário.' : 'Digite uma mensagem.';
         return;
@@ -3746,7 +3837,7 @@ async function commEnviarMestre(evento) {
         }
     } catch (erro) {
         console.error(erro);
-        retorno.textContent = erro.message || 'Não foi possível enviar. Tente novamente.';
+        if (commConversaSelecionadaUid === conversa) retorno.textContent = erro.message || 'Não foi possível enviar. Tente novamente.';
     } finally {
         commEnvioMestreEmCurso = false;
         commAtualizarDestinosMestre();
@@ -3754,56 +3845,71 @@ async function commEnviarMestre(evento) {
 }
 
 async function commEnviarJogador() {
-    const texto=document.getElementById('comm-jogador-texto')?.value.trim()||'';
-    if(!texto){alert('Digite uma mensagem antes de enviar.');return;}
-    const btn=document.getElementById('comm-jogador-enviar');btn.disabled=true;btn.textContent='ENVIANDO...';
-    try{await commEnviarPara('MESTRE','Mestre',texto,'privado_mestre');document.getElementById('comm-jogador-texto').value='';}
-    catch(e){console.error(e);alert(e.message||'Não foi possível enviar.');}
-    finally{btn.disabled=false;btn.textContent='ENVIAR';}
-}
-
-async function commExcluirMensagem(m) {
-    if(!commEhMestre()||!confirm('Excluir esta mensagem para o destinatário?')) return;
-    try{await deleteDoc(doc(db,'comunicacoes',m.id));}
-    catch(e){console.error(e);alert('Não foi possível excluir a mensagem: '+e.message);}
+    const campo = document.getElementById('comm-jogador-texto');
+    const botao = document.getElementById('comm-jogador-enviar');
+    if (!usuarioAtual || commEhMestre() || botao.disabled) return;
+    const texto = campo.value.trim();
+    if (!texto) {
+        alert('Digite uma mensagem antes de enviar.');
+        campo.focus();
+        return;
+    }
+    botao.disabled = true;
+    botao.textContent = 'ENVIANDO…';
+    try {
+        await commEnviarPara('MESTRE', 'Mestre', texto, 'privado_mestre');
+        if (campo.value.trim() === texto) campo.value = '';
+    } catch (erro) {
+        console.error('Falha ao enviar mensagem ao Mestre:', erro);
+        alert(erro.message || 'Não foi possível enviar.');
+    } finally {
+        botao.disabled = false;
+        botao.textContent = 'ENVIAR';
+    }
 }
 
 function commAtualizarContadorExclusao() {
-    const selecionadas = document.querySelectorAll('#comm-master-historico .comm-mensagem-checkbox:checked');
+    const quantidade = document.querySelectorAll('#comm-master-historico .comm-mensagem-checkbox:checked').length;
     const botao = document.getElementById('comm-excluir-mensagens');
-    if (botao) botao.textContent = `EXCLUIR SELECIONADAS (${selecionadas.length})`;
+    botao.disabled = commExclusaoEmCurso || quantidade === 0;
+    botao.textContent = commExclusaoEmCurso ? 'Excluindo…' : `Excluir selecionadas (${quantidade})`;
+    document.getElementById('comm-selecionar-mensagens').disabled = commExclusaoEmCurso
+        || !document.querySelector('#comm-master-historico .comm-mensagem-checkbox');
 }
 
-async function commExcluirMensagensSelecionadas() {
-    const selecionadas = [...document.querySelectorAll('#comm-master-historico .comm-mensagem-checkbox:checked')];
-    const ids = [...new Set(selecionadas.map(el => el.dataset.messageId).filter(Boolean))];
-
-    if (!ids.length) {
-        alert('Selecione pelo menos uma mensagem.');
-        return;
+async function commExcluirMensagens(selecionadas) {
+    if (!commEhMestre() || commExclusaoEmCurso) return;
+    const porExcluir = selecionadas.map(id => commMensagens.get(id))
+        .filter(mensagem => mensagem && !rolagemIdDaMensagem(mensagem));
+    if (!porExcluir.length) return;
+    const grupos = new Set(porExcluir.map(commChaveGrupoGeral).filter(Boolean));
+    const ids = new Set(porExcluir.map(mensagem => mensagem.id));
+    for (const mensagem of commMensagens.values()) {
+        if (grupos.has(commChaveGrupoGeral(mensagem))) ids.add(mensagem.id);
     }
+    if (!confirm(`Excluir ${porExcluir.length} mensagem(ns) do histórico de todos os destinatários?`)) return;
 
-    if (!confirm(`Deseja excluir ${ids.length} mensagem(ns)? Elas também desaparecerão do histórico dos jogadores.`)) return;
-
-    const botao = document.getElementById('comm-excluir-mensagens');
-    if (botao) {
-        botao.disabled = true;
-        botao.textContent = 'EXCLUINDO...';
-    }
-
+    const retorno = document.getElementById('comm-chat-retorno');
+    const conversa = commConversaSelecionadaUid;
+    const documentos = [...ids];
+    commExclusaoEmCurso = true;
+    commAtualizarContadorExclusao();
     try {
-        await Promise.all(ids.map(id => deleteDoc(doc(db, 'comunicacoes', id))));
-        ids.forEach(id => commMensagens.delete(id));
-        commRenderizarHistoricoMestre();
-        commRenderizarHistoricoJogador();
-    } catch (e) {
-        console.error(e);
-        alert('Não foi possível excluir todas as mensagens. Atualize o histórico e tente novamente.');
-    } finally {
-        if (botao) {
-            botao.disabled = false;
-            commAtualizarContadorExclusao();
+        for (let inicio = 0; inicio < documentos.length; inicio += 500) {
+            const parte = documentos.slice(inicio, inicio + 500);
+            const lote = writeBatch(db);
+            parte.forEach(id => lote.delete(doc(db, 'comunicacoes', id)));
+            await lote.commit();
+            parte.forEach(id => commMensagens.delete(id));
         }
+        if (commConversaSelecionadaUid === conversa) retorno.textContent = 'Mensagem(ns) excluída(s).';
+    } catch (erro) {
+        console.error('Falha ao excluir mensagens:', erro);
+        alert('Não foi possível concluir a exclusão. As mensagens restantes podem ser selecionadas novamente.');
+    } finally {
+        commExclusaoEmCurso = false;
+        commRenderizarHistoricoMestre();
+        commAtualizarContadorExclusao();
     }
 }
 
@@ -4021,6 +4127,15 @@ function configurarRecepcaoTrilha() {
 }
 
 function commAbrirModalJogador() {
+    if (commEhMestre()) {
+        window.open(window.location.pathname + '?comunicacao=1', '_blank', 'noopener');
+        return;
+    }
+    for (const mensagem of commMensagens.values()) {
+        if (mensagem.recipientUid === usuarioAtual?.uid) commLidasJogador.add(mensagem.id);
+    }
+    commMensagemAlerta = null;
+    delete document.getElementById('walkie-led').dataset.mensagemPendente;
     commRadioAudio.play().then(() => { commRadioAudio.pause(); commRadioAudio.currentTime = 0; }).catch(() => {});
 
     commPararAlerta();
@@ -4048,13 +4163,21 @@ function commProcessarMensagensJogador(lista) {
         tocarSom(audioClique);
     }
 
+    if (modalAberto) recebidas.forEach(m => commLidasJogador.add(m.id));
+    const led = document.getElementById('walkie-led');
+    const anterior = commMensagemAlerta;
+    if (anterior && !commMensagens.has(anterior.id)) {
+        commMensagemAlerta = null;
+        commPararAlerta();
+        document.getElementById('walkie-screen-main').textContent = 'SEM NOVAS COMUNICAÇÕES';
+    }
     const pendente = recebidas
-        .filter(m => Number(m.alertaAteMs || 0) > Date.now())
-        .sort((a, b) => Number(b.criadoEmMs || 0) - Number(a.criadoEmMs || 0))[0];
-
-    if (pendente && !modalAberto && (!anteriores.has(pendente.id) || !commAlertaAtivo)) {
+        .filter(m => !commLidasJogador.has(m.id) && Number(m.alertaAteMs || 0) > Date.now())
+        .sort((a, b) => commDataMensagem(b) - commDataMensagem(a))[0];
+    if (pendente && !modalAberto && pendente.id !== anterior?.id) {
         commIniciarAlerta(pendente);
     }
+    led.toggleAttribute('data-mensagem-pendente', Boolean(commMensagemAlerta));
 
     rolagemReceberPeloRadio(lista);
 }
@@ -4062,6 +4185,11 @@ function commProcessarMensagensJogador(lista) {
 function iniciarComunicacaoMestre() {
     commLimparListeners();
     commMensagens = new Map();
+    commContatos = [];
+    commDestinosGerais = [];
+    commFichasPorConta = new Map();
+    const estado = document.getElementById('comm-master-conexao');
+    estado.textContent = 'Conectando ao histórico…';
     if (!radioMestre) {
         radioMestre = criarRadioMestre(document.getElementById('gm-radio-mestre'), uid => {
             const painelComunicacao = document.getElementById('gm-painel-comunicacao');
@@ -4088,18 +4216,23 @@ function iniciarComunicacaoMestre() {
     commCarregarJogadores();
     const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
         const registros = snap.docs.map(d => ({ ...d.data(), id: d.id }));
-        trilhaMestre.atualizar(registros, usuarioAtual?.uid);
+        estado.textContent = snap.metadata?.fromCache === true ? 'Conectando ao histórico…' : '';
         const mensagens = registros.filter(mensagem => !ehRegistroDaTrilha(mensagem));
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
-        radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true);
+        commAtualizarContatos();
         commRenderizarHistoricoMestre();
+        try { radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true); }
+        catch (erro) { console.error('Falha no visor do rádio do Mestre:', erro); }
+        try { trilhaMestre.atualizar(registros, usuarioAtual?.uid); }
+        catch (erro) { console.error('Falha ao atualizar mídia do Mestre:', erro); }
         const filtroRolagens = document.getElementById('rolagem-filtro-mestre')?.value;
         if (filtroRolagens && filtroRolagens !== 'todas' && snap.docChanges().some(({ doc }) => {
             const mensagem = doc.data();
             return mensagem.recipientUid === filtroRolagens && rolagemIdDaMensagem(mensagem);
         })) rolagemAtualizarLista();
     }, erro => {
-        document.querySelector('[data-radio-aviso]').textContent = 'Não foi possível receber mensagens. Atualize a página para reconectar.';
+        estado.textContent = 'Não foi possível carregar o histórico. Atualize a página para reconectar.';
+        document.querySelector('[data-radio-aviso]').textContent = estado.textContent;
         console.error('Falha ao ouvir central de comunicação:', erro);
     });
     commUnsubscribers.push(cancelar);
@@ -4111,7 +4244,19 @@ function iniciarComunicacaoJogador() {
     let recebidas = [], enviadas = [];
     configurarRecepcaoTrilha();
     let primeiraAtualizacao = true;
+    const falhas = new Set();
+    const estado = document.getElementById('comm-jogador-conexao');
+    const reconectar = document.getElementById('comm-jogador-reconectar');
+    estado.textContent = 'Carregando comunicações…';
+    reconectar.hidden = true;
+    const informarFalha = (fluxo, erro) => {
+        falhas.add(fluxo);
+        estado.textContent = 'Não foi possível carregar todas as mensagens do rádio.';
+        reconectar.hidden = false;
+        console.error('Falha no rádio do jogador (' + fluxo + '):', erro);
+    };
     const atualizar = () => {
+        if (!falhas.size) estado.textContent = '';
         const mensagens = [...new Map([...recebidas, ...enviadas].map(m => [m.id, m])).values()]
             .filter(mensagem => !ehRegistroDaTrilha(mensagem));
         if (primeiraAtualizacao || mensagens.length !== commMensagens.size || mensagens.some(m => !commMensagens.has(m.id))) {
@@ -4122,16 +4267,22 @@ function iniciarComunicacaoJogador() {
     const consultaRecebidas = query(collection(db, 'comunicacoes'), where('recipientUid', '==', usuarioAtual.uid));
     commUnsubscribers.push(onSnapshot(consultaRecebidas, { includeMetadataChanges: true }, snap => {
         recebidas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
-        if (snap.metadata?.fromCache !== true) {
-            trilhaJogador.atualizar(recebidas, usuarioAtual?.uid);
-        }
         atualizar();
-    }, erro => console.error('Falha ao carregar mensagens recebidas:', erro)));
-    commUnsubscribers.push(onSnapshot(query(collection(db,'comunicacoes'),where('senderUid','==',usuarioAtual.uid)),snap=>{enviadas=snap.docs.map(d=>({id:d.id,...d.data()}));atualizar();},e=>console.error('Falha ao carregar mensagens enviadas:',e)));
+        if (snap.metadata?.fromCache !== true) {
+            try { trilhaJogador.atualizar(recebidas, usuarioAtual?.uid); }
+            catch (erro) { console.error('Falha ao atualizar mídia do jogador:', erro); }
+        }
+    }, erro => informarFalha('recebidas', erro)));
+    const consultaEnviadas = query(collection(db, 'comunicacoes'), where('senderUid', '==', usuarioAtual.uid));
+    commUnsubscribers.push(onSnapshot(consultaEnviadas, snap => {
+        enviadas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+        atualizar();
+    }, erro => informarFalha('enviadas', erro)));
 }
 
 configurarRecepcaoTrilha();
 document.getElementById('comm-jogador-enviar')?.addEventListener('click', commEnviarJogador);
+document.getElementById('comm-jogador-reconectar')?.addEventListener('click', iniciarComunicacaoJogador);
 document.getElementById('comm-chat-composer')?.addEventListener('submit', commEnviarMestre);
 for (const conversa of ['geral', 'varios', 'registro']) {
     const botao = document.getElementById('comm-chat-' + conversa);
@@ -4174,7 +4325,14 @@ document.getElementById('comm-selecionar-mensagens')?.addEventListener('click', 
     commAtualizarContadorExclusao();
 });
 
-document.getElementById('comm-excluir-mensagens')?.addEventListener('click', commExcluirMensagensSelecionadas);
+document.getElementById('comm-excluir-mensagens')?.addEventListener('click', () => {
+    const selecionadas = [...document.querySelectorAll('#comm-master-historico .comm-mensagem-checkbox:checked')];
+    void commExcluirMensagens(selecionadas.map(caixa => caixa.dataset.messageId));
+});
+document.getElementById('comm-chat-anteriores')?.addEventListener('click', () => {
+    commLimiteHistorico += 100;
+    commRenderizarHistoricoMestre({ anteriores: true });
+});
 
 /* ==========================================
    SISTEMA DE ROLAGEM DE DADOS

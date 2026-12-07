@@ -10,7 +10,7 @@ light.setAttribute('aria-hidden', 'true');
 radioTab.append(light);
 
 function atualizarAviso() {
-    const chamando = led.classList.contains('ativo');
+    const chamando = led.hasAttribute('data-mensagem-pendente') || led.classList.contains('ativo');
     light.hidden = !chamando;
     radioTab.setAttribute('aria-label', chamando ? 'Rádio, chamada recebida' : 'Rádio');
 }
@@ -30,6 +30,6 @@ function abrirVista(tab, moverPagina = true) {
 }
 
 for (const tab of tabs) tab.addEventListener('click', () => abrirVista(tab));
-new MutationObserver(atualizarAviso).observe(led, { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(atualizarAviso).observe(led, { attributes: true, attributeFilter: ['class', 'data-mensagem-pendente'] });
 atualizarAviso();
 abrirVista(tabs.find(tab => tab.dataset.abrigoTab === 'equipamento'), false);
