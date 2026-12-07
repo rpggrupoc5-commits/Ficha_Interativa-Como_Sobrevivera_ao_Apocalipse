@@ -128,7 +128,15 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     background: #1519131c;
     text-shadow: 0 1px 6px black;
 }
-#area-ficha .abrigo-retrato #foto-personagem img { object-fit: cover; object-position: 50% 20%; }
+#area-ficha .abrigo-retrato #foto-personagem img {
+    display: block;
+    position: var(--abrigo-foto-posicao, absolute) !important;
+    height: var(--abrigo-foto-altura, 100%) !important;
+    width: 100%;
+    max-width: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+}
 .abrigo-retrato::after {
     content: '';
     position: absolute;
@@ -382,7 +390,10 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     }
     #area-ficha .abrigo-retrato #foto-personagem {
         position: relative;
-        height: clamp(560px, 76vh, 770px);
+        height: auto;
+        min-height: 0;
+        --abrigo-foto-posicao: static;
+        --abrigo-foto-altura: auto;
     }
 }
 @media (max-width: 1023px) {
@@ -409,12 +420,13 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     #area-ficha .abrigo-main[data-abrigo-view="ficha"] .abrigo-retrato #foto-personagem {
         position: relative;
         height: auto;
-        aspect-ratio: 9 / 15;
-        max-height: 740px;
+        --abrigo-foto-posicao: static;
+        --abrigo-foto-altura: auto;
     }
 }
 @media (min-width: 1024px) {
     #area-ficha .abrigo-retrato #foto-personagem img { object-fit: contain !important; object-position: center !important; }
+    #area-ficha .abrigo-retrato #foto-personagem:not(:has(img)) { min-height: 280px; }
     .abrigo-retrato::after { content: none; }
 }
 @media (max-width: 1023px) {
@@ -422,5 +434,6 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
         object-fit: contain !important;
         object-position: center !important;
     }
+    #area-ficha .abrigo-main[data-abrigo-view="ficha"] #foto-personagem:not(:has(img)) { min-height: 175px; }
     .abrigo-main[data-abrigo-view="ficha"] .abrigo-retrato::after { content: none; }
 }
