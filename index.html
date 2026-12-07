@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Como Sobreviver ao Apocalipse</title>
-    <meta name="description" content="Ficha interativa do sobrevivente e Central do Mestre para o RPG Como Sobreviver ao Apocalipse.">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Barlow+Condensed:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
     <style>
@@ -1407,7 +1406,6 @@
                 display: grid !important;
                 grid-template-columns: minmax(0, 1fr);
                 grid-template-areas:
-                    "console"
                     "cabecalho"
                     "atributos"
                     "equipamento"
@@ -1432,7 +1430,6 @@
                 display: grid !important;
                 grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.1fr);
                 grid-template-areas:
-                    "console console console"
                     "cabecalho cabecalho cabecalho"
                     "atributos equipamento direita"
                     "talentos equipamento direita";
@@ -1998,10 +1995,8 @@
         }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=metal-24">
-    <link rel="stylesheet" href="interface-cinematografica.css">
 </head>
 <body>
-    <div class="cin-atmosphere" aria-hidden="true" hidden><div class="cin-glow"></div><div class="cin-dust"></div></div>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
     <div id="tela-transicao">
         <div class="transicao-console">
@@ -2070,10 +2065,6 @@
                         <p class="text-[#3a2517] text-lg font-bold fonte-papel">Como Sobreviver ao Apocalipse</p>
                     </div>
                     <div class="flex flex-col md:flex-row gap-2 w-full md:w-auto">
-                        <div class="cin-controls" role="group" aria-label="Preferências da interface">
-                            <button class="cin-switch" type="button" data-cin-audio aria-pressed="false" aria-label="Som da interface" title="Som da interface"><i class="fa-solid fa-volume-off" aria-hidden="true"></i><span>Som da interface</span></button>
-                            <button class="cin-switch" type="button" data-cin-motion aria-pressed="true" aria-label="Efeitos visuais" title="Efeitos visuais"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Efeitos visuais</span></button>
-                        </div>
                         <button id="btn-sair-mestre" class="fonte-titulo text-xl px-4 py-2 rounded btn-metal w-full md:w-auto">SAIR</button>
                     </div>
                 </header>
@@ -2580,10 +2571,6 @@
                     <span class="fonte-titulo text-3xl text-[#d8c3a5] drop-shadow-md">MINHA FICHA</span>
                     <span id="ficha-email-conta" class="ficha-barra-email" hidden></span>
                 </div>
-                <div class="cin-controls" role="group" aria-label="Preferências da interface">
-                    <button class="cin-switch" type="button" data-cin-audio aria-pressed="false" aria-label="Som da interface" title="Som da interface"><i class="fa-solid fa-volume-off" aria-hidden="true"></i><span>Som da interface</span></button>
-                    <button class="cin-switch" type="button" data-cin-motion aria-pressed="true" aria-label="Efeitos visuais" title="Efeitos visuais"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Efeitos visuais</span></button>
-                </div>
                 <div class="flex gap-2 w-full md:w-auto justify-center">
                     <button id="btn-voltar-painel" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded btn-metal flex-1 md:flex-none">PAINEL</button>
                     <button id="btn-salvar-ficha" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded btn-perigo hidden flex-1 md:flex-none">SALVAR FICHA</button>
@@ -2592,27 +2579,7 @@
             </div>
             
             <main class="ficha-layout-desktop max-w-[1500px] mx-auto flex flex-col gap-4 px-2 relative z-10">
-                <nav class="cin-hub" aria-label="Seções da ficha">
-                    <div class="cin-hub-heading">
-                        <h2 class="cin-heading">Ficha do sobrevivente</h2>
-                        <div class="cin-arrows">
-                            <button type="button" data-cin-prev aria-label="Seções anteriores" aria-controls="cin-carousel"><span aria-hidden="true">‹</span></button>
-                            <button type="button" data-cin-next aria-label="Próximas seções" aria-controls="cin-carousel"><span aria-hidden="true">›</span></button>
-                        </div>
-                    </div>
-                    <div class="cin-carousel" id="cin-carousel">
-                        <a class="cin-card" href="#cin-ficha" data-cin-tone="azul" aria-current="location"><i class="fa-solid fa-address-card" aria-hidden="true"></i><strong>Ficha</strong><small>Identificação</small></a>
-                        <a class="cin-card" href="#cin-atributos" data-cin-tone="azul"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i><strong>Atributos</strong><small>Vitalidade e condições</small></a>
-                        <a class="cin-card" href="#cin-equipamento" data-cin-tone="azul"><i class="fa-solid fa-vest" aria-hidden="true"></i><strong>Equipamento</strong><small>Vestuário e acessórios</small></a>
-                        <a class="cin-card" href="#cin-mochila" data-cin-tone="azul"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><strong>Mochila</strong><small>Inventário e carga</small></a>
-                        <a class="cin-card" href="#cin-cofre" data-cin-tone="azul"><i class="fa-solid fa-vault" aria-hidden="true"></i><strong>Cofre</strong><small>Itens armazenados</small></a>
-                        <a class="cin-card" href="#cin-arsenal" data-cin-tone="ambar"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i><strong>Arsenal</strong><small>Armas e munição</small></a>
-                        <a class="cin-card" href="#cin-talentos" data-cin-tone="azul"><i class="fa-solid fa-star" aria-hidden="true"></i><strong>Talentos</strong><small>Habilidades</small></a>
-                        <a class="cin-card" href="#cin-diario" data-cin-tone="azul"><i class="fa-solid fa-book-open" aria-hidden="true"></i><strong>Diário</strong><small>Anotações da jornada</small></a>
-                        <a class="cin-card" href="#walkie-area" data-cin-tone="verde"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><strong>Rádio</strong><small>Comunicação e dados</small></a>
-                    </div>
-                </nav>
-                <header id="cin-ficha" class="painel-papel p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center flex-wrap gap-4 border-b-4 border-[#3a2517]">
+                <header class="painel-papel p-4 flex flex-col xl:flex-row justify-between items-start xl:items-center flex-wrap gap-4 border-b-4 border-[#3a2517]">
                     <div class="flex flex-col xl:flex-row items-center gap-4 w-full xl:w-auto">
                         <h1 class="fonte-titulo text-4xl leading-none text-[#8a1313] drop-shadow-sm text-center xl:text-left">COMO SOBREVIVER AO<br><span class="text-5xl">APOCALIPSE</span></h1>
                         <div class="fonte-titulo text-2xl md:text-4xl border-4 border-[#1a110a] px-4 md:px-6 py-1 text-[#1a110a] bg-black/5 w-full xl:w-auto text-center">FICHA DO SOBREVIVENTE</div>
@@ -2631,7 +2598,7 @@
                 </header>
                 
                 <div class="layout-superior-ficha grid grid-cols-1 lg:grid-cols-[1fr_1.4fr_1.1fr] gap-4">
-                    <section id="cin-atributos" class="painel-papel painel-atributos flex flex-col">
+                    <section class="painel-papel painel-atributos flex flex-col">
                         <h3 class="titulo-painel">ATRIBUTOS</h3>
                         <div class="pv-card mx-3 mt-3 md:mx-4 md:mt-4 rounded-lg border-2 border-[#704b28] bg-gradient-to-br from-[#e8d2ad] to-[#c1a078] p-3 md:p-4 text-[#24170d] shadow-md fonte-papel">
                             <div class="flex items-center justify-center gap-2 mb-2 text-lg md:text-xl fonte-titulo uppercase tracking-wider">
@@ -2726,7 +2693,7 @@
                         </div>
                     </section>
                     
-                    <section id="cin-equipamento" class="painel-papel painel-equipamento flex flex-col">
+                    <section class="painel-papel painel-equipamento flex flex-col">
                         <h3 class="titulo-painel">EQUIPAMENTO</h3>
                         <div class="equip-grid p-3 md:p-4 flex-1">
                             <div class="slot-vazio slot-cabeca rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-helmet-safety text-2xl mb-1 opacity-50"></i>CABEÇA</div>
@@ -2743,7 +2710,7 @@
                             <div class="slot-vazio slot-mao-secundaria rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-gun text-2xl mb-1 opacity-50"></i>MÃO SECUNDÁRIA</div>
                             <div class="slot-vazio slot-botas rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-shoe-prints text-2xl mb-1 opacity-50"></i>BOTAS</div>
                         </div>
-                        <details id="cin-cofre" class="cofre-panel ficha-recolhivel">
+                        <details class="cofre-panel ficha-recolhivel">
                             <summary class="fonte-titulo text-lg"><span><i class="fa-solid fa-vault mr-2" aria-hidden="true"></i>COFRE DE ARMAZENAMENTO</span></summary>
                             <p class="text-xs mb-2">12 espaços · itens guardados não contam como peso carregado.</p>
                             <div class="cofre-grid" id="cofre-grid">
@@ -2768,7 +2735,7 @@
                     </section>
                     
                     <div class="painel-coluna-direita">
-                    <section id="cin-mochila" class="painel-papel painel-inventario flex flex-col">
+                    <section class="painel-papel painel-inventario flex flex-col">
                         <h3 class="titulo-painel">INVENTÁRIO DA MOCHILA</h3>
                         <div class="p-3 md:p-4 flex-1 flex flex-col">
                             <div class="inventario-grid grid grid-cols-4 gap-2 mb-4" id="inventario"></div>
@@ -2793,12 +2760,12 @@
                             <div id="walkie-desktop-slot" aria-label="Rádio comunicador"></div>
                         </div>
                     </section>
-                    <section class="painel-papel painel-diario flex flex-col"><h3 class="titulo-painel">DIÁRIO E ARSENAL</h3><div class="armas-diario-grid p-3 md:p-4"><details id="cin-diario" class="armas-diario-subpanel diario-subpanel ficha-recolhivel"><summary class="fonte-titulo text-xl text-[#3a2517]" id="titulo-diario">DIÁRIO</summary><textarea id="diario" aria-labelledby="titulo-diario" class="input-campo w-full flex-1 min-h-[180px] resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></details><section id="cin-arsenal" class="armas-diario-subpanel arsenal-subpanel"><div class="flex items-center justify-between gap-2 border-b border-[#80613d]/50 pb-1 mb-2"><h4 class="fonte-titulo text-xl text-[#3a2517]">ARSENAL</h4><button id="adicionar-arma-ficha" type="button" class="btn-metal rounded px-3 py-2 text-sm font-bold">+ ARMA</button></div><p class="text-sm text-[#3a2517]/80 mb-2">Registre suas armas e acompanhe a munição.</p><div id="armas-lista" class="armas-lista flex flex-col gap-2" aria-live="polite"></div></section></div></section>
+                    <section class="painel-papel painel-diario flex flex-col"><h3 class="titulo-painel">DIÁRIO E ARSENAL</h3><div class="armas-diario-grid p-3 md:p-4"><details class="armas-diario-subpanel diario-subpanel ficha-recolhivel"><summary class="fonte-titulo text-xl text-[#3a2517]" id="titulo-diario">DIÁRIO</summary><textarea id="diario" aria-labelledby="titulo-diario" class="input-campo w-full flex-1 min-h-[180px] resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></details><section class="armas-diario-subpanel arsenal-subpanel"><div class="flex items-center justify-between gap-2 border-b border-[#80613d]/50 pb-1 mb-2"><h4 class="fonte-titulo text-xl text-[#3a2517]">ARSENAL</h4><button id="adicionar-arma-ficha" type="button" class="btn-metal rounded px-3 py-2 text-sm font-bold">+ ARMA</button></div><p class="text-sm text-[#3a2517]/80 mb-2">Registre suas armas e acompanhe a munição.</p><div id="armas-lista" class="armas-lista flex flex-col gap-2" aria-live="polite"></div></section></div></section>
                     </div>
                 </div>
                 
                 <div class="layout-inferior-ficha grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4">
-                    <details id="cin-talentos" class="painel-papel painel-talentos ficha-recolhivel">
+                    <details class="painel-papel painel-talentos ficha-recolhivel">
                         <summary class="titulo-painel">TALENTOS</summary>
                         <div class="p-3 md:p-4"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 fonte-papel font-bold" id="talentos"></div></div>
                     </details>
@@ -3003,7 +2970,6 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="interface-cinematografica.js"></script>
     <script type="module" src="script.js?v=rolagem-privacidade-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
