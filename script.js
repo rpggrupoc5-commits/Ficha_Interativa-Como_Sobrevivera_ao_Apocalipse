@@ -34,7 +34,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
-import { criarRadioMestre } from './radio-mestre.js?v=som-2';
+import { criarRadioMestre } from './radio-mestre.js?v=som-chat';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
     GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=sincronia-1';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
@@ -4198,7 +4198,10 @@ function iniciarComunicacaoMestre() {
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
         commAtualizarContatos();
         commRenderizarHistoricoMestre();
-        try { radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true); }
+        try {
+            const chatAberto = !document.getElementById('gm-painel-comunicacao').hidden;
+            radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true, chatAberto);
+        }
         catch (erro) { console.error('Falha no visor do rádio do Mestre:', erro); }
         try { trilhaMestre.atualizar(registros, usuarioAtual?.uid); }
         catch (erro) { console.error('Falha ao atualizar mídia do Mestre:', erro); }
@@ -5462,6 +5465,7 @@ function configurarNavegacaoCentralMestre() {
     let ultimoAtalho = null;
     function mostrarPainel(destino) {
         for (const painel of paineis) painel.hidden = painel !== destino;
+        if (destino.id === 'gm-painel-comunicacao') radioMestre?.silenciarAlerta();
         titulo.hidden = destino !== visao;
         voltar.hidden = destino === visao;
     }

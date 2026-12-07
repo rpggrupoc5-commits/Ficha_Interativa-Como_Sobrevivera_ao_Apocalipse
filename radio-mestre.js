@@ -1,7 +1,7 @@
 const DURACAO_ALERTA = 30000;
 const INTERVALO_ALERTA = 3000;
 
-export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio_alerta_painel_mestre.mp3')) {
+export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio_alerta_painel_mestre.mp3'), audioChat = new Audio('clique.mp3')) {
     const status = painel.querySelector('[data-radio-status]');
     const aviso = painel.querySelector('[data-radio-aviso]');
     const lista = painel.querySelector('[data-radio-lista]');
@@ -56,6 +56,12 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
         audio.play().then(confirmarSom).catch(tratarFalha);
     }
 
+    function tocarAvisoChat() {
+        if (!somAtivo || audioChat.volume === 0) return;
+        audioChat.currentTime = 0;
+        audioChat.play().catch(() => {});
+    }
+
     audio.preload = 'auto';
     audio.addEventListener('ended', () => {
         clearTimeout(ciclo);
@@ -81,6 +87,7 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
         const nivel = Number(volume.value);
         const semSom = audio.volume === 0;
         audio.volume = nivel / 100;
+        audioChat.volume = audio.volume;
         valorVolume.value = nivel + '%';
         if (nivel === 0 && alertaAte > 0) {
             clearTimeout(ciclo);
@@ -107,6 +114,7 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
         clearTimeout(ciclo);
         if (!somAtivo) {
             pausar();
+            audioChat.pause();
             return;
         }
         if (alertaAte > Date.now() && audio.volume > 0) {
@@ -175,7 +183,7 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
     });
 
     return {
-        atualizar(mensagens, confirmado) {
+        atualizar(mensagens, confirmado, chatAberto = false) {
             recebidas = mensagens.filter(m => m.recipientUid === 'MESTRE' && m.senderUid && m.senderUid !== 'MESTRE')
                 .sort((a, b) => Number(b.criadoEmMs || 0) - Number(a.criadoEmMs || 0));
             const ids = new Set(recebidas.map(m => m.id));
@@ -184,14 +192,19 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
                 const novas = conhecidas ? recebidas.filter(m => !conhecidas.has(m.id)) : [];
                 conhecidas = ids;
                 for (const mensagem of novas) naoLidas.add(mensagem.id);
-                if (novas.length) alertar();
+                if (novas.length) {
+                    if (chatAberto) tocarAvisoChat();
+                    else alertar();
+                }
             }
             if (!naoLidas.size && alertaAte) encerrarAlerta();
             renderizar();
         },
         marcarConversa,
+        silenciarAlerta: encerrarAlerta,
         reiniciar() {
             encerrarAlerta();
+            audioChat.pause();
             naoLidas.clear();
             recebidas = [];
             conhecidas = null;
