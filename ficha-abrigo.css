@@ -25,10 +25,24 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
 }
 .abrigo-barra .ficha-barra-identidade { flex-wrap: wrap; align-items: center; gap: 10px 24px; }
 .abrigo-marca {
-    border-left: 5px solid #8b8d51;
-    padding-left: 10px;
-    font: 700 clamp(1.1rem,2.3vw,1.7rem)/1.03 'Oswald',sans-serif;
-    color: var(--abrigo-tinta);
+    display: grid;
+    justify-items: start;
+    gap: .2em;
+    padding: .15em 0 .18em 12px;
+    border-left: 4px solid #a5222a;
+    line-height: 1;
+    text-transform: uppercase;
+}
+.abrigo-marca-inicio {
+    font: 700 clamp(.85rem, 1.65vw, 1.25rem)/1.18 'Special Elite', monospace;
+    letter-spacing: .06em;
+    color: #f1dfba;
+}
+.abrigo-marca-titulo {
+    font: 700 clamp(2.55rem, 4.8vw, 4.35rem)/.98 'Oswald', sans-serif;
+    letter-spacing: .06em;
+    color: #e84e50;
+    text-shadow: 0 2px #741b20, 0 4px 9px #0009;
 }
 .abrigo-barra .ficha-barra-email { color: var(--abrigo-suave); }
 .abrigo-barra button { min-height: 38px; }
@@ -357,4 +371,56 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     }
     .abrigo-tabs button { grid-column: span 3; min-height: 50px; gap: 3px; }
     .abrigo-tabs button:nth-last-child(-n+3) { grid-column: span 4; }
+}
+
+@media (min-width: 1024px) {
+    .abrigo-retrato {
+        display: grid;
+        align-items: stretch;
+        min-height: 0;
+        background: #111410c9;
+    }
+    #area-ficha .abrigo-retrato #foto-personagem {
+        position: relative;
+        height: clamp(560px, 76vh, 770px);
+    }
+}
+@media (max-width: 1023px) {
+    .abrigo-barra .ficha-barra-identidade {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+    }
+    .abrigo-marca {
+        flex-basis: 100%;
+        justify-items: center;
+        border-left: 0;
+        padding: 4px 0 7px;
+        margin-inline: auto;
+    }
+    .abrigo-marca-inicio { font-size: clamp(.88rem, 3.9vw, 1.3rem); }
+    .abrigo-marca-titulo { font-size: clamp(2.25rem, 10vw, 4rem); }
+    .abrigo-main[data-abrigo-view="ficha"] .abrigo-retrato {
+        display: grid;
+        height: auto;
+        align-items: stretch;
+        background: #111410c9;
+    }
+    #area-ficha .abrigo-main[data-abrigo-view="ficha"] .abrigo-retrato #foto-personagem {
+        position: relative;
+        height: auto;
+        aspect-ratio: 9 / 15;
+        max-height: 740px;
+    }
+}
+@media (min-width: 1024px) {
+    #area-ficha .abrigo-retrato #foto-personagem img { object-fit: contain !important; object-position: center !important; }
+    .abrigo-retrato::after { content: none; }
+}
+@media (max-width: 1023px) {
+    #area-ficha .abrigo-main[data-abrigo-view="ficha"] .abrigo-retrato #foto-personagem img {
+        object-fit: contain !important;
+        object-position: center !important;
+    }
+    .abrigo-main[data-abrigo-view="ficha"] .abrigo-retrato::after { content: none; }
 }
