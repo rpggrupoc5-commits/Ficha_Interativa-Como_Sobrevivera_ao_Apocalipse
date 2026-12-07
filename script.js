@@ -2023,12 +2023,12 @@ function renderizarItem(q, dados) {
                 <span class="equipamento-legenda-detalhes"><span>Qtd: ${escaparTextoItem(dados.qtd)}</span><span>${pesoTotal} kg</span></span>
             </div>`
             : isCofre
-            ? `<div class="text-[10px] font-bold bg-black/40 text-white px-1 rounded leading-tight w-full absolute bottom-0 left-0 z-10 text-center ${classeTexto}">
+            ? `<div class="text-[10px] font-bold bg-black/40 text-white px-1 rounded leading-tight w-full absolute bottom-0 left-0 z-10 text-center opacity-100">
                 ${escaparTextoItem(dados.nome)} <br>
                 <span class="text-gray-300">Qtd: ${escaparTextoItem(dados.qtd)}</span> |
                 <span class="text-gray-300">${pesoTotal}kg</span>
             </div>`
-            : `<div class="item-legenda ${classeTexto}">
+            : `<div class="item-legenda opacity-100">
                 <span class="item-legenda-nome">${escaparTextoItem(dados.nome)}</span>
                 <span class="item-legenda-detalhes">
                     <span>Qtd: ${escaparTextoItem(dados.qtd)}</span>
