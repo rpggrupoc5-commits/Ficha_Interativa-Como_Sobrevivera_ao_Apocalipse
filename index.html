@@ -1995,7 +1995,7 @@
         }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=metal-24">
-    <link rel="stylesheet" href="ficha-abrigo.css?v=equipamento-retrato">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=nome-no-topo">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2594,8 +2594,8 @@
                 </nav>
                 <div class="abrigo-cena">
                     <section class="abrigo-retrato" aria-label="Retrato e nome do personagem">
-                        <div class="foto-personagem rounded text-[#1a110a] text-sm font-bold flex flex-col justify-center items-center" id="foto-personagem"><i class="fa-solid fa-camera text-5xl opacity-20 mb-2"></i><span class="z-10 text-center">FOTO DO<br>PERSONAGEM</span><div class="texto-proporcao z-10">PROPORÇÃO 9x16</div></div>
                         <label class="abrigo-nome"><span>Nome do personagem</span><input type="text" id="nome" class="input-campo" placeholder="Seu personagem"></label>
+                        <div class="foto-personagem rounded text-[#1a110a] text-sm font-bold flex flex-col justify-center items-center" id="foto-personagem"><i class="fa-solid fa-camera text-5xl opacity-20 mb-2"></i><span class="z-10 text-center">FOTO DO<br>PERSONAGEM</span><div class="texto-proporcao z-10">PROPORÇÃO 9x16</div></div>
                     </section>
                     <div class="abrigo-lateral">
                         <section class="abrigo-vida" aria-label="Pontos de vida">
@@ -2996,7 +2996,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=equipamento-retrato"></script>
-    <script type="module" src="script.js?v=comunicacao-2"
+    <script type="module" src="script.js?v=nome-no-topo"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

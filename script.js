@@ -2554,6 +2554,9 @@ async function obterImagemRetrato(idFicha, ficha) {
 async function criarCardFicha(idFicha, ficha, modoMestre = false) {
     const card = document.createElement('article');
     card.className = 'bg-[#211b17] text-[#e6d5b8] rounded-lg overflow-hidden border-2 border-[#7a4e32] shadow-xl flex flex-col';
+    const nome = document.createElement('h3');
+    nome.className = 'fonte-titulo px-4 py-3 break-words ' + (modoMestre ? 'text-3xl' : 'text-2xl');
+    nome.textContent = ficha.nome || 'Personagem sem nome';
     const retrato = document.createElement('div');
     retrato.className = 'h-56 bg-black/50 flex items-center justify-center overflow-hidden';
     retrato.innerHTML = '<div class="text-center text-white/40"><div class="text-5xl">☣</div><div class="text-xs mt-2">SEM RETRATO</div></div>';
@@ -2566,10 +2569,6 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
     if (modoMestre) {
         const infoBox = document.createElement('div');
         infoBox.className = 'bg-black text-white p-3 rounded-md shadow-inner texto-card-mestre flex flex-col gap-1';
-
-        const nome = document.createElement('h3');
-        nome.className = 'fonte-titulo text-3xl text-[#e6d5b8]';
-        nome.textContent = ficha.nome || 'Personagem sem nome';
 
         const nivelExp = document.createElement('p');
         nivelExp.className = 'text-base font-bold text-[#d2b48c]';
@@ -2588,7 +2587,7 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
         uid.className = 'text-base font-bold text-white break-all';
         uid.textContent = `UID do Dono: ${ficha.proprietarioUid || 'N/A'}`;
 
-        infoBox.append(nome, nivelExp, jogador, emailDono, uid);
+        infoBox.append(nivelExp, jogador, emailDono, uid);
         conteudo.append(infoBox);
 
         try {
@@ -2628,11 +2627,10 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
             }
         } catch (e) {}
     } else {
-        const nome = document.createElement('h3'); nome.className = 'fonte-titulo text-2xl'; nome.textContent = ficha.nome || 'Personagem sem nome';
         const tipo = ficha.tipo === 'pdm' ? 'PDM' : 'PERSONAGEM';
         const detalhes = document.createElement('p'); detalhes.className = 'text-sm text-[#d2b48c]';
         detalhes.textContent = `${tipo} • Nível ${ficha.nivel || '1'} • EXP ${ficha.exp || '0'}`;
-        conteudo.append(nome, detalhes);
+        conteudo.append(detalhes);
     }
 
     const acoes = document.createElement('div'); acoes.className = 'mt-auto pt-3 flex flex-wrap gap-2';
@@ -2656,7 +2654,7 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
     }
 
     conteudo.append(acoes);
-    card.append(retrato, conteudo);
+    card.append(nome, retrato, conteudo);
     return card;
 }
 
