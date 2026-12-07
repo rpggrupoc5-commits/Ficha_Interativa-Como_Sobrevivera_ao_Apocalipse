@@ -19,7 +19,13 @@ function abrirVista(tab, moverPagina = true) {
     const vista = tab.dataset.abrigoTab;
     main.dataset.abrigoView = vista;
     for (const item of tabs) item.setAttribute('aria-pressed', String(item === tab));
-    for (const painel of panels) painel.hidden = painel.id !== 'abrigo-' + vista;
+    for (const painel of panels) {
+        painel.hidden = painel.id !== 'abrigo-' + vista;
+        if (!painel.hidden) {
+            const detalhes = painel.querySelector('[data-abrigo-open]');
+            if (detalhes) detalhes.open = true;
+        }
+    }
     if (moverPagina) window.scrollTo({ top: 0, behavior: 'instant' });
 }
 

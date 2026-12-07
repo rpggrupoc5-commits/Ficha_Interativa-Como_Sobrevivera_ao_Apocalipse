@@ -1995,7 +1995,7 @@
         }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=metal-24">
-    <link rel="stylesheet" href="ficha-abrigo.css">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=talentos-diario">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2585,6 +2585,8 @@
                     <button type="button" data-abrigo-tab="equipamento" aria-controls="abrigo-equipamento" aria-pressed="true"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i><span>Equipamento</span></button>
                     <button type="button" data-abrigo-tab="mochila" aria-controls="abrigo-mochila" aria-pressed="false"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><span>Mochila</span></button>
                     <button type="button" data-abrigo-tab="arsenal" aria-controls="abrigo-arsenal" aria-pressed="false"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i><span>Arsenal</span></button>
+                    <button type="button" data-abrigo-tab="talentos" aria-controls="abrigo-talentos" aria-pressed="false"><i class="fa-solid fa-star" aria-hidden="true"></i><span>Talentos</span></button>
+                    <button type="button" data-abrigo-tab="diario" aria-controls="abrigo-diario" aria-pressed="false"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Diário</span></button>
                     <button type="button" data-abrigo-tab="radio" aria-controls="abrigo-radio" aria-pressed="false"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span>Rádio</span></button>
                 </nav>
                 <div class="abrigo-cena">
@@ -2725,11 +2727,6 @@
                                 </div>
                             </section>
 
-                            <details class="painel-papel painel-talentos ficha-recolhivel">
-                                <summary class="titulo-painel">TALENTOS</summary>
-                                <div class="p-3 md:p-4"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 fonte-papel font-bold" id="talentos"></div></div>
-                            </details>
-                            <details class="armas-diario-subpanel diario-subpanel ficha-recolhivel"><summary class="fonte-titulo text-xl text-[#3a2517]" id="titulo-diario">DIÁRIO</summary><textarea id="diario" aria-labelledby="titulo-diario" class="input-campo w-full flex-1 min-h-[180px] resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></details>
                         </section>
                         <section id="abrigo-equipamento" class="abrigo-vista" data-abrigo-panel aria-label="Equipamento">
                             <section class="painel-papel painel-equipamento flex flex-col">
@@ -2797,6 +2794,15 @@
                         </section>
                         <section id="abrigo-arsenal" class="abrigo-vista" data-abrigo-panel aria-label="Arsenal">
                             <section class="armas-diario-subpanel arsenal-subpanel"><div class="flex items-center justify-between gap-2 border-b border-[#80613d]/50 pb-1 mb-2"><h4 class="fonte-titulo text-xl text-[#3a2517]">ARSENAL</h4><button id="adicionar-arma-ficha" type="button" class="btn-metal rounded px-3 py-2 text-sm font-bold">+ ARMA</button></div><p class="text-sm text-[#3a2517]/80 mb-2">Registre suas armas e acompanhe a munição.</p><div id="armas-lista" class="armas-lista flex flex-col gap-2" aria-live="polite"></div></section>
+                        </section>
+                        <section id="abrigo-talentos" class="abrigo-vista" data-abrigo-panel aria-label="Talentos">
+                            <details data-abrigo-open class="painel-papel painel-talentos ficha-recolhivel">
+                                <summary class="titulo-painel">TALENTOS</summary>
+                                <div class="p-3 md:p-4"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 fonte-papel font-bold" id="talentos"></div></div>
+                            </details>
+                        </section>
+                        <section id="abrigo-diario" class="abrigo-vista" data-abrigo-panel aria-label="Diário">
+                            <details data-abrigo-open class="armas-diario-subpanel diario-subpanel ficha-recolhivel"><summary class="fonte-titulo text-xl text-[#3a2517]" id="titulo-diario">DIÁRIO</summary><textarea id="diario" aria-labelledby="titulo-diario" class="input-campo w-full flex-1 min-h-[180px] resize-none p-2 fonte-papel text-lg border-2 border-[#3a2517]/50" placeholder="Registre sua jornada..."></textarea></details>
                         </section>
                     </div>
                 </div>
@@ -2984,7 +2990,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="ficha-abrigo.js"></script>
+    <script type="module" src="ficha-abrigo.js?v=talentos-diario"></script>
     <script type="module" src="script.js?v=rolagem-privacidade-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>

@@ -283,7 +283,8 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     .abrigo-main[data-abrigo-view="radio"] .abrigo-retrato { width: 100%; max-width: 600px; }
 }
 @media (max-width: 1023px) {
-    #area-ficha { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+    body:has(#area-ficha:not(.hidden)) { --abrigo-nav-reserva: 70px; }
+    #area-ficha { padding-bottom: calc(var(--abrigo-nav-reserva) + 4px + env(safe-area-inset-bottom)); }
     .abrigo-barra { gap: 10px; padding: 9px 10px; }
     .abrigo-barra .ficha-barra-identidade { gap: 4px 12px; text-align: left; }
     #area-ficha .abrigo-barra button {
@@ -330,7 +331,7 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     .abrigo-main[data-abrigo-view]:not([data-abrigo-view="ficha"]) .abrigo-vida,
     .abrigo-main[data-abrigo-view]:not([data-abrigo-view="radio"]) .abrigo-radio,
     .abrigo-main[data-abrigo-view="radio"] .abrigo-conteudo,
-    .abrigo-main[data-abrigo-view]:is([data-abrigo-view="equipamento"],[data-abrigo-view="mochila"],[data-abrigo-view="arsenal"]) .abrigo-lateral { display: none; }
+    .abrigo-main[data-abrigo-view]:not([data-abrigo-view="ficha"],[data-abrigo-view="radio"]) .abrigo-lateral { display: none; }
     .abrigo-main[data-abrigo-view="radio"] .abrigo-retrato { height: 102px; }
     #area-ficha .abrigo-radio #walkie-area .walkie-device { width: min(92%, 300px, max(210px, calc((100svh - 360px) * .562))); }
     #area-ficha .abrigo-radio #walkie-area { padding-inline: 6px; }
@@ -345,5 +346,15 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
 #area-ficha .abrigo-main #talentos > div { border-color: #d6c8a940; }
 #area-ficha .abrigo-main .diario-subpanel textarea { padding: 8px; }
 @media (max-width: 1023px) {
-    body:has(#area-ficha:not(.hidden)) #indicador-autosave { bottom: calc(70px + env(safe-area-inset-bottom)); }
+    body:has(#area-ficha:not(.hidden)) #indicador-autosave { bottom: calc(var(--abrigo-nav-reserva) + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 560px) {
+    body:has(#area-ficha:not(.hidden)) { --abrigo-nav-reserva: 110px; }
+    .abrigo-main[data-abrigo-view] .abrigo-tabs {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .abrigo-tabs button { grid-column: span 3; min-height: 50px; gap: 3px; }
+    .abrigo-tabs button:nth-last-child(-n+3) { grid-column: span 4; }
 }
