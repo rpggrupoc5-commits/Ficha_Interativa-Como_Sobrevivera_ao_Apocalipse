@@ -5291,11 +5291,7 @@ function rolagemAbrirModalAtributo(evento) {
     instrucao.textContent = percentual
         ? `Valor atual: ${Number.isFinite(valor) ? valor : 0}%. Bônus e penalidades de saúde já estão incluídos; o bônus extra altera o limite do d100.`
         : `Será rolado 1d20 + bônus adicional. Condições de saúde aplicadas automaticamente: ${bonusSaude >= 0 ? '+' : ''}${bonusSaude}. Valor efetivo de ${rolagemAtributoPendente.rotulo}: ${Number.isFinite(valor) ? valor : 'não preenchido'}.`;
-    const rotuloBonus = document.getElementById('rolagem-atributo-bonus-label');
-    if (rotuloBonus) rotuloBonus.textContent = percentual
-        ? 'Bônus extra no limite do d100 (pode ser positivo ou negativo):'
-        : 'Bônus adicional (condições de saúde são aplicadas automaticamente):';
-    campoBonus.value = '0';
+    campoBonus.value = '';
     modal.classList.remove('hidden');
     campoBonus.focus();
 }

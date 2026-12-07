@@ -2941,8 +2941,8 @@
                 <button id="rolagem-atributo-fechar" type="button" class="botao-fechar" aria-label="Fechar teste de atributo" title="Fechar teste de atributo"></button>
             </div>
             <p id="rolagem-atributo-instrucao" class="text-sm text-amber-100/80"></p>
-            <label class="flex flex-col gap-2 text-sm"><span id="rolagem-atributo-bonus-label">Bônus (pode ser positivo ou negativo):</span>
-                <input id="rolagem-atributo-bonus" class="rolagem-atributo-bonus" type="number" step="1" value="0" inputmode="numeric">
+            <label class="flex flex-col gap-2 text-sm"><span>Adicione bônus ou penalidades ao teste!</span>
+                <input id="rolagem-atributo-bonus" class="rolagem-atributo-bonus" type="number" step="1" inputmode="numeric">
             </label>
             <div class="flex justify-end gap-2 pt-2">
                 <button id="rolagem-atributo-cancelar" type="button" class="btn-metal px-4 py-2">CANCELAR</button>
@@ -2964,7 +2964,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=equipamento-retrato"></script>
-    <script type="module" src="script.js?v=legendas-itens"
+    <script type="module" src="script.js?v=bonus-atributo"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
