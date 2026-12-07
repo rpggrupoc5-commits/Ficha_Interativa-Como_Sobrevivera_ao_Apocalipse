@@ -1,7 +1,11 @@
 const DURACAO_ALERTA = 30000;
 const INTERVALO_ALERTA = 3000;
 
-export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio_alerta_painel_mestre.mp3'), audioChat = new Audio('clique.mp3')) {
+export function criarRadioMestre(painel, abrirConversa, {
+    chatAberto = () => false,
+    audio = new Audio('radio_alerta_painel_mestre.mp3'),
+    audioChat = new Audio('clique.mp3')
+} = {}) {
     const status = painel.querySelector('[data-radio-status]');
     const aviso = painel.querySelector('[data-radio-aviso]');
     const lista = painel.querySelector('[data-radio-lista]');
@@ -51,6 +55,10 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
     }
 
     function tocar() {
+        if (chatAberto()) {
+            encerrarAlerta();
+            return;
+        }
         if (!somAtivo || alertaAte <= Date.now() || audio.volume === 0) return;
         pausar();
         audio.play().then(confirmarSom).catch(tratarFalha);
@@ -65,7 +73,7 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
     audio.preload = 'auto';
     audio.addEventListener('ended', () => {
         clearTimeout(ciclo);
-        if (somAtivo && alertaAte > Date.now()) ciclo = setTimeout(tocar, INTERVALO_ALERTA);
+        if (somAtivo && !chatAberto() && alertaAte > Date.now()) ciclo = setTimeout(tocar, INTERVALO_ALERTA);
     });
 
     function alertar() {
@@ -158,7 +166,7 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
             const texto = document.createElement('span');
             texto.textContent = mensagem.texto || 'Nova comunicação';
             botao.append(nome, horario, texto);
-            botao.addEventListener('click', () => atenderConversa(mensagem.senderUid));
+            botao.addEventListener('click', () => atenderConversa(mensagem));
             lista.append(botao);
         }
     }
@@ -172,18 +180,18 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
         if (mudou) renderizar();
     }
 
-    function atenderConversa(uid) {
+    function atenderConversa(mensagem) {
         encerrarAlerta();
-        marcarConversa(uid);
-        abrirConversa(uid);
+        marcarConversa(mensagem.senderUid);
+        abrirConversa(mensagem);
     }
     atender.addEventListener('click', () => {
         const mensagem = recebidas.find(item => naoLidas.has(item.id)) || recebidas[0];
-        if (mensagem) atenderConversa(mensagem.senderUid);
+        if (mensagem) atenderConversa(mensagem);
     });
 
     return {
-        atualizar(mensagens, confirmado, chatAberto = false) {
+        atualizar(mensagens, confirmado) {
             recebidas = mensagens.filter(m => m.recipientUid === 'MESTRE' && m.senderUid && m.senderUid !== 'MESTRE')
                 .sort((a, b) => Number(b.criadoEmMs || 0) - Number(a.criadoEmMs || 0));
             const ids = new Set(recebidas.map(m => m.id));
@@ -193,8 +201,10 @@ export function criarRadioMestre(painel, abrirConversa, audio = new Audio('radio
                 conhecidas = ids;
                 for (const mensagem of novas) naoLidas.add(mensagem.id);
                 if (novas.length) {
-                    if (chatAberto) tocarAvisoChat();
-                    else alertar();
+                    if (chatAberto()) {
+                        if (alertaAte) encerrarAlerta();
+                        tocarAvisoChat();
+                    } else alertar();
                 }
             }
             if (!naoLidas.size && alertaAte) encerrarAlerta();

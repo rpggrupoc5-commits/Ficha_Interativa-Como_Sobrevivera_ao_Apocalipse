@@ -34,9 +34,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
-import { criarRadioMestre } from './radio-mestre.js?v=som-chat';
+import { criarRadioMestre } from './radio-mestre.js?v=atender-mensagem';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=sincronia-1';
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=confirmar-remocao';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
@@ -742,6 +742,7 @@ function criarLinhaEfeitoSaude(efeito = {}) {
     linha.querySelector('.efeito-saude-atributo').addEventListener('change', atualizarCondicoesSaudeDaTela);
     linha.querySelector('.efeito-saude-valor').addEventListener('input', atualizarCondicoesSaudeDaTela);
     linha.querySelector('.remover-efeito-saude').addEventListener('click', () => {
+        if (!confirm('Deseja realmente remover este modificador de saúde?')) return;
         linha.remove();
         atualizarCondicoesSaudeDaTela();
     });
@@ -767,6 +768,7 @@ function renderizarCondicoesSaude() {
         nome.value = condicao.nome || '';
         nome.addEventListener('input', atualizarCondicoesSaudeDaTela);
         cartao.querySelector('.remover-condicao-saude').addEventListener('click', () => {
+            if (!confirm('Deseja realmente excluir esta condição de saúde?')) return;
             lerCondicoesSaudeDaTela();
             condicoesSaude = condicoesSaude.filter(item => item.id !== condicao.id);
             renderizarCondicoesSaude();
@@ -1412,7 +1414,10 @@ function atualizarPreviewFoto() {
         previewFoto.classList.remove('border-dashed');
         previewFoto.classList.add('border-solid');
         document.getElementById('btn-remover-img-foto').onclick = (e) => {
-            e.preventDefault(); imagemFotoBase64 = null; atualizarPreviewFoto();
+            e.preventDefault();
+            if (!confirm('Deseja realmente remover esta foto da edição?')) return;
+            imagemFotoBase64 = null;
+            atualizarPreviewFoto();
         };
     } else {
         previewFoto.innerHTML = `<i class="fa-solid fa-camera text-2xl mb-1"></i><span class="text-[9px] font-bold text-center leading-tight">SEM IMAGEM</span>`;
@@ -1627,7 +1632,7 @@ btnUploadFoto.onclick = () => {
     window.abrirSeletor((img) => { imagemFotoBase64 = img; atualizarPreviewFoto(); });
 };
 btnExcluirFoto.onclick = () => {
-    if (!quadradoFotoAtual) return;
+    if (!quadradoFotoAtual || !confirm('Deseja realmente excluir a foto do personagem?')) return;
     tocarSom(audioSairPainel);
     quadradoFotoAtual.innerHTML = '<i class="fa-solid fa-camera text-4xl text-black/20 mb-2"></i><span>FOTO DO<br>PERSONAGEM</span><div class="texto-proporcao">PROPORÇÃO IDEAL: 9x16</div>';
     quadradoFotoAtual.removeAttribute('data-nome-foto');
@@ -1655,7 +1660,10 @@ function atualizarPreviewModal() {
         modalPreview.classList.remove('border-dashed');
         modalPreview.classList.add('border-solid');
         document.getElementById('btn-remover-img-modal').onclick = (e) => {
-            e.preventDefault(); imagemAtualBase64 = null; atualizarPreviewModal();
+            e.preventDefault();
+            if (!confirm('Deseja realmente remover esta imagem da edição?')) return;
+            imagemAtualBase64 = null;
+            atualizarPreviewModal();
         };
     } else {
         modalPreview.innerHTML = `<i class="fa-solid fa-camera text-2xl mb-1"></i><span class="text-[9px] font-bold text-center leading-tight">SEM IMAGEM</span>`;
@@ -1740,6 +1748,7 @@ btnUpload.onclick = () => {
 };
 
 btnExcluir.onclick = () => {
+    if (!quadradoAtual) return;
     if (quadradoAtual.dataset.itemData) {
         const dadosItem = JSON.parse(quadradoAtual.dataset.itemData);
         if (dadosItem.tipo === 'mochila' || dadosItem.mochilaCapacidade) {
@@ -1751,6 +1760,7 @@ btnExcluir.onclick = () => {
         }
     }
 
+    if (!confirm('Deseja realmente excluir este item da ficha?')) return;
     tocarSom(audioSairPainel);
     if (quadradoAtual.id.startsWith('inv-') || quadradoAtual.closest('#cofre-grid')) {
         quadradoAtual.innerHTML = '<span class="text-2xl text-white/30 group-hover:text-amber-200 transition-colors">+</span>';
@@ -3449,6 +3459,7 @@ function commFormatarHora(ms) { try { return new Date(ms).toLocaleString('pt-BR'
 
 function commCriarElementoMensagem(m, paraMestre=false) {
     const div = document.createElement('article');
+    if (paraMestre) div.dataset.commMensagem = m.id;
     const isMine = m.senderUid === (usuarioAtual?.uid || '') || (m.senderUid === 'MESTRE' && commEhMestre());
     div.className = 'comm-message ' + (isMine ? 'mine' : 'other');
 
@@ -3586,6 +3597,8 @@ function commRenderizarHistoricoMestre(opcoes = {}) {
         return true;
     }).sort((a, b) => commDataMensagem(a) - commDataMensagem(b));
 
+    const indiceMensagem = opcoes.mensagemId ? lista.findIndex(mensagem => mensagem.id === opcoes.mensagemId) : -1;
+    if (indiceMensagem >= 0) commLimiteHistorico = Math.max(commLimiteHistorico, lista.length - indiceMensagem);
     anteriores.hidden = lista.length <= commLimiteHistorico;
     const selecionadas = new Set([...alvo.querySelectorAll('.comm-mensagem-checkbox:checked')]
         .map(caixa => caixa.dataset.messageId));
@@ -3610,7 +3623,7 @@ function commRenderizarHistoricoMestre(opcoes = {}) {
     commAtualizarContadorExclusao();
 }
 
-function commSelecionarConversaMestre(conversa, moverFoco = true) {
+function commSelecionarConversaMestre(conversa, moverFoco = true, mensagemId) {
     const central = document.getElementById('central-comunicacao-mestre');
     const campo = document.getElementById('comm-master-texto');
     if (!central || !campo) return;
@@ -3643,8 +3656,16 @@ function commSelecionarConversaMestre(conversa, moverFoco = true) {
     document.getElementById('comm-master-historico').hidden = conversa === 'varios';
     central.querySelector('.gm-chat-manage').hidden = conversa === 'varios';
     commAtualizarDestinosMestre();
-    commRenderizarHistoricoMestre();
+    commRenderizarHistoricoMestre({ mensagemId });
     if (moverFoco && matchMedia('(max-width: 767px)').matches) titulo.focus();
+    if (mensagemId) {
+        const mensagem = central.querySelector(`[data-comm-mensagem="${CSS.escape(mensagemId)}"]`);
+        if (mensagem) {
+            mensagem.tabIndex = -1;
+            mensagem.focus({ preventScroll: true });
+            mensagem.scrollIntoView({ block: 'center' });
+        }
+    }
 }
 
 function commAtualizarDestinosMestre() {
@@ -4168,11 +4189,12 @@ function iniciarComunicacaoMestre() {
     const estado = document.getElementById('comm-master-conexao');
     estado.textContent = 'Conectando ao histórico…';
     if (!radioMestre) {
-        radioMestre = criarRadioMestre(document.getElementById('gm-radio-mestre'), uid => {
-            const painelComunicacao = document.getElementById('gm-painel-comunicacao');
+        const painelComunicacao = document.getElementById('gm-painel-comunicacao');
+        radioMestre = criarRadioMestre(document.getElementById('gm-radio-mestre'), mensagem => {
             if (painelComunicacao.hidden) document.querySelector('[data-gm-open="comunicacao"]').click();
-            commSelecionarConversaMestre('privado:' + uid);
-        });
+            const conversa = mensagem.grupoId === 'grupo_geral' ? 'geral' : 'privado:' + mensagem.senderUid;
+            commSelecionarConversaMestre(conversa, true, mensagem.id);
+        }, { chatAberto: () => !painelComunicacao.hidden });
     }
     if (!trilhaMestre) {
         trilhaMestre = configurarCentralTrilhasMestre(document.getElementById('trilha-central'), {
@@ -4198,10 +4220,7 @@ function iniciarComunicacaoMestre() {
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
         commAtualizarContatos();
         commRenderizarHistoricoMestre();
-        try {
-            const chatAberto = !document.getElementById('gm-painel-comunicacao').hidden;
-            radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true, chatAberto);
-        }
+        try { radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true); }
         catch (erro) { console.error('Falha no visor do rádio do Mestre:', erro); }
         try { trilhaMestre.atualizar(registros, usuarioAtual?.uid); }
         catch (erro) { console.error('Falha ao atualizar mídia do Mestre:', erro); }

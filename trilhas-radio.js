@@ -896,7 +896,7 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             remover.textContent = 'Remover';
             remover.setAttribute('aria-label', 'Remover faixa ' + (indice + 1));
             remover.addEventListener('click', () => {
-                if (ocupado) return;
+                if (ocupado || !confirm('Deseja realmente remover “' + faixa.nome + '” desta fila?')) return;
                 faixasEditadas.splice(indice, 1);
                 alterada = true;
                 envio.hidden = true;
