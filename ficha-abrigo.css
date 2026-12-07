@@ -1,0 +1,349 @@
+/* A ficha usa os mesmos controles do jogo em uma cena renderizada do abrigo. */
+body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
+#area-ficha {
+    --abrigo-tinta: #f3eee2;
+    --abrigo-suave: #d0c8b7;
+    --abrigo-dourado: #ffc35d;
+    --abrigo-linha: #6b6555;
+    --abrigo-preto: #111210;
+    color: var(--abrigo-tinta);
+    padding: clamp(8px, 1.35vw, 22px);
+}
+.abrigo-barra, .abrigo-main { max-width: 1536px; margin-inline: auto; }
+.abrigo-barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 22px;
+    padding: 10px clamp(12px, 2vw, 26px);
+    border: 1px solid #615b4e;
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+    background: linear-gradient(160deg,#1e211b,#0b0d0b 65%);
+    box-shadow: inset 0 2px #ffffff13;
+}
+.abrigo-barra .ficha-barra-identidade { flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+.abrigo-marca {
+    border-left: 5px solid #8b8d51;
+    padding-left: 10px;
+    font: 700 clamp(1.1rem,2.3vw,1.7rem)/1.03 'Oswald',sans-serif;
+    color: var(--abrigo-tinta);
+}
+.abrigo-barra .ficha-barra-email { color: var(--abrigo-suave); }
+.abrigo-barra button { min-height: 38px; }
+.abrigo-main { min-width: 0; }
+.abrigo-tabs {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: clamp(3px, 1.2vw, 20px);
+    padding: 0 10px;
+    border: 1px solid #625c4d;
+    background: linear-gradient(#21231b,#141511);
+}
+.abrigo-tabs button {
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    place-content: center;
+    place-items: center;
+    gap: 8px;
+    min-height: 47px;
+    padding: 5px clamp(7px,1.25vw,20px);
+    color: var(--abrigo-suave);
+    font: 700 1.25rem/1.05 'Barlow Condensed',sans-serif;
+    border-bottom: 3px solid transparent;
+}
+#area-ficha .abrigo-tabs button:hover { transform: none; filter: none; background-color: #ffffff0d; }
+.abrigo-tabs button[aria-pressed="true"] {
+    color: var(--abrigo-tinta);
+    border-bottom-color: var(--abrigo-dourado);
+    background: linear-gradient(transparent,#ffc35d18);
+}
+.abrigo-tabs button[aria-pressed="true"] svg { color: var(--abrigo-dourado); }
+#area-ficha :is(.abrigo-tabs button, .abrigo-nome input, #foto-personagem, .abrigo-radio button, .abrigo-radio a):focus-visible {
+    outline: 2px solid var(--abrigo-dourado);
+    outline-offset: 2px;
+}
+.abrigo-tabs button[data-abrigo-tab="radio"] .abrigo-aviso {
+    background: #f56b58;
+    border-radius: 50%;
+    position: absolute;
+    right: 12%;
+    top: 12%;
+    width: 9px;
+    height: 9px;
+    box-shadow: 0 0 8px #fb4637;
+}
+.abrigo-aviso[hidden] { display: none; }
+
+.abrigo-cena {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(230px, .84fr) minmax(0, 1.23fr) minmax(0, 1.1fr);
+    grid-template-areas: "apoio retrato conteudo";
+    align-items: start;
+    min-height: min(74vh, 760px);
+    background: linear-gradient(90deg,#10100dd1, #10100d29 28%, #10100d29 62%, #10100dbd), url("abrigo-interior.jpg") center top / cover no-repeat, #161713;
+    border: 1px solid #625c4d;
+    border-top: 0;
+    padding: clamp(10px,1.4vw,22px);
+    border-radius: 0 0 12px 12px;
+}
+.abrigo-conteudo { grid-area: conteudo; min-width: 0; }
+.abrigo-lateral { grid-area: apoio; display: grid; gap: 14px; min-width: 0; }
+.abrigo-retrato {
+    grid-area: retrato;
+    min-width: 0;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: end;
+    min-height: clamp(560px,76vh,770px);
+    border: 1px solid #847c624f;
+    border-radius: 8px;
+    overflow: hidden;
+}
+#area-ficha .abrigo-retrato #foto-personagem {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    border-radius: 8px;
+    color: var(--abrigo-tinta);
+    background: #1519131c;
+    text-shadow: 0 1px 6px black;
+}
+#area-ficha .abrigo-retrato #foto-personagem img { object-fit: cover; object-position: 50% 20%; }
+.abrigo-retrato::after {
+    content: '';
+    position: absolute;
+    inset: 55% 0 0;
+    z-index: 1;
+    background: linear-gradient(transparent,#070906e8);
+    pointer-events: none;
+}
+.abrigo-nome {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    min-width: 0;
+    max-width: min(100%,25rem);
+    flex: 1;
+    justify-items: start;
+    gap: 3px;
+    padding: 16px 18px;
+    pointer-events: none;
+}
+.abrigo-nome span {
+    font: 700 .82rem/1.2 'Barlow Condensed', sans-serif;
+    color: #e8d8ba;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+}
+#area-ficha .abrigo-nome .input-campo {
+    color: var(--abrigo-tinta);
+    pointer-events: auto;
+    font: 700 clamp(2.1rem,4.8vw,4.25rem)/1.05 'Oswald',sans-serif;
+    padding: 0 0 4px;
+    text-shadow: 0 2px 5px #000;
+    border-bottom-color: #b1a17e77;
+}
+#area-ficha .abrigo-nome .input-campo::placeholder { color: #e2d5c2; opacity: 1; }
+
+#area-ficha .abrigo-main :is(.painel-papel, .pv-card, .abrigo-radio, .diario-subpanel, .arsenal-subpanel) {
+    background: linear-gradient(145deg,#22241cfa,#111310ef);
+    border: 1px solid var(--abrigo-linha);
+    color: var(--abrigo-tinta);
+    border-radius: 8px;
+    box-shadow: inset 0 1px #f4e9b820, 0 5px 12px #0006;
+}
+#area-ficha .abrigo-main .painel-papel::after { content: none; }
+#area-ficha .abrigo-main .titulo-painel {
+    margin: 0;
+    padding: 9px 13px;
+    min-height: 44px;
+    border-bottom: 1px solid #777157;
+    background: linear-gradient(120deg,#474831e6,#2c2e22e9), url("metal-radio-envelhecido.jpg") 20% 39% / 380px auto;
+    color: var(--abrigo-tinta);
+    font: 700 clamp(1.25rem,2.1vw,1.83rem)/1.15 'Oswald',sans-serif;
+    letter-spacing: .02em;
+    text-shadow: 0 2px 3px #0009;
+}
+#area-ficha .abrigo-main .titulo-painel svg { margin-right: 5px; color: #e8d8ae; }
+#area-ficha .abrigo-main .pv-card { margin: 0; padding: 12px; }
+#area-ficha .abrigo-main #pv-status { padding: 7px; background: #07120e; border-color: #50624c; }
+#area-ficha .abrigo-main .pv-status-ecg { height: 27px; }
+#area-ficha .abrigo-main .pv-card > div:first-child { margin-bottom: 4px; }
+#area-ficha .abrigo-main .pv-card .input-campo { color: var(--abrigo-tinta); min-width: 32px; width: clamp(31px,4vw,72px); }
+#area-ficha .abrigo-main :is(.painel-atributos > div, .abrigo-dados > div) {
+    color: var(--abrigo-tinta);
+    font-family: 'Barlow Condensed',sans-serif;
+}
+#area-ficha .abrigo-main .abrigo-dados > div { padding: 12px; }
+#area-ficha .abrigo-main :is(.painel-atributos, .abrigo-dados, .diario-subpanel, .painel-talentos) .input-campo {
+    color: var(--abrigo-tinta);
+    border-color: #ada58a;
+    background-color: #080b0840;
+}
+#area-ficha .abrigo-main :is(.arma-ficha-card,.condicao-saude-painel,.esquiva-ajuda-balao) .input-campo { color: #261a10; }
+#area-ficha .abrigo-main :is(.diario-subpanel,.arsenal-subpanel) { padding: 12px; }
+#area-ficha .abrigo-main :is(.diario-subpanel > summary, .arsenal-subpanel h4, .arsenal-subpanel > p) { color: var(--abrigo-tinta); }
+#area-ficha .abrigo-main .esquiva-ajuda-balao { color: #261a10; }
+
+.abrigo-vista { display: grid; gap: 12px; min-width: 0; }
+.abrigo-vista[hidden] { display: none; }
+#area-ficha .abrigo-main .equip-grid {
+    grid-template-columns: repeat(2, minmax(0,1fr)) !important;
+    grid-template-rows: none !important;
+    grid-template-areas: "head face" "vest clothes" "backpack boots" "hand-main hand-off" !important;
+    grid-auto-rows: clamp(87px,9.8vw,144px);
+    height: auto !important;
+    gap: 8px;
+    padding: 10px;
+}
+#area-ficha .abrigo-main .equip-grid > .slot-vazio,
+#area-ficha .abrigo-main #inventario .slot-vazio {
+    background: radial-gradient(ellipse at 45% 0%,#ffffff0d,transparent 69%),linear-gradient(#1b1f1c,#0b0e0c);
+    border: 1px solid #77715d;
+    border-radius: 7px;
+    box-shadow: inset 0 1px #ece4c221;
+    color: var(--abrigo-tinta);
+    min-height: 0;
+}
+#area-ficha .abrigo-main .equip-grid > .slot-vazio {
+    justify-content: center;
+    height: auto;
+    align-self: stretch;
+    gap: 4px;
+    padding: 4px 4px 8px;
+    font: 700 clamp(1rem,1.6vw,1.17rem)/1.05 'Barlow Condensed',sans-serif;
+}
+#area-ficha .abrigo-main .equip-grid > .slot-roupa { grid-area: clothes; }
+#area-ficha .abrigo-main .equip-grid > .slot-botas { grid-area: boots; }
+#area-ficha .abrigo-main .equip-grid > .slot-vazio:not(.item-adicionado) > span:has(svg[data-icon="upload"]) { display: none; }
+#area-ficha .abrigo-main .equip-grid > .slot-vazio:not(.item-adicionado)::before { content: none; }
+#area-ficha .abrigo-main .equip-grid > .slot-vazio:not(.item-adicionado)::after {
+    content: "+";
+    position: absolute;
+    top: 3px;
+    right: 7px;
+    color: #d6cba7;
+    font: 600 1.1rem/1 sans-serif;
+    pointer-events: none;
+}
+#area-ficha .abrigo-main .equip-grid > .slot-vazio:not(.item-adicionado) > svg {
+    opacity: .9;
+    margin-bottom: 9px;
+    color: #b6b993;
+    font-size: clamp(1.25rem,3vw,2.8rem);
+}
+#area-ficha .abrigo-main .equip-grid > .item-adicionado > img {
+    padding: 8px 8px 24px !important;
+    filter: drop-shadow(0 4px 4px #0009);
+}
+#area-ficha .abrigo-main .equip-grid > .item-adicionado > div:first-of-type {
+    opacity: 1 !important;
+    padding-block: 3px;
+    background-color: #101211ed;
+}
+#area-ficha .abrigo-main .cofre-panel { margin: 0 10px 10px; }
+#area-ficha .abrigo-main #inventario { align-content: start; }
+#area-ficha .abrigo-main #inventario .slot-bloqueado::after {
+    background: #1c1d19;
+    backdrop-filter: none;
+}
+#area-ficha .abrigo-main .inventario-resumo { color: var(--abrigo-tinta); background: #181c16; border-color: #757158; }
+#area-ficha .abrigo-main .inventario-resumo-total { color: #ffce78; }
+
+#area-ficha .abrigo-main .abrigo-radio { overflow: hidden; }
+#area-ficha .abrigo-radio #walkie-desktop-slot { padding: 10px 3px; }
+#area-ficha .abrigo-radio #walkie-area {
+    margin: 0;
+    padding: 9px 4px 12px;
+    justify-content: center;
+}
+#area-ficha .abrigo-radio #walkie-area .walkie-device {
+    width: min(100%, 270px);
+    height: auto;
+    min-height: 0 !important;
+    flex: 0 0 auto;
+    aspect-ratio: 470 / 836;
+    container-type: inline-size;
+}
+#area-ficha .abrigo-radio .walkie-atender { font-size: clamp(12px, 6cqw, 20px); }
+#area-ficha .abrigo-radio .walkie-botoes .walkie-dados { font-size: clamp(15px, 7.4cqw, 25px); }
+#area-ficha .abrigo-radio .walkie-screen-main { font-size: clamp(10px, 5.2cqw, 15px); }
+#area-ficha .abrigo-radio .walkie-status { font-size: clamp(6px, 2.75cqw, 9px); }
+#area-ficha .abrigo-radio .walkie-screen-foot { font-size: clamp(5px, 2.35cqw, 8px); }
+
+@media (min-width: 1024px) {
+    .abrigo-main[data-abrigo-view="radio"] .abrigo-cena { grid-template-columns: minmax(250px,.95fr) minmax(0,2.2fr); grid-template-areas: "apoio retrato"; }
+    .abrigo-main[data-abrigo-view="radio"] .abrigo-conteudo { display: none; }
+    .abrigo-main[data-abrigo-view="radio"] .abrigo-retrato { width: 100%; max-width: 600px; }
+}
+@media (max-width: 1023px) {
+    #area-ficha { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+    .abrigo-barra { gap: 10px; padding: 9px 10px; }
+    .abrigo-barra .ficha-barra-identidade { gap: 4px 12px; text-align: left; }
+    #area-ficha .abrigo-barra button {
+        font-size: 1rem;
+        min-height: 34px;
+        padding-inline: .4rem;
+        white-space: nowrap;
+    }
+    .abrigo-main[data-abrigo-view] .abrigo-tabs {
+        position: fixed;
+        bottom: 0;
+        inset-inline: 0;
+        z-index: 22;
+        gap: 0;
+        padding: 3px 2px env(safe-area-inset-bottom);
+        background: #141612;
+        border-bottom: 0;
+        box-shadow: 0 -5px 16px #0009;
+    }
+    .abrigo-tabs button {
+        flex: 1;
+        min-width: 0;
+        grid-auto-flow: row;
+        gap: 5px;
+        padding-inline: 2px;
+        min-height: 55px;
+        font-size: clamp(.78rem,3vw,1.07rem);
+    }
+    .abrigo-tabs button svg { font-size: 1.08rem; }
+    .abrigo-cena {
+        grid-template-columns: minmax(0,1fr);
+        grid-template-areas: "retrato" "apoio" "conteudo";
+        gap: 10px;
+        min-height: 0;
+        padding: 8px;
+        background: linear-gradient(#10130f66,#10130fec 670px),url("abrigo-interior.jpg") center top / auto 660px no-repeat,#11130f;
+    }
+    .abrigo-lateral { gap: 0; }
+    .abrigo-retrato { height: clamp(159px,49vw,235px); min-height: 0; }
+    #area-ficha .abrigo-retrato #foto-personagem img { object-position: center 3%; }
+    .abrigo-nome { padding: 9px 12px; }
+    #area-ficha .abrigo-main .equip-grid { grid-auto-rows: clamp(76px,22vw,125px); padding: 8px; gap: 6px; }
+    #area-ficha .abrigo-main .equip-grid > .slot-vazio:not(.item-adicionado) svg { margin-bottom: 4px; }
+    .abrigo-main[data-abrigo-view]:not([data-abrigo-view="ficha"]) .abrigo-vida,
+    .abrigo-main[data-abrigo-view]:not([data-abrigo-view="radio"]) .abrigo-radio,
+    .abrigo-main[data-abrigo-view="radio"] .abrigo-conteudo,
+    .abrigo-main[data-abrigo-view]:is([data-abrigo-view="equipamento"],[data-abrigo-view="mochila"],[data-abrigo-view="arsenal"]) .abrigo-lateral { display: none; }
+    .abrigo-main[data-abrigo-view="radio"] .abrigo-retrato { height: 102px; }
+    #area-ficha .abrigo-radio #walkie-area .walkie-device { width: min(92%, 300px, max(210px, calc((100svh - 360px) * .562))); }
+    #area-ficha .abrigo-radio #walkie-area { padding-inline: 6px; }
+}
+@media (max-width: 360px) {
+    .abrigo-barra .ficha-barra-email { font-size: .78rem; }
+    #area-ficha .abrigo-main .equip-grid > .slot-vazio { font-size: .97rem; }
+}
+
+
+#area-ficha .abrigo-main #talentos :is(span, input) { color: var(--abrigo-tinta); }
+#area-ficha .abrigo-main #talentos > div { border-color: #d6c8a940; }
+#area-ficha .abrigo-main .diario-subpanel textarea { padding: 8px; }
+@media (max-width: 1023px) {
+    body:has(#area-ficha:not(.hidden)) #indicador-autosave { bottom: calc(70px + env(safe-area-inset-bottom)); }
+}

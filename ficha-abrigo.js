@@ -1,0 +1,29 @@
+const main = document.querySelector('.abrigo-main');
+const tabs = [...main.querySelectorAll('[data-abrigo-tab]')];
+const panels = [...main.querySelectorAll('[data-abrigo-panel]')];
+const radioTab = tabs.find(tab => tab.dataset.abrigoTab === 'radio');
+const led = document.querySelector('#walkie-led');
+const light = document.createElement('span');
+light.className = 'abrigo-aviso';
+light.hidden = true;
+light.setAttribute('aria-hidden', 'true');
+radioTab.append(light);
+
+function atualizarAviso() {
+    const chamando = led.classList.contains('ativo');
+    light.hidden = !chamando;
+    radioTab.setAttribute('aria-label', chamando ? 'Rádio, chamada recebida' : 'Rádio');
+}
+
+function abrirVista(tab, moverPagina = true) {
+    const vista = tab.dataset.abrigoTab;
+    main.dataset.abrigoView = vista;
+    for (const item of tabs) item.setAttribute('aria-pressed', String(item === tab));
+    for (const painel of panels) painel.hidden = painel.id !== 'abrigo-' + vista;
+    if (moverPagina) window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+for (const tab of tabs) tab.addEventListener('click', () => abrirVista(tab));
+new MutationObserver(atualizarAviso).observe(led, { attributes: true, attributeFilter: ['class'] });
+atualizarAviso();
+abrirVista(tabs.find(tab => tab.dataset.abrigoTab === 'equipamento'), false);
