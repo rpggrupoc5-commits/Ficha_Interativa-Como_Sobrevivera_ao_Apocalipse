@@ -194,13 +194,97 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     color: var(--abrigo-tinta);
     font-family: 'Barlow Condensed',sans-serif;
 }
+#area-ficha .painel-atributos .linha-atributos:has(.rolagem-atributo-jogue) {
+    color: #e8dbbd;
+    border-color: #92836566;
+    font-size: .9rem;
+}
+#area-ficha .rolagem-atributo-jogue { color: inherit; }
+#area-ficha .painel-atributos :is(.linha-atributos, .linha-esquiva) input[type="number"] {
+    appearance: textfield;
+    min-width: 0;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+}
+#area-ficha .painel-atributos :is(.linha-atributos, .linha-esquiva) input[type="number"]::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+}
+#area-ficha .painel-atributos :is(.acao-percentual, .esquiva-percentual) { border-color: #96876c; }
+#area-ficha .talento-esquiva {
+    gap: 6px;
+    color: #eadfc7;
+    font-size: .9rem;
+}
+#area-ficha :is(#talento-esquiva, #pv-envenenado) {
+    flex-shrink: 0;
+    accent-color: #556b2f;
+}
+#area-ficha .pv-card label:has(#pv-envenenado) {
+    gap: 7px;
+    color: #eadfc7;
+    font: 600 1rem/1.3 'Barlow Condensed', sans-serif;
+}
+@container atributos (max-width: 340px) {
+    #area-ficha .painel-atributos :is(.linha-atributos, .linha-esquiva) {
+        grid-template-columns: minmax(0, 1fr) 36px 48px 46px !important;
+        gap: 5px;
+    }
+    #area-ficha .painel-atributos .linha-atributos > span:first-child {
+        min-width: 0;
+        font-size: .81rem;
+        overflow-wrap: anywhere;
+    }
+    #area-ficha .painel-atributos .icone-atributo {
+        width: 24px;
+        height: 24px;
+        margin-right: 4px;
+        flex: 0 0 24px;
+        transform: none;
+    }
+    #area-ficha .painel-atributos .rolagem-atributo-trigger { width: 100%; min-height: 42px; }
+    #area-ficha .painel-atributos :is(.acao-percentual .input-campo, #esquiva.input-campo) {
+        width: 1.9rem !important;
+        flex-basis: 1.9rem !important;
+    }
+}
 #area-ficha .abrigo-main .abrigo-dados > div { padding: 12px; }
 #area-ficha .abrigo-main :is(.painel-atributos, .abrigo-dados, .diario-subpanel, .painel-talentos) .input-campo {
     color: var(--abrigo-tinta);
     border-color: #ada58a;
     background-color: #080b0840;
 }
-#area-ficha .abrigo-main :is(.arma-ficha-card,.condicao-saude-painel,.esquiva-ajuda-balao) .input-campo { color: #261a10; }
+#area-ficha .abrigo-main :is(.arma-ficha-card,.esquiva-ajuda-balao) .input-campo { color: #261a10; }
+#area-ficha .abrigo-main #condicoes-saude-painel {
+    background: #1c2118;
+    border-color: #777158;
+    color: #e9dfc7;
+}
+#area-ficha #condicoes-saude-painel > p { color: #d0c7b2; }
+#area-ficha #condicoes-saude-painel .cartao-condicao-saude {
+    background: #dfcfaf;
+    border-color: #8e7959;
+    color: #2e2418;
+}
+#area-ficha #condicoes-saude-painel :is(.nome-condicao-saude, .efeito-saude-atributo, .efeito-saude-valor) {
+    min-width: 0;
+    min-height: 38px;
+    border: 1px solid #8a7558;
+    border-radius: 5px;
+    background: #f8efdc;
+    color: #2b2117;
+    padding: 6px;
+    font: 400 1rem/1.2 'Barlow Condensed', sans-serif;
+}
+#area-ficha #condicoes-saude-painel :is(.nome-condicao-saude, .efeito-saude-valor)::placeholder {
+    color: #615442;
+    opacity: 1;
+}
+#area-ficha #condicoes-saude-painel .efeitos-condicao-saude > div {
+    grid-template-columns: minmax(0, 1fr) clamp(40px, 17%, 64px) 32px;
+    gap: 6px;
+}
 #area-ficha .abrigo-main :is(.diario-subpanel,.arsenal-subpanel) { padding: 12px; }
 #area-ficha .abrigo-main :is(.diario-subpanel > summary, .arsenal-subpanel h4, .arsenal-subpanel > p) { color: var(--abrigo-tinta); }
 #area-ficha .abrigo-main .esquiva-ajuda-balao { color: #261a10; }
@@ -209,7 +293,7 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
 .abrigo-vista[hidden] { display: none; }
 #area-ficha .abrigo-main .equip-grid {
     --abrigo-slot-largura: clamp(58px, 16vw, 120px);
-    --abrigo-slot-altura: clamp(72px, 14vw, 120px);
+    --abrigo-slot-altura: clamp(88px, 17vw, 120px);
     grid-template-columns: var(--abrigo-slot-largura) minmax(0, 1fr) var(--abrigo-slot-largura) !important;
     grid-template-rows: repeat(4, minmax(var(--abrigo-slot-altura), 1fr)) !important;
     grid-template-areas:
@@ -298,26 +382,58 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     color: #b6b993;
     font-size: clamp(1.25rem,3vw,2.8rem);
 }
-#area-ficha .abrigo-main .equip-grid > .item-adicionado > img {
-    padding: 15px 3px 26px !important;
-    filter: drop-shadow(0 4px 4px #0009);
+#area-ficha .abrigo-main .equip-grid > .item-adicionado {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
 }
 #area-ficha .abrigo-main .equip-grid > .item-adicionado::before {
     content: attr(data-abrigo-slot);
-    position: absolute;
-    inset: 3px 2px auto;
+    grid-row: 1;
+    padding: 4px 2px 2px;
     color: #d6cba7;
-    font-size: clamp(.57rem, 1.6vw, .72rem);
+    font-size: clamp(.6rem, 1.7vw, .81rem);
     line-height: 1.05;
-    z-index: 2;
-    pointer-events: none;
 }
-#area-ficha .abrigo-main .equip-grid > .item-adicionado > div:first-of-type {
-    opacity: 1 !important;
-    padding-block: 3px;
-    background-color: #101211ed;
-    font-size: clamp(.66rem, 2vw, .95rem);
+#area-ficha .equip-grid .equipamento-imagem {
+    grid-row: 2;
+    position: relative;
+    align-self: stretch;
+    min-height: 0;
 }
+#area-ficha .equip-grid .equipamento-imagem > img {
+    padding: 3px !important;
+    filter: drop-shadow(0 4px 4px #0009);
+}
+#area-ficha .equip-grid .equipamento-legenda {
+    grid-row: 3;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+    padding: 4px 3px;
+    color: #f5efdf;
+    background: #101310;
+    border-top: 1px solid #77715d66;
+    font-size: clamp(.7rem, 2vw, 1rem);
+    line-height: 1.1;
+}
+#area-ficha .equip-grid .equipamento-legenda-nome {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#area-ficha .equip-grid .equipamento-legenda-detalhes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 4px;
+    color: #d5ccbb;
+    font-size: .9em;
+}
+#area-ficha .equip-grid .equipamento-legenda-detalhes > span { white-space: nowrap; }
 #area-ficha .abrigo-main .cofre-panel { margin: 0 10px 10px; }
 #area-ficha .abrigo-main #inventario { align-content: start; }
 #area-ficha .abrigo-main #inventario .slot-bloqueado::after {
@@ -347,6 +463,30 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
 #area-ficha .abrigo-radio .walkie-screen-main { font-size: clamp(10px, 5.2cqw, 15px); }
 #area-ficha .abrigo-radio .walkie-status { font-size: clamp(6px, 2.75cqw, 9px); }
 #area-ficha .abrigo-radio .walkie-screen-foot { font-size: clamp(5px, 2.35cqw, 8px); }
+#area-ficha .walkie-device .walkie-led.ativo {
+    position: absolute;
+    z-index: 4;
+    display: block !important;
+    inset: 23.45% auto auto 41.2%;
+    width: 15.2%;
+    height: 4.45%;
+    transform: none;
+    border: 0;
+    border-radius: 40% 40% 22% 22% / 32% 32% 15% 15%;
+    background: radial-gradient(ellipse at 49% 32%, #fff6c9 0%, #ffb258 18%, #ff3926 46%, #9f0d0b 80%);
+    box-shadow: inset 0 1px 2px #ffe5b9c0, 0 0 12px 3px #ff3426ad, 0 3px 7px #ff5b2866;
+    mix-blend-mode: screen;
+    opacity: 0;
+    pointer-events: none;
+    animation: abrigo-radio-piscar 1.15s linear infinite;
+}
+@keyframes abrigo-radio-piscar {
+    0%, 70%, 100% { opacity: 0; }
+    8%, 35% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #area-ficha .walkie-device .walkie-led.ativo { animation: none; opacity: .85; }
+}
 
 @media (min-width: 640px) {
     #area-ficha .abrigo-main .equip-grid { --abrigo-slot-altura: var(--abrigo-slot-largura); }
@@ -356,6 +496,7 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     }
 }
 @media (min-width: 1024px) {
+    #area-ficha .abrigo-main .equip-grid { --abrigo-slot-largura: clamp(146px, 12.5vw, 190px); }
     .abrigo-main[data-abrigo-view="equipamento"] .abrigo-cena {
         grid-template-columns: minmax(230px, .7fr) minmax(0, 2.3fr);
         grid-template-areas: "apoio conteudo";

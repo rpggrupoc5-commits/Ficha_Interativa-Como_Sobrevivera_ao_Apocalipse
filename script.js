@@ -2021,17 +2021,23 @@ function escaparTextoItem(valor) {
 
 function renderizarItem(q, dados) {
     const isCofre = Boolean(q.closest('#cofre-grid'));
-    const isEquipamento = !q.id.startsWith('inv-');
-    const classeTexto = isCofre ? 'opacity-100' : (isEquipamento ? 'opacity-0 group-hover:opacity-100 transition-opacity' : 'opacity-100');
+    const isEquipamento = q.parentElement?.classList.contains('equip-grid');
 
     const qtd = parseFloat(dados.qtd) || 1;
     const pesoStr = (dados.peso || "0").toString().replace(',', '.');
     const pesoUnit = parseFloat(pesoStr) || 0;
     const pesoTotal = (qtd * pesoUnit).toFixed(2);
 
+    const imagem = dados.img ? `<img src="${escaparTextoItem(dados.img)}" alt="" style="width:100%;height:100%;object-fit:contain;position:absolute;top:0;left:0;padding:4px;z-index:1;">` : '';
+
     q.innerHTML = `
-        ${dados.img ? `<img src="${escaparTextoItem(dados.img)}" alt="" style="width:100%;height:100%;object-fit:contain;position:absolute;top:0;left:0;padding:4px;z-index:1;">` : ''}
-        ${isEquipamento || isCofre
+        ${isEquipamento ? `<div class="equipamento-imagem">${imagem}</div>` : imagem}
+        ${isEquipamento
+            ? `<div class="equipamento-legenda">
+                <span class="equipamento-legenda-nome" title="${escaparTextoItem(dados.nome)}">${escaparTextoItem(dados.nome)}</span>
+                <span class="equipamento-legenda-detalhes"><span>Qtd: ${escaparTextoItem(dados.qtd)}</span><span>${pesoTotal} kg</span></span>
+            </div>`
+            : isCofre
             ? `<div class="text-[10px] font-bold bg-black/40 text-white px-1 rounded leading-tight w-full absolute bottom-0 left-0 z-10 text-center ${classeTexto}">
                 ${escaparTextoItem(dados.nome)} <br>
                 <span class="text-gray-300">Qtd: ${escaparTextoItem(dados.qtd)}</span> |
@@ -2045,10 +2051,10 @@ function renderizarItem(q, dados) {
                     <span>${pesoTotal} kg</span>
                 </span>
             </div>`}
-        <div class="absolute inset-0 bg-black/80 text-white text-[10px] p-1 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-center items-center pointer-events-none z-20">
+        ${isEquipamento ? '' : `<div class="absolute inset-0 bg-black/80 text-white text-[10px] p-1 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-center items-center pointer-events-none z-20">
             <span class="font-bold mb-1">EDITAR</span>
             ${dados.desc ? `<span class="italic text-gray-300 truncate w-full text-center">"${escaparTextoItem(dados.desc)}"</span>` : ''}
-        </div>
+        </div>`}
     `;
     q.classList.add('item-adicionado');
     q.dataset.itemData = JSON.stringify(dados);
