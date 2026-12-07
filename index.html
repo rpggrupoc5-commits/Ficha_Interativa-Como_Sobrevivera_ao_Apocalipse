@@ -1995,7 +1995,7 @@
         }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=metal-24">
-    <link rel="stylesheet" href="ficha-abrigo.css?v=retrato-proporcional">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=equipamento-retrato">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2735,15 +2735,15 @@
                             <section class="painel-papel painel-equipamento flex flex-col">
                                 <h2 class="titulo-painel"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i> Equipamento</h2>
                                 <div class="equip-grid p-3 md:p-4 flex-1">
-                                    <div class="slot-vazio slot-cabeca rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-helmet-safety text-2xl mb-1 opacity-50"></i>CABEÇA</div>
-                                    <div class="slot-vazio slot-colete rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-vest text-2xl mb-1 opacity-50"></i>COLETE</div>
-                                    <div class="slot-vazio slot-face rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-mask-face text-2xl mb-1 opacity-50"></i>FACE</div>
+                                    <div class="slot-vazio slot-cabeca rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" data-abrigo-slot="CABEÇA" onclick="upload(this)"><i class="fa-solid fa-helmet-safety text-2xl mb-1 opacity-50"></i>CABEÇA</div>
+                                    <div class="slot-vazio slot-colete rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" data-abrigo-slot="COLETE" onclick="upload(this)"><i class="fa-solid fa-vest text-2xl mb-1 opacity-50"></i>COLETE</div>
+                                    <div class="slot-vazio slot-face rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" data-abrigo-slot="FACE" onclick="upload(this)"><i class="fa-solid fa-mask-face text-2xl mb-1 opacity-50"></i>FACE</div>
 
-                                    <div class="slot-vazio slot-roupa rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-shirt text-2xl mb-1 opacity-50"></i>ROUPA</div>
-                                    <div class="slot-vazio slot-mochila rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-bag-shopping text-2xl mb-1 opacity-50"></i>MOCHILA</div>
-                                    <div class="slot-vazio slot-mao-principal rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-gun text-2xl mb-1 opacity-50"></i>MÃO PRINCIPAL</div>
-                                    <div class="slot-vazio slot-mao-secundaria rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-gun text-2xl mb-1 opacity-50"></i>MÃO SECUNDÁRIA</div>
-                                    <div class="slot-vazio slot-botas rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" onclick="upload(this)"><i class="fa-solid fa-shoe-prints text-2xl mb-1 opacity-50"></i>BOTAS</div>
+                                    <div class="slot-vazio slot-roupa rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" data-abrigo-slot="ROUPA" onclick="upload(this)"><i class="fa-solid fa-shirt text-2xl mb-1 opacity-50"></i>ROUPA</div>
+                                    <div class="slot-vazio slot-mochila rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" data-abrigo-slot="MOCHILA" onclick="upload(this)"><i class="fa-solid fa-bag-shopping text-2xl mb-1 opacity-50"></i>MOCHILA</div>
+                                    <div class="slot-vazio slot-mao-principal rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" data-abrigo-slot="MÃO PRINCIPAL" onclick="upload(this)"><i class="fa-solid fa-gun text-2xl mb-1 opacity-50"></i>MÃO PRINCIPAL</div>
+                                    <div class="slot-vazio slot-mao-secundaria rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" data-abrigo-slot="MÃO SECUNDÁRIA" onclick="upload(this)"><i class="fa-solid fa-gun text-2xl mb-1 opacity-50"></i>MÃO SECUNDÁRIA</div>
+                                    <div class="slot-vazio slot-botas rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" data-abrigo-slot="BOTAS" onclick="upload(this)"><i class="fa-solid fa-shoe-prints text-2xl mb-1 opacity-50"></i>BOTAS</div>
                                 </div>
                                 <details class="cofre-panel ficha-recolhivel">
                                     <summary class="fonte-titulo text-lg"><span><i class="fa-solid fa-vault mr-2" aria-hidden="true"></i>COFRE DE ARMAZENAMENTO</span></summary>
@@ -2995,7 +2995,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="ficha-abrigo.js?v=radio-2"></script>
+    <script type="module" src="ficha-abrigo.js?v=equipamento-retrato"></script>
     <script type="module" src="script.js?v=comunicacao-2"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>

@@ -1,6 +1,9 @@
 const main = document.querySelector('.abrigo-main');
 const tabs = [...main.querySelectorAll('[data-abrigo-tab]')];
 const panels = [...main.querySelectorAll('[data-abrigo-panel]')];
+const cena = main.querySelector('.abrigo-cena');
+const retrato = cena.querySelector('.abrigo-retrato');
+const gradeEquipamento = main.querySelector('#abrigo-equipamento .equip-grid');
 const radioTab = tabs.find(tab => tab.dataset.abrigoTab === 'radio');
 const led = document.querySelector('#walkie-led');
 const light = document.createElement('span');
@@ -18,6 +21,11 @@ function atualizarAviso() {
 function abrirVista(tab, moverPagina = true) {
     const vista = tab.dataset.abrigoTab;
     main.dataset.abrigoView = vista;
+    if (vista === 'equipamento') {
+        if (retrato.parentElement !== gradeEquipamento) gradeEquipamento.append(retrato);
+    } else if (retrato.parentElement !== cena) {
+        cena.prepend(retrato);
+    }
     for (const item of tabs) item.setAttribute('aria-pressed', String(item === tab));
     for (const painel of panels) {
         painel.hidden = painel.id !== 'abrigo-' + vista;
