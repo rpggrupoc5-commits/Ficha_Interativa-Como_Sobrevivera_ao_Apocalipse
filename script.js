@@ -1017,11 +1017,9 @@ onAuthStateChanged(auth, async (user) => {
         rolagemIniciarListener();
 
         if (user.email) {
-            try {
-                await registrarContaJogador(user);
-            } catch (erroPerfil) {
+            registrarContaJogador(user).catch(erroPerfil => {
                 console.error('Não foi possível registrar o perfil da conta:', erroPerfil);
-            }
+            });
         }
 
         if (usuarioAtual !== user) return;
@@ -1032,8 +1030,9 @@ onAuthStateChanged(auth, async (user) => {
                 await abrirRotaFicha(fichaId, ehConvite());
             } catch (erro) {
                 console.error('Erro ao abrir a ficha:', erro);
-                if (usuarioAtual === user) encerrarTransicaoAcesso();
-                alert('Não foi possível abrir esta ficha. Você voltará ao painel.');
+                if (usuarioAtual !== user) return;
+                encerrarTransicaoAcesso();
+                alert(`Não foi possível carregar a ficha (${erro.code || 'erro'}). Você voltará ao painel.`);
                 window.location.href = window.location.pathname;
             } finally {
                 if (usuarioAtual === user && !telaTransicao.hidden) encerrarTransicaoAcesso();
@@ -1095,78 +1094,64 @@ onAuthStateChanged(auth, async (user) => {
 
 async function abrirRotaFicha(fichaId, veioDeConvite) {
     tocarSom(audioEntrarFicha);
-    mostrarAreaFicha();
     fichaAtualId = fichaId;
     const mestreLogado = (usuarioAtual.email || '').trim().toLowerCase() === emailMestre.toLowerCase();
-
-    if (mestreLogado) {
-        modoAcesso = "mestre";
-        ehConvidado = false;
-        document.getElementById('walkie-screen-main').textContent = 'CENTRAL DO MESTRE';
-        try {
-            await carregarFicha();
-            aplicarPermissoesNaTela();
-            configurarAutosave();
-        } catch (e) {
-            alert(`Erro ao carregar ficha (${e.code || 'desconhecido'}): ${e.message}`);
-        }
-        return;
-    }
-
-    if (fichaId === usuarioAtual.uid) {
-        modoAcesso = "dono";
-        ehConvidado = false;
-        iniciarComunicacaoJogador();
-        try {
-            await carregarFicha();
-            aplicarPermissoesNaTela();
-            configurarAutosave();
-        } catch (e) {
-            alert(`Erro ao carregar ficha (${e.code || 'desconhecido'}): ${e.message}`);
-        }
-        return;
-    }
-
-    const acessoSnap = await getDoc(doc(db, 'fichas', fichaId, 'acessos', usuarioAtual.uid));
-    if (acessoSnap.exists()) {
-        const permissao = acessoSnap.data().permissao || "visualizar";
-        modoAcesso = permissao === "editar" ? "convidado-editar" : "convidado-visualizar";
-        ehConvidado = true;
-        iniciarComunicacaoJogador();
-        try {
-            await carregarFicha();
-            aplicarPermissoesNaTela();
-            mostrarBannerConvidado(`Acesso como <b>${permissao === 'editar' ? 'EDITOR' : 'VISUALIZADOR'}</b>.<br><span class="text-sm">Seu UID: ${usuarioAtual.uid}</span>`);
-            if (modoAcesso === "convidado-editar") configurarAutosave();
-            monitorarRevogacao(fichaId);
-        } catch (e) {
-            alert(`Erro ao carregar ficha (${e.code || 'desconhecido'}): ${e.message}`);
-        }
-        return;
-    }
-
+    const uid = usuarioAtual.uid;
+    let ficha;
+    let negada = false;
     try {
-        const donoSnap = await getDoc(doc(db, 'fichas', fichaId));
-        if (donoSnap.exists() && donoSnap.data().proprietarioUid === usuarioAtual.uid) {
-            modoAcesso = "dono";
-            ehConvidado = false;
-            iniciarComunicacaoJogador();
-            await carregarFicha();
+        ficha = await getDoc(doc(db, 'fichas', fichaId));
+    } catch (erro) {
+        if (erro.code !== 'permission-denied' || mestreLogado) throw erro;
+        negada = true;
+    }
+
+    if (!ficha?.exists() && !mestreLogado && fichaId === uid) {
+        const vinculadas = await getDocs(query(collection(db, 'fichas'), where('proprietarioUid', '==', uid), limit(1)));
+        ficha = vinculadas.docs[0];
+    }
+
+    let permissao;
+    if (ficha?.exists()) {
+        if (mestreLogado) {
+            modoAcesso = 'mestre';
+        } else if (ficha.id === uid || ficha.data().proprietarioUid === uid) {
+            modoAcesso = 'dono';
+        } else {
+            const acesso = await getDoc(doc(db, 'fichas', ficha.id, 'acessos', uid));
+            if (acesso.exists()) permissao = acesso.data().permissao === 'editar' ? 'editar' : 'visualizar';
+            modoAcesso = permissao ? 'convidado-' + permissao : 'nenhum';
+        }
+        if (modoAcesso !== 'nenhum') {
+            fichaAtualId = ficha.id;
+            ehConvidado = Boolean(permissao);
+            mostrarAreaFicha();
+            if (mestreLogado) document.getElementById('walkie-screen-main').textContent = 'CENTRAL DO MESTRE';
+            await carregarFicha(ficha.data());
             aplicarPermissoesNaTela();
-            configurarAutosave();
+            if (modoAcesso !== 'convidado-visualizar') configurarAutosave();
+            if (permissao) {
+                mostrarBannerConvidado(`Acesso como <b>${permissao === 'editar' ? 'EDITOR' : 'VISUALIZADOR'}</b>.<br><span class="text-sm">Seu UID: ${uid}</span>`);
+                monitorarRevogacao(ficha.id);
+            }
+            if (!mestreLogado) {
+                try { iniciarComunicacaoJogador(); }
+                catch (erro) { console.error('Não foi possível ativar o rádio da ficha:', erro); }
+            }
             return;
         }
-    } catch (e) {}
-
-    if (veioDeConvite || ehConvidado) {
-        modoAcesso = "convidado-pendente";
-        ehConvidado = true;
-        await verificarSolicitacaoExistente(fichaId);
-    } else {
-        modoAcesso = "nenhum";
-        alert("Você não tem permissão para abrir esta ficha.");
-        window.location.href = window.location.pathname;
     }
+
+    if (veioDeConvite && !mestreLogado) {
+        modoAcesso = 'convidado-pendente';
+        ehConvidado = true;
+        mostrarAreaFicha();
+        await verificarSolicitacaoExistente(fichaId);
+        return;
+    }
+    modoAcesso = 'nenhum';
+    alert(negada ? 'Você não tem permissão para abrir esta ficha.' : 'Nenhuma ficha disponível para este acesso.');
+    window.location.href = window.location.pathname;
 }
 
 function monitorarRevogacao(fichaId) {
@@ -2317,35 +2302,12 @@ async function salvarFicha(opcoes = {}) {
 
 document.getElementById('btn-salvar-ficha').onclick = () => salvarFicha({ silencioso: false });
 
-async function carregarFicha() {
+async function carregarFicha(d) {
     if (!usuarioAtual || !fichaAtualId) return;
     pararListenerLoot?.();
     pararListenerLoot = null;
     ultimasEntregasLoot = [];
     entregasLootVistas.clear();
-    let docSnap = await getDoc(doc(db, "fichas", fichaAtualId));
-    const mestreLogado = (usuarioAtual.email || '').trim().toLowerCase() === emailMestre.toLowerCase();
-
-    if (!docSnap.exists() && fichaAtualId === usuarioAtual.uid) {
-        const vinculadas = await getDocs(query(collection(db, 'fichas'), where('proprietarioUid', '==', usuarioAtual.uid), limit(1)));
-        if (!vinculadas.empty) { docSnap = vinculadas.docs[0]; fichaAtualId = docSnap.id; }
-    }
-
-    if (!docSnap.exists()) {
-        if (fichaAtualId !== usuarioAtual.uid) {
-            alert("Esta ficha não foi encontrada ou você não tem acesso a ela.");
-            window.location.href = window.location.pathname;
-        }
-        return;
-    }
-
-    const d = docSnap.data();
-    if (!mestreLogado && fichaAtualId !== usuarioAtual.uid && d.proprietarioUid !== usuarioAtual.uid && modoAcesso !== "convidado-editar" && modoAcesso !== "convidado-visualizar") {
-        alert('Você não tem permissão para abrir esta ficha.');
-        window.location.href = window.location.pathname;
-        return;
-    }
-
     fichaAtualTipo = d.tipo || "jogador";
     fichaAtualProprietarioUid = d.proprietarioUid || (fichaAtualTipo === "jogador" ? fichaAtualId : null);
     fichaAtualCriadoPor = d.criadoPor || fichaAtualProprietarioUid || usuarioAtual.uid;
@@ -2669,10 +2631,18 @@ async function carregarDashboardJogador() {
     lista.innerHTML = '<p class="text-[#111] text-lg">Carregando seus personagens...</p>';
     try {
         const encontrados = new Map();
-        const propria = await getDoc(doc(db, 'fichas', usuarioAtual.uid));
-        if (propria.exists()) encontrados.set(propria.id, propria.data());
-        const vinculadas = await getDocs(query(collection(db, 'fichas'), where('proprietarioUid', '==', usuarioAtual.uid)));
-        vinculadas.forEach(d => encontrados.set(d.id, d.data()));
+        const uid = usuarioAtual.uid;
+        const [propria, vinculadas] = await Promise.allSettled([
+            getDoc(doc(db, 'fichas', uid)),
+            getDocs(query(collection(db, 'fichas'), where('proprietarioUid', '==', uid)))
+        ]);
+        const falhas = [propria, vinculadas].filter(resultado => resultado.status === 'rejected');
+        if (propria.status === 'fulfilled' && propria.value.exists()) {
+            encontrados.set(propria.value.id, propria.value.data());
+        }
+        if (vinculadas.status === 'fulfilled') vinculadas.value.forEach(d => encontrados.set(d.id, d.data()));
+        if (!encontrados.size && falhas.length) throw falhas[0].reason;
+        for (const falha of falhas) console.warn('Parte das fichas não carregou:', falha.reason);
         lista.innerHTML = '';
         if (!encontrados.size) {
             lista.innerHTML = `<p class="text-[#111] text-xl font-bold col-span-full text-center py-10">Nenhum personagem encontrado nesta conta.<br>
@@ -2688,7 +2658,10 @@ async function carregarDashboardJogador() {
         }
     } catch (e) {
         console.error('Erro ao carregar painel do jogador:', e);
-        lista.innerHTML = `<p class="text-red-800 col-span-full font-bold text-lg">Não foi possível listar seus personagens (${e.code || 'erro'}): ${e.message}</p>`;
+        const erro = document.createElement('p');
+        erro.className = 'text-red-800 col-span-full font-bold text-lg';
+        erro.textContent = `Não foi possível listar seus personagens (${e.code || 'erro'}). Use Recarregar para tentar novamente.`;
+        lista.replaceChildren(erro);
     }
 }
 
