@@ -40,4 +40,4 @@ function abrirVista(tab, moverPagina = true) {
 for (const tab of tabs) tab.addEventListener('click', () => abrirVista(tab));
 new MutationObserver(atualizarAviso).observe(led, { attributes: true, attributeFilter: ['class', 'data-mensagem-pendente'] });
 atualizarAviso();
-abrirVista(tabs.find(tab => tab.dataset.abrigoTab === 'equipamento'), false);
+abrirVista(tabs.find(tab => tab.dataset.abrigoTab === 'ficha'), false);

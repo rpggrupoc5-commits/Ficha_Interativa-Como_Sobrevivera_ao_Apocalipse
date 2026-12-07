@@ -1966,7 +1966,7 @@
         }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=atender-confirmar">
-    <link rel="stylesheet" href="ficha-abrigo.css?v=nome-som-chat">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=retrato-fundo">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2553,10 +2553,10 @@
                 </div>
             </header>
             
-            <main class="abrigo-main">
+            <main class="abrigo-main" data-abrigo-view="ficha">
                 <nav class="abrigo-tabs" aria-label="Seções da ficha">
-                    <button type="button" data-abrigo-tab="ficha" aria-controls="abrigo-ficha" aria-pressed="false"><i class="fa-solid fa-address-card" aria-hidden="true"></i><span>Ficha</span></button>
-                    <button type="button" data-abrigo-tab="equipamento" aria-controls="abrigo-equipamento" aria-pressed="true"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i><span>Equipamento</span></button>
+                    <button type="button" data-abrigo-tab="ficha" aria-controls="abrigo-ficha" aria-pressed="true"><i class="fa-solid fa-address-card" aria-hidden="true"></i><span>Ficha</span></button>
+                    <button type="button" data-abrigo-tab="equipamento" aria-controls="abrigo-equipamento" aria-pressed="false"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i><span>Equipamento</span></button>
                     <button type="button" data-abrigo-tab="mochila" aria-controls="abrigo-mochila" aria-pressed="false"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><span>Mochila</span></button>
                     <button type="button" data-abrigo-tab="arsenal" aria-controls="abrigo-arsenal" aria-pressed="false"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i><span>Arsenal</span></button>
                     <button type="button" data-abrigo-tab="talentos" aria-controls="abrigo-talentos" aria-pressed="false"><i class="fa-solid fa-star" aria-hidden="true"></i><span>Talentos</span></button>
@@ -2702,7 +2702,7 @@
                             </section>
 
                         </section>
-                        <section id="abrigo-equipamento" class="abrigo-vista" data-abrigo-panel aria-label="Equipamento">
+                        <section id="abrigo-equipamento" class="abrigo-vista" data-abrigo-panel aria-label="Equipamento" hidden>
                             <section class="painel-papel painel-equipamento flex flex-col">
                                 <h2 class="titulo-painel"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i> Equipamento</h2>
                                 <div class="equip-grid p-3 md:p-4 flex-1">
@@ -2966,8 +2966,8 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-    <script type="module" src="ficha-abrigo.js?v=equipamento-retrato"></script>
-    <script type="module" src="script.js?v=atender-confirmar"
+    <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
+    <script type="module" src="script.js?v=salvar-retrato"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

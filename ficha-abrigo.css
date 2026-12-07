@@ -1,5 +1,4 @@
 /* A ficha usa os mesmos controles do jogo em uma cena renderizada do abrigo. */
-body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
 #area-ficha {
     --abrigo-tinta: #f3eee2;
     --abrigo-suave: #d0c8b7;
@@ -99,7 +98,7 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     grid-template-areas: "apoio retrato conteudo";
     align-items: start;
     min-height: min(74vh, 760px);
-    background: linear-gradient(90deg,#10100dd1, #10100d29 28%, #10100d29 62%, #10100dbd), url("abrigo-interior.jpg") center top / cover no-repeat, #161713;
+    background: rgba(16, 16, 13, .54);
     border: 1px solid #625c4d;
     border-top: 0;
     padding: clamp(10px,1.4vw,22px);
@@ -167,6 +166,24 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     border-bottom-color: #b1a17e77;
 }
 #area-ficha .abrigo-nome .input-campo::placeholder { color: #e2d5c2; opacity: 1; }
+#modal-foto {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    padding: 12px;
+    overflow-y: auto;
+}
+#modal-foto:not(.hidden) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+#modal-foto > .painel-papel {
+    width: min(400px, 100%);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+}
 
 #area-ficha .abrigo-main :is(.painel-papel, .pv-card, .abrigo-radio, .diario-subpanel, .arsenal-subpanel) {
     background: linear-gradient(145deg,#22241cfa,#111310ef);
@@ -323,13 +340,12 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     position: relative;
     min-height: 0;
     height: auto;
-    --abrigo-foto-posicao: static;
-    --abrigo-foto-altura: auto;
+    --abrigo-foto-posicao: absolute;
+    --abrigo-foto-altura: 100%;
 }
 #area-ficha .abrigo-main .equip-grid > .abrigo-retrato #foto-personagem img {
-    max-height: min(74svh, 740px);
-    object-fit: contain !important;
-    object-position: center !important;
+    object-fit: cover !important;
+    object-position: center 25% !important;
 }
 #area-ficha #foto-personagem .texto-proporcao {
     display: none;
@@ -498,15 +514,20 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
         align-self: center;
     }
 }
+.abrigo-main[data-abrigo-view="radio"] .abrigo-cena {
+    grid-template-columns: minmax(0, 460px);
+    grid-template-areas: "apoio";
+    justify-content: center;
+    min-height: 0;
+}
+.abrigo-main[data-abrigo-view="radio"] :is(.abrigo-retrato, .abrigo-conteudo, .abrigo-vida) { display: none; }
+
 @media (min-width: 1024px) {
     #area-ficha .abrigo-main .equip-grid { --abrigo-slot-largura: clamp(146px, 12.5vw, 190px); }
     .abrigo-main[data-abrigo-view="equipamento"] .abrigo-cena {
         grid-template-columns: minmax(230px, .7fr) minmax(0, 2.3fr);
         grid-template-areas: "apoio conteudo";
     }
-    .abrigo-main[data-abrigo-view="radio"] .abrigo-cena { grid-template-columns: minmax(250px,.95fr) minmax(0,2.2fr); grid-template-areas: "apoio retrato"; }
-    .abrigo-main[data-abrigo-view="radio"] .abrigo-conteudo { display: none; }
-    .abrigo-main[data-abrigo-view="radio"] .abrigo-retrato { width: 100%; max-width: 600px; }
 }
 @media (max-width: 1023px) {
     body:has(#area-ficha:not(.hidden)) { --abrigo-nav-reserva: 70px; }
@@ -546,7 +567,6 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
         gap: 10px;
         min-height: 0;
         padding: 8px;
-        background: linear-gradient(#10130f66,#10130fec 670px),url("abrigo-interior.jpg") center top / auto 660px no-repeat,#11130f;
     }
     .abrigo-main[data-abrigo-view="equipamento"] .abrigo-cena { grid-template-areas: "conteudo"; }
     .abrigo-lateral { gap: 0; }
@@ -556,9 +576,7 @@ body:has(#area-ficha:not(.hidden)) { background: #0e100e; }
     #area-ficha .abrigo-main .equip-grid > .slot-vazio:not(.item-adicionado) svg { margin-bottom: 4px; }
     .abrigo-main[data-abrigo-view]:not([data-abrigo-view="ficha"]) .abrigo-vida,
     .abrigo-main[data-abrigo-view]:not([data-abrigo-view="radio"]) .abrigo-radio,
-    .abrigo-main[data-abrigo-view="radio"] .abrigo-conteudo,
     .abrigo-main[data-abrigo-view]:not([data-abrigo-view="ficha"],[data-abrigo-view="radio"]) .abrigo-lateral { display: none; }
-    .abrigo-main[data-abrigo-view="radio"] .abrigo-retrato { height: 146px; }
     #area-ficha .abrigo-radio #walkie-area .walkie-device { width: min(92%, 300px, max(210px, calc((100svh - 360px) * .562))); }
     #area-ficha .abrigo-radio #walkie-area { padding-inline: 6px; }
 }

@@ -2252,7 +2252,8 @@ async function salvarFicha(opcoes = {}) {
         dadosFicha.criadoPor = fichaAtualCriadoPor || usuarioAtual.uid;
     }
 
-    const assinatura = JSON.stringify(dadosFicha);
+    // Os arquivos separados também fazem parte da ficha: o HTML guarda só a referência.
+    const assinatura = JSON.stringify([dadosFicha, imagensAtivas]);
     if (assinatura === ultimoEstadoSalvo) return;
 
     salvandoEmProgresso = true;
