@@ -1477,6 +1477,8 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 #dashboard-mestre .gm-pv-status.pv-status-envenenado { --pv-color:#c04cff; --pv-speed:2.9s; }
 #dashboard-mestre .gm-pv-status.pv-status-doente { --pv-color:#c48a44; --pv-speed:3.6s; }
 #dashboard-mestre .gm-pv-status.pv-status-misto { --pv-color:#c48a44; --pv-speed:3.1s; background: linear-gradient(90deg, #271336 0 50%, #2c1e0e 50%); }
+#dashboard-mestre .gm-pv-status.pv-status-misto .gm-pv-status-ecg { position: relative; background: linear-gradient(90deg,#271336 0 50%,#2c1e0e 50%); }
+#dashboard-mestre .gm-pv-status.pv-status-misto .gm-pv-status-ecg::after { content: ""; position: absolute; z-index: 2; inset: 0 auto 0 -32%; width: 32%; pointer-events: none; background: linear-gradient(90deg,transparent,#a8ff3e18 30%,#b7ff55b8 50%,#a8ff3e18 70%,transparent); filter: drop-shadow(0 0 5px #adff46); animation: gm-pv-status-verde-passar 2.4s linear infinite; }
 #dashboard-mestre .gm-pv-status.pv-status-sem-dados { --pv-color:#a8a29e; --pv-speed:3.2s; }
 #dashboard-mestre .gm-pv-status.pv-status-bem .gm-pv-wave-bem,
 #dashboard-mestre .gm-pv-status.pv-status-atencao .gm-pv-wave-atencao,
@@ -1487,6 +1489,7 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 #dashboard-mestre .gm-pv-status.pv-status-sem-dados .gm-pv-wave-bem { display: inline; }
 #dashboard-mestre .gm-pv-status.pv-status-misto .gm-pv-wave-misto { stroke: url(#gm-pv-wave-misto-grad); }
 @keyframes gm-pv-status-deslizar { to { transform: translateX(-50%); } }
+@keyframes gm-pv-status-verde-passar { to { transform: translateX(415%); } }
 #dashboard-mestre .gm-saude-estados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
 #dashboard-mestre .gm-saude-estados label { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 6px; border: 1px solid #5b5b4d; border-radius: 6px; background: #101510cc; color: #e8e1cf; transition: .2s; }
 #dashboard-mestre .gm-saude-estados label input { width: auto; accent-color: #c7b589; }
