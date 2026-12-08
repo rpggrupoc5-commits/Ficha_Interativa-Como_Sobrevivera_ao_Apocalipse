@@ -662,6 +662,7 @@ function calcularEstadoPontosVida(atualValor, maximoValor, condicoes = []) {
     const percentual = proporcaoVida === null ? null : Math.round(proporcaoVida * 100);
     const envenenado = condicoes.some(condicao => condicao.id === SAUDE_ID_VENENO);
     const doente = condicoes.some(condicao => condicao.id === SAUDE_ID_DOENTE);
+    if (envenenado && doente) return { classe: 'pv-status-misto', rotulo: 'ENVEN E DOEN', detalhe: percentual === null ? 'Estados de saúde ativos' : `${percentual}% dos PV`, percentual, envenenado, doente };
     if (envenenado) return { classe: 'pv-status-envenenado', rotulo: 'ENVENENADO', detalhe: percentual === null ? 'Estado de saúde ativo' : `${percentual}% dos PV`, percentual, envenenado, doente };
     if (doente) return { classe: 'pv-status-doente', rotulo: 'DOENTE', detalhe: percentual === null ? 'Estado de saúde ativo' : `${percentual}% dos PV`, percentual, envenenado, doente };
     if (!maximoValido) return { classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: 'Informe o PV máximo', percentual, envenenado, doente };
@@ -682,7 +683,7 @@ function atualizarIndicadorPontosVida() {
 
     const estado = calcularEstadoPontosVida(atualCampo.value, maximoCampo.value, lerCondicoesSaudeDaTela());
 
-    painel.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-doente', 'pv-status-sem-dados');
+    painel.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-doente', 'pv-status-misto', 'pv-status-sem-dados');
     painel.classList.add(estado.classe);
     nome.textContent = estado.rotulo;
     percentualTexto.textContent = estado.detalhe;
@@ -2623,6 +2624,7 @@ function criarIndicadorPontosVidaMestre() {
                 <path id="gm-pv-wave-perigo" d="M0 30 H5 L10 27 L14 32 L19 11 L24 46 L29 21 L33 30 H38 L42 28 L47 35 L52 4 L58 54 L64 18 L70 30 H76 L81 26 L85 34 L90 8 L96 48 L102 24 L108 30 H114 L119 29 L123 32 L128 2 L135 57 L141 20 L146 30 H150"></path>
                 <path id="gm-pv-wave-envenenado" d="M0 30 H9 L16 29 L22 7 L29 52 L36 21 L43 30 H53 L61 30 L67 18 L73 38 L80 30 H89 L96 28 L102 4 L109 55 L116 20 L124 30 H134 L141 30 L147 13 L150 30"></path>
                 <path id="gm-pv-wave-doente" d="M0 30 H9 L18 30 L24 23 L30 37 L36 27 L42 30 H51 L59 13 L66 46 L73 24 L80 30 H90 L96 20 L103 39 L110 30 H121 L129 15 L136 44 L144 26 L150 30"></path>
+                <linearGradient id="gm-pv-wave-misto-grad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c04cff"></stop><stop offset=".5" stop-color="#c04cff"></stop><stop offset=".5" stop-color="#c48a44"></stop><stop offset="1" stop-color="#c48a44"></stop></linearGradient>
             </defs>
             <use class="gm-pv-wave-bem" href="#gm-pv-wave-bem"></use><use class="gm-pv-wave-bem" href="#gm-pv-wave-bem" x="150"></use>
             <use class="gm-pv-wave-atencao" href="#gm-pv-wave-atencao"></use><use class="gm-pv-wave-atencao" href="#gm-pv-wave-atencao" x="150"></use>
@@ -2630,6 +2632,7 @@ function criarIndicadorPontosVidaMestre() {
             <use class="gm-pv-wave-perigo" href="#gm-pv-wave-perigo"></use><use class="gm-pv-wave-perigo" href="#gm-pv-wave-perigo" x="150"></use>
             <use class="gm-pv-wave-envenenado" href="#gm-pv-wave-envenenado"></use><use class="gm-pv-wave-envenenado" href="#gm-pv-wave-envenenado" x="150"></use>
             <use class="gm-pv-wave-doente" href="#gm-pv-wave-doente"></use><use class="gm-pv-wave-doente" href="#gm-pv-wave-doente" x="150"></use>
+            <use class="gm-pv-wave-misto" href="#gm-pv-wave-envenenado"></use><use class="gm-pv-wave-misto" href="#gm-pv-wave-envenenado" x="150"></use>
         </svg></div>
     </div>`;
 }
@@ -2638,7 +2641,7 @@ function atualizarIndicadorPontosVidaMestre(painel, dados) {
     const status = painel.querySelector('[data-pv-status]');
     if (!status) return;
     const estado = calcularEstadoPontosVida(dados.pontosVidaAtual, dados.pontosVidaMaximo, dados.condicoesSaude || []);
-    status.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-doente', 'pv-status-sem-dados');
+    status.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-doente', 'pv-status-misto', 'pv-status-sem-dados');
     status.classList.add(estado.classe);
     status.querySelector('[data-pv-status-nome]').textContent = estado.rotulo;
     status.querySelector('[data-pv-status-percentual]').textContent = estado.detalhe;
