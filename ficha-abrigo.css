@@ -541,12 +541,12 @@
 .abrigo-main[data-abrigo-view="radio"] :is(.abrigo-retrato, .abrigo-conteudo, .abrigo-vida) { display: none; }
 
 @media (min-width: 1024px) {
-    .abrigo-main[data-abrigo-view="talentos"] .abrigo-cena {
+    .abrigo-main:is([data-abrigo-view="talentos"],[data-abrigo-view="arsenal"]) .abrigo-cena {
         grid-template-columns: minmax(230px, .7fr) minmax(0, 2.3fr);
         grid-template-areas: "retrato retrato" "apoio conteudo";
         min-height: 0;
     }
-    .abrigo-main[data-abrigo-view="talentos"] .abrigo-cena > .abrigo-retrato {
+    .abrigo-main:is([data-abrigo-view="talentos"],[data-abrigo-view="arsenal"]) .abrigo-cena > .abrigo-retrato {
         grid-area: retrato;
         width: 100%;
     }
