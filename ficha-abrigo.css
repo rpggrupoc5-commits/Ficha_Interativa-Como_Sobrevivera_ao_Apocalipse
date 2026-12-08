@@ -209,6 +209,14 @@
 #area-ficha .abrigo-main #pv-status { padding: 7px; background: #07120e; border-color: #50624c; }
 #area-ficha .abrigo-main .pv-status-ecg { height: 27px; }
 #area-ficha .abrigo-main .pv-card > div:first-child { margin-bottom: 4px; }
+#area-ficha .pv-estados-saude { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+#area-ficha .pv-estado { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 5px 8px; border: 1px solid #5b5b4d; border-radius: 7px; background: #101510cc; color: #e8e1cf; font: 700 .93rem/1.1 'Barlow Condensed', sans-serif; transition: border-color .2s, background .2s, box-shadow .2s; }
+#area-ficha .pv-estado input { margin: 0; accent-color: #c7b589; }
+#area-ficha .pv-estado i { margin-right: 3px; }
+#area-ficha .pv-estado-veneno i { color: #d96cff; }
+#area-ficha .pv-estado-doente i { color: #c48a44; }
+#area-ficha .pv-estado-veneno:has(input:checked) { border-color: #d96cff; background: linear-gradient(135deg,#38134b,#1f1028); box-shadow: 0 0 12px #d96cff55, inset 0 0 12px #d96cff1c; }
+#area-ficha .pv-estado-doente:has(input:checked) { border-color: #c48a44; background: linear-gradient(135deg,#4b3116,#261b11); box-shadow: 0 0 12px #c48a4455, inset 0 0 12px #c48a441c; }
 #area-ficha .abrigo-main .pv-card .input-campo { color: var(--abrigo-tinta); min-width: 32px; width: clamp(31px,4vw,72px); }
 #area-ficha .abrigo-main :is(.painel-atributos > div, .abrigo-dados > div) {
     color: var(--abrigo-tinta);
@@ -656,3 +664,4 @@
     }
     #area-ficha .abrigo-main[data-abrigo-view="ficha"] #foto-personagem:not(:has(img)) { min-height: 175px; }
 }
+

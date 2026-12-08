@@ -892,12 +892,13 @@
         .pv-status-atencao { --pv-color:#d9ae18; --pv-speed:3.4s; }
         .pv-status-cuidado { --pv-color:#ef8a22; --pv-speed:2.6s; }
         .pv-status-perigo { --pv-color:#e8342c; --pv-speed:2s; }
-        .pv-status-envenenado { --pv-color:#a855f7; --pv-speed:2.9s; }
+        .pv-status-envenenado { --pv-color:#c04cff; --pv-speed:2.9s; }
+        .pv-status-doente { --pv-color:#c48a44; --pv-speed:3.6s; }
         .pv-status-sem-dados { --pv-color:#a8a29e; --pv-speed:3.2s; }
         .pv-status-ecg { height:40px; overflow:hidden; background:repeating-linear-gradient(to bottom, transparent 0 7px, color-mix(in srgb, var(--pv-color) 14%, transparent) 7px 8px); }
         .pv-status-linha { display:block; width:200%; height:100%; animation:pv-status-deslizar var(--pv-speed) linear infinite; }
         .pv-status-linha use { display:none; fill:none; stroke:var(--pv-color); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 3px var(--pv-color)); }
-        .pv-status-bem .pv-wave-bem, .pv-status-atencao .pv-wave-atencao, .pv-status-cuidado .pv-wave-cuidado, .pv-status-perigo .pv-wave-perigo, .pv-status-envenenado .pv-wave-envenenado, .pv-status-sem-dados .pv-wave-bem { display:inline; }
+        .pv-status-bem .pv-wave-bem, .pv-status-atencao .pv-wave-atencao, .pv-status-cuidado .pv-wave-cuidado, .pv-status-perigo .pv-wave-perigo, .pv-status-envenenado .pv-wave-envenenado, .pv-status-doente .pv-wave-doente, .pv-status-sem-dados .pv-wave-bem { display:inline; }
         .pv-status-sem-dados .pv-wave-bem { opacity:.35; }
         @keyframes pv-status-deslizar { to { transform:translateX(-50%); } }
         @media (prefers-reduced-motion: reduce) { .pv-status-linha { animation-duration:calc(var(--pv-speed) * 1.35); } }
@@ -2606,10 +2607,10 @@
                                         </svg>
                                     </div>
                                 </div>
-                                <label class="mt-2 flex items-center justify-center gap-2 text-sm md:text-base font-bold">
-                                    <input type="checkbox" id="pv-envenenado" class="accent-purple-700">
-                                    <span>Envenenado</span>
-                                </label>
+                                <div class="pv-estados-saude" aria-label="Estados de saúde">
+                                    <label class="pv-estado pv-estado-veneno"><input type="checkbox" id="pv-envenenado"><span><i class="fa-solid fa-skull-crossbones" aria-hidden="true"></i> Envenenado</span></label>
+                                    <label class="pv-estado pv-estado-doente"><input type="checkbox" id="pv-doente"><span><i class="fa-solid fa-virus" aria-hidden="true"></i> Doente</span></label>
+                                </div>
                             </div>
                         </section>
                         <section id="abrigo-radio" class="abrigo-radio" aria-label="Rádio">

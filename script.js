@@ -647,9 +647,30 @@ const SAUDE_ATRIBUTOS = [
 ];
 const SAUDE_ATRIBUTOS_IDS = SAUDE_ATRIBUTOS.map(([id]) => id);
 const SAUDE_ID_VENENO = '__estado_envenenado__';
+const SAUDE_ID_DOENTE = '__estado_doente__';
 const TALENTO_ID_ESQUIVA = '__talento_esquiva__';
 let condicoesSaude = [];
 let valoresBaseSaude = Object.create(null);
+
+function calcularEstadoPontosVida(atualValor, maximoValor, condicoes = []) {
+    const maximo = Number(maximoValor);
+    const atualInformado = String(atualValor ?? '').trim() !== '';
+    const maximoValido = Number.isFinite(maximo) && maximo > 0;
+    const atual = atualInformado ? Number(atualValor) : NaN;
+    const proporcaoVida = maximoValido && Number.isFinite(atual)
+        ? Math.max(0, Math.min(atual, maximo)) / maximo : null;
+    const percentual = proporcaoVida === null ? null : Math.round(proporcaoVida * 100);
+    const envenenado = condicoes.some(condicao => condicao.id === SAUDE_ID_VENENO);
+    const doente = condicoes.some(condicao => condicao.id === SAUDE_ID_DOENTE);
+    if (envenenado) return { classe: 'pv-status-envenenado', rotulo: 'ENVENENADO', detalhe: percentual === null ? 'Estado de saúde ativo' : `${percentual}% dos PV`, percentual, envenenado, doente };
+    if (doente) return { classe: 'pv-status-doente', rotulo: 'DOENTE', detalhe: percentual === null ? 'Estado de saúde ativo' : `${percentual}% dos PV`, percentual, envenenado, doente };
+    if (!maximoValido) return { classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: 'Informe o PV máximo', percentual, envenenado, doente };
+    if (!atualInformado || !Number.isFinite(atual)) return { classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: 'Informe o PV atual', percentual, envenenado, doente };
+    if (proporcaoVida > .75) return { classe: 'pv-status-bem', rotulo: 'BEM', detalhe: `${percentual}% dos PV`, percentual, envenenado, doente };
+    if (proporcaoVida > .5) return { classe: 'pv-status-atencao', rotulo: 'ATENÇÃO', detalhe: `${percentual}% dos PV`, percentual, envenenado, doente };
+    if (proporcaoVida > .25) return { classe: 'pv-status-cuidado', rotulo: 'CUIDADO', detalhe: `${percentual}% dos PV`, percentual, envenenado, doente };
+    return { classe: 'pv-status-perigo', rotulo: 'PERIGO', detalhe: `${percentual}% dos PV`, percentual, envenenado, doente };
+}
 
 function atualizarIndicadorPontosVida() {
     const painel = document.getElementById('pv-status');
@@ -659,34 +680,9 @@ function atualizarIndicadorPontosVida() {
     const maximoCampo = document.getElementById('pv-maximo');
     if (!painel || !nome || !percentualTexto || !atualCampo || !maximoCampo) return;
 
-    const maximo = Number(maximoCampo.value);
-    const atualInformado = atualCampo.value.trim() !== '';
-    const maximoValido = Number.isFinite(maximo) && maximo > 0;
-    const atual = atualInformado ? Number(atualCampo.value) : NaN;
-    const proporcaoVida = maximoValido && Number.isFinite(atual)
-        ? Math.max(0, Math.min(atual, maximo)) / maximo
-        : null;
-    const percentual = proporcaoVida === null ? null : Math.round(proporcaoVida * 100);
-    const envenenado = Boolean(document.getElementById('pv-envenenado')?.checked);
-    let estado = { classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: 'Informe o PV máximo' };
+    const estado = calcularEstadoPontosVida(atualCampo.value, maximoCampo.value, lerCondicoesSaudeDaTela());
 
-    if (envenenado) {
-        estado = { classe: 'pv-status-envenenado', rotulo: 'ENVENENADO', detalhe: percentual === null ? 'Estado de saúde ativo' : `${percentual}% dos PV` };
-    } else if (!maximoValido) {
-        estado = { classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: 'Informe o PV máximo' };
-    } else if (!atualInformado || !Number.isFinite(atual)) {
-        estado = { classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: 'Informe o PV atual' };
-    } else if (proporcaoVida > 0.75) {
-        estado = { classe: 'pv-status-bem', rotulo: 'BEM', detalhe: `${percentual}% dos PV` };
-    } else if (proporcaoVida > 0.5) {
-        estado = { classe: 'pv-status-atencao', rotulo: 'ATENÇÃO', detalhe: `${percentual}% dos PV` };
-    } else if (proporcaoVida > 0.25) {
-        estado = { classe: 'pv-status-cuidado', rotulo: 'CUIDADO', detalhe: `${percentual}% dos PV` };
-    } else {
-        estado = { classe: 'pv-status-perigo', rotulo: 'PERIGO', detalhe: `${percentual}% dos PV` };
-    }
-
-    painel.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-sem-dados');
+    painel.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-doente', 'pv-status-sem-dados');
     painel.classList.add(estado.classe);
     nome.textContent = estado.rotulo;
     percentualTexto.textContent = estado.detalhe;
@@ -698,6 +694,7 @@ for (const id of ['pv-atual', 'pv-maximo']) {
     document.getElementById(id)?.addEventListener('change', salvarSaudeEmBreve);
 }
 document.getElementById('pv-envenenado')?.addEventListener('change', atualizarCondicoesSaudeDaTela);
+document.getElementById('pv-doente')?.addEventListener('change', atualizarCondicoesSaudeDaTela);
 
 function somarModificadoresSaude(atributoId) {
     return condicoesSaude.reduce((total, condicao) => total +
@@ -787,7 +784,7 @@ function renderizarCondicoesSaude() {
     const lista = document.getElementById('condicoes-saude-lista');
     if (!lista) return;
     lista.innerHTML = '';
-    condicoesSaude.filter(condicao => condicao.id !== SAUDE_ID_VENENO).forEach(condicao => {
+    condicoesSaude.filter(condicao => ![SAUDE_ID_VENENO, SAUDE_ID_DOENTE].includes(condicao.id)).forEach(condicao => {
         const cartao = document.createElement('div');
         cartao.className = 'cartao-condicao-saude rounded border border-[#80613b] bg-[#ead8b8]/80 p-3';
         cartao.dataset.condicaoId = condicao.id;
@@ -834,6 +831,9 @@ function lerCondicoesSaudeDaTela() {
     if (document.getElementById('pv-envenenado')?.checked) {
         condicoesSaude.push({ id: SAUDE_ID_VENENO, nome: 'Envenenado', efeitos: [] });
     }
+    if (document.getElementById('pv-doente')?.checked) {
+        condicoesSaude.push({ id: SAUDE_ID_DOENTE, nome: 'Doente', efeitos: [] });
+    }
     return condicoesSaude;
 }
 
@@ -846,9 +846,12 @@ function atualizarCondicoesSaudeDaTela() {
 function carregarCondicoesSaude(condicoes = []) {
     const dados = Array.isArray(condicoes) ? condicoes : [];
     const envenenado = dados.some(condicao => condicao.id === SAUDE_ID_VENENO);
+    const doente = dados.some(condicao => condicao.id === SAUDE_ID_DOENTE);
     const caixaEnvenenado = document.getElementById('pv-envenenado');
+    const caixaDoente = document.getElementById('pv-doente');
     if (caixaEnvenenado) caixaEnvenenado.checked = envenenado;
-    condicoesSaude = dados.filter(condicao => condicao.id !== SAUDE_ID_VENENO).map((condicao, indice) => ({
+    if (caixaDoente) caixaDoente.checked = doente;
+    condicoesSaude = dados.filter(condicao => ![SAUDE_ID_VENENO, SAUDE_ID_DOENTE].includes(condicao.id)).map((condicao, indice) => ({
         id: String(condicao.id || `condicao-${indice}-${Date.now()}`),
         nome: String(condicao.nome || ''),
         efeitos: Array.isArray(condicao.efeitos) ? condicao.efeitos
@@ -2609,20 +2612,54 @@ async function obterImagemRetrato(idFicha, ficha) {
 
 const encerrarCartoesSaude = new Set();
 
+function criarIndicadorPontosVidaMestre() {
+    return `<div class="gm-pv-status pv-status-sem-dados" data-pv-status>
+        <div class="gm-pv-status-cabecalho"><strong data-pv-status-nome>PV NÃO DEFINIDO</strong><span data-pv-status-percentual>Informe o PV máximo</span></div>
+        <div class="gm-pv-status-ecg" aria-hidden="true"><svg class="gm-pv-status-linha" viewBox="0 0 300 60" preserveAspectRatio="none">
+            <defs>
+                <path id="gm-pv-wave-bem" d="M0 30 H34 C43 30 47 27 53 26 C59 26 62 29 68 30 H91 L100 30 L108 7 L120 53 L132 22 L140 30 H150"></path>
+                <path id="gm-pv-wave-atencao" d="M0 30 H11 L18 30 L24 19 L30 36 L36 30 H49 L56 30 L63 8 L72 51 L80 22 L87 30 H97 L104 30 L110 18 L117 38 L124 30 H136 L142 30 L148 23 L150 30"></path>
+                <path id="gm-pv-wave-cuidado" d="M0 30 H6 L12 30 L17 14 L23 43 L29 27 L34 30 H42 L48 30 L54 5 L62 54 L70 21 L76 30 H84 L90 30 L96 16 L102 40 L108 30 H116 L122 30 L128 9 L136 50 L144 23 L150 30"></path>
+                <path id="gm-pv-wave-perigo" d="M0 30 H5 L10 27 L14 32 L19 11 L24 46 L29 21 L33 30 H38 L42 28 L47 35 L52 4 L58 54 L64 18 L70 30 H76 L81 26 L85 34 L90 8 L96 48 L102 24 L108 30 H114 L119 29 L123 32 L128 2 L135 57 L141 20 L146 30 H150"></path>
+                <path id="gm-pv-wave-envenenado" d="M0 30 H9 L16 29 L22 7 L29 52 L36 21 L43 30 H53 L61 30 L67 18 L73 38 L80 30 H89 L96 28 L102 4 L109 55 L116 20 L124 30 H134 L141 30 L147 13 L150 30"></path>
+                <path id="gm-pv-wave-doente" d="M0 30 H9 L18 30 L24 23 L30 37 L36 27 L42 30 H51 L59 13 L66 46 L73 24 L80 30 H90 L96 20 L103 39 L110 30 H121 L129 15 L136 44 L144 26 L150 30"></path>
+            </defs>
+            <use class="gm-pv-wave-bem" href="#gm-pv-wave-bem"></use><use class="gm-pv-wave-bem" href="#gm-pv-wave-bem" x="150"></use>
+            <use class="gm-pv-wave-atencao" href="#gm-pv-wave-atencao"></use><use class="gm-pv-wave-atencao" href="#gm-pv-wave-atencao" x="150"></use>
+            <use class="gm-pv-wave-cuidado" href="#gm-pv-wave-cuidado"></use><use class="gm-pv-wave-cuidado" href="#gm-pv-wave-cuidado" x="150"></use>
+            <use class="gm-pv-wave-perigo" href="#gm-pv-wave-perigo"></use><use class="gm-pv-wave-perigo" href="#gm-pv-wave-perigo" x="150"></use>
+            <use class="gm-pv-wave-envenenado" href="#gm-pv-wave-envenenado"></use><use class="gm-pv-wave-envenenado" href="#gm-pv-wave-envenenado" x="150"></use>
+            <use class="gm-pv-wave-doente" href="#gm-pv-wave-doente"></use><use class="gm-pv-wave-doente" href="#gm-pv-wave-doente" x="150"></use>
+        </svg></div>
+    </div>`;
+}
+
+function atualizarIndicadorPontosVidaMestre(painel, dados) {
+    const status = painel.querySelector('[data-pv-status]');
+    if (!status) return;
+    const estado = calcularEstadoPontosVida(dados.pontosVidaAtual, dados.pontosVidaMaximo, dados.condicoesSaude || []);
+    status.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-doente', 'pv-status-sem-dados');
+    status.classList.add(estado.classe);
+    status.querySelector('[data-pv-status-nome]').textContent = estado.rotulo;
+    status.querySelector('[data-pv-status-percentual]').textContent = estado.detalhe;
+}
+
 function criarEditorSaudeMestre(idFicha) {
     const ref = doc(db, 'fichas', idFicha);
     const historicoRef = collection(ref, 'historicoEdicoes');
     const painel = document.createElement('section');
     painel.className = 'gm-saude-ficha';
     painel.innerHTML = `
-        <h4>Pontos de vida</h4>
+        <h4><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Pontos de vida</h4>
         <div class="gm-saude-pv">
             <label>Atual<input type="number" min="0" step="1" data-pv="pontosVidaAtual"></label>
             <label>Máximo<input type="number" min="0" step="1" data-pv="pontosVidaMaximo"></label>
         </div>
-        <progress max="100" value="0" aria-label="Percentual de vida"></progress>
-        <output data-pv-resumo></output>
-        <label><input type="checkbox" data-veneno> Envenenado</label>
+        ${criarIndicadorPontosVidaMestre()}
+        <div class="gm-saude-estados" aria-label="Estados de saúde">
+            <label class="gm-estado-veneno"><input type="checkbox" data-veneno> <span>Envenenado</span></label>
+            <label class="gm-estado-doente"><input type="checkbox" data-doente> <span>Doente</span></label>
+        </div>
         <details open><summary>Condição de saúde</summary><div data-condicoes></div><button type="button" data-adicionar-condicao>+ Condição</button></details>
         <button type="button" data-bloquear disabled>Carregando permissão…</button>
         <details data-historico><summary>Histórico de edições</summary><button type="button" data-apagar-historico>Excluir histórico</button><ol></ol></details>
@@ -2630,6 +2667,7 @@ function criarEditorSaudeMestre(idFicha) {
     const selecionar = seletor => painel.querySelector(seletor);
     const retorno = selecionar('[data-retorno]');
     const veneno = selecionar('[data-veneno]');
+    const doente = selecionar('[data-doente]');
     const bloquear = selecionar('[data-bloquear]');
     const condicoes = selecionar('[data-condicoes]');
     const historico = selecionar('[data-historico]');
@@ -2671,6 +2709,13 @@ function criarEditorSaudeMestre(idFicha) {
             ...(marcado ? [{ id: SAUDE_ID_VENENO, nome: 'Envenenado', efeitos: [] }] : [])
         ]);
     });
+    doente.addEventListener('change', () => {
+        const marcado = doente.checked;
+        void alterarCondicoes(lista => [
+            ...lista.filter(item => item.id !== SAUDE_ID_DOENTE),
+            ...(marcado ? [{ id: SAUDE_ID_DOENTE, nome: 'Doente', efeitos: [] }] : [])
+        ]);
+    });
     selecionar('[data-adicionar-condicao]').onclick = () => {
         const id = crypto.randomUUID();
         void alterarCondicoes(lista => [...lista, { id, nome: 'Nova condição', efeitos: [] }]);
@@ -2693,7 +2738,7 @@ function criarEditorSaudeMestre(idFicha) {
         if (mesmaInformacao(anteriores, lista)) return;
         anteriores = lista;
         condicoes.replaceChildren();
-        for (const condicao of lista.filter(item => item.id !== SAUDE_ID_VENENO)) {
+        for (const condicao of lista.filter(item => ![SAUDE_ID_VENENO, SAUDE_ID_DOENTE].includes(item.id))) {
             const caixa = document.createElement('div');
             const nome = document.createElement('input');
             nome.value = condicao.nome || '';
@@ -2776,12 +2821,10 @@ function criarEditorSaudeMestre(idFicha) {
         for (const campo of painel.querySelectorAll('[data-pv]')) {
             if (document.activeElement !== campo) campo.value = dados[campo.dataset.pv] ?? '';
         }
-        const maximo = Number(dados.pontosVidaMaximo);
-        const percentual = maximo > 0 ? Math.min(100, Math.max(0, Math.round((Number(dados.pontosVidaAtual) || 0) / maximo * 100))) : 0;
-        selecionar('progress').value = percentual;
-        selecionar('[data-pv-resumo]').textContent = maximo > 0 ? percentual + '% dos PV' : 'PV máximo não definido';
+        atualizarIndicadorPontosVidaMestre(painel, dados);
         const lista = dados.condicoesSaude || [];
         veneno.checked = lista.some(item => item.id === SAUDE_ID_VENENO);
+        doente.checked = lista.some(item => item.id === SAUDE_ID_DOENTE);
         bloquear.disabled = false;
         bloquear.textContent = dados.edicaoBloqueada ? 'Desbloquear edição' : 'Bloquear edição';
         renderizarCondicoes(lista);

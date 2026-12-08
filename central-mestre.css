@@ -1456,14 +1456,40 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
     box-shadow: inset 0 1px 0 #ffffff22, 0 5px 12px #0008;
 }
 #dashboard-mestre .gm-saude-ficha h4 { margin: 0 0 8px; color: #d7e6b1; font: 700 1.1rem/1.2 'Oswald', sans-serif; text-transform: uppercase; }
+#dashboard-mestre .gm-saude-ficha h4 i { color: #d34b40; margin-right: 5px; }
 #dashboard-mestre .gm-saude-pv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 #dashboard-mestre .gm-saude-ficha label { display: grid; gap: 4px; font-weight: 700; font-size: .95rem; }
 #dashboard-mestre .gm-saude-ficha input, #dashboard-mestre .gm-saude-ficha select {
     width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #8d7b52; border-radius: 5px;
     padding: 6px 8px; background: #101711; color: #fff8e8; font: 600 1rem/1.2 'Barlow Condensed', sans-serif;
 }
-#dashboard-mestre .gm-saude-ficha progress { width: 100%; height: 10px; margin: 9px 0 3px; accent-color: #9dc86f; }
-#dashboard-mestre .gm-saude-ficha output { display: block; color: #d7e6b1; font-weight: 700; margin-bottom: 7px; }
+#dashboard-mestre .gm-pv-status { --pv-color:#a8a29e; --pv-speed:3.2s; margin-top: 9px; padding: 7px; overflow: hidden; border: 1px solid #50624c; border-radius: 7px; background: #07120e; color: #f6f1e7; }
+#dashboard-mestre .gm-pv-status-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#dashboard-mestre .gm-pv-status-cabecalho strong { color: var(--pv-color); font: 700 1.05rem/1.1 'Oswald', sans-serif; letter-spacing: .03em; }
+#dashboard-mestre .gm-pv-status-cabecalho span { color: #eee8d8; font-weight: 700; }
+#dashboard-mestre .gm-pv-status-ecg { height: 31px; margin-top: 4px; overflow: hidden; background: repeating-linear-gradient(to bottom, transparent 0 7px, color-mix(in srgb, var(--pv-color) 14%, transparent) 7px 8px); }
+#dashboard-mestre .gm-pv-status-linha { display: block; width: 200%; height: 100%; animation: gm-pv-status-deslizar var(--pv-speed) linear infinite; }
+#dashboard-mestre .gm-pv-status-linha use { display: none; fill: none; stroke: var(--pv-color); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--pv-color)); }
+#dashboard-mestre .gm-pv-status.pv-status-bem { --pv-color:#65c51f; --pv-speed:4.2s; }
+#dashboard-mestre .gm-pv-status.pv-status-atencao { --pv-color:#d9ae18; --pv-speed:3.4s; }
+#dashboard-mestre .gm-pv-status.pv-status-cuidado { --pv-color:#ef8a22; --pv-speed:2.6s; }
+#dashboard-mestre .gm-pv-status.pv-status-perigo { --pv-color:#e8342c; --pv-speed:2s; }
+#dashboard-mestre .gm-pv-status.pv-status-envenenado { --pv-color:#c04cff; --pv-speed:2.9s; }
+#dashboard-mestre .gm-pv-status.pv-status-doente { --pv-color:#c48a44; --pv-speed:3.6s; }
+#dashboard-mestre .gm-pv-status.pv-status-sem-dados { --pv-color:#a8a29e; --pv-speed:3.2s; }
+#dashboard-mestre .gm-pv-status.pv-status-bem .gm-pv-wave-bem,
+#dashboard-mestre .gm-pv-status.pv-status-atencao .gm-pv-wave-atencao,
+#dashboard-mestre .gm-pv-status.pv-status-cuidado .gm-pv-wave-cuidado,
+#dashboard-mestre .gm-pv-status.pv-status-perigo .gm-pv-wave-perigo,
+#dashboard-mestre .gm-pv-status.pv-status-envenenado .gm-pv-wave-envenenado,
+#dashboard-mestre .gm-pv-status.pv-status-doente .gm-pv-wave-doente,
+#dashboard-mestre .gm-pv-status.pv-status-sem-dados .gm-pv-wave-bem { display: inline; }
+@keyframes gm-pv-status-deslizar { to { transform: translateX(-50%); } }
+#dashboard-mestre .gm-saude-estados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
+#dashboard-mestre .gm-saude-estados label { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 6px; border: 1px solid #5b5b4d; border-radius: 6px; background: #101510cc; color: #e8e1cf; transition: .2s; }
+#dashboard-mestre .gm-saude-estados label input { width: auto; accent-color: #c7b589; }
+#dashboard-mestre .gm-estado-veneno:has(input:checked) { border-color: #d96cff; background: #38134b; box-shadow: 0 0 10px #d96cff55; }
+#dashboard-mestre .gm-estado-doente:has(input:checked) { border-color: #c48a44; background: #4b3116; box-shadow: 0 0 10px #c48a4455; }
 #dashboard-mestre .gm-saude-ficha details { margin-top: 8px; padding-top: 7px; border-top: 1px solid #6d684e; }
 #dashboard-mestre .gm-saude-ficha summary { cursor: pointer; font-weight: 700; }
 #dashboard-mestre .gm-saude-ficha [data-condicoes] { display: grid; gap: 7px; margin: 7px 0; }
