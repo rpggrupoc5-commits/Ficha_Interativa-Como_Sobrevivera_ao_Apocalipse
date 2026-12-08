@@ -2613,26 +2613,28 @@ async function obterImagemRetrato(idFicha, ficha) {
 
 const encerrarCartoesSaude = new Set();
 
+let sequenciaIndicadorPontosVidaMestre = 0;
+
 function criarIndicadorPontosVidaMestre() {
     return `<div class="gm-pv-status pv-status-sem-dados" data-pv-status>
         <div class="gm-pv-status-cabecalho"><strong data-pv-status-nome>PV NÃO DEFINIDO</strong><span data-pv-status-percentual>Informe o PV máximo</span></div>
         <div class="gm-pv-status-ecg" aria-hidden="true"><svg class="gm-pv-status-linha" viewBox="0 0 300 60" preserveAspectRatio="none">
             <defs>
-                <path id="gm-pv-wave-bem" d="M0 30 H34 C43 30 47 27 53 26 C59 26 62 29 68 30 H91 L100 30 L108 7 L120 53 L132 22 L140 30 H150"></path>
-                <path id="gm-pv-wave-atencao" d="M0 30 H11 L18 30 L24 19 L30 36 L36 30 H49 L56 30 L63 8 L72 51 L80 22 L87 30 H97 L104 30 L110 18 L117 38 L124 30 H136 L142 30 L148 23 L150 30"></path>
-                <path id="gm-pv-wave-cuidado" d="M0 30 H6 L12 30 L17 14 L23 43 L29 27 L34 30 H42 L48 30 L54 5 L62 54 L70 21 L76 30 H84 L90 30 L96 16 L102 40 L108 30 H116 L122 30 L128 9 L136 50 L144 23 L150 30"></path>
-                <path id="gm-pv-wave-perigo" d="M0 30 H5 L10 27 L14 32 L19 11 L24 46 L29 21 L33 30 H38 L42 28 L47 35 L52 4 L58 54 L64 18 L70 30 H76 L81 26 L85 34 L90 8 L96 48 L102 24 L108 30 H114 L119 29 L123 32 L128 2 L135 57 L141 20 L146 30 H150"></path>
-                <path id="gm-pv-wave-envenenado" d="M0 30 H9 L16 29 L22 7 L29 52 L36 21 L43 30 H53 L61 30 L67 18 L73 38 L80 30 H89 L96 28 L102 4 L109 55 L116 20 L124 30 H134 L141 30 L147 13 L150 30"></path>
-                <path id="gm-pv-wave-doente" d="M0 30 H9 L18 30 L24 23 L30 37 L36 27 L42 30 H51 L59 13 L66 46 L73 24 L80 30 H90 L96 20 L103 39 L110 30 H121 L129 15 L136 44 L144 26 L150 30"></path>
-                <linearGradient id="gm-pv-wave-misto-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop offset="0" stop-color="#c04cff"></stop><stop offset=".5" stop-color="#c04cff"></stop><stop offset=".5" stop-color="#c48a44"></stop><stop offset="1" stop-color="#c48a44"></stop></linearGradient>
+                <path id="${prefixo}-wave-bem" d="M0 30 H34 C43 30 47 27 53 26 C59 26 62 29 68 30 H91 L100 30 L108 7 L120 53 L132 22 L140 30 H150"></path>
+                <path id="${prefixo}-wave-atencao" d="M0 30 H11 L18 30 L24 19 L30 36 L36 30 H49 L56 30 L63 8 L72 51 L80 22 L87 30 H97 L104 30 L110 18 L117 38 L124 30 H136 L142 30 L148 23 L150 30"></path>
+                <path id="${prefixo}-wave-cuidado" d="M0 30 H6 L12 30 L17 14 L23 43 L29 27 L34 30 H42 L48 30 L54 5 L62 54 L70 21 L76 30 H84 L90 30 L96 16 L102 40 L108 30 H116 L122 30 L128 9 L136 50 L144 23 L150 30"></path>
+                <path id="${prefixo}-wave-perigo" d="M0 30 H5 L10 27 L14 32 L19 11 L24 46 L29 21 L33 30 H38 L42 28 L47 35 L52 4 L58 54 L64 18 L70 30 H76 L81 26 L85 34 L90 8 L96 48 L102 24 L108 30 H114 L119 29 L123 32 L128 2 L135 57 L141 20 L146 30 H150"></path>
+                <path id="${prefixo}-wave-envenenado" d="M0 30 H9 L16 29 L22 7 L29 52 L36 21 L43 30 H53 L61 30 L67 18 L73 38 L80 30 H89 L96 28 L102 4 L109 55 L116 20 L124 30 H134 L141 30 L147 13 L150 30"></path>
+                <path id="${prefixo}-wave-doente" d="M0 30 H9 L18 30 L24 23 L30 37 L36 27 L42 30 H51 L59 13 L66 46 L73 24 L80 30 H90 L96 20 L103 39 L110 30 H121 L129 15 L136 44 L144 26 L150 30"></path>
+                <linearGradient id="${prefixo}-wave-misto-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop offset="0" stop-color="#c04cff"></stop><stop offset=".5" stop-color="#c04cff"></stop><stop offset=".5" stop-color="#c48a44"></stop><stop offset="1" stop-color="#c48a44"></stop></linearGradient>
             </defs>
-            <use class="gm-pv-wave-bem" href="#gm-pv-wave-bem"></use><use class="gm-pv-wave-bem" href="#gm-pv-wave-bem" x="150"></use>
-            <use class="gm-pv-wave-atencao" href="#gm-pv-wave-atencao"></use><use class="gm-pv-wave-atencao" href="#gm-pv-wave-atencao" x="150"></use>
-            <use class="gm-pv-wave-cuidado" href="#gm-pv-wave-cuidado"></use><use class="gm-pv-wave-cuidado" href="#gm-pv-wave-cuidado" x="150"></use>
-            <use class="gm-pv-wave-perigo" href="#gm-pv-wave-perigo"></use><use class="gm-pv-wave-perigo" href="#gm-pv-wave-perigo" x="150"></use>
-            <use class="gm-pv-wave-envenenado" href="#gm-pv-wave-envenenado"></use><use class="gm-pv-wave-envenenado" href="#gm-pv-wave-envenenado" x="150"></use>
-            <use class="gm-pv-wave-doente" href="#gm-pv-wave-doente"></use><use class="gm-pv-wave-doente" href="#gm-pv-wave-doente" x="150"></use>
-            <use class="gm-pv-wave-misto" href="#gm-pv-wave-envenenado"></use><use class="gm-pv-wave-misto" href="#gm-pv-wave-envenenado" x="150"></use>
+            <use class="gm-pv-wave-bem" href="#${prefixo}-wave-bem"></use><use class="gm-pv-wave-bem" href="#${prefixo}-wave-bem" x="150"></use>
+            <use class="gm-pv-wave-atencao" href="#${prefixo}-wave-atencao"></use><use class="gm-pv-wave-atencao" href="#${prefixo}-wave-atencao" x="150"></use>
+            <use class="gm-pv-wave-cuidado" href="#${prefixo}-wave-cuidado"></use><use class="gm-pv-wave-cuidado" href="#${prefixo}-wave-cuidado" x="150"></use>
+            <use class="gm-pv-wave-perigo" href="#${prefixo}-wave-perigo"></use><use class="gm-pv-wave-perigo" href="#${prefixo}-wave-perigo" x="150"></use>
+            <use class="gm-pv-wave-envenenado" href="#${prefixo}-wave-envenenado"></use><use class="gm-pv-wave-envenenado" href="#${prefixo}-wave-envenenado" x="150"></use>
+            <use class="gm-pv-wave-doente" href="#${prefixo}-wave-doente"></use><use class="gm-pv-wave-doente" href="#${prefixo}-wave-doente" x="150"></use>
+            <use class="gm-pv-wave-misto" href="#${prefixo}-wave-envenenado"></use><use class="gm-pv-wave-misto" href="#${prefixo}-wave-envenenado" x="150"></use>
         </svg></div>
     </div>`;
 }
