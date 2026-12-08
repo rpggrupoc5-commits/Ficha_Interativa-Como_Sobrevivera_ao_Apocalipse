@@ -1553,6 +1553,8 @@
         .abrigo-dados .sobrevivente-campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr)); align-items:end; gap:10px 12px; min-width:0; }
         .abrigo-dados .sobrevivente-campos > label { min-width:0; width:100%; }
         .abrigo-dados .sobrevivente-campos .input-campo { box-sizing:border-box; width:100%; max-width:100%; min-width:0; }
+        #talentos { grid-template-rows:repeat(10,auto); grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); }
+        @media (max-width:767px) { #talentos { grid-template-rows:none; grid-auto-flow:row; grid-auto-columns:auto; } }
         .ficha-recolhivel > summary {
             display:flex;
             align-items:center;
@@ -2980,7 +2982,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=ficha-melhorias-2026"
+    <script type="module" src="script.js?v=talentos-extras-coluna-2026"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

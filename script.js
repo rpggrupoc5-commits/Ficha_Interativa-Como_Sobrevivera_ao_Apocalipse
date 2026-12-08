@@ -2214,6 +2214,25 @@ function adicionarCampoTalento() {
     input.className = 'bg-transparent border-none outline-none font-semibold text-[#111] text-base w-full';
     input.addEventListener('input', () => agendarAutosave());
     linha.append(numero, input);
+    if (indice > 20) {
+        const remover = document.createElement('button');
+        remover.type = 'button';
+        remover.className = 'btn-metal px-2 py-1 rounded';
+        remover.textContent = '×';
+        remover.setAttribute('aria-label', 'Excluir espaço extra de talento');
+        remover.addEventListener('click', () => {
+            linha.remove();
+            listaT.querySelectorAll('input').forEach((campo, posicao) => {
+                const numeroAtual = campo.parentElement.querySelector('span');
+                if (numeroAtual) numeroAtual.textContent = (posicao + 1) + '.';
+                campo.setAttribute('aria-label', 'Talento ' + (posicao + 1));
+                campo.parentElement.dataset.talentoExtra = posicao >= 20 ? 'true' : 'false';
+                campo.parentElement.querySelector('button')?.classList.toggle('hidden', posicao < 20);
+            });
+            agendarAutosave();
+        });
+        linha.appendChild(remover);
+    }
     listaT.appendChild(linha);
     return input;
 }
