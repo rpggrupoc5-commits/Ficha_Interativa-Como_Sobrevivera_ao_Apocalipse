@@ -2199,11 +2199,19 @@ slotsEquipamento.forEach(slot => {
 });
 
 const listaT = document.getElementById('talentos');
+let colunasTalentos = [];
+if (listaT) {
+    colunasTalentos = [document.createElement('div'), document.createElement('div'), document.createElement('div')];
+    colunasTalentos[0].className = 'talentos-coluna';
+    colunasTalentos[1].className = 'talentos-coluna';
+    colunasTalentos[2].className = 'talentos-extras';
+    listaT.replaceChildren(...colunasTalentos);
+}
 function adicionarCampoTalento() {
     if (!listaT) return null;
     const indice = listaT.querySelectorAll('input').length + 1;
     const linha = document.createElement('div');
-    linha.className = 'flex items-center gap-2 border-b border-black/20 pb-1';
+    linha.className = 'flex items-center gap-2 pb-1';
     const numero = document.createElement('span');
     numero.className = 'font-bold w-5 text-right text-[#111] text-sm';
     numero.textContent = indice + '.';
@@ -2233,7 +2241,8 @@ function adicionarCampoTalento() {
         });
         linha.appendChild(remover);
     }
-    listaT.appendChild(linha);
+    const destinoTalento = indice <= 10 ? colunasTalentos[0] : indice <= 20 ? colunasTalentos[1] : colunasTalentos[2];
+    destinoTalento.appendChild(linha);
     return input;
 }
 

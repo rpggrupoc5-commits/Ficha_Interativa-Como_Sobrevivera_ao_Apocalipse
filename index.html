@@ -1553,10 +1553,15 @@
         .abrigo-dados .sobrevivente-campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr)); align-items:end; gap:10px 12px; min-width:0; }
         .abrigo-dados .sobrevivente-campos > label { min-width:0; width:100%; }
         .abrigo-dados .sobrevivente-campos .input-campo { box-sizing:border-box; width:100%; max-width:100%; min-width:0; }
-        #talentos { grid-template-rows:repeat(10,auto); grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); column-gap:28px; row-gap:12px; align-items:start; }
-        #talentos > div { min-width:0; min-height:38px; padding-bottom:8px; border-bottom:1px solid rgba(214,200,169,.42); }
-        #talentos > div input { min-width:0; }
-        @media (max-width:767px) { #talentos { grid-template-rows:none; grid-auto-flow:row; grid-auto-columns:auto; } }
+        #talentos { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:28px; row-gap:14px; align-items:start; }
+        #talentos .talentos-coluna, #talentos .talentos-extras { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; row-gap:12px; min-width:0; }
+        #talentos .talentos-extras { grid-column:1 / -1; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:28px; }
+        #talentos .talentos-coluna > div, #talentos .talentos-extras > div { min-width:0; min-height:38px; padding-bottom:8px; border-bottom:1px solid rgba(214,200,169,.42); }
+        #talentos input { min-width:0; }
+        @media (max-width:767px) {
+            #talentos { grid-template-columns:minmax(0,1fr); }
+            #talentos .talentos-extras { grid-column:auto; grid-template-columns:minmax(0,1fr); }
+        }
         .ficha-recolhivel > summary {
             display:flex;
             align-items:center;
@@ -2984,7 +2989,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=talentos-linhas-espacadas-2026"
+    <script type="module" src="script.js?v=talentos-colunas-separadas-2026"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
