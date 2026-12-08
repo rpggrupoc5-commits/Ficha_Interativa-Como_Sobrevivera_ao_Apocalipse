@@ -24,7 +24,8 @@ service cloud.firestore {
         'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude',
         'diario', 'talentos', 'fotoPersonagem', 'itensMochila',
         'itensEquipamento', 'armas', 'altura', 'sexo', 'etnia', 'corPele',
-        'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc'
+        'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc',
+        'ultimaAuditoria'
       ];
     }
 
@@ -58,6 +59,11 @@ service cloud.firestore {
 
     function podeAcessarFicha(fichaId) {
       return mestre() || donoFicha(fichaId) || temAcessoConvidado(fichaId);
+    }
+
+    function edicaoLiberada(fichaId) {
+      return (donoFicha(fichaId) || convidadoPodeEditar(fichaId))
+        && get(caminhoFicha(fichaId)).data.get('edicaoBloqueada', false) == false;
     }
 
     function solicitacaoValida(fichaId, uidConvidado) {
@@ -128,20 +134,25 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(camposFicha()));
 
       allow update: if mestre()
-        || (donoFicha(fichaId)
-            && request.resource.data.diff(resource.data)
-                .affectedKeys().hasOnly(camposFicha()))
-        || (convidadoPodeEditar(fichaId)
-            && request.resource.data.diff(resource.data)
-                .affectedKeys().hasOnly(camposFicha()));
+        || (edicaoLiberada(fichaId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha()));
 
       allow delete: if mestre();
 
+      match /historicoEdicoes/{registroId} {
+        allow read, delete: if mestre();
+        allow create: if logado() && edicaoLiberada(fichaId)
+          && request.resource.data.keys().hasOnly(['autorUid', 'quando', 'campos', 'imagens'])
+          && request.resource.data.autorUid == request.auth.uid
+          && request.resource.data.quando == request.time
+          && request.resource.data.campos is list
+          && request.resource.data.imagens is list;
+      }
+
       match /imagens/{imagemId} {
         allow read: if podeAcessarFicha(fichaId);
-        allow write: if mestre()
-          || donoFicha(fichaId)
-          || convidadoPodeEditar(fichaId);
+        allow delete: if mestre();
+        allow create, update: if mestre() || edicaoLiberada(fichaId);
       }
 
       match /solicitacoes/{uidConvidado} {
@@ -439,5 +450,6 @@ service cloud.firestore {
     }
   }
 }
+
 
 

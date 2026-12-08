@@ -23,6 +23,7 @@ import {
     where,
     documentId,
     limit,
+    orderBy,
     deleteDoc,
     writeBatch,
     addDoc,
@@ -67,6 +68,36 @@ let autosaveTimer = null;
 let autosaveHabilitado = false;
 let salvandoEmProgresso = false;
 let ultimoEstadoSalvo = "";
+let fichaBloqueada = false;
+let baseSaudeSincronizada = {};
+let baseImagensFicha = {};
+let salvarNovamente = false;
+const camposSaudeAoVivo = ['pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude'];
+const ordenarCampos = (_, valor) => valor && typeof valor === 'object' && !Array.isArray(valor)
+    ? Object.fromEntries(Object.keys(valor).sort().map(chave => [chave, valor[chave]])) : valor;
+const mesmaInformacao = (a, b) => JSON.stringify(a, ordenarCampos) === JSON.stringify(b, ordenarCampos);
+
+function estadoSaudeFicha() {
+    return {
+        pontosVidaAtual: document.getElementById('pv-atual').value,
+        pontosVidaMaximo: document.getElementById('pv-maximo').value,
+        condicoesSaude: lerCondicoesSaudeDaTela()
+    };
+}
+
+function aplicarSaudeRemota(dados) {
+    const local = estadoSaudeFicha();
+    for (const campo of camposSaudeAoVivo) {
+        if (!mesmaInformacao(local[campo], baseSaudeSincronizada[campo])) continue;
+        if (campo === 'condicoesSaude') {
+            if (!mesmaInformacao(local[campo], dados[campo] || [])) carregarCondicoesSaude(dados[campo] || []);
+        } else {
+            document.getElementById(campo === 'pontosVidaAtual' ? 'pv-atual' : 'pv-maximo').value = dados[campo] ?? '';
+        }
+        baseSaudeSincronizada[campo] = estadoSaudeFicha()[campo];
+    }
+    calcular();
+}
 let intervalMonitorRevogacao = null;
 let tempoUltimoSomTecla = 0;
 
@@ -663,6 +694,9 @@ function atualizarIndicadorPontosVida() {
 
 document.getElementById('pv-atual')?.addEventListener('input', atualizarIndicadorPontosVida);
 document.getElementById('pv-maximo')?.addEventListener('input', atualizarIndicadorPontosVida);
+for (const id of ['pv-atual', 'pv-maximo']) {
+    document.getElementById(id)?.addEventListener('change', salvarSaudeEmBreve);
+}
 document.getElementById('pv-envenenado')?.addEventListener('change', atualizarCondicoesSaudeDaTela);
 
 function somarModificadoresSaude(atributoId) {
@@ -806,7 +840,7 @@ function lerCondicoesSaudeDaTela() {
 function atualizarCondicoesSaudeDaTela() {
     lerCondicoesSaudeDaTela();
     aplicarModificadoresSaude();
-    agendarAutosave();
+    salvarSaudeEmBreve();
 }
 
 function carregarCondicoesSaude(condicoes = []) {
@@ -1373,10 +1407,15 @@ function desativarAutosave() {
     if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
 }
 
-function agendarAutosave() {
+function agendarAutosave(espera = DEBOUNCE_AUTOSAVE_MS) {
     if (!autosaveHabilitado) return;
     if (autosaveTimer) clearTimeout(autosaveTimer);
-    autosaveTimer = setTimeout(() => salvarFicha({ silencioso: true }), DEBOUNCE_AUTOSAVE_MS);
+    autosaveTimer = setTimeout(() => salvarFicha({ silencioso: true }), typeof espera === 'number' ? espera : DEBOUNCE_AUTOSAVE_MS);
+}
+
+function salvarSaudeEmBreve() {
+    if (salvandoEmProgresso) salvarNovamente = true;
+    else agendarAutosave(350);
 }
 
 function mostrarIndicador(texto, cor) {
@@ -2154,8 +2193,8 @@ function mostrarEntregasLoot() {
 
 async function salvarFicha(opcoes = {}) {
     if (!usuarioAtual || !fichaAtualId) return;
-    if (modoAcesso === "convidado-visualizar") return;
-    if (salvandoEmProgresso) return;
+    if (modoAcesso === "convidado-visualizar" || fichaBloqueada) return;
+    if (salvandoEmProgresso) { salvarNovamente = true; return; }
 
     const dadosFicha = {
         nome: document.getElementById('nome').value,
@@ -2254,6 +2293,7 @@ async function salvarFicha(opcoes = {}) {
 
     // Os arquivos separados também fazem parte da ficha: o HTML guarda só a referência.
     const assinatura = JSON.stringify([dadosFicha, imagensAtivas]);
+    const imagensAlteradas = Object.entries(imagensAtivas).filter(([id, imagem]) => baseImagensFicha[id] !== imagem);
     if (assinatura === ultimoEstadoSalvo) return;
 
     salvandoEmProgresso = true;
@@ -2267,12 +2307,26 @@ async function salvarFicha(opcoes = {}) {
 
     try {
         const fichaRef = doc(db, 'fichas', fichaAtualId);
+        const auditoria = doc(collection(fichaRef, 'historicoEdicoes'));
+        const baseSaude = { ...baseSaudeSincronizada };
         const vistasAoSalvar = new Set(entregasLootVistas);
         const equipamentosSalvos = await runTransaction(db, async tx => {
             const snapshot = await tx.get(fichaRef);
-            const remotos = snapshot.data()?.itensEquipamento;
+            const remoto = snapshot.data() || {};
+            const remotos = remoto.itensEquipamento;
             const itensEquipamento = preservarEntregasDoCofre(dadosFicha.itensEquipamento, Array.isArray(remotos) ? remotos : [], vistasAoSalvar);
-            tx.set(fichaRef, { ...dadosFicha, itensEquipamento }, { merge: true });
+            const alteracoes = { ...dadosFicha, itensEquipamento };
+            for (const campo of camposSaudeAoVivo) {
+                if (mesmaInformacao(alteracoes[campo], baseSaude[campo])) delete alteracoes[campo];
+            }
+            if (modoAcesso !== 'mestre' && snapshot.exists()) {
+                if (remoto.edicaoBloqueada) throw new Error('O Mestre bloqueou a edição desta ficha.');
+                const campos = Object.keys(alteracoes).filter(campo => !mesmaInformacao(remoto[campo], alteracoes[campo]));
+                tx.set(auditoria, { campos, imagens: imagensAlteradas.map(([id]) => id), autorUid: usuarioAtual.uid, quando: serverTimestamp() });
+                alteracoes.ultimaAuditoria = auditoria.id;
+            }
+            tx.set(fichaRef, alteracoes, { merge: true });
+            for (const [id, imagem] of imagensAlteradas) tx.set(doc(fichaRef, 'imagens', id), { imagem });
             return itensEquipamento;
         });
         try {
@@ -2281,17 +2335,22 @@ async function salvarFicha(opcoes = {}) {
             console.error('Ficha salva, mas não foi possível atualizar a lista de personagens:', erroDiretorio);
         }
 
-        for (const [idImagem, imagem] of Object.entries(imagensAtivas)) {
-            await salvarImagemSeparada(idImagem, imagem);
-        }
-
-        const imagensAntigas = await getDocs(collection(db, "fichas", fichaAtualId, "imagens"));
-        const imagensPreservadas = new Set(equipamentosSalvos.map(item => item?.imagemId).filter(Boolean));
-        for (const documento of imagensAntigas.docs) {
-            if (!imagensAtivas[documento.id] && !imagensPreservadas.has(documento.id)) await deleteDoc(documento.ref);
+        Object.assign(baseImagensFicha, imagensAtivas);
+        if (modoAcesso === 'mestre') {
+            const imagensAntigas = await getDocs(collection(db, "fichas", fichaAtualId, "imagens"));
+            const imagensPreservadas = new Set(equipamentosSalvos.map(item => item?.imagemId).filter(Boolean));
+            for (const documento of imagensAntigas.docs) {
+                if (!imagensAtivas[documento.id] && !imagensPreservadas.has(documento.id)) {
+                    await deleteDoc(documento.ref);
+                    delete baseImagensFicha[documento.id];
+                }
+            }
         }
 
         ultimoEstadoSalvo = assinatura;
+        for (const campo of camposSaudeAoVivo) {
+            if (!mesmaInformacao(dadosFicha[campo], baseSaude[campo])) baseSaudeSincronizada[campo] = dadosFicha[campo];
+        }
         if (!opcoes.silencioso && !opcoes.semAlerta) alert("Ficha salva com sucesso!");
         if (opcoes.silencioso) {
             mostrarIndicador('Salvo ✓', 'bg-green-700');
@@ -2303,6 +2362,10 @@ async function salvarFicha(opcoes = {}) {
         else alert(`Erro ao salvar ficha (${e.code || "desconhecido"}): ${e.message}`);
     } finally {
         salvandoEmProgresso = false;
+        if (salvarNovamente) {
+            salvarNovamente = false;
+            agendarAutosave(350);
+        }
         mostrarEntregasLoot();
         if (!opcoes.silencioso) {
             const btn = document.getElementById('btn-salvar-ficha');
@@ -2324,6 +2387,7 @@ async function carregarFicha(d) {
     fichaAtualCriadoPor = d.criadoPor || fichaAtualProprietarioUid || usuarioAtual.uid;
 
     const imagensSeparadas = await carregarImagensSeparadas();
+    baseImagensFicha = imagensSeparadas;
 
     document.getElementById('nome').value = d.nome || '';
     document.getElementById('idade').value = d.idade || '';
@@ -2422,13 +2486,25 @@ async function carregarFicha(d) {
 
     atualizarEstadoMochila();
     recalcularPesoGeral();
+    baseSaudeSincronizada = estadoSaudeFicha();
     ultimoEstadoSalvo = JSON.stringify({
         nome: d.nome || '', idade: d.idade || '', altura: d.altura || '',
         sexo: d.sexo || '', etnia: d.etnia || '', corPele: d.corPele || '',
         nivel: d.nivel || '', exp: d.exp || ''
     });
     pararListenerLoot = onSnapshot(doc(db, 'fichas', fichaAtualId), snapshot => {
-        const itens = snapshot.data()?.itensEquipamento;
+        const dados = snapshot.data();
+        if (!dados) return;
+        fichaBloqueada = modoAcesso !== 'mestre' && dados.edicaoBloqueada === true;
+        const area = document.getElementById('area-ficha');
+        area.classList.toggle('ficha-edicao-bloqueada', fichaBloqueada);
+        const avisoBloqueio = document.getElementById('ficha-bloqueio-aviso');
+        if (avisoBloqueio) avisoBloqueio.hidden = !fichaBloqueada;
+        aplicarSaudeRemota(dados);
+        area.querySelectorAll('input, textarea, #btn-salvar-ficha, .slot-vazio, .foto-personagem, #condicoes-saude-painel button, #condicoes-saude-painel select, #adicionar-arma-ficha, #armas-lista button').forEach(elemento => {
+            elemento.inert = fichaBloqueada;
+        });
+        const itens = dados.itensEquipamento;
         ultimasEntregasLoot = Array.isArray(itens) ? itens : [];
         mostrarEntregasLoot();
     }, erro => console.error('Falha ao atualizar as entregas no cofre:', erro));
@@ -2521,6 +2597,7 @@ function criarBotaoPainel(texto, classe, acao) {
 }
 
 async function obterImagemRetrato(idFicha, ficha) {
+    if (!ficha.fotoPersonagem) return '';
     try {
         const imagem = await getDoc(doc(db, 'fichas', idFicha, 'imagens', 'personagem'));
         if (imagem.exists() && imagem.data().imagem) return imagem.data().imagem;
@@ -2528,6 +2605,189 @@ async function obterImagemRetrato(idFicha, ficha) {
     const html = ficha.fotoPersonagem || '';
     const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
     return match ? match[1] : '';
+}
+
+const encerrarCartoesSaude = new Set();
+
+function criarEditorSaudeMestre(idFicha) {
+    const ref = doc(db, 'fichas', idFicha);
+    const historicoRef = collection(ref, 'historicoEdicoes');
+    const painel = document.createElement('section');
+    painel.className = 'gm-saude-ficha';
+    painel.innerHTML = `
+        <h4>Pontos de vida</h4>
+        <div class="gm-saude-pv">
+            <label>Atual<input type="number" min="0" step="1" data-pv="pontosVidaAtual"></label>
+            <label>Máximo<input type="number" min="0" step="1" data-pv="pontosVidaMaximo"></label>
+        </div>
+        <progress max="100" value="0" aria-label="Percentual de vida"></progress>
+        <output data-pv-resumo></output>
+        <label><input type="checkbox" data-veneno> Envenenado</label>
+        <details open><summary>Condição de saúde</summary><div data-condicoes></div><button type="button" data-adicionar-condicao>+ Condição</button></details>
+        <button type="button" data-bloquear disabled>Carregando permissão…</button>
+        <details data-historico><summary>Histórico de edições</summary><button type="button" data-apagar-historico>Excluir histórico</button><ol></ol></details>
+        <p data-retorno role="status"></p>`;
+    const selecionar = seletor => painel.querySelector(seletor);
+    const retorno = selecionar('[data-retorno]');
+    const veneno = selecionar('[data-veneno]');
+    const bloquear = selecionar('[data-bloquear]');
+    const condicoes = selecionar('[data-condicoes]');
+    const historico = selecionar('[data-historico]');
+    let dados = {};
+    let pararHistorico;
+    let anteriores;
+
+    async function executar(acao) {
+        try {
+            await acao();
+            retorno.textContent = '';
+        } catch (erro) {
+            console.error('Controle da ficha:', erro);
+            retorno.textContent = 'Não foi possível concluir. Confira a conexão e tente novamente.';
+        }
+    }
+
+    function alterarCondicoes(alterar) {
+        return executar(() => runTransaction(db, async tx => {
+            const atual = (await tx.get(ref)).data();
+            if (!atual) throw new Error('Ficha indisponível');
+            tx.update(ref, { condicoesSaude: alterar(atual.condicoesSaude || []) });
+        }));
+    }
+
+    function editarCondicao(id, alterar) {
+        return alterarCondicoes(lista => lista.map(condicao => condicao.id === id ? alterar(condicao) : condicao));
+    }
+
+    for (const campo of painel.querySelectorAll('[data-pv]')) {
+        campo.addEventListener('change', () => {
+            if (campo.reportValidity()) void executar(() => updateDoc(ref, { [campo.dataset.pv]: campo.value }));
+        });
+    }
+    veneno.addEventListener('change', () => {
+        const marcado = veneno.checked;
+        void alterarCondicoes(lista => [
+            ...lista.filter(item => item.id !== SAUDE_ID_VENENO),
+            ...(marcado ? [{ id: SAUDE_ID_VENENO, nome: 'Envenenado', efeitos: [] }] : [])
+        ]);
+    });
+    selecionar('[data-adicionar-condicao]').onclick = () => {
+        const id = crypto.randomUUID();
+        void alterarCondicoes(lista => [...lista, { id, nome: 'Nova condição', efeitos: [] }]);
+    };
+    bloquear.onclick = () => {
+        const bloqueada = !dados.edicaoBloqueada;
+        if (bloqueada && !confirm('Bloquear a edição desta ficha para os jogadores?')) return;
+        void executar(() => updateDoc(ref, { edicaoBloqueada: bloqueada }));
+    };
+
+    function botao(texto, acao) {
+        const elemento = document.createElement('button');
+        elemento.type = 'button';
+        elemento.textContent = texto;
+        elemento.onclick = acao;
+        return elemento;
+    }
+
+    function renderizarCondicoes(lista) {
+        if (mesmaInformacao(anteriores, lista)) return;
+        anteriores = lista;
+        condicoes.replaceChildren();
+        for (const condicao of lista.filter(item => item.id !== SAUDE_ID_VENENO)) {
+            const caixa = document.createElement('div');
+            const nome = document.createElement('input');
+            nome.value = condicao.nome || '';
+            nome.maxLength = 80;
+            nome.setAttribute('aria-label', 'Nome da condição');
+            nome.onchange = () => {
+                const valor = nome.value.trim();
+                void editarCondicao(condicao.id, item => ({ ...item, nome: valor }));
+            };
+            caixa.append(nome);
+            for (const [indice, efeito] of (condicao.efeitos || []).entries()) {
+                const linha = document.createElement('div');
+                linha.className = 'gm-saude-efeito';
+                const atributo = document.createElement('select');
+                atributo.setAttribute('aria-label', 'Atributo afetado');
+                atributo.append(new Option('Escolha o atributo', ''), ...SAUDE_ATRIBUTOS.map(([id, nomeAtributo]) => new Option(nomeAtributo, id)));
+                atributo.value = efeito.atributo || '';
+                const valor = document.createElement('input');
+                valor.type = 'number';
+                valor.step = '1';
+                valor.value = efeito.valor ?? 0;
+                valor.setAttribute('aria-label', 'Modificador');
+                function atualizarEfeito(alteracoes) {
+                    void editarCondicao(condicao.id, item => ({
+                        ...item, efeitos: item.efeitos.map((atual, posicao) => posicao === indice ? { ...atual, ...alteracoes } : atual)
+                    }));
+                }
+                atributo.onchange = () => atualizarEfeito({ atributo: atributo.value });
+                valor.onchange = () => {
+                    if (valor.reportValidity()) atualizarEfeito({ valor: Number(valor.value) });
+                };
+                const remover = botao('✕', () => {
+                    if (confirm('Remover este efeito?')) void editarCondicao(condicao.id, item => ({
+                        ...item, efeitos: item.efeitos.filter((_, posicao) => posicao !== indice)
+                    }));
+                });
+                remover.setAttribute('aria-label', 'Remover efeito');
+                linha.append(atributo, valor, remover);
+                caixa.append(linha);
+            }
+            caixa.append(botao('+ Efeito', () => void editarCondicao(condicao.id, item => ({
+                ...item, efeitos: [...(item.efeitos || []), { atributo: '', valor: 0 }]
+            }))), botao('Excluir condição', () => {
+                if (confirm('Excluir esta condição?')) void alterarCondicoes(itens => itens.filter(item => item.id !== condicao.id));
+            }));
+            condicoes.append(caixa);
+        }
+    }
+
+    historico.ontoggle = () => {
+        pararHistorico?.();
+        if (!historico.open) return;
+        pararHistorico = onSnapshot(query(historicoRef, orderBy('quando', 'desc'), limit(100)), retrato => {
+            const lista = historico.querySelector('ol');
+            lista.replaceChildren();
+            if (retrato.empty) lista.textContent = 'Nenhuma edição registrada.';
+            retrato.forEach(registro => {
+                const { quando, campos, imagens, autorUid } = registro.data();
+                const item = document.createElement('li');
+                const alterados = [...(campos || []), ...(imagens?.length ? ['Imagens'] : [])];
+                item.textContent = `${quando?.toDate().toLocaleString('pt-BR') || 'Agora'} · ${autorUid} · ${alterados.join(', ') || 'Salvamento sem alteração de campos'}`;
+                lista.append(item);
+            });
+        }, () => { retorno.textContent = 'Não foi possível consultar o histórico.'; });
+    };
+    selecionar('[data-apagar-historico]').onclick = () => {
+        if (!confirm('Excluir todo o histórico de edições desta ficha?')) return;
+        void executar(async () => {
+            const registros = (await getDocs(historicoRef)).docs;
+            for (let indice = 0; indice < registros.length; indice += 400) {
+                const lote = writeBatch(db);
+                registros.slice(indice, indice + 400).forEach(registro => lote.delete(registro.ref));
+                await lote.commit();
+            }
+        });
+    };
+    const pararFicha = onSnapshot(ref, retrato => {
+        if (!retrato.exists()) return;
+        dados = retrato.data();
+        for (const campo of painel.querySelectorAll('[data-pv]')) {
+            if (document.activeElement !== campo) campo.value = dados[campo.dataset.pv] ?? '';
+        }
+        const maximo = Number(dados.pontosVidaMaximo);
+        const percentual = maximo > 0 ? Math.min(100, Math.max(0, Math.round((Number(dados.pontosVidaAtual) || 0) / maximo * 100))) : 0;
+        selecionar('progress').value = percentual;
+        selecionar('[data-pv-resumo]').textContent = maximo > 0 ? percentual + '% dos PV' : 'PV máximo não definido';
+        const lista = dados.condicoesSaude || [];
+        veneno.checked = lista.some(item => item.id === SAUDE_ID_VENENO);
+        bloquear.disabled = false;
+        bloquear.textContent = dados.edicaoBloqueada ? 'Desbloquear edição' : 'Bloquear edição';
+        renderizarCondicoes(lista);
+    }, () => { retorno.textContent = 'Não foi possível acompanhar os dados da ficha.'; });
+    encerrarCartoesSaude.add(() => { pararFicha(); pararHistorico?.(); });
+    return painel;
 }
 
 async function criarCardFicha(idFicha, ficha, modoMestre = false) {
@@ -2624,6 +2884,15 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
     acoes.append(linkFicha);
 
     if (modoMestre) {
+        acoes.append(criarBotaoPainel(ficha.edicaoBloqueada ? 'DESBLOQUEAR EDIÇÃO' : 'BLOQUEAR EDIÇÃO', ficha.edicaoBloqueada ? 'btn-verde' : 'btn-cinza', async () => {
+            if (!ficha.edicaoBloqueada && !confirm('Bloquear a edição desta ficha para o jogador?')) return;
+            try {
+                await updateDoc(doc(db, 'fichas', idFicha), { edicaoBloqueada: !ficha.edicaoBloqueada });
+                await carregarDashboardMestre();
+            } catch (erro) {
+                alert(`Não foi possível alterar o bloqueio (${erro.code || 'erro'}).`);
+            }
+        }));
         acoes.append(criarBotaoPainel('CONVIDAR POR LINK', 'btn-roxo', () => { tocarSom(audioClique); gerarLinkConvite(idFicha); }));
         if (ficha.proprietarioUid) acoes.append(criarBotaoPainel('COPIAR UID', 'btn-azul', () => { tocarSom(audioClique); copiarTexto(ficha.proprietarioUid); }));
         acoes.append(criarBotaoPainel('DUPLICAR', 'btn-azul', () => { tocarSom(audioClique); duplicarFicha(idFicha, ficha); }));
@@ -2633,7 +2902,9 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
     }
 
     conteudo.append(acoes);
-    card.append(nome, retrato, conteudo);
+    card.append(nome);
+    if (modoMestre) card.append(criarEditorSaudeMestre(idFicha));
+    card.append(retrato, conteudo);
     return card;
 }
 
@@ -2916,6 +3187,8 @@ function configurarAparenciaCentral() {
 configurarAparenciaCentral();
 
 async function carregarDashboardMestre() {
+    for (const encerrar of encerrarCartoesSaude) encerrar();
+    encerrarCartoesSaude.clear();
     const lista = document.getElementById('cards-mestre');
     lista.innerHTML = '<p class="text-[#111] text-lg">Carregando todas as fichas...</p>';
     try {
@@ -5526,4 +5799,5 @@ function atualizarContagemPedidosCentral(tipo, quantidade) {
 }
 
 configurarNavegacaoCentralMestre();
+
 
