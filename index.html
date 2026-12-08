@@ -901,6 +901,7 @@
         .pv-status-linha { display:block; width:200%; height:100%; animation:pv-status-deslizar var(--pv-speed) linear infinite; }
         .pv-status-linha use { display:none; fill:none; stroke:var(--pv-color); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 3px var(--pv-color)); }
         .pv-status-bem .pv-wave-bem, .pv-status-atencao .pv-wave-atencao, .pv-status-cuidado .pv-wave-cuidado, .pv-status-perigo .pv-wave-perigo, .pv-status-envenenado .pv-wave-envenenado, .pv-status-doente .pv-wave-doente, .pv-status-misto .pv-wave-misto, .pv-status-sem-dados .pv-wave-bem { display:inline; }
+        .pv-status-misto .pv-wave-misto { stroke:#a8ff3e; filter:drop-shadow(0 0 4px #a8ff3e); }
         .pv-status-sem-dados .pv-wave-bem { opacity:.35; }
         @keyframes pv-status-deslizar { to { transform:translateX(-50%); } }
         @media (prefers-reduced-motion: reduce) { .pv-status-linha { animation-duration:calc(var(--pv-speed) * 1.35); } }
