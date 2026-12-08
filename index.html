@@ -1549,7 +1549,10 @@
         .armas-diario-grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px;min-height:0;}
         .armas-diario-subpanel{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid rgba(92,58,33,.28);border-radius:8px;background:rgba(255,248,232,.3);padding:10px;}
         details.diario-subpanel { display:block; }
-        .diario-subpanel #diario { display:block; min-height:180px; }
+        .diario-subpanel #diario { display:block; width:100%; height:clamp(340px,58vh,680px); min-height:300px; resize:vertical; box-sizing:border-box; }
+        .abrigo-dados .sobrevivente-campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr)); align-items:end; gap:10px 12px; min-width:0; }
+        .abrigo-dados .sobrevivente-campos > label { min-width:0; width:100%; }
+        .abrigo-dados .sobrevivente-campos .input-campo { box-sizing:border-box; width:100%; max-width:100%; min-width:0; }
         .ficha-recolhivel > summary {
             display:flex;
             align-items:center;
@@ -1970,7 +1973,7 @@
         }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=saude-ecg-direita">
-    <link rel="stylesheet" href="ficha-abrigo.css?v=retrato-fundo">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=ficha-compacta-2026">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2642,11 +2645,11 @@
                         <section id="abrigo-ficha" class="abrigo-vista" data-abrigo-panel aria-label="Ficha">
                             <section class="painel-papel abrigo-dados">
                                 <h2 class="titulo-painel"><i class="fa-solid fa-address-card" aria-hidden="true"></i> Dados do sobrevivente</h2>
-                                <div class="flex flex-wrap gap-3 items-center fonte-papel font-bold text-[#1a110a] w-full xl:w-auto">
+                                <div class="sobrevivente-campos fonte-papel font-bold text-[#1a110a] w-full">
                                     <label class="flex flex-col text-xs flex-1 min-w-[60px]">IDADE: <input type="number" id="idade" class="input-campo mt-1"></label>
                                     <label class="flex flex-col text-xs flex-1 min-w-[80px]">ALTURA: <input type="text" id="altura" class="input-campo mt-1" placeholder="Ex: 1,75m"></label>
                                     <label class="flex flex-col text-xs flex-1 min-w-[80px]">SEXO: <input type="text" id="sexo" class="input-campo mt-1"></label>
-                                    <label class="flex flex-col text-xs flex-1 min-w-[80px]">ETNIA: <input type="text" id="etnia" class="input-campo mt-1"></label>
+                                    <label class="flex flex-col text-xs flex-1 min-w-[80px]">NACIONALIDADE: <input type="text" id="etnia" class="input-campo mt-1"></label>
                                     <label class="flex flex-col text-xs flex-1 min-w-[80px]">PELE: <input type="text" id="cor-pele" class="input-campo mt-1"></label>
                                     <label class="flex flex-col text-xs flex-1 min-w-[60px]">PESO: <input type="text" id="peso-personagem" class="input-campo mt-1" placeholder="kg"></label>
                                     <label class="flex flex-col text-xs flex-1 min-w-[60px]">NÍVEL: <input type="number" id="nivel" class="input-campo mt-1"></label>
@@ -2779,7 +2782,10 @@
                         <section id="abrigo-talentos" class="abrigo-vista" data-abrigo-panel aria-label="Talentos">
                             <details data-abrigo-open class="painel-papel painel-talentos ficha-recolhivel">
                                 <summary class="titulo-painel">TALENTOS</summary>
-                                <div class="p-3 md:p-4"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 fonte-papel font-bold" id="talentos"></div></div>
+                                <div class="p-3 md:p-4">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 fonte-papel font-bold" id="talentos"></div>
+                                    <button type="button" id="adicionar-talento" class="btn-metal mt-4 px-4 py-2 rounded font-bold">+ ADICIONAR TALENTO</button>
+                                </div>
                             </details>
                         </section>
                         <section id="abrigo-diario" class="abrigo-vista" data-abrigo-panel aria-label="Diário">
@@ -2974,7 +2980,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=saude-ecg-ids-unicos"
+    <script type="module" src="script.js?v=ficha-melhorias-2026"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

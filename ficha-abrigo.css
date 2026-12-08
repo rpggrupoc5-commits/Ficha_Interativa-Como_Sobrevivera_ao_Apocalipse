@@ -319,6 +319,16 @@
 
 .abrigo-vista { display: grid; gap: 12px; min-width: 0; }
 .abrigo-vista[hidden] { display: none; }
+.abrigo-main:is([data-abrigo-view="mochila"],[data-abrigo-view="arsenal"],[data-abrigo-view="talentos"],[data-abrigo-view="diario"]) .abrigo-cena { min-height: 0; }
+.abrigo-main:is([data-abrigo-view="mochila"],[data-abrigo-view="arsenal"],[data-abrigo-view="talentos"],[data-abrigo-view="diario"]) .abrigo-cena > .abrigo-retrato {
+    grid-template-rows: auto;
+    height: auto;
+    min-height: 0;
+    align-self: start;
+}
+.abrigo-main:is([data-abrigo-view="mochila"],[data-abrigo-view="arsenal"],[data-abrigo-view="talentos"],[data-abrigo-view="diario"]) .abrigo-cena > .abrigo-retrato #foto-personagem {
+    display: none !important;
+}
 #area-ficha .abrigo-main .equip-grid {
     --abrigo-slot-largura: clamp(58px, 16vw, 120px);
     --abrigo-slot-altura: clamp(88px, 17vw, 120px);

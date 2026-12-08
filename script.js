@@ -900,7 +900,14 @@ function mostrarTransicaoAcesso(texto) {
     document.getElementById('transicao-status').textContent = texto;
     telaLogin.hidden = true;
     telaTransicao.hidden = false;
-    if (audioVerificacaoAcesso.paused) tocarSom(audioVerificacaoAcesso, false);
+    iniciarSomVerificacaoAcesso();
+}
+
+function iniciarSomVerificacaoAcesso() {
+    if (!audioVerificacaoAcesso || telaTransicao.hidden) return;
+    audioVerificacaoAcesso.loop = true;
+    audioVerificacaoAcesso.autoplay = true;
+    if (audioVerificacaoAcesso.paused) audioVerificacaoAcesso.play().catch(() => {});
 }
 
 function encerrarTransicaoAcesso() {
@@ -916,9 +923,9 @@ function mostrarLogin() {
     telaLogin.hidden = false;
 }
 
-document.addEventListener('click', () => {
-    if (!telaTransicao.hidden && audioVerificacaoAcesso.paused) tocarSom(audioVerificacaoAcesso, false);
-}, true);
+window.addEventListener('pageshow', iniciarSomVerificacaoAcesso);
+document.addEventListener('pointerdown', iniciarSomVerificacaoAcesso, true);
+document.addEventListener('keydown', iniciarSomVerificacaoAcesso, true);
 
 document.getElementById('toggle-senha').onclick = () => {
     const inputSenha = document.getElementById('login-senha');
@@ -1594,7 +1601,7 @@ const modalHTML = `
                             <option value="">Carregando personagens...</option>
                         </select>
                     </label>
-                    <p class="mt-1 text-sm leading-snug text-[#3a2517]">O item só será movido depois que o Mestre aprovar. Salve as alterações do item antes de enviar o pedido.</p>
+                    <p id="transferencia-item-ajuda" class="mt-1 text-sm leading-snug text-[#3a2517]">O item só será movido depois que o Mestre aprovar. Salve as alterações do item antes de enviar o pedido.</p>
                     <button id="btn-solicitar-transferencia" type="button" class="mt-2 w-full rounded border border-amber-900 bg-amber-800 p-2 font-bold text-white hover:bg-amber-900">SOLICITAR TRANSFERÊNCIA AO MESTRE</button>
                 </div>
             </div>
@@ -1740,6 +1747,7 @@ function abrirModal(q, dados = null) {
     const podeSolicitarTransferencia = podeTransferir && modoAcesso === 'dono' && fichaAtualTipo === 'jogador';
     linhaTransferenciaJogador?.classList.toggle('hidden', !podeSolicitarTransferencia);
     if (inputTransferenciaDestino) inputTransferenciaDestino.value = '';
+    atualizarAcaoTransferenciaDestino();
     if (podeSolicitarTransferencia) carregarPersonagensDestinoTransferencia();
     const isMochilaSlot = (q.getAttribute('data-original') || '').includes('MOCHILA') || (q.innerText || '').includes('MOCHILA') || (dados && dados.tipo === 'mochila');
     const camposMochila = document.getElementById('campos-mochila');
@@ -1903,6 +1911,21 @@ function transferenciaDadosItemEquivalentes(a = {}, b = {}) {
         .every(chave => String(a[chave] ?? '') === String(b[chave] ?? ''));
 }
 
+function atualizarAcaoTransferenciaDestino() {
+    const propriaMochila = inputTransferenciaDestino?.value === '__minha_mochila__';
+    const ajuda = document.getElementById('transferencia-item-ajuda');
+    if (btnSolicitarTransferencia) {
+        btnSolicitarTransferencia.textContent = propriaMochila
+            ? 'ENVIAR PARA MINHA MOCHILA'
+            : 'SOLICITAR TRANSFERÊNCIA AO MESTRE';
+    }
+    if (ajuda) {
+        ajuda.textContent = propriaMochila
+            ? 'O item será movido diretamente para sua mochila. Confira a quantidade e o peso antes de continuar.'
+            : 'O item só será movido depois que o Mestre aprovar. Salve as alterações do item antes de enviar o pedido.';
+    }
+}
+
 async function carregarPersonagensDestinoTransferencia() {
     const seletor = inputTransferenciaDestino;
     if (!seletor) return;
@@ -1919,9 +1942,14 @@ async function carregarPersonagensDestinoTransferencia() {
             .filter(personagem => personagem.nome && personagem.id !== fichaAtualId)
             .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
         seletor.replaceChildren();
+        const dadosItemAtual = JSON.parse(quadradoAtual?.dataset.itemData || '{}');
+        const podeEnviarParaMochila = Boolean(quadradoAtual?.closest('#cofre-grid'))
+            && dadosItemAtual.tipo !== 'mochila' && !dadosItemAtual.mochilaCapacidade;
         const escolha = document.createElement('option');
-        escolha.value = '';
-        escolha.textContent = personagens.length ? 'Selecione um personagem' : 'Nenhum outro personagem cadastrado';
+        escolha.value = podeEnviarParaMochila ? '__minha_mochila__' : '';
+        escolha.textContent = podeEnviarParaMochila
+            ? 'Enviar para minha Mochila'
+            : (personagens.length ? 'Selecione um personagem' : 'Nenhum outro personagem cadastrado');
         seletor.appendChild(escolha);
         personagens.forEach(personagem => {
             const opcao = document.createElement('option');
@@ -1930,20 +1958,34 @@ async function carregarPersonagensDestinoTransferencia() {
             opcao.textContent = personagem.nome;
             seletor.appendChild(opcao);
         });
+        atualizarAcaoTransferenciaDestino();
     } catch (erro) {
         console.error('Erro ao carregar personagens destinatários:', erro);
         seletor.replaceChildren();
+        const dadosItemAtual = JSON.parse(quadradoAtual?.dataset.itemData || '{}');
+        if (quadradoAtual?.closest('#cofre-grid') && dadosItemAtual.tipo !== 'mochila' && !dadosItemAtual.mochilaCapacidade) {
+            const opcaoMochila = document.createElement('option');
+            opcaoMochila.value = '__minha_mochila__';
+            opcaoMochila.textContent = 'Enviar para minha Mochila';
+            seletor.appendChild(opcaoMochila);
+        }
         const opcaoErro = document.createElement('option');
         opcaoErro.value = '';
         opcaoErro.textContent = 'Não foi possível carregar a lista';
         seletor.appendChild(opcaoErro);
     } finally {
         seletor.disabled = false;
+        atualizarAcaoTransferenciaDestino();
     }
 }
 
 async function solicitarTransferenciaItemAoMestre() {
     if (modoAcesso !== 'dono' || fichaAtualTipo !== 'jogador' || !usuarioAtual || !fichaAtualId || !quadradoAtual?.dataset.itemData) return;
+    if (inputTransferenciaDestino?.value === '__minha_mochila__') {
+        if (!quadradoAtual.closest('#cofre-grid')) return;
+        btnTransferirCofre?.click();
+        return;
+    }
     const destinoFichaId = inputTransferenciaDestino?.value || '';
     const opcaoDestino = inputTransferenciaDestino?.selectedOptions?.[0];
     const destinoNome = (opcaoDestino?.dataset.nome || opcaoDestino?.textContent || '').trim();
@@ -2010,7 +2052,8 @@ async function solicitarTransferenciaItemAoMestre() {
         console.error('Erro ao solicitar transferência:', erro);
         alert('Não foi possível enviar o pedido: ' + (erro.message || erro));
     } finally {
-        if (botao) { botao.disabled = false; botao.textContent = 'SOLICITAR TRANSFERÊNCIA AO MESTRE'; }
+        if (botao) botao.disabled = false;
+        atualizarAcaoTransferenciaDestino();
     }
 }
 
@@ -2156,13 +2199,37 @@ slotsEquipamento.forEach(slot => {
 });
 
 const listaT = document.getElementById('talentos');
+function adicionarCampoTalento() {
+    if (!listaT) return null;
+    const indice = listaT.querySelectorAll('input').length + 1;
+    const linha = document.createElement('div');
+    linha.className = 'flex items-center gap-2 border-b border-black/20 pb-1';
+    const numero = document.createElement('span');
+    numero.className = 'font-bold w-5 text-right text-[#111] text-sm';
+    numero.textContent = indice + '.';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 100;
+    input.setAttribute('aria-label', 'Talento ' + indice);
+    input.className = 'bg-transparent border-none outline-none font-semibold text-[#111] text-base w-full';
+    input.addEventListener('input', () => agendarAutosave());
+    linha.append(numero, input);
+    listaT.appendChild(linha);
+    return input;
+}
+
+function garantirCamposTalentos(quantidade) {
+    if (!listaT) return;
+    while (listaT.querySelectorAll('input').length < quantidade) adicionarCampoTalento();
+}
+
 if (listaT) {
-    for (let i = 1; i <= 20; i++) {
-        const l = document.createElement('div');
-        l.className = 'flex items-center gap-2 border-b border-black/20 pb-1';
-        l.innerHTML = `<span class="font-bold w-5 text-right text-[#111] text-sm">${i}.</span><input type="text" class="bg-transparent border-none outline-none font-semibold text-[#111] text-base w-full">`;
-        listaT.appendChild(l);
-    }
+    garantirCamposTalentos(20);
+    document.getElementById('adicionar-talento')?.addEventListener('click', () => {
+        const campo = adicionarCampoTalento();
+        campo?.focus();
+        agendarAutosave();
+    });
 }
 
 async function salvarImagemSeparada(idImagem, dadosImagem) {
@@ -2422,6 +2489,7 @@ async function carregarFicha(d) {
     if (pesoPersonagemInput) pesoPersonagemInput.value = d.pesoPersonagem || '';
 
     const talentosVisiveis = (d.talentos || []).filter(talento => talento !== TALENTO_ID_ESQUIVA);
+    garantirCamposTalentos(talentosVisiveis.length);
     const camposTalentos = document.querySelectorAll('#talentos input');
     camposTalentos.forEach((input, indice) => { input.value = talentosVisiveis[indice] || ''; });
 
@@ -3643,6 +3711,7 @@ async function mestreAceitarTransferenciaItem(transferenciaId, fichaDestinoId) {
 
 const btnAtualizarSolicitacoes = document.getElementById('btn-atualizar-solicitacoes');
 if (btnAtualizarSolicitacoes) btnAtualizarSolicitacoes.addEventListener('click', () => { tocarSom(audioClique); carregarSolicitacoesPendentes(); });
+inputTransferenciaDestino?.addEventListener('change', atualizarAcaoTransferenciaDestino);
 document.getElementById('btn-atualizar-transferencias')?.addEventListener('click', () => {
     tocarSom(audioClique);
     carregarTransferenciasItensMestre().catch(erro => alert('Erro ao atualizar: ' + (erro.message || erro)));
