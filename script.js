@@ -2616,6 +2616,7 @@ const encerrarCartoesSaude = new Set();
 let sequenciaIndicadorPontosVidaMestre = 0;
 
 function criarIndicadorPontosVidaMestre() {
+    const prefixo = `gm-pv-${++sequenciaIndicadorPontosVidaMestre}`;
     return `<div class="gm-pv-status pv-status-sem-dados" data-pv-status>
         <div class="gm-pv-status-cabecalho"><strong data-pv-status-nome>PV NÃO DEFINIDO</strong><span data-pv-status-percentual>Informe o PV máximo</span></div>
         <div class="gm-pv-status-ecg" aria-hidden="true"><svg class="gm-pv-status-linha" viewBox="0 0 300 60" preserveAspectRatio="none">
