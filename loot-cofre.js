@@ -123,8 +123,27 @@ export async function imagemParaLoot(item) {
     const limite = setTimeout(() => tempo.abort(), 4000);
     try {
         if (item.imagem) {
-            const img = await baixarMiniatura(item.imagem, tempo.signal).catch(() => '');
-            if (img) return { img, credito: '' };
+            if (/^data:image\//i.test(item.imagem)) {
+                const resposta = await fetch(item.imagem, { signal: tempo.signal });
+                const arquivo = await resposta.blob();
+                if (arquivo.size <= 15 * 1024 * 1024) {
+                    const bitmap = await createImageBitmap(arquivo);
+                    try {
+                        const escala = Math.min(1, 210 / Math.max(bitmap.width, bitmap.height));
+                        const tela = document.createElement('canvas');
+                        tela.width = Math.max(1, Math.round(bitmap.width * escala));
+                        tela.height = Math.max(1, Math.round(bitmap.height * escala));
+                        tela.getContext('2d').drawImage(bitmap, 0, 0, tela.width, tela.height);
+                        const miniatura = tela.toDataURL('image/webp', 0.7);
+                        if (miniatura.length <= 32000) return { img: miniatura, credito: '' };
+                    } finally {
+                        bitmap.close?.();
+                    }
+                }
+            } else {
+                const img = await baixarMiniatura(item.imagem, tempo.signal).catch(() => '');
+                if (img) return { img, credito: '' };
+            }
         }
 
         const nomeArquivo = fotosCommons.get(item.nome.trim().normalize('NFC').toLocaleLowerCase('pt-BR'));

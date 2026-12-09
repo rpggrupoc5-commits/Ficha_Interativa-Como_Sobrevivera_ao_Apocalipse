@@ -1990,7 +1990,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=saude-ecg-direita">
+    <link rel="stylesheet" href="central-mestre.css?v=central-console-ai-1">
     <link rel="stylesheet" href="ficha-abrigo.css?v=simbolos-metal-3d-2026">
 </head>
 <body>
@@ -2549,6 +2549,19 @@
                     <div id="resultado-loot" class="hidden bg-[#1a110a] text-[#d8c3a5] p-4 rounded-lg font-papel text-center text-xl border-4 border-[#5c3a21] shadow-lg relative">
                         <button type="button" class="botao-fechar" aria-label="Fechar resultado" title="Fechar resultado" onclick="document.getElementById('resultado-loot').classList.add('hidden')"></button>
                         <div id="loot-conteudo"></div>
+                        <section class="ai-image-generator gm-loot-ai" aria-labelledby="ai-loot-title">
+                            <h3 id="ai-loot-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Arte do item</h3>
+                            <p>Gere uma imagem para o item sorteado. Você pode ajustar a descrição ou usar o nome e a descrição do item.</p>
+                            <label for="ai-loot-prompt">Descrição da imagem</label>
+                            <textarea id="ai-loot-prompt" rows="2" maxlength="500" placeholder="Ex.: garrafa de água antiga, suja e amassada"></textarea>
+                            <button id="ai-loot-generate" type="button" class="ai-image-generate"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Gerar imagem por IA</button>
+                            <p id="ai-loot-status" class="ai-image-status" role="status" aria-live="polite"></p>
+                            <figure id="ai-loot-preview" class="ai-image-preview" hidden><img id="ai-loot-preview-img" alt="Prévia da imagem gerada para o item"></figure>
+                            <div class="ai-image-actions">
+                                <button id="ai-loot-use" type="button" disabled>Usar no item</button>
+                                <button id="ai-loot-download" type="button" disabled>Baixar imagem</button>
+                            </div>
+                        </section>
                         <form id="loot-envio">
                             <label for="loot-destino">Personagem que vai receber</label>
                             <div class="loot-envio-controles">
@@ -2562,6 +2575,38 @@
                     </div>
                 </section>
                 </section>
+                <footer class="gm-console-dock" aria-label="Controles inferiores da Central do Mestre">
+                    <div class="gm-dock-faders">
+                        <label class="gm-dock-range" for="gm-dock-brilho">
+                            <span>Brilho do visor <output for="gm-dock-brilho">100%</output></span>
+                            <input id="gm-dock-brilho" type="range" min="65" max="125" value="100" aria-label="Brilho do visor de mensagens">
+                        </label>
+                        <label class="gm-dock-range" for="gm-dock-luz">
+                            <span>Luz do painel <output for="gm-dock-luz">70%</output></span>
+                            <input id="gm-dock-luz" type="range" min="20" max="100" value="70" aria-label="Intensidade das luzes do painel">
+                        </label>
+                    </div>
+                    <nav class="gm-dock-levers" aria-label="Atalhos do painel">
+                        <button type="button" class="gm-dock-lever" data-gm-open="comunicacao" aria-controls="gm-painel-comunicacao" aria-pressed="false">
+                            <span class="gm-lever-slot" aria-hidden="true"><span class="gm-lever-knob"></span></span><span>Comunicação</span><i class="gm-dock-led" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="gm-dock-lever" data-gm-open="visao" aria-controls="gm-painel-visao" aria-pressed="true">
+                            <span class="gm-lever-slot" aria-hidden="true"><span class="gm-lever-knob"></span></span><span>Visão geral</span><i class="gm-dock-led" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="gm-dock-lever" data-gm-open="jogadores" aria-controls="gm-painel-jogadores" aria-pressed="false">
+                            <span class="gm-lever-slot" aria-hidden="true"><span class="gm-lever-knob"></span></span><span>Jogadores</span><i class="gm-dock-led" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="gm-dock-lever" data-gm-open="pedidos" aria-controls="gm-painel-pedidos" aria-pressed="false">
+                            <span class="gm-lever-slot" aria-hidden="true"><span class="gm-lever-knob"></span></span><span>Pedidos</span><i class="gm-dock-led" aria-hidden="true"></i>
+                        </button>
+                    </nav>
+                    <div class="gm-dock-power-panel">
+                        <span data-gm-dock-status role="status" aria-live="polite">Sistema ativo · Visão geral</span>
+                        <button id="gm-dock-radio-power" type="button" class="gm-dock-power" role="switch" aria-checked="true" aria-label="Ligar ou desligar o som do rádio">
+                            <span class="gm-power-switch" aria-hidden="true"><i></i></span><span>Rádio</span><i class="gm-dock-led gm-dock-led-power" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </footer>
             </div>
         </section>
 
@@ -3002,7 +3047,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=arma-usa-municao-2026"
+    <script type="module" src="script.js?v=central-console-ai-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

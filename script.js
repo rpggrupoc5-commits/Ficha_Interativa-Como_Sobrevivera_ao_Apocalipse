@@ -41,6 +41,7 @@ import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTr
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
+import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -552,6 +553,9 @@ window.gerarLoot = function(categoria) {
         imagem: itemSorteado.imagem || itemSorteado.img, categoria: categoriaReal
     };
     statusEnvioLoot.textContent = '';
+    controladorImagemLoot?.resetar('Descreva a imagem ou use o nome e a descrição do item sorteado.');
+    const promptLoot = document.getElementById('ai-loot-prompt');
+    if (promptLoot) promptLoot.value = '';
     atualizarFormularioLoot();
     painelLoot.classList.remove('hidden');
 };
@@ -597,6 +601,104 @@ function comprimirImagem(file) {
 }
 
 const LIMITE_IMAGEM_FIRESTORE = 900 * 1024;
+
+function configurarGeradorImagemIA(prefixo, opcoes = {}) {
+    const botao = document.getElementById(`ai-${prefixo}-generate`);
+    const prompt = document.getElementById(`ai-${prefixo}-prompt`);
+    const status = document.getElementById(`ai-${prefixo}-status`);
+    const figura = document.getElementById(`ai-${prefixo}-preview`);
+    const imagemPreview = document.getElementById(`ai-${prefixo}-preview-img`);
+    const botaoUsar = document.getElementById(`ai-${prefixo}-use`);
+    const botaoBaixar = document.getElementById(`ai-${prefixo}-download`);
+    if (!botao || !prompt || !status || !figura || !imagemPreview || !botaoUsar || !botaoBaixar) return null;
+
+    let arquivoGerado = null;
+    let imagemComprimida = null;
+    const nomeArquivo = opcoes.nomeArquivo || 'arte-apocalipse.png';
+    const resetar = (texto = '') => {
+        arquivoGerado = null;
+        imagemComprimida = null;
+        imagemPreview.removeAttribute('src');
+        figura.hidden = true;
+        botaoUsar.disabled = true;
+        botaoBaixar.disabled = true;
+        status.textContent = texto;
+    };
+
+    botao.addEventListener('click', async () => {
+        const texto = (prompt.value || opcoes.descricaoPadrao?.() || '').trim();
+        if (!texto) {
+            status.textContent = 'Digite uma descrição para gerar a imagem.';
+            prompt.focus();
+            return;
+        }
+        botao.disabled = true;
+        botaoUsar.disabled = true;
+        botaoBaixar.disabled = true;
+        figura.hidden = true;
+        status.textContent = 'Preparando a descrição…';
+        try {
+            const blob = await gerarImagemApocalipse(texto, mensagem => { status.textContent = mensagem; });
+            const tipo = /^image\//i.test(blob.type) ? blob.type : 'image/png';
+            const extensao = tipo.includes('jpeg') ? 'jpg' : tipo.split('/')[1]?.split(';')[0] || 'png';
+            const arquivo = new File([blob], `arte-apocalipse.${extensao}`, { type: tipo });
+            const comprimida = await comprimirImagem(arquivo);
+            if (new Blob([comprimida]).size > LIMITE_IMAGEM_FIRESTORE) {
+                throw new Error('A imagem ficou grande demais para a ficha. Gere novamente ou use um arquivo menor.');
+            }
+            arquivoGerado = blob;
+            imagemComprimida = comprimida;
+            imagemPreview.src = comprimida;
+            figura.hidden = false;
+            botaoUsar.disabled = false;
+            botaoBaixar.disabled = false;
+            status.textContent = 'Imagem pronta. Escolha “Usar imagem” para anexá-la ao item ou personagem.';
+        } catch (erro) {
+            console.error('Falha ao gerar imagem por IA:', erro);
+            status.textContent = erro.message || 'Não foi possível gerar a imagem. Tente novamente.';
+        } finally {
+            botao.disabled = false;
+        }
+    });
+
+    botaoUsar.addEventListener('click', () => {
+        if (!imagemComprimida) return;
+        opcoes.aoUsar?.(imagemComprimida);
+        status.textContent = 'Imagem adicionada. Salve o item ou personagem para manter a alteração.';
+    });
+
+    botaoBaixar.addEventListener('click', async () => {
+        if (!arquivoGerado) return;
+        botaoBaixar.disabled = true;
+        status.textContent = 'Preparando o download PNG…';
+        try {
+            const bitmap = await createImageBitmap(arquivoGerado);
+            const canvas = document.createElement('canvas');
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            canvas.getContext('2d').drawImage(bitmap, 0, 0);
+            bitmap.close?.();
+            const png = await new Promise((resolve, reject) => canvas.toBlob(arquivo => arquivo ? resolve(arquivo) : reject(new Error('Não foi possível preparar o PNG.')), 'image/png'));
+            const url = URL.createObjectURL(png);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = nomeArquivo;
+            link.hidden = true;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+            status.textContent = 'Download da imagem iniciado.';
+        } catch (erro) {
+            console.error('Falha ao baixar imagem:', erro);
+            status.textContent = erro.message || 'Não foi possível baixar o PNG.';
+        } finally {
+            botaoBaixar.disabled = false;
+        }
+    });
+
+    return { resetar };
+}
 
 window.abrirSeletor = function(callback) {
     const input = document.createElement('input');
@@ -1568,7 +1670,16 @@ const modalHTML = `
                     </div>
                     <div class="flex-1 min-w-0 flex flex-col gap-2">
                         <label class="flex flex-col text-sm font-bold text-[#111]">Nome do Item:<input type="text" id="modal-nome" class="input-campo p-2"></label>
-                        <button id="btn-upload" class="btn-metal p-2 rounded font-bold transition text-sm"><i class="fa-solid fa-camera"></i> Escolher Imagem</button>
+                        <button id="btn-upload" type="button" class="btn-metal p-2 rounded font-bold transition text-sm"><i class="fa-solid fa-camera"></i> Fazer upload</button>
+                        <section class="ai-image-generator ai-modal-generator" aria-labelledby="ai-item-title">
+                            <h4 id="ai-item-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Ou gerar por IA</h4>
+                            <label for="ai-item-prompt">Descrição da imagem <small>(opcional)</small></label>
+                            <textarea id="ai-item-prompt" rows="2" maxlength="500" placeholder="Se deixar em branco, usaremos nome e descrição do item."></textarea>
+                            <button id="ai-item-generate" type="button" class="ai-image-generate"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Gerar imagem</button>
+                            <p id="ai-item-status" class="ai-image-status" role="status" aria-live="polite"></p>
+                            <figure id="ai-item-preview" class="ai-image-preview" hidden><img id="ai-item-preview-img" alt="Prévia da imagem gerada"></figure>
+                            <div class="ai-image-actions"><button id="ai-item-use" type="button" disabled>Usar imagem gerada</button><button id="ai-item-download" type="button" disabled>Baixar PNG</button></div>
+                        </section>
                     </div>
                 </div>
                 <div class="flex gap-2">
@@ -1628,7 +1739,16 @@ const modalHTML = `
                 </div>
                 <div class="flex-1 flex flex-col gap-2">
                     <label class="flex flex-col text-sm font-bold text-[#111]">Nome (opcional):<input type="text" id="modal-foto-nome" class="input-campo p-2" placeholder="Nome do personagem"></label>
-                    <button id="btn-upload-foto" class="btn-metal p-2 rounded font-bold transition text-sm"><i class="fa-solid fa-camera"></i> Escolher Imagem</button>
+                    <button id="btn-upload-foto" type="button" class="btn-metal p-2 rounded font-bold transition text-sm"><i class="fa-solid fa-camera"></i> Fazer upload</button>
+                    <section class="ai-image-generator ai-modal-generator" aria-labelledby="ai-foto-title">
+                        <h4 id="ai-foto-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Ou gerar por IA</h4>
+                        <label for="ai-foto-prompt">Descrição da imagem <small>(opcional)</small></label>
+                        <textarea id="ai-foto-prompt" rows="2" maxlength="500" placeholder="Se deixar em branco, usaremos nome e descrição do personagem."></textarea>
+                        <button id="ai-foto-generate" type="button" class="ai-image-generate"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Gerar imagem</button>
+                        <p id="ai-foto-status" class="ai-image-status" role="status" aria-live="polite"></p>
+                        <figure id="ai-foto-preview" class="ai-image-preview" hidden><img id="ai-foto-preview-img" alt="Prévia da imagem gerada para o personagem"></figure>
+                        <div class="ai-image-actions"><button id="ai-foto-use" type="button" disabled>Usar imagem gerada</button><button id="ai-foto-download" type="button" disabled>Baixar PNG</button></div>
+                    </section>
                 </div>
             </div>
             <label class="flex flex-col text-sm font-bold text-[#111]">Descrição:<textarea id="modal-foto-desc" class="input-campo p-2 resize-none h-16"></textarea></label>
@@ -1685,6 +1805,27 @@ btnCancelarFoto.onclick = () => { tocarSom(audioCancelarItem); modalFoto.classLi
 btnUploadFoto.onclick = () => {
     window.abrirSeletor((img) => { imagemFotoBase64 = img; atualizarPreviewFoto(); });
 };
+
+configurarGeradorImagemIA('item', {
+    nomeArquivo: 'imagem-item-apocalipse.png',
+    descricaoPadrao: () => [inputNome.value, inputDesc.value].filter(Boolean).join('. '),
+    aoUsar: imagem => { imagemAtualBase64 = imagem; atualizarPreviewModal(); }
+});
+configurarGeradorImagemIA('foto', {
+    nomeArquivo: 'retrato-apocalipse.png',
+    descricaoPadrao: () => [inputFotoNome.value, inputFotoDesc.value].filter(Boolean).join('. '),
+    aoUsar: imagem => { imagemFotoBase64 = imagem; atualizarPreviewFoto(); }
+});
+const controladorImagemLoot = configurarGeradorImagemIA('loot', {
+    nomeArquivo: 'imagem-item-apocalipse.png',
+    descricaoPadrao: () => itemLoot ? `Imagem individual do item ${itemLoot.nome}. ${itemLoot.desc || ''}. Vista de produto, sem texto.` : '',
+    aoUsar: imagem => {
+        if (!itemLoot) return;
+        itemLoot.imagem = imagem;
+        const statusEnvio = document.getElementById('loot-envio-status');
+        if (statusEnvio) statusEnvio.textContent = 'Imagem anexada. Envie o item para salvá-la no cofre do personagem.';
+    }
+});
 btnExcluirFoto.onclick = () => {
     if (!quadradoFotoAtual || !confirm('Deseja realmente excluir a foto do personagem?')) return;
     tocarSom(audioSairPainel);
@@ -5930,23 +6071,43 @@ function configurarNavegacaoCentralMestre() {
     const voltar = central?.querySelector('#gm-voltar-visao');
     if (!visao || !titulo || !voltar) return;
 
-    const paineis = central.querySelectorAll('.gm-tab-panel');
+    const paineis = Array.from(central.querySelectorAll('.gm-tab-panel'));
+    const atalhos = Array.from(central.querySelectorAll('[data-gm-open][aria-controls]'));
     let ultimoAtalho = null;
-    function mostrarPainel(destino) {
+    function mostrarPainel(destino, animar = true) {
         for (const painel of paineis) painel.hidden = painel !== destino;
         if (destino.id === 'gm-painel-comunicacao') radioMestre?.silenciarAlerta();
         titulo.hidden = destino !== visao;
         voltar.hidden = destino === visao;
+        central.dataset.activePanel = destino.id;
+        for (const atalho of atalhos) {
+            const ativo = atalho.getAttribute('aria-controls') === destino.id;
+            atalho.setAttribute('aria-pressed', String(ativo));
+            atalho.classList.toggle('is-active', ativo);
+        }
+        const status = central.querySelector('[data-gm-dock-status]');
+        const atalhoAtivo = atalhos.find(botao => botao.getAttribute('aria-controls') === destino.id);
+        const rotulo = atalhoAtivo?.querySelector('strong')?.textContent?.trim()
+            || atalhoAtivo?.innerText?.trim().split('\n')[0]
+            || (destino === visao ? 'Visão geral' : 'Seção');
+        if (status) status.textContent = `Sistema ativo · ${rotulo}`;
+        if (animar) {
+            destino.classList.remove('gm-panel-enter');
+            void destino.offsetWidth;
+            destino.classList.add('gm-panel-enter');
+        }
     }
 
-    for (const atalho of visao.querySelectorAll('[data-gm-open]')) {
+    for (const atalho of atalhos) {
         atalho.addEventListener('click', () => {
-            const painel = document.getElementById(atalho.getAttribute('aria-controls'));
+            const painel = paineis.find(item => item.id === atalho.getAttribute('aria-controls'));
             if (!painel) return;
             ultimoAtalho = atalho;
             mostrarPainel(painel);
-            voltar.focus();
-            voltar.scrollIntoView({ block: 'nearest' });
+            if (painel !== visao) {
+                voltar.focus();
+                voltar.scrollIntoView({ block: 'nearest' });
+            }
         });
     }
 
@@ -5954,7 +6115,47 @@ function configurarNavegacaoCentralMestre() {
         mostrarPainel(visao);
         ultimoAtalho?.focus();
     });
+    mostrarPainel(visao, false);
 }
+
+function configurarControlesDockMestre() {
+    const central = document.getElementById('dashboard-mestre');
+    const shell = central?.querySelector('.gm-dashboard-shell');
+    if (!shell) return;
+    const vincularFaixa = (seletor, saidaSeletor, variavel, padrao) => {
+        const controle = central.querySelector(seletor);
+        if (!controle) return;
+        const saida = central.querySelector(saidaSeletor);
+        const aplicar = () => {
+            const valor = Number(controle.value) || padrao;
+            if (saida) saida.textContent = `${valor}%`;
+            shell.style.setProperty(variavel, String(valor / 100));
+        };
+        controle.addEventListener('input', aplicar);
+        aplicar();
+    };
+    vincularFaixa('#gm-dock-brilho', '.gm-dock-range output[for="gm-dock-brilho"]', '--gm-screen-brightness', 100);
+    vincularFaixa('#gm-dock-luz', '.gm-dock-range output[for="gm-dock-luz"]', '--gm-panel-light', 70);
+
+    const botaoSom = central.querySelector('#gm-dock-radio-power');
+    const controleSom = central.querySelector('#gm-radio-mestre [data-radio-som]');
+    if (botaoSom && controleSom) {
+        const espelharEstado = () => {
+            const ativo = controleSom.getAttribute('aria-checked') === 'true';
+            botaoSom.setAttribute('aria-checked', String(ativo));
+            botaoSom.classList.toggle('is-on', ativo);
+        };
+        botaoSom.addEventListener('click', () => {
+            controleSom.click();
+            espelharEstado();
+        });
+        new MutationObserver(espelharEstado).observe(controleSom, { attributes: true, attributeFilter: ['aria-checked'] });
+        espelharEstado();
+    }
+}
+
+configurarNavegacaoCentralMestre();
+configurarControlesDockMestre();
 
 function atualizarContagemPedidosCentral(tipo, quantidade) {
     const status = document.getElementById('gm-status-pedidos');
