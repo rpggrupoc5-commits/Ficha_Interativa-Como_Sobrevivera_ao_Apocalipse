@@ -6175,6 +6175,4 @@ function atualizarContagemPedidosCentral(tipo, quantidade) {
     }
 }
 
-configurarNavegacaoCentralMestre();
-
 
