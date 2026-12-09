@@ -98,13 +98,15 @@ module.exports = async function gerarImagem(req, res) {
                 'Authorization': `Bearer ${apiToken}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ prompt: descricao.trim(), steps: 4, seed: Math.floor(Math.random() * 2147483647) })
+            body: JSON.stringify({ prompt: descricao.trim(), steps: 4 })
         });
 
         if (!resposta.ok) {
             if (resposta.status === 429) return falhar(429, 'A cota diária gratuita da Cloudflare foi atingida ou o serviço está sem capacidade. Tente novamente mais tarde.');
             if ([401, 403].includes(resposta.status)) return falhar(503, 'A chave Cloudflare não tem permissão para executar Workers AI. Confira as variáveis e a permissão Workers AI Read.');
-            console.error('Cloudflare Workers AI retornou HTTP', resposta.status);
+            const falha = await resposta.json().catch(() => null);
+            const codigos = falha?.errors?.map(item => Number(item?.code)).filter(Number.isFinite) || [];
+            console.error('Cloudflare Workers AI retornou HTTP', resposta.status, 'códigos:', codigos);
             return falhar(502, 'A Cloudflare não conseguiu gerar a imagem agora. Tente novamente em instantes.');
         }
 
