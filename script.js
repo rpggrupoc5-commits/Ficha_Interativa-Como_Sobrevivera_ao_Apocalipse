@@ -41,7 +41,7 @@ import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTr
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
-import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=1';
+import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=2-cloudflare';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -638,7 +638,11 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
         figura.hidden = true;
         status.textContent = 'Preparando a descrição…';
         try {
-            const blob = await gerarImagemApocalipse(texto, mensagem => { status.textContent = mensagem; });
+            const blob = await gerarImagemApocalipse(
+                texto,
+                mensagem => { status.textContent = mensagem; },
+                () => usuarioAtual?.getIdToken()
+            );
             const tipo = /^image\//i.test(blob.type) ? blob.type : 'image/png';
             const extensao = tipo.includes('jpeg') ? 'jpg' : tipo.split('/')[1]?.split(';')[0] || 'png';
             const arquivo = new File([blob], `arte-apocalipse.${extensao}`, { type: tipo });

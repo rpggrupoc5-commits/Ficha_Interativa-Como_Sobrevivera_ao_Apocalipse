@@ -1,4 +1,4 @@
-const ESTILO_TRAVADO = ", gritty post-apocalyptic survival style, hyperrealistic, dark atmospheric lighting, dramatic warm rim light, weathered dirty textures, ruins and smoke background, cinematic unreal engine 5 render, highly detailed";
+const ESTILO_TRAVADO = ". Create an accurate image of exactly the described item; do not substitute it with another object. Keep the item count and defining details faithful to the description. Centered portrait or product composition as appropriate, with a subtle dark neutral background, realistic materials, clear silhouette, crisp details, no text, no labels, no watermark, subtle post-apocalyptic wear.";
 const TERMOS_BLOQUEADOS = [
     'pornografia', 'pornografico', 'nudez explicita', 'sexo explicito', 'estupro',
     'genitais', 'mutilacao explicita', 'desmembramento', 'decapitacao',
@@ -10,7 +10,7 @@ const TERMOS_BLOQUEADOS = [
 const normalizarTexto = texto => texto.toLocaleLowerCase('pt-BR')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 
-export async function gerarImagemApocalipse(descricao, informarStatus = () => {}) {
+export async function gerarImagemApocalipse(descricao, informarStatus = () => {}, obterToken = async () => '') {
     const texto = String(descricao || '').trim().slice(0, 500);
     if (!texto) throw new Error('Digite uma descrição para gerar a imagem.');
     const textoNormalizado = normalizarTexto(texto);
@@ -36,17 +36,29 @@ export async function gerarImagemApocalipse(descricao, informarStatus = () => {}
         clearTimeout(traducaoTimer);
     }
 
-    informarStatus('Gerando imagem nos escombros…');
-    const seed = Math.floor(Math.random() * 999999);
-    const promptFinal = encodeURIComponent(textoEmIngles + ESTILO_TRAVADO);
-    const url = `https://image.pollinations.ai/prompt/${promptFinal}?width=576&height=1024&seed=${seed}&nologo=true&model=flux`;
+    informarStatus('Gerando imagem com Cloudflare Workers AI…');
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 120000);
     try {
-        const response = await fetch(url, { signal: abort.signal, credentials: 'omit', mode: 'cors' });
+        const token = await obterToken();
+        if (!token) throw new Error('Entre na sua conta para gerar imagens.');
+        const response = await fetch('/api/gerar-imagem', {
+            method: 'POST',
+            signal: abort.signal,
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ descricao: `${textoEmIngles}${ESTILO_TRAVADO}` })
+        });
         if (!response.ok) {
-            if (response.status === 429) throw new Error('O gerador gratuito está ocupado. Aguarde um pouco e tente novamente.');
-            throw new Error('O gerador não respondeu agora. Tente novamente em instantes.');
+            let mensagem = '';
+            try { mensagem = (await response.json())?.mensagem || ''; } catch {}
+            if (mensagem) throw new Error(mensagem);
+            if (response.status === 429) throw new Error('A cota gratuita diária do gerador foi atingida ou o serviço está ocupado. Tente novamente mais tarde.');
+            if (response.status === 403) throw new Error('Entre na sua conta para gerar imagens.');
+            throw new Error('O gerador Cloudflare não respondeu agora. Tente novamente em instantes.');
         }
         const tipo = response.headers.get('content-type') || '';
         if (!/^image\//i.test(tipo)) throw new Error('O serviço não retornou uma imagem válida.');
