@@ -2408,6 +2408,7 @@ async function salvarFicha(opcoes = {}) {
         mostrarIndicador('Salvando...', 'bg-yellow-700');
     }
 
+    let fichaGravada = false;
     try {
         const fichaRef = doc(db, 'fichas', fichaAtualId);
         let dadosAuditoria = null;
@@ -2433,6 +2434,7 @@ async function salvarFicha(opcoes = {}) {
             tx.set(fichaRef, alteracoes, { merge: true });
             return itensEquipamento;
         });
+        fichaGravada = true;
         for (const [id, imagem] of imagensAlteradas) {
             await setDoc(doc(fichaRef, 'imagens', id), { imagem });
             baseImagensFicha[id] = imagem;
@@ -2479,9 +2481,13 @@ async function salvarFicha(opcoes = {}) {
             tocarSom(audioSalvarAuto);
         }
     } catch (e) {
-        console.error("Falha ao salvar ficha:", e);
-        if (opcoes.silencioso) mostrarIndicador('Erro ao salvar', 'bg-red-800');
-        else alert(`Erro ao salvar ficha (${e.code || "desconhecido"}): ${e.message}`);
+        console.error(fichaGravada ? "Ficha salva com falha em uma etapa complementar:" : "Falha ao salvar ficha:", e);
+        const codigoErro = e.code || 'desconhecido';
+        if (fichaGravada) {
+            if (opcoes.silencioso) mostrarIndicador('Ficha salva; confira a imagem', 'bg-yellow-700');
+            else alert(`A ficha foi salva, mas uma etapa complementar falhou (${codigoErro}): ${e.message}`);
+        } else if (opcoes.silencioso) mostrarIndicador('Erro ao salvar', 'bg-red-800');
+        else alert(`Erro ao salvar ficha (${codigoErro}): ${e.message}`);
     } finally {
         salvandoEmProgresso = false;
         if (salvarNovamente) {
