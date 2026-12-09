@@ -1611,7 +1611,6 @@ let imagemAtualBase64 = null;
 let quadradoFotoAtual = null;
 let imagemFotoBase64 = null;
 
-let mochilaAtivaId = null;
 let mochilaCapacidade = 0;
 let mochilaStatus = false;
 
@@ -1641,20 +1640,10 @@ function recalcularPesoGeral() {
         pesoEquip += qtd * (parseFloat(pesoStr) || 0);
     });
 
-    let pesoMochila = 0;
-    if (mochilaAtivaId) {
-        const mochilaEl = document.getElementById(mochilaAtivaId);
-        if (mochilaEl && mochilaEl.classList.contains('item-adicionado') && mochilaStatus) {
-            const qtd = parseFloat(mochilaEl.dataset.qtd) || 1;
-            const pesoStr = (mochilaEl.dataset.peso || "0").toString().replace(',', '.');
-            pesoMochila = qtd * (parseFloat(pesoStr) || 0);
-        }
-    }
-
     const pesoPers = parseFloat((pesoPersonagemInput?.value || '0').toString().replace(',', '.')) || 0;
 
-    if (pesoPersonagemEl) pesoPersonagemEl.innerText = (pesoPers + pesoEquip + pesoMochila).toFixed(2);
-    if (pesoTotalGeralEl) pesoTotalGeralEl.innerText = (pesoPers + pesoEquip + pesoMochila + pesoItens).toFixed(2);
+    if (pesoPersonagemEl) pesoPersonagemEl.innerText = (pesoPers + pesoEquip).toFixed(2);
+    if (pesoTotalGeralEl) pesoTotalGeralEl.innerText = (pesoPers + pesoEquip + pesoItens).toFixed(2);
 
     if (espacosEl) espacosEl.innerText = document.querySelectorAll('#inventario .item-adicionado').length;
 }
@@ -1662,38 +1651,19 @@ function recalcularPesoGeral() {
 if (pesoPersonagemInput) pesoPersonagemInput.addEventListener('input', recalcularPesoGeral);
 
 const modalHTML = `
-    <div id="modal-item" class="fixed inset-0 bg-black/80 z-50 flex justify-center items-center overflow-y-auto p-3 sm:p-4 hidden">
-        <div class="painel-papel p-4 sm:p-5 rounded-lg w-full max-w-[780px] max-h-[calc(100vh-1.5rem)] grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 relative overflow-y-auto overscroll-contain" style="max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);">
-            <h3 class="fonte-titulo text-2xl text-[#111] border-b border-black/30 pb-2 mb-1 md:col-span-2">DADOS DO ITEM</h3>
+    <div id="modal-item" class="fixed inset-0 bg-black/80 z-50 flex justify-center items-center p-3 sm:p-4 hidden">
+        <div class="painel-papel item-editor p-4 sm:p-6 rounded-lg w-full max-w-[780px] relative overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="item-editor-titulo" style="max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);">
+            <h3 id="item-editor-titulo" class="fonte-titulo text-2xl text-[#21170f] border-b border-black/30 pb-2">DADOS DO ITEM</h3>
 
-            <div class="flex min-w-0 flex-col gap-3">
-                <div class="flex gap-4">
-                    <div id="modal-preview" class="w-24 h-24 shrink-0 rounded flex flex-col justify-center items-center relative overflow-hidden text-black/30 border-2 border-dashed border-[#3a2e27] bg-black/10">
-                        <i class="fa-solid fa-camera text-2xl mb-1"></i>
-                        <span class="text-[9px] font-bold text-center leading-tight">SEM IMAGEM</span>
+            <div class="item-editor-corpo">
+                <section class="item-editor-secao" aria-label="Dados do item">
+                    <label>Nome do item<input type="text" id="modal-nome" class="input-campo"></label>
+                    <div class="item-editor-medidas">
+                        <label>Quantidade<input type="number" id="modal-qtd" value="1" class="input-campo"></label>
+                        <label>Peso unitário (kg)<input type="text" id="modal-peso" class="input-campo" inputmode="decimal" placeholder="Ex.: 0,5"></label>
                     </div>
-                    <div class="flex-1 min-w-0 flex flex-col gap-2">
-                        <label class="flex flex-col text-sm font-bold text-[#111]">Nome do Item:<input type="text" id="modal-nome" class="input-campo p-2"></label>
-                        <button id="btn-upload" type="button" class="btn-metal p-2 rounded font-bold transition text-sm"><i class="fa-solid fa-camera"></i> Fazer upload</button>
-                        <section class="ai-image-generator ai-modal-generator" aria-labelledby="ai-item-title">
-                            <h4 id="ai-item-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Ou gerar por IA</h4>
-                            <label for="ai-item-prompt">Descrição da imagem <small>(opcional)</small></label>
-                            <textarea id="ai-item-prompt" rows="2" maxlength="500" placeholder="Se deixar em branco, usaremos nome e descrição do item."></textarea>
-                            <button id="ai-item-generate" type="button" class="ai-image-generate"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Gerar imagem</button>
-                            <p id="ai-item-status" class="ai-image-status" role="status" aria-live="polite"></p>
-                            <figure id="ai-item-preview" class="ai-image-preview" hidden><img id="ai-item-preview-img" alt="Prévia da imagem gerada"></figure>
-                            <div class="ai-image-actions"><button id="ai-item-use" type="button" disabled>Usar imagem gerada</button><button id="ai-item-download" type="button" disabled>Baixar PNG</button></div>
-                        </section>
-                    </div>
-                </div>
-                <div class="flex gap-2">
-                    <label class="flex flex-col text-sm font-bold text-[#111] flex-1">Quantidade:<input type="number" id="modal-qtd" value="1" class="input-campo p-2"></label>
-                    <label class="flex flex-col text-sm font-bold text-[#111] flex-1">Peso Unit. (kg):<input type="text" id="modal-peso" class="input-campo p-2" placeholder="Ex: 0.5"></label>
-                </div>
-                <div class="text-right font-bold text-sm text-[#8a1313]">
-                    Peso Total: <span id="modal-peso-total">0.00</span> kg
-                </div>
-                <div id="campos-mochila" class="hidden flex-col gap-2 border-t border-b border-[#3a2517] py-2">
+                    <p class="item-editor-peso">Peso total: <span id="modal-peso-total">0.00</span> kg</p>
+                    <div id="campos-mochila" class="hidden flex-col gap-2 border-t border-b border-[#3a2517] py-2">
                     <label class="flex flex-col text-sm font-bold text-[#111]">Capacidade (Slots):
                         <select id="modal-mochila-capacidade" class="input-campo p-2">
                             <option value="4">4 Slots</option>
@@ -1707,14 +1677,40 @@ const modalHTML = `
                         Mochila Ativa (Habilitar inventário)
                     </label>
                 </div>
-                <label class="flex flex-col text-sm font-bold text-[#111]">Descrição:<textarea id="modal-desc" class="input-campo p-2 resize-none h-14"></textarea></label>
+                    <label>Descrição<textarea id="modal-desc" class="input-campo" rows="3"></textarea></label>
+                </section>
+
+                <section class="item-editor-secao" aria-labelledby="item-editor-imagem">
+                    <h4 id="item-editor-imagem" class="fonte-titulo text-lg">Imagem do item</h4>
+                    <div class="item-editor-arte">
+                        <div id="modal-preview" class="w-24 h-24 shrink-0 rounded flex flex-col justify-center items-center relative overflow-hidden text-black/30 border-2 border-dashed border-[#3a2e27] bg-black/10">
+                        <i class="fa-solid fa-camera text-2xl mb-1"></i>
+                        <span class="text-[9px] font-bold text-center leading-tight">SEM IMAGEM</span>
+                    </div>
+                        <button id="btn-upload" type="button" class="btn-metal p-2 rounded font-bold"><i class="fa-solid fa-camera" aria-hidden="true"></i> Fazer upload</button>
+                    </div>
+                    <section class="ai-image-generator ai-modal-generator" aria-labelledby="ai-item-title">
+                            <h4 id="ai-item-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Ou gerar por IA</h4>
+                            <label for="ai-item-prompt">Descrição da imagem <small>(opcional)</small></label>
+                            <textarea id="ai-item-prompt" rows="2" maxlength="500" placeholder="Se deixar em branco, usaremos nome e descrição do item."></textarea>
+                            <button id="ai-item-generate" type="button" class="ai-image-generate"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Gerar imagem</button>
+                            <p id="ai-item-status" class="ai-image-status" role="status" aria-live="polite"></p>
+                            <figure id="ai-item-preview" class="ai-image-preview" hidden><img id="ai-item-preview-img" alt="Prévia da imagem gerada"></figure>
+                            <div class="ai-image-actions"><button id="ai-item-use" type="button" disabled>Usar imagem gerada</button><button id="ai-item-download" type="button" disabled>Baixar PNG</button></div>
+                        </section>
+                </section>
             </div>
 
-            <div class="flex min-w-0 flex-col justify-center gap-3">
-                <div id="linha-transferencia-cofre" class="hidden">
-                    <button id="btn-transferir-cofre" type="button" class="btn-metal w-full p-2 rounded font-bold"></button>
+            <section id="linha-transferencia-cofre" class="item-editor-secao hidden" aria-label="Mover item dentro da ficha">
+                <label for="item-destino-interno">Mover item para</label>
+                <div class="item-editor-mover">
+                    <select id="item-destino-interno" class="input-campo" aria-describedby="item-destino-status"></select>
+                    <button id="btn-transferir-cofre" type="button" class="btn-metal p-2 rounded font-bold" disabled>Mover item</button>
                 </div>
-                <div id="transferencia-jogador-campos" class="hidden rounded border-2 border-amber-800 bg-amber-50/90 p-3">
+                <p id="item-destino-status" class="text-sm leading-snug"></p>
+            </section>
+
+            <div id="transferencia-jogador-campos" class="hidden rounded border-2 border-amber-800 bg-amber-50/90 p-3">
                     <label class="flex flex-col gap-1 text-sm font-bold text-[#211b17]">Escolha o personagem que vai receber:
                         <select id="transferencia-jogador-destino" class="input-campo p-2">
                             <option value="">Carregando personagens...</option>
@@ -1723,12 +1719,11 @@ const modalHTML = `
                     <p id="transferencia-item-ajuda" class="mt-1 text-sm leading-snug text-[#3a2517]">O item só será movido depois que o Mestre aprovar. Salve as alterações do item antes de enviar o pedido.</p>
                     <button id="btn-solicitar-transferencia" type="button" class="mt-2 w-full rounded border border-amber-900 bg-amber-800 p-2 font-bold text-white hover:bg-amber-900">SOLICITAR TRANSFERÊNCIA AO MESTRE</button>
                 </div>
-            </div>
 
-            <div class="flex flex-wrap justify-between gap-2 md:col-span-2">
-                <button id="btn-excluir" class="btn-cinza p-2 rounded font-bold flex-1 min-w-[90px] hidden">Excluir</button>
-                <button id="btn-cancelar" class="btn-cinza p-2 rounded font-bold flex-1 min-w-[90px]">Cancelar</button>
-                <button id="btn-salvar-item" class="btn-perigo p-2 rounded font-bold flex-1 min-w-[90px]">Salvar</button>
+            <div class="item-editor-acoes">
+                <button id="btn-excluir" type="button" class="btn-cinza p-2 rounded font-bold hidden">Excluir</button>
+                <button id="btn-cancelar" type="button" class="btn-cinza p-2 rounded font-bold">Cancelar</button>
+                <button id="btn-salvar-item" type="button" class="btn-perigo p-2 rounded font-bold">Salvar</button>
             </div>
         </div>
     </div>
@@ -1884,7 +1879,7 @@ if (inputQtd) inputQtd.addEventListener('input', atualizarPesoTotalModal);
 if (inputPeso) inputPeso.addEventListener('input', atualizarPesoTotalModal);
 
 function abrirModal(q, dados = null) {
-    if (modoAcesso === "convidado-visualizar") return;
+    if (modoAcesso === "convidado-visualizar" || fichaBloqueada) return;
     tocarSom(audioClique);
     quadradoAtual = q;
 
@@ -1892,13 +1887,15 @@ function abrirModal(q, dados = null) {
     const ehSlotDeItem = Boolean(q.closest('#inventario') || isCofreItem || q.hasAttribute('data-original'));
     const podeTransferir = Boolean(dados && ehSlotDeItem);
     linhaTransferenciaCofre.classList.toggle('hidden', !podeTransferir);
-    if (podeTransferir) btnTransferirCofre.innerText = isCofreItem ? 'RETIRAR DO COFRE' : 'GUARDAR NO COFRE';
+    preencherDestinosInternos(q, dados);
     const podeSolicitarTransferencia = podeTransferir && modoAcesso === 'dono' && fichaAtualTipo === 'jogador';
     linhaTransferenciaJogador?.classList.toggle('hidden', !podeSolicitarTransferencia);
     if (inputTransferenciaDestino) inputTransferenciaDestino.value = '';
     atualizarAcaoTransferenciaDestino();
     if (podeSolicitarTransferencia) carregarPersonagensDestinoTransferencia();
-    const isMochilaSlot = (q.getAttribute('data-original') || '').includes('MOCHILA') || (q.innerText || '').includes('MOCHILA') || (dados && dados.tipo === 'mochila');
+    const isMochilaSlot = q.classList.contains('slot-mochila') || ehItemMochila(dados);
+    document.getElementById('modal-mochila-capacidade').value = String(dados?.mochilaCapacidade || 16);
+    document.getElementById('modal-mochila-ativa').checked = dados?.mochilaAtiva ?? true;
     const camposMochila = document.getElementById('campos-mochila');
 
     if (isMochilaSlot) {
@@ -1916,22 +1913,12 @@ function abrirModal(q, dados = null) {
         inputDesc.value = dados.desc || "";
         imagemAtualBase64 = dados.img || null;
 
-        if (isMochilaSlot && dados.mochilaCapacidade) {
-            document.getElementById('modal-mochila-capacidade').value = dados.mochilaCapacidade;
-            document.getElementById('modal-mochila-ativa').checked = dados.mochilaAtiva;
-        }
-
         btnExcluir.classList.remove('hidden');
         document.querySelector('#modal-item h3').innerText = "EDITAR ITEM";
         btnSalvarItem.innerText = "SALVAR";
     } else {
         inputNome.value = ""; inputQtd.value = 1; inputPeso.value = ""; inputDesc.value = "";
         imagemAtualBase64 = null;
-
-        if (isMochilaSlot) {
-            document.getElementById('modal-mochila-capacidade').value = "16";
-            document.getElementById('modal-mochila-ativa').checked = true;
-        }
 
         btnExcluir.classList.add('hidden');
         document.querySelector('#modal-item h3').innerText = isMochilaSlot ? "EQUIPAR MOCHILA" : "NOVO ITEM";
@@ -1962,18 +1949,7 @@ btnExcluir.onclick = () => {
 
     if (!confirm('Deseja realmente excluir este item da ficha?')) return;
     tocarSom(audioSairPainel);
-    if (quadradoAtual.id.startsWith('inv-') || quadradoAtual.closest('#cofre-grid')) {
-        quadradoAtual.innerHTML = '<span class="text-2xl text-white/30 group-hover:text-amber-200 transition-colors">+</span>';
-        if (quadradoAtual.id.startsWith('inv-')) quadradoAtual.innerHTML = '<span class="text-2xl text-black/20 group-hover:text-red-800 transition-colors">+</span>';
-    } else {
-        const original = quadradoAtual.getAttribute('data-original') || '';
-        quadradoAtual.innerHTML = original + '<span class="text-lg text-black/30"><i class="fa-solid fa-upload"></i></span>';
-    }
-    quadradoAtual.classList.remove('item-adicionado');
-    delete quadradoAtual.dataset.itemData;
-    quadradoAtual.removeAttribute('data-itemdata');
-    quadradoAtual.removeAttribute('data-peso');
-    quadradoAtual.removeAttribute('data-qtd');
+    esvaziarSlotItem(quadradoAtual);
 
     atualizarEstadoMochila();
     recalcularPesoGeral();
@@ -1981,73 +1957,122 @@ btnExcluir.onclick = () => {
     agendarAutosave();
 };
 
-btnTransferirCofre.onclick = () => {
-    if (!quadradoAtual || !quadradoAtual.dataset.itemData) return;
-    const dadosAntigos = JSON.parse(quadradoAtual.dataset.itemData);
-    const qtd = parseInt(inputQtd.value) || 0;
-    const pesoUnitario = parseFloat(inputPeso.value.replace(',', '.'));
-    if (!inputNome.value.trim() || qtd <= 0 || !Number.isFinite(pesoUnitario) || pesoUnitario < 0) {
-        alert("Confira o nome, a quantidade e o peso do item antes de transferir.");
+const seletorDestinoInterno = document.getElementById('item-destino-interno');
+const statusDestinoInterno = document.getElementById('item-destino-status');
+
+function ehItemMochila(dados) {
+    return Boolean(dados?.tipo === 'mochila' || dados?.mochilaCapacidade);
+}
+
+function destinosInternos(origem, dados) {
+    if (!origem || !dados) return [];
+    const espacoLivre = slot => !slot.classList.contains('item-adicionado') && !slot.classList.contains('slot-bloqueado');
+    const mochilaEquipada = origem === encontrarMochilaEquipada();
+    const mochilaComItens = mochilaEquipada && Boolean(gridInv?.querySelector('.item-adicionado'));
+    const destinos = [];
+
+    if (!origem.closest('#cofre-grid')) {
+        const slot = [...document.querySelectorAll('#cofre-grid .slot-vazio')].find(espacoLivre);
+        destinos.push({ id: 'cofre', nome: 'Cofre', slot, motivo: mochilaComItens
+            ? 'esvazie a mochila antes de movê-la'
+            : slot ? '' : 'sem espaços livres' });
+    }
+    if (!origem.closest('#inventario') && !ehItemMochila(dados) && !mochilaEquipada) {
+        const slot = [...document.querySelectorAll('#inventario .slot-vazio')].find(espacoLivre);
+        destinos.push({ id: 'mochila', nome: 'Minha Mochila', slot, motivo: slot
+            ? '' : mochilaStatus ? 'sem espaços livres' : 'equipe e ative uma mochila' });
+    }
+    if (!mochilaEquipada) {
+        for (const slot of document.querySelectorAll('.equip-grid > .slot-vazio[data-abrigo-slot]')) {
+            if (slot === origem || slot.classList.contains('slot-mochila') !== ehItemMochila(dados)) continue;
+            destinos.push({
+                id: 'equipar:' + slot.dataset.abrigoSlot,
+                nome: 'Equipamento · ' + slot.dataset.abrigoSlot,
+                slot,
+                motivo: espacoLivre(slot) ? '' : 'espaço ocupado'
+            });
+        }
+    }
+    return destinos;
+}
+
+function preencherDestinosInternos(origem, dados, selecionado = '') {
+    const destinos = destinosInternos(origem, dados);
+    seletorDestinoInterno.replaceChildren(new Option('Selecione um destino', ''));
+    for (const destino of destinos) {
+        const opcao = new Option(destino.motivo ? destino.nome + ' (' + destino.motivo + ')' : destino.nome, destino.id);
+        opcao.disabled = Boolean(destino.motivo);
+        seletorDestinoInterno.add(opcao);
+    }
+    seletorDestinoInterno.value = destinos.some(destino => destino.id === selecionado && !destino.motivo) ? selecionado : '';
+    seletorDestinoInterno.disabled = !destinos.some(destino => !destino.motivo);
+    btnTransferirCofre.disabled = !seletorDestinoInterno.value;
+    statusDestinoInterno.textContent = seletorDestinoInterno.disabled && dados
+        ? 'Não há um destino disponível para este item.'
+        : 'O item leva a quantidade e o peso indicados acima.';
+}
+
+function esvaziarSlotItem(slot) {
+    slot.classList.remove('item-adicionado');
+    delete slot.dataset.itemData;
+    delete slot.dataset.peso;
+    delete slot.dataset.qtd;
+    if (slot.closest('#inventario, #cofre-grid')) {
+        const cor = slot.closest('#inventario') ? 'text-black/20 group-hover:text-red-800' : 'text-white/30 group-hover:text-amber-200';
+        slot.innerHTML = '<span class="text-2xl transition-colors ' + cor + '">+</span>';
+    } else {
+        slot.innerHTML = (slot.dataset.original || '') + '<span class="text-lg text-black/30"><i class="fa-solid fa-upload"></i></span>';
+    }
+}
+
+function moverItemInternamente(destinoId) {
+    if (!quadradoAtual?.dataset.itemData || fichaBloqueada || modoAcesso === 'convidado-visualizar') return;
+    const origem = quadradoAtual;
+    const dadosAntigos = JSON.parse(origem.dataset.itemData);
+    const destino = destinosInternos(origem, dadosAntigos).find(item => item.id === destinoId);
+    if (!destino?.slot || destino.motivo) {
+        preencherDestinosInternos(origem, dadosAntigos, destinoId);
+        statusDestinoInterno.textContent = destino?.motivo
+            ? destino.nome + ': ' + destino.motivo + '.' : 'Escolha um destino disponível.';
         return;
     }
-    const dados = { ...dadosAntigos, img: imagemAtualBase64 || dadosAntigos.img || "", nome: inputNome.value.trim(), qtd, peso: pesoUnitario.toString(), desc: inputDesc.value };
-    if (dados.tipo === 'mochila' || dados.mochilaCapacidade) {
-        dados.mochilaCapacidade = parseInt(document.getElementById('modal-mochila-capacidade').value) || dados.mochilaCapacidade || 16;
+
+    const nome = inputNome.value.trim();
+    const qtd = Number(inputQtd.value);
+    const pesoUnitario = Number(inputPeso.value.trim().replace(',', '.'));
+    if (!nome || !Number.isInteger(qtd) || qtd <= 0 || !inputPeso.value.trim() || !Number.isFinite(pesoUnitario) || pesoUnitario < 0) {
+        statusDestinoInterno.textContent = 'Confira o nome, a quantidade e o peso antes de mover o item.';
+        return;
+    }
+    if (destino.id === 'cofre' && calcularPesoCofre() + qtd * pesoUnitario > 100) {
+        statusDestinoInterno.textContent = 'O cofre comporta no máximo 100 kg.';
+        return;
+    }
+    const dados = { ...dadosAntigos, img: imagemAtualBase64 || '', nome, qtd, peso: String(pesoUnitario), desc: inputDesc.value };
+    if (ehItemMochila(dados)) {
+        dados.tipo = 'mochila';
+        dados.mochilaCapacidade = Number(document.getElementById('modal-mochila-capacidade').value);
         dados.mochilaAtiva = document.getElementById('modal-mochila-ativa').checked;
     }
-    const saiDoCofre = Boolean(quadradoAtual.closest('#cofre-grid'));
-    let destino = null;
-
-    if (saiDoCofre) {
-        if (dados.tipo === 'mochila' || dados.mochilaCapacidade) {
-            destino = document.querySelector('.slot-vazio.slot-mochila:not(.item-adicionado)');
-        } else {
-            if (!mochilaStatus) {
-                alert("Equipe e ative uma mochila antes de retirar itens para ela.");
-                return;
-            }
-            destino = Array.from(document.querySelectorAll('#inventario .slot-vazio:not(.slot-bloqueado)')).find(slot => !slot.classList.contains('item-adicionado'));
-        }
-        if (!destino) {
-            alert("Não há espaço livre na mochila para esse item.");
-            return;
-        }
-    } else {
-        destino = Array.from(document.querySelectorAll('#cofre-grid .slot-vazio')).find(slot => !slot.classList.contains('item-adicionado'));
-        if (!destino) {
-            alert("O cofre está cheio. Ele tem 12 espaços.");
-            return;
-        }
-        const pesoNovoCofre = calcularPesoCofre() + qtd * pesoUnitario;
-        if (pesoNovoCofre > 100) {
-            alert("O cofre comporta no máximo 100 kg. O peso ficaria em " + pesoNovoCofre.toFixed(2) + " kg.");
-            return;
-        }
-    }
-
-    if ((dados.tipo === 'mochila' || dados.mochilaCapacidade) && saiDoCofre) {
-        const itensNaMochila = document.querySelectorAll('#inventario .item-adicionado').length;
-        if (itensNaMochila > 0) {
-            alert("Esvazie a mochila antes de retirá-la do cofre.");
-            return;
-        }
+    if (origem.closest('#cofre-grid') && dados.entregaLootId) {
+        entregasLootVistas.add(dados.entregaLootId);
+        delete dados.entregaLootId;
     }
 
     tocarSom(audioEntrarPainel);
-    renderizarItem(destino, dados);
-    quadradoAtual.innerHTML = saiDoCofre
-        ? '<span class="text-2xl text-white/30 group-hover:text-amber-200 transition-colors">+</span>'
-        : '<span class="text-2xl text-black/20 group-hover:text-red-800 transition-colors">+</span>';
-    quadradoAtual.classList.remove('item-adicionado');
-    delete quadradoAtual.dataset.itemData;
-    delete quadradoAtual.dataset.peso;
-    delete quadradoAtual.dataset.qtd;
+    renderizarItem(destino.slot, dados);
+    esvaziarSlotItem(origem);
     atualizarEstadoMochila();
     recalcularPesoGeral();
     modal.classList.add('hidden');
     agendarAutosave();
-};
+}
 
+seletorDestinoInterno.addEventListener('change', () => {
+    btnTransferirCofre.disabled = !seletorDestinoInterno.value;
+    statusDestinoInterno.textContent = 'O item leva a quantidade e o peso indicados acima.';
+});
+btnTransferirCofre.onclick = () => moverItemInternamente(seletorDestinoInterno.value);
 
 function transferenciaPosicaoAtual(slot) {
     return slot.closest('#inventario')
@@ -2132,7 +2157,7 @@ async function solicitarTransferenciaItemAoMestre() {
     if (modoAcesso !== 'dono' || fichaAtualTipo !== 'jogador' || !usuarioAtual || !fichaAtualId || !quadradoAtual?.dataset.itemData) return;
     if (inputTransferenciaDestino?.value === '__minha_mochila__') {
         if (!quadradoAtual.closest('#cofre-grid')) return;
-        btnTransferirCofre?.click();
+        moverItemInternamente("mochila");
         return;
     }
     const destinoFichaId = inputTransferenciaDestino?.value || '';
@@ -2292,16 +2317,20 @@ function renderizarItem(q, dados) {
     q.dataset.qtd = dados.qtd;
 }
 
+function encontrarMochilaEquipada() {
+    const slots = [...document.querySelectorAll('.equip-grid > .slot-vazio.item-adicionado')];
+    return slots.find(slot => slot.classList.contains('slot-mochila'))
+        || slots.find(slot => ehItemMochila(JSON.parse(slot.dataset.itemData)));
+}
+
 function atualizarEstadoMochila() {
-    mochilaAtivaId = null;
     mochilaCapacidade = 0;
     mochilaStatus = false;
 
-    const mochilaEl = Array.from(document.querySelectorAll('.slot-vazio.item-adicionado[data-item-data*="mochila"]')).find(el => !el.closest('#cofre-grid'));
+    const mochilaEl = encontrarMochilaEquipada();
 
     if (mochilaEl) {
         const dadosMochila = JSON.parse(mochilaEl.dataset.itemData);
-        mochilaAtivaId = mochilaEl.id;
         mochilaCapacidade = parseInt(dadosMochila.mochilaCapacidade) || 0;
         mochilaStatus = dadosMochila.mochilaAtiva;
     }

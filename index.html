@@ -1991,6 +1991,59 @@
         }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=central-console-ai-3">
+    <style>
+        #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
+        #modal-item .item-editor-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+        #modal-item .item-editor-secao {
+            display: grid;
+            gap: 10px;
+            align-content: start;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #80613d88;
+            border-radius: 8px;
+            background: #fff8e659;
+        }
+        #modal-item .item-editor-secao.hidden { display: none; }
+        #modal-item .item-editor-medidas,
+        #modal-item .item-editor-mover,
+        #modal-item .item-editor-arte {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            align-items: center;
+            gap: 10px;
+        }
+        #modal-item .item-editor-arte { grid-template-columns: auto minmax(0, 1fr); }
+        #modal-item .item-editor-secao label { min-width: 0; font-weight: 600; }
+        #modal-item .item-editor-secao .input-campo:not([type="checkbox"]) {
+            display: block;
+            min-width: 0;
+            width: 100%;
+            min-height: 42px;
+            padding: 7px 9px;
+            border: 1px solid #80613d88;
+            border-radius: 5px;
+            background: #fff9ebc9;
+            color: #21170f;
+            font-size: 16px;
+        }
+        #modal-item .item-editor-secao textarea.input-campo { resize: vertical; }
+        #modal-item .item-editor-peso { text-align: right; font-weight: 700; color: #82251c; }
+        #modal-item .item-editor-acoes { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid #80613d88; padding-top: 12px; }
+        #modal-item .item-editor-acoes button { flex: 1 1 76px; }
+        #modal-item .item-editor :is(button, select) { min-height: 42px; }
+        #modal-item .item-editor button:disabled { opacity: .55; cursor: not-allowed; }
+        #modal-item .item-editor #btn-remover-img-modal { min-height: 0; }
+        #modal-item .ai-image-generator { margin: 0; min-width: 0; }
+        @media (min-width: 720px) {
+            #modal-item .item-editor-corpo { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+            #modal-item .item-editor-mover { grid-template-columns: minmax(0, 1fr) auto; }
+            #modal-item #btn-transferir-cofre { padding-inline: 18px; }
+        }
+        @media (max-width: 399px) {
+            #modal-item .item-editor-mover { grid-template-columns: minmax(0, 1fr); }
+        }
+    </style>
     <link rel="stylesheet" href="ficha-abrigo.css?v=mochila-diario-desktop">
 </head>
 <body>
@@ -3047,7 +3100,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=central-console-ai-cloudflare"
+    <script type="module" src="script.js?v=editor-item-transferencias"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
