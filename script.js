@@ -119,6 +119,7 @@ function normalizarArmaFicha(arma = {}) {
         categoria: String(arma.categoria || ''),
         municao: Math.max(0, Math.floor(Number(arma.municao) || 0)),
         capacidade: Math.max(0, Math.floor(Number(arma.capacidade) || 0)),
+        usaMunicao: typeof arma.usaMunicao === 'boolean' ? arma.usaMunicao : (arma.tipo !== 'branca' || Number(arma.municao) > 0 || Number(arma.capacidade) > 0),
         movimentosGastos: String(arma.movimentosGastos || ''),
         movimentosAtaque: String(arma.movimentosAtaque || ''),
         dano: String(arma.dano || '')
@@ -183,7 +184,7 @@ function renderizarArmasFicha() {
         cabecalho.append(resumo, acoes);
         card.appendChild(cabecalho);
 
-        {
+        if (arma.usaMunicao) {
             const faixaMunicao = document.createElement('div');
             faixaMunicao.className = 'arma-ficha-municao';
             const rotulo = document.createElement('span');
@@ -229,6 +230,7 @@ function abrirModalArmaFicha(id = null) {
     document.getElementById('arma-modal-movimentos-ataque').value = armaPendente.movimentosAtaque;
     document.getElementById('arma-modal-municao').value = armaPendente.municao;
     document.getElementById('arma-modal-capacidade').value = armaPendente.capacidade || '';
+    document.getElementById('arma-modal-usa-municao').checked = armaPendente.usaMunicao;
     atualizarModalArmaTipo();
     atualizarModalArmaMunicao();
     modal.classList.remove('hidden');
@@ -243,7 +245,8 @@ function fecharModalArmaFicha() {
 
 function atualizarModalArmaTipo() {
     const areaMunicao = document.getElementById('arma-modal-municao-area');
-    areaMunicao?.classList.remove('hidden');
+    const usaMunicao = Boolean(document.getElementById('arma-modal-usa-municao')?.checked);
+    areaMunicao?.classList.toggle('hidden', !usaMunicao);
 }
 
 function atualizarModalArmaMunicao() {
@@ -299,7 +302,8 @@ function salvarArmaDoModal() {
         movimentosGastos: document.getElementById('arma-modal-movimentos-gastos').value,
         movimentosAtaque: document.getElementById('arma-modal-movimentos-ataque').value,
         municao,
-        capacidade: tipo === 'fogo' ? capacidade : armaPendente.capacidade
+        capacidade,
+        usaMunicao: Boolean(document.getElementById('arma-modal-usa-municao').checked)
     });
 
     const indice = armasFicha.findIndex(item => item.id === arma.id);
@@ -5811,6 +5815,7 @@ document.getElementById('arma-modal-salvar')?.addEventListener('click', salvarAr
 document.getElementById('arma-modal-cancelar')?.addEventListener('click', fecharModalArmaFicha);
 document.querySelectorAll('[data-fecha-modal-arma]').forEach(botao => botao.addEventListener('click', fecharModalArmaFicha));
 document.getElementById('arma-modal-tipo')?.addEventListener('change', atualizarModalArmaTipo);
+document.getElementById('arma-modal-usa-municao')?.addEventListener('change', atualizarModalArmaTipo);
 document.getElementById('arma-modal-municao-menos')?.addEventListener('click', () => ajustarMunicaoNoModal(-1));
 document.getElementById('arma-modal-municao-mais')?.addEventListener('click', () => ajustarMunicaoNoModal(1));
 document.getElementById('arma-modal-municao')?.addEventListener('input', atualizarModalArmaMunicao);

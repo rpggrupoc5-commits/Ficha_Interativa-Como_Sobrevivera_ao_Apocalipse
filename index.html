@@ -2827,7 +2827,11 @@
                         <label>Movimentos gastos por ataque<input id="arma-modal-movimentos-gastos" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 1"></label>
                         <label>Quantidade de Ataques<input id="arma-modal-movimentos-ataque" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 2"></label>
                     </div>
-                    <div id="arma-modal-municao-area" class="mt-4 rounded-lg border border-[#80613d]/50 bg-[#fff8ea]/55 p-3">
+                    <label class="mt-4 flex items-center gap-3 rounded-lg border border-[#80613d]/50 bg-[#fff8ea]/65 p-3 text-base font-bold text-[#3a2517]">
+                        <input id="arma-modal-usa-municao" type="checkbox" class="h-5 w-5 accent-amber-800">
+                        Usa munição?
+                    </label>
+                    <div id="arma-modal-municao-area" class="mt-3 rounded-lg border border-[#80613d]/50 bg-[#fff8ea]/55 p-3">
                         <h3 class="fonte-titulo text-lg text-[#3a2517] mb-2">MUNIÇÃO</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <label>Munição atual
@@ -2998,7 +3002,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=arsenal-altura-progressiva-2026"
+    <script type="module" src="script.js?v=arma-usa-municao-2026"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
