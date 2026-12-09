@@ -2410,7 +2410,8 @@ async function salvarFicha(opcoes = {}) {
 
     try {
         const fichaRef = doc(db, 'fichas', fichaAtualId);
-        const auditoria = doc(collection(fichaRef, 'historicoEdicoes'));
+        let dadosAuditoria = null;
+        let erroAuditoria = null;
         const baseSaude = { ...baseSaudeSincronizada };
         const vistasAoSalvar = new Set(entregasLootVistas);
         const equipamentosSalvos = await runTransaction(db, async tx => {
@@ -2425,20 +2426,36 @@ async function salvarFicha(opcoes = {}) {
             if (modoAcesso !== 'mestre' && snapshot.exists()) {
                 if (remoto.edicaoBloqueada) throw new Error('O Mestre bloqueou a edição desta ficha.');
                 const campos = Object.keys(alteracoes).filter(campo => !mesmaInformacao(remoto[campo], alteracoes[campo]));
-                tx.set(auditoria, { campos, imagens: imagensAlteradas.map(([id]) => id), autorUid: usuarioAtual.uid, quando: serverTimestamp() });
-                alteracoes.ultimaAuditoria = auditoria.id;
+                if (campos.length || imagensAlteradas.length) {
+                    dadosAuditoria = { campos, imagens: imagensAlteradas.map(([id]) => id), autorUid: usuarioAtual.uid };
+                }
             }
             tx.set(fichaRef, alteracoes, { merge: true });
-            for (const [id, imagem] of imagensAlteradas) tx.set(doc(fichaRef, 'imagens', id), { imagem });
             return itensEquipamento;
         });
+        for (const [id, imagem] of imagensAlteradas) {
+            await setDoc(doc(fichaRef, 'imagens', id), { imagem });
+            baseImagensFicha[id] = imagem;
+        }
+        if (dadosAuditoria) {
+            try {
+                const registro = await addDoc(collection(fichaRef, 'historicoEdicoes'), {
+                    ...dadosAuditoria,
+                    quando: serverTimestamp()
+                });
+                try { await updateDoc(fichaRef, { ultimaAuditoria: registro.id }); }
+                catch (erroReferencia) { console.warn('Histórico registrado; referência da ficha não atualizada:', erroReferencia); }
+            } catch (erro) {
+                erroAuditoria = erro;
+                console.warn('Ficha salva, mas o histórico de edição não foi registrado:', erro);
+            }
+        }
         try {
             await atualizarDiretorioPersonagem(fichaAtualId, dadosFicha.nome);
         } catch (erroDiretorio) {
             console.error('Ficha salva, mas não foi possível atualizar a lista de personagens:', erroDiretorio);
         }
 
-        Object.assign(baseImagensFicha, imagensAtivas);
         if (modoAcesso === 'mestre') {
             const imagensAntigas = await getDocs(collection(db, "fichas", fichaAtualId, "imagens"));
             const imagensPreservadas = new Set(equipamentosSalvos.map(item => item?.imagemId).filter(Boolean));
@@ -2454,7 +2471,9 @@ async function salvarFicha(opcoes = {}) {
         for (const campo of camposSaudeAoVivo) {
             if (!mesmaInformacao(dadosFicha[campo], baseSaude[campo])) baseSaudeSincronizada[campo] = dadosFicha[campo];
         }
-        if (!opcoes.silencioso && !opcoes.semAlerta) alert("Ficha salva com sucesso!");
+        if (!opcoes.silencioso && !opcoes.semAlerta) alert(erroAuditoria
+            ? 'Ficha salva, mas não foi possível registrar o histórico de edição. Avise o Mestre para conferir as regras do Firebase.'
+            : 'Ficha salva com sucesso!');
         if (opcoes.silencioso) {
             mostrarIndicador('Salvo ✓', 'bg-green-700');
             tocarSom(audioSalvarAuto);
