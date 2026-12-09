@@ -6064,6 +6064,19 @@ function atualizarPosicaoRadio() {
 atualizarPosicaoRadio();
 walkieDesktopQuery.addEventListener?.('change', atualizarPosicaoRadio);
 
+const somAtalhoCentral = new Audio('./Butons_painel.mp3');
+somAtalhoCentral.preload = 'auto';
+somAtalhoCentral.volume = 0.65;
+function tocarSomAtalhoCentral() {
+    try {
+        somAtalhoCentral.currentTime = 0;
+        const reproducao = somAtalhoCentral.play();
+        if (reproducao?.catch) reproducao.catch(erro => console.warn('Som do console indisponível:', erro));
+    } catch (erro) {
+        console.warn('Som do console indisponível:', erro);
+    }
+}
+
 function configurarNavegacaoCentralMestre() {
     const central = document.getElementById('dashboard-mestre');
     const visao = central?.querySelector('#gm-painel-visao');
@@ -6104,6 +6117,7 @@ function configurarNavegacaoCentralMestre() {
             if (!painel) return;
             ultimoAtalho = atalho;
             mostrarPainel(painel);
+            if (atalho.classList.contains('gm-dock-lever')) tocarSomAtalhoCentral();
             if (painel !== visao) {
                 voltar.focus();
                 voltar.scrollIntoView({ block: 'nearest' });
