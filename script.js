@@ -2932,10 +2932,12 @@ function criarEditorSaudeMestre(idFicha) {
             <label class="gm-estado-veneno"><input type="checkbox" data-veneno> <span>Envenenado</span></label>
             <label class="gm-estado-doente"><input type="checkbox" data-doente> <span>Doente</span></label>
         </div>
-        <details open><summary>Condição de saúde</summary><div data-condicoes></div><button type="button" data-adicionar-condicao>+ Condição</button></details>
-        <button type="button" data-bloquear disabled>Carregando permissão…</button>
-        <details data-historico><summary>Histórico de edições</summary><button type="button" data-apagar-historico>Excluir histórico</button><ol></ol></details>
-        <p data-retorno role="status"></p>`;
+        <div class="gm-saude-detalhes">
+            <details><summary>Condição de saúde</summary><div data-condicoes></div><button type="button" data-adicionar-condicao>+ Condição</button></details>
+            <button type="button" data-bloquear disabled>Carregando permissão…</button>
+            <details data-historico><summary>Histórico de edições</summary><button type="button" data-apagar-historico>Excluir histórico</button><ol></ol></details>
+            <p data-retorno role="status"></p>
+        </div>`;
     const selecionar = seletor => painel.querySelector(seletor);
     const retorno = selecionar('[data-retorno]');
     const veneno = selecionar('[data-veneno]');
@@ -3218,8 +3220,29 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
 
     conteudo.append(acoes);
     card.append(nome);
-    if (modoMestre) card.append(criarEditorSaudeMestre(idFicha));
-    card.append(retrato, conteudo);
+    if (modoMestre) {
+        const editorSaude = criarEditorSaudeMestre(idFicha);
+        const detalhesSaude = editorSaude.querySelector('.gm-saude-detalhes');
+        detalhesSaude?.remove();
+        card.append(editorSaude);
+
+        const expansivel = document.createElement('details');
+        expansivel.className = 'gm-ficha-expansivel';
+        const resumo = document.createElement('summary');
+        resumo.textContent = 'Abrir ficha completa e controles';
+        const corpo = document.createElement('div');
+        corpo.className = 'gm-ficha-expansivel-corpo';
+        if (detalhesSaude) corpo.append(detalhesSaude);
+        corpo.append(retrato, conteudo);
+        expansivel.append(resumo, corpo);
+        expansivel.addEventListener('toggle', () => {
+            resumo.textContent = expansivel.open ? 'Recolher ficha' : 'Abrir ficha completa e controles';
+            if (!expansivel.open) expansivel.querySelectorAll('details[open]').forEach(item => { item.open = false; });
+        });
+        card.append(expansivel);
+    } else {
+        card.append(retrato, conteudo);
+    }
     return card;
 }
 
