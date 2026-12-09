@@ -183,7 +183,7 @@ function renderizarArmasFicha() {
         cabecalho.append(resumo, acoes);
         card.appendChild(cabecalho);
 
-        if (arma.tipo === 'fogo') {
+        {
             const faixaMunicao = document.createElement('div');
             faixaMunicao.className = 'arma-ficha-municao';
             const rotulo = document.createElement('span');
@@ -242,8 +242,8 @@ function fecharModalArmaFicha() {
 }
 
 function atualizarModalArmaTipo() {
-    const fogo = document.getElementById('arma-modal-tipo')?.value === 'fogo';
-    document.getElementById('arma-modal-municao-area')?.classList.toggle('hidden', !fogo);
+    const areaMunicao = document.getElementById('arma-modal-municao-area');
+    areaMunicao?.classList.remove('hidden');
 }
 
 function atualizarModalArmaMunicao() {
@@ -298,7 +298,7 @@ function salvarArmaDoModal() {
         dano: document.getElementById('arma-modal-dano').value.trim(),
         movimentosGastos: document.getElementById('arma-modal-movimentos-gastos').value,
         movimentosAtaque: document.getElementById('arma-modal-movimentos-ataque').value,
-        municao: tipo === 'fogo' ? municao : armaPendente.municao,
+        municao,
         capacidade: tipo === 'fogo' ? capacidade : armaPendente.capacidade
     });
 

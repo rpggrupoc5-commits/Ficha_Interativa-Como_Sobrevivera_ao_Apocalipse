@@ -1608,9 +1608,12 @@
         .arma-resumo-titulo{color:#2b1c10;font-weight:800;font-size:1rem;line-height:1.1;}
         .arma-resumo-detalhes{color:#60472f;font-size:.8rem;line-height:1.2;}
         .arsenal-subpanel > p, .arsenal-subpanel .text-center { color: #392718; font-size: 1rem; font-weight: 600; line-height: 1.35; }
-        .arsenal-subpanel .arma-resumo-detalhes { color: #392718; font-size: .95rem; font-weight: 600; line-height: 1.35; text-shadow: 0 0 .35px currentColor; }
-        .arsenal-subpanel .arma-ficha-municao { font-size: .95rem; }
-        .arsenal-subpanel .arma-ficha-acoes button { font-size: .85rem; }
+        .arsenal-subpanel .arma-resumo-titulo { color:#2b1c10; font-size:1.15rem; font-weight:800; line-height:1.2; }
+        .arsenal-subpanel .arma-resumo-detalhes { color:#392718; font-size:1.05rem; font-weight:700; line-height:1.35; text-shadow:0 0 .35px currentColor; }
+        .arsenal-subpanel .arma-ficha-municao { font-size:1.05rem; font-weight:800; }
+        .arsenal-subpanel .arma-ficha-acoes button { font-size:1rem; min-height:38px; }
+        #modal-arma-ficha label { font-size:.95rem; font-weight:700; }
+        #modal-arma-ficha input, #modal-arma-ficha select { font-size:1rem; }
         .arma-ficha-acoes{display:flex;align-items:center;gap:6px;}
         .arma-ficha-acoes button{min-height:32px;}
         .arma-ficha-municao{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(92,58,33,.24);font-size:.82rem;font-weight:700;color:#4a321f;}
@@ -1986,7 +1989,7 @@
         }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=saude-ecg-direita">
-    <link rel="stylesheet" href="ficha-abrigo.css?v=arsenal-largo-desktop-2026">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=arsenal-municao-letras-2026">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2993,7 +2996,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=talentos-respiro-final-2026"
+    <script type="module" src="script.js?v=arsenal-municao-letras-2026"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
