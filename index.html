@@ -1561,7 +1561,7 @@
             .abrigo-main:is([data-abrigo-view="talentos"],[data-abrigo-view="arsenal"]) .abrigo-cena { column-gap:32px; row-gap:24px; padding-inline:clamp(16px,2vw,30px); }
             .abrigo-main:is([data-abrigo-view="talentos"],[data-abrigo-view="arsenal"]) .abrigo-conteudo { min-width:0; padding-left:4px; }
             .abrigo-main[data-abrigo-view="arsenal"] #abrigo-arsenal .arsenal-subpanel { min-height: min(74vh, 900px); }
-            .abrigo-main[data-abrigo-view="arsenal"] #abrigo-arsenal .armas-lista { max-height: min(68vh, 760px); overflow-y:auto; }
+            .abrigo-main[data-abrigo-view="arsenal"] #abrigo-arsenal .armas-lista { max-height:none; overflow:visible; }
         }
         #talentos input { min-width:0; }
         @media (max-width:767px) {
@@ -1604,7 +1604,7 @@
         @media(min-width:1440px){.armas-diario-grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);}}
         @media(max-width:640px){.armas-diario-grid{gap:10px;padding:10px;}.arma-ficha-card{padding:8px;}.arma-ficha-card input,.arma-ficha-card select{font-size:16px;}}
 
-        .armas-lista{max-height:250px;overflow-y:auto;overscroll-behavior:contain;}
+.armas-lista{max-height:none;overflow:visible;overscroll-behavior:auto;}
         .arma-ficha-card{padding:8px 10px;}
         .arma-resumo{min-width:0;overflow-wrap:anywhere;}
         .arma-resumo-titulo{color:#2b1c10;font-weight:800;font-size:1rem;line-height:1.1;}
@@ -2998,7 +2998,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=arsenal-vertical-espacado-2026"
+    <script type="module" src="script.js?v=arsenal-altura-progressiva-2026"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
