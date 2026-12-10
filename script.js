@@ -616,6 +616,7 @@ function comprimirImagem(file, preservarResolucao = false) {
 const LIMITE_IMAGEM_FIRESTORE = 900 * 1024;
 const LIMITE_UPLOAD_IMAGEM = 1024 * 1024;
 const AJUDA_UPLOAD_IA = 'Faça upload de uma imagem de até 1 MB ou peça mais créditos ao Mestre.';
+const AJUDA_COTA_GLOBAL_IA = 'As tentativas do Mestre e dos jogadores usam o mesmo saldo de até 170 por dia. O saldo é renovado às 21h no horário da Bahia.';
 
 function contextoImagemDaFicha(slot) {
     if (!slot || !fichaAtualId) return null;
@@ -669,9 +670,23 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
     let timer = null;
     let gerando = false;
     const contador = document.createElement('p');
-    contador.className = 'ai-image-status';
+    contador.className = 'ai-image-status ai-image-cota';
     contador.hidden = !opcoes.contexto;
     botao.before(contador);
+
+    const ajuda = document.createElement('details');
+    ajuda.className = 'ai-image-ajuda';
+    ajuda.innerHTML = `
+        <summary><span class="ai-image-ajuda-icone" aria-hidden="true">!</span>Como funcionam os créditos</summary>
+        <p></p>`;
+    const explicacao = ajuda.querySelector('p');
+    ajuda.addEventListener('toggle', () => {
+        if (!ajuda.open) return;
+        explicacao.textContent = !opcoes.contexto || commEhMestre()
+            ? 'O Mestre pode gerar imagens enquanto houver saldo diário. ' + AJUDA_COTA_GLOBAL_IA
+            : opcoes.ajudaCotaLocal + ' A janela começa na primeira tentativa. As tentativas extras liberadas pelo Mestre podem ser usadas em qualquer espaço desta ficha quando as locais acabarem. ' + AJUDA_COTA_GLOBAL_IA;
+    });
+    botao.closest('.ai-image-generator').querySelector('h3, h4').after(ajuda);
 
     function exibirCota() {
         if (!opcoes.contexto || commEhMestre()) {
@@ -691,9 +706,15 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
         const diaEsgotado = !cotaAtual.global && tempoGlobal > agora;
         const localEsgotado = !cotaAtual.local && !cotaAtual.extras && tempoLocal > agora;
         const prazo = Math.max(diaEsgotado ? tempoGlobal : 0, localEsgotado ? tempoLocal : 0);
+        contador.classList.toggle('ai-image-cota-esgotada', Boolean(prazo));
         if (prazo) {
             const horario = new Date(prazo).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-            contador.textContent = 'Nova tentativa em ' + tempoParaTentar(prazo, agora) + ' (às ' + horario + '). ' + AJUDA_UPLOAD_IA;
+            const limiteDiario = diaEsgotado && prazo === tempoGlobal;
+            const aviso = limiteDiario
+                ? 'Os créditos diários da mesa acabaram, tente novamente em: '
+                : 'Os créditos desse local acabaram, tente novamente em: ';
+            const alternativa = limiteDiario ? 'Enquanto isso, faça upload de uma imagem de até 1 MB.' : AJUDA_UPLOAD_IA;
+            contador.textContent = aviso + tempoParaTentar(prazo, agora) + ' (às ' + horario + '). ' + alternativa;
         } else {
             const restantes = tempoLocal && tempoLocal <= agora ? 2 : cotaAtual.local;
             contador.textContent = 'Tentativas restantes neste espaço: ' + restantes + ' de 2. Extras da ficha: ' + cotaAtual.extras
@@ -715,7 +736,9 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
         const atual = ++revisao;
         gerando = false;
         cotaAtual = null;
+        contador.classList.remove('ai-image-cota-esgotada');
         contador.textContent = '';
+        ajuda.open = false;
         exibirCota();
         if (commEhMestre() || !opcoes.contexto) return;
         contador.textContent = 'Consultando tentativas…';
@@ -2103,6 +2126,7 @@ btnUploadFoto.onclick = () => {
 
 const controladorImagemItem = configurarGeradorImagemIA('item', {
     contexto: () => contextoImagemDaFicha(quadradoAtual),
+    ajudaCotaLocal: 'Cada espaço da Mochila, do Equipamento e do Cofre tem seu próprio limite de 2 tentativas a cada 12 horas.',
     nomeArquivo: 'imagem-item-apocalipse.png',
     descricaoPadrao: () => [inputNome.value, inputDesc.value].filter(Boolean).join('. '),
     preservarResolucao: true,
@@ -2114,6 +2138,7 @@ const controladorImagemItem = configurarGeradorImagemIA('item', {
 });
 const controladorImagemFoto = configurarGeradorImagemIA('foto', {
     contexto: () => ({ fichaId: fichaAtualId, local: 'retrato' }),
+    ajudaCotaLocal: 'O retrato tem 2 tentativas a cada 12 horas e usa um saldo separado dos espaços de itens.',
     nomeArquivo: 'retrato-apocalipse.png',
     descricaoPadrao: () => [inputFotoNome.value, inputFotoDesc.value].filter(Boolean).join('. '),
     aoUsar: imagem => { imagemFotoBase64 = imagem; atualizarPreviewFoto(); }

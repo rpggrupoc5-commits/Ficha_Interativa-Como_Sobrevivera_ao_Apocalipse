@@ -1521,6 +1521,41 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 .ai-image-generator button:disabled{cursor:not-allowed;opacity:.5;filter:saturate(.45)}
 .ai-image-generator .ai-image-generate{border-color:#a4b377;background:linear-gradient(#66754c,#29351f)}
 .ai-image-generator .ai-image-status{min-height:1.2em;color:#d8d3a3}
+.ai-image-generator .ai-image-status { font-size: 1.05rem; line-height: 1.45; }
+.ai-image-generator .ai-image-cota-esgotada { color: #ffe7a0; font-weight: 600; }
+.ai-image-ajuda {
+    min-width: 0;
+    padding: 4px 8px;
+    border: 1px solid #756343;
+    border-radius: 6px;
+    background: #121610;
+}
+.ai-image-ajuda summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    list-style: none;
+    color: #ffe7a0;
+    font-size: 1rem;
+    line-height: 1.25;
+    cursor: pointer;
+}
+.ai-image-ajuda summary::-webkit-details-marker { display: none; }
+.ai-image-ajuda summary:focus-visible { outline: 2px solid #ffdf7f; outline-offset: 2px; }
+.ai-image-ajuda-icone {
+    display: inline-grid;
+    place-items: end center;
+    flex: 0 0 25px;
+    height: 23px;
+    padding-bottom: 1px;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    background: #ffcf50;
+    color: #231a0e;
+    font: 800 16px/1.1 system-ui, sans-serif;
+}
+.ai-image-generator .ai-image-ajuda > p { margin: 4px 0 8px; font-size: 1rem; line-height: 1.4; }
+
 .ai-image-preview{margin:0;padding:5px;max-height:280px;overflow:auto;border:1px solid #756247;border-radius:7px;background:#070a07}
 .ai-image-preview img{display:block;max-width:100%;max-height:260px;width:auto;height:auto;margin:auto;object-fit:contain}
 .ai-image-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
