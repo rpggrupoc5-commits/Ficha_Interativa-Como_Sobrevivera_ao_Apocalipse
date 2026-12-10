@@ -20,25 +20,34 @@ export function tempoParaTentar(novaTentativa, agora) {
 
 export function criarPainelExtraImagem(fichaId, obterConta) {
     const painel = document.createElement('details');
-    painel.className = 'gm-saude-ficha';
+    painel.className = 'gm-ficha-controle gm-ficha-creditos';
     painel.innerHTML = `
-        <summary>Tentativas de imagem por IA</summary>
-        <p class="mt-2" data-ia-resumo role="status"></p>
-        <form class="mt-2 flex flex-wrap items-end gap-2">
-            <label class="flex flex-col">Tentativas extras
-                <input class="w-24" name="quantidade" type="number" min="1" max="170" step="1" required>
-            </label>
-            <button class="btn-metal rounded px-3 py-2" type="submit">Liberar tentativas</button>
-        </form>`;
+        <summary><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Créditos de imagem por IA</span></summary>
+        <div class="gm-ficha-controle-corpo">
+            <dl class="gm-ficha-creditos-saldos">
+                <div><dt>Tentativas usadas hoje</dt><dd data-ia-usadas>—</dd></div>
+                <div><dt>Extras disponíveis</dt><dd data-ia-extras>—</dd></div>
+            </dl>
+            <form class="gm-ficha-creditos-form">
+                <label>Tentativas extras
+                    <input name="quantidade" type="number" min="1" max="170" step="1" value="1" required>
+                </label>
+                <button type="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> Liberar tentativas</button>
+            </form>
+            <p class="gm-ficha-controle-status" data-ia-resumo role="status"></p>
+        </div>`;
 
     const resumo = painel.querySelector('[data-ia-resumo]');
+    const usadas = painel.querySelector('[data-ia-usadas]');
+    const extras = painel.querySelector('[data-ia-extras]');
     const form = painel.querySelector('form');
     const quantidade = form.elements.quantidade;
     const botao = form.querySelector('button');
     let revisao = 0;
     function exibir(dados, mensagem = '') {
-        resumo.textContent = mensagem + ' Gerações solicitadas hoje: ' + dados.usadasHoje
-            + '. Extras disponíveis: ' + dados.extras + '.';
+        usadas.textContent = dados.usadasHoje;
+        extras.textContent = dados.extras;
+        resumo.textContent = mensagem;
     }
     painel.addEventListener('toggle', async () => {
         if (!painel.open) return;
@@ -57,7 +66,7 @@ export function criarPainelExtraImagem(fichaId, obterConta) {
         botao.disabled = true;
         try {
             const dados = await consultarCotaImagem(obterConta(), { acao: 'liberar', fichaId, quantidade: quantidade.valueAsNumber });
-            quantidade.value = '';
+            quantidade.value = '1';
             exibir(dados, 'Tentativas liberadas.');
         } catch (erro) {
             resumo.textContent = erro.message;
