@@ -1,4 +1,5 @@
 const { verify } = require('node:crypto');
+const { operarCota } = require('../lib/cota-imagem');
 
 const projeto = 'painel-ficha-apocalipse';
 const emailMestre = 'rpggrupoc5@gmail.com';
@@ -41,12 +42,13 @@ async function verificarSessao(autorizacao) {
             certificadosAte = Date.now() + idade * 1000;
         }
         if (!Object.hasOwn(certificados, header.kid)) return false;
-        return verify(
+        const valido = verify(
             'RSA-SHA256',
             Buffer.from(`${cabecalho}.${dados}`),
             certificados[header.kid],
             Buffer.from(assinatura, 'base64url')
         );
+        return valido ? { uid: claims.sub, mestre: claims.email.toLowerCase() === emailMestre } : null;
     } catch {
         return false;
     }
@@ -67,8 +69,32 @@ module.exports = async function gerarImagem(req, res) {
         return falhar(405, 'Método inválido.');
     }
 
-    if (!await verificarSessao(req.headers.authorization)) {
+    const conta = await verificarSessao(req.headers.authorization);
+    if (!conta) {
         return falhar(403, 'Entre na sua conta para gerar imagens.');
+    }
+
+    const dadosPedido = req.body || {};
+    const acao = dadosPedido.acao || 'gerar';
+    if (!['gerar', 'consultar', 'consultar-ficha', 'liberar'].includes(acao)) return falhar(400, 'Ação inválida.');
+    async function cota() {
+        try {
+            const estado = await operarCota(conta, { ...dadosPedido, acao });
+            res.setHeader('X-Cota-Imagem', JSON.stringify(estado));
+            return estado;
+        } catch (erro) {
+            if (erro.cota) res.setHeader('X-Cota-Imagem', JSON.stringify(erro.cota));
+            if (!erro.status) console.error('Contador de imagens:', erro.name);
+            falhar(erro.status || 503, erro.status ? erro.message : 'Não foi possível atualizar o contador de imagens.');
+            return null;
+        }
+    }
+
+    if (acao !== 'gerar') {
+        const estado = await cota();
+        if (!estado) return;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        return res.end(JSON.stringify(estado));
     }
 
     const descricao = req.body?.descricao;
@@ -84,6 +110,8 @@ module.exports = async function gerarImagem(req, res) {
     if (!/^[a-f0-9]{32}$/i.test(accountId)) {
         return falhar(503, 'O ID da conta Cloudflare configurado no servidor não é válido.');
     }
+
+    if (!await cota() || res.destroyed) return;
 
     const conexao = new AbortController();
     res.on('close', () => { if (!res.writableEnded) conexao.abort(); });
