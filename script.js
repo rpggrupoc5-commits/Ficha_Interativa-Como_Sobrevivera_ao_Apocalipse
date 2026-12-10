@@ -1302,6 +1302,7 @@ document.getElementById('btn-cadastrar').onclick = () => {
 };
 
 document.getElementById('btn-sair').onclick = () => {
+    if (sessaoEditorItem && !solicitarFechamentoEditorItem()) return;
     tocarSom(audioSairFicha);
     signOut(auth).then(() => window.location.reload());
 };
@@ -1871,8 +1872,8 @@ const modalHTML = `
                             <p id="ai-item-status" class="ai-image-status" role="status" aria-live="polite"></p>
                             <figure id="ai-item-preview" class="ai-image-preview" hidden>
                                 <img id="ai-item-preview-img" alt="Prévia da imagem gerada">
-                                <button id="ai-item-ampliar" type="button" class="btn-metal p-2 rounded font-bold">Ver imagem gerada em tamanho grande</button>
                             </figure>
+                            <button id="ai-item-ampliar" type="button" class="btn-metal p-2 rounded font-bold">Ver imagem gerada em tamanho grande</button>
                             <div class="ai-image-actions"><button id="ai-item-use" type="button" disabled>Usar imagem gerada</button><button id="ai-item-download" type="button" disabled>Baixar PNG</button></div>
                         </section>
                 </section>
@@ -1900,7 +1901,7 @@ const modalHTML = `
             <div class="item-editor-acoes">
                 <button id="btn-excluir" type="button" class="btn-cinza p-2 rounded font-bold hidden">Excluir</button>
                 <button id="btn-cancelar" type="button" class="btn-cinza p-2 rounded font-bold">Cancelar</button>
-                <button id="btn-salvar-item" type="button" class="btn-perigo p-2 rounded font-bold">Salvar</button>
+                <button id="btn-salvar-item" type="button" class="btn-perigo p-2 rounded font-bold">SALVAR</button>
             </div>
         </div>
     </div>
@@ -2019,8 +2020,13 @@ function editorItemTemAlteracoes() {
         || dadosEditorItem().some((valor, indice) => valor !== sessaoEditorItem.inicial[indice]));
 }
 
+function editorItemDeveAvisarAoSair() {
+    return Boolean(sessaoEditorItem && (window.matchMedia('(max-width: 1023px), (pointer: coarse)').matches
+        || editorItemTemAlteracoes()));
+}
+
 function protegerSaidaEditorItem(evento) {
-    if (!editorItemTemAlteracoes()) return;
+    if (!editorItemDeveAvisarAoSair()) return;
     evento.preventDefault();
     evento.returnValue = true;
 }
@@ -2043,7 +2049,7 @@ function fecharEditorItem() {
 }
 
 function solicitarFechamentoEditorItem() {
-    if (editorItemTemAlteracoes() && !confirm('Sair sem salvar as alterações deste item?')) return false;
+    if (editorItemDeveAvisarAoSair() && !confirm('Se você sair sem salvar, perderá as configurações!')) return false;
     tocarSom(audioCancelarItem);
     fecharEditorItem();
     return true;
@@ -2214,14 +2220,12 @@ function abrirModal(q, dados = null) {
 
         btnExcluir.classList.remove('hidden');
         document.querySelector('#modal-item h3').innerText = "EDITAR ITEM";
-        btnSalvarItem.innerText = "SALVAR";
     } else {
         inputNome.value = ""; inputQtd.value = 1; inputPeso.value = ""; inputDesc.value = "";
         imagemAtualBase64 = null;
 
         btnExcluir.classList.add('hidden');
         document.querySelector('#modal-item h3').innerText = isMochilaSlot ? "EQUIPAR MOCHILA" : "NOVO ITEM";
-        btnSalvarItem.innerText = "ADICIONAR";
     }
     arquivoOriginalItem = null;
     promptImagemItem.value = '';
@@ -3932,6 +3936,7 @@ async function carregarDashboardMestre() {
 async function atualizarPainelMestre() { return carregarDashboardMestre(); }
 
 function voltarAoPainel() {
+    if (sessaoEditorItem && !solicitarFechamentoEditorItem()) return;
     tocarSom(audioSairFicha);
     if (autosaveHabilitado) {
         salvarFicha({ silencioso: true, semAlerta: true }).finally(() => {
