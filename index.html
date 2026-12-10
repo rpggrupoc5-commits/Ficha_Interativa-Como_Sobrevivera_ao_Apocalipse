@@ -2114,7 +2114,7 @@
             #modal-item .item-editor-mover { grid-template-columns: minmax(0, 1fr); }
         }
     </style>
-    <link rel="stylesheet" href="ficha-abrigo.css?v=arte-cabecalho">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=banner-paineis">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2163,6 +2163,7 @@
     <div id="site-principal" class="hidden">
         <section id="dashboard-jogador" class="hidden max-w-[1500px] mx-auto px-3 py-8">
             <div class="painel-papel p-4 md:p-8">
+                <div class="jogo-banner jogo-banner-painel"><img src="marca/cabecalho-704.jpg" srcset="marca/cabecalho-704.jpg 704w, marca/cabecalho-1408.jpg 1408w" sizes="(min-width: 1570px) 1500px, 96vw" width="704" height="384" alt="Como Sobreviver ao Apocalipse"></div>
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 border-b-2 border-[#3a2517] pb-4">
                     <div class="min-w-0">
                         <h1 class="fonte-titulo text-4xl md:text-5xl text-[#1a110a]">PAINEL DE PERSONAGENS</h1>
@@ -2740,10 +2741,8 @@
         <div id="area-ficha" class="hidden">
             <p id="ficha-bloqueio-aviso" hidden class="ficha-bloqueio-aviso" role="status">Edição bloqueada pelo Mestre. Você ainda pode consultar esta ficha.</p>
             <header class="abrigo-barra">
-                <div class="ficha-barra-identidade px-3">
-                    <h1 class="abrigo-marca">
-                        <img src="marca/cabecalho-704.jpg" srcset="marca/cabecalho-704.jpg 704w, marca/cabecalho-1408.jpg 1408w" sizes="(max-width: 420px) 90vw, (max-width: 1023px) 384px, 320px" width="704" height="384" alt="Como Sobreviver ao Apocalipse">
-                    </h1>
+                <h1 class="jogo-banner abrigo-marca"><img src="marca/cabecalho-704.jpg" srcset="marca/cabecalho-704.jpg 704w, marca/cabecalho-1408.jpg 1408w" sizes="(min-width: 1570px) 1500px, 96vw" width="704" height="384" alt="Como Sobreviver ao Apocalipse"></h1>
+                <div class="ficha-barra-identidade">
                     <span id="ficha-email-conta" class="ficha-barra-email" hidden></span>
                 </div>
                 <div class="flex gap-2 w-full md:w-auto justify-center">
