@@ -283,6 +283,32 @@
                 white-space: normal;
             }
         }
+        @media (max-width: 767px) {
+            #area-ficha .abrigo-main .equip-grid > .item-adicionado:has(.equipamento-imagem > img) {
+                grid-template-rows: minmax(0, 1fr);
+            }
+            #area-ficha .abrigo-main .equip-grid > .item-adicionado:has(.equipamento-imagem > img)::before {
+                content: none;
+            }
+            #area-ficha .equip-grid .equipamento-imagem:has(> img) {
+                grid-row: 1;
+            }
+            #area-ficha .equip-grid .equipamento-imagem > img {
+                object-fit: cover !important;
+                padding: 0 !important;
+                filter: none !important;
+            }
+            #area-ficha .equip-grid .equipamento-imagem:has(> img) + .equipamento-legenda {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                border: 0;
+                clip-path: inset(50%);
+                overflow: hidden;
+                white-space: nowrap;
+            }
+        }
         @media (max-width: 560px) {
             #abrigo-mochila #inventario { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
