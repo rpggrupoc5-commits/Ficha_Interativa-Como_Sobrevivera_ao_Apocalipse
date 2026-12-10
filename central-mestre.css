@@ -1572,12 +1572,129 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 #dashboard-mestre .gm-dock-lever.is-active .gm-lever-knob{background:radial-gradient(circle at 35% 24%,#fff8,transparent 25%),linear-gradient(#b9f579,#5b9d35 65%,#2a5421);box-shadow:inset 0 2px 4px #fff8,0 2px 4px #000c,0 0 12px #9bff55}
 #dashboard-mestre .gm-dock-lever.is-active .gm-dock-led{background:#a4ff59;border-color:#d6ffa9;box-shadow:0 0 8px #9bff55,0 0 16px #8df44b}
 
-/* Cartões compactos do Mestre: vida sempre visível, restante sob demanda por personagem. */
-#dashboard-mestre .gm-saude-detalhes{display:grid;gap:8px}
-#dashboard-mestre .gm-ficha-expansivel{margin:0 8px 10px;border:1px solid #746144;border-radius:7px;background:linear-gradient(145deg,#20251d,#11150f);color:#eee4d0}
-#dashboard-mestre .gm-ficha-expansivel>summary{padding:10px 12px;cursor:pointer;list-style:none;font-weight:700;color:#d6c89f}
-#dashboard-mestre .gm-ficha-expansivel>summary::-webkit-details-marker{display:none}
-#dashboard-mestre .gm-ficha-expansivel>summary::before{content:"＋";display:inline-grid;place-items:center;width:1.4em;height:1.4em;margin-right:8px;border-radius:50%;color:#d6c89f;background:#57422c}
-#dashboard-mestre .gm-ficha-expansivel[open]>summary::before{content:"−";color:#d9f3ad;background:#405c30}
-#dashboard-mestre .gm-ficha-expansivel-corpo{display:grid;gap:10px;padding:0 10px 12px}
-#dashboard-mestre .gm-saude-ficha{margin-bottom:0}
+/* Controles dos cartões de personagem. */
+#dashboard-mestre .gm-saude-ficha { margin-bottom: 0; }
+#dashboard-mestre .gm-ficha-expansivel { margin: 0 8px 10px; min-width: 0; }
+#dashboard-mestre .gm-ficha-expansivel-corpo,
+#dashboard-mestre .gm-saude-detalhes { display: grid; gap: 8px; min-width: 0; }
+#dashboard-mestre .gm-ficha-expansivel-corpo {
+    padding: 10px 0 0;
+    color: #f0e8d7;
+}
+#dashboard-mestre .gm-ficha-controle {
+    min-width: 0;
+    border: 1px solid #665d49;
+    border-radius: 8px;
+    background: #151b16;
+}
+#dashboard-mestre :is(.gm-ficha-expansivel, .gm-ficha-controle) > summary,
+#dashboard-mestre .gm-ficha-permissao {
+    display: grid;
+    grid-template-columns: 1.15rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    list-style: none;
+    color: #f6efdd;
+    font: 700 1rem/1.2 'Barlow Condensed', sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+#dashboard-mestre .gm-ficha-expansivel > summary {
+    border: 1px solid #87976c;
+    background: linear-gradient(#485839, #283420);
+}
+#dashboard-mestre .gm-ficha-controle > summary { background: linear-gradient(#292d24, #20241d); }
+#dashboard-mestre :is(.gm-ficha-expansivel, .gm-ficha-controle) > summary::-webkit-details-marker { display: none; }
+#dashboard-mestre :is(.gm-ficha-expansivel, .gm-ficha-controle) > summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-right: 3px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+}
+#dashboard-mestre :is(.gm-ficha-expansivel, .gm-ficha-controle)[open] > summary::after {
+    transform: rotate(225deg) translate(-1px, -1px);
+}
+#dashboard-mestre .gm-saude-detalhes :is(summary, button):focus-visible,
+#dashboard-mestre .gm-ficha-expansivel > summary:focus-visible {
+    outline: 2px solid #eac788;
+    outline-offset: 2px;
+}
+#dashboard-mestre .gm-ficha-controle-corpo { display: grid; gap: 9px; padding: 10px; }
+#dashboard-mestre .gm-ficha-controle-corpo > ol {
+    max-height: 180px;
+    overflow: auto;
+    margin: 0;
+    padding-left: 18px;
+    color: #ded8c8;
+    font-size: .95rem;
+}
+#dashboard-mestre .gm-ficha-controle-corpo button,
+#dashboard-mestre .gm-ficha-permissao {
+    min-height: 42px;
+    border: 1px solid #9b8059;
+    border-radius: 6px;
+    background: linear-gradient(#66492f, #362719);
+    padding: 7px 10px;
+    color: #fff5de;
+    font-weight: 700;
+}
+#dashboard-mestre .gm-ficha-permissao { background: #272018; }
+#dashboard-mestre .gm-ficha-controle-status { margin: 0; font-size: .92rem; color: #f0ce9b; }
+#dashboard-mestre .gm-ficha-controle-status:empty { display: none; }
+#dashboard-mestre .gm-ficha-creditos-saldos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+}
+#dashboard-mestre .gm-ficha-creditos-saldos > div { display: grid; gap: 2px; padding: 7px; border: 1px solid #59624c; border-radius: 6px; }
+#dashboard-mestre .gm-ficha-creditos-saldos dt { color: #ddd6c6; font-size: .9rem; line-height: 1.15; }
+#dashboard-mestre .gm-ficha-creditos-saldos dd { margin: 0; color: #def1b0; font: 700 1.35rem/1.1 'Oswald', sans-serif; }
+#dashboard-mestre .gm-ficha-creditos-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
+#dashboard-mestre .gm-ficha-creditos-form label { display: grid; gap: 4px; flex: 1 1 85px; min-width: 0; }
+#dashboard-mestre .gm-ficha-creditos-form input {
+    width: 100%;
+    min-height: 42px;
+    padding: 6px 8px;
+    border: 1px solid #8c8669;
+    border-radius: 6px;
+    background: #0d140e;
+    color: #fcf5df;
+    font-size: 16px;
+}
+#dashboard-mestre .gm-ficha-creditos-form button { flex: 1 1 auto; background: linear-gradient(#516442, #2b3924); }
+#dashboard-mestre .gm-ficha-creditos-form button:disabled,
+#dashboard-mestre .gm-ficha-permissao:disabled { opacity: .6; cursor: not-allowed; }
+#dashboard-mestre .gm-ficha-controle-corpo [data-condicoes]:empty { display: none; }
+#dashboard-mestre .gm-ficha-controle-corpo [data-condicoes],
+#dashboard-mestre .gm-ficha-controle-corpo [data-condicoes] > div {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+#dashboard-mestre .gm-ficha-controle-corpo [data-condicoes] > div {
+    padding: 7px;
+    border: 1px solid #59624c;
+    border-radius: 6px;
+}
+#dashboard-mestre .gm-ficha-controle-corpo .gm-saude-efeito {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(40px, 3rem) auto;
+    gap: 4px;
+}
+#dashboard-mestre .gm-ficha-controle-corpo [data-condicoes] :is(input, select) {
+    min-width: 0;
+    width: 100%;
+    min-height: 38px;
+    padding: 5px;
+    border: 1px solid #8c8669;
+    border-radius: 5px;
+    background: #0d140e;
+    color: #fcf5df;
+}
