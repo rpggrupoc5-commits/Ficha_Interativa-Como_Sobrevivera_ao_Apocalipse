@@ -3134,26 +3134,29 @@ function criarEditorSaudeMestre(idFicha) {
     let pararHistorico;
     let anteriores;
 
-    async function executar(acao) {
+    async function executar(acao, mensagemSucesso = '') {
         try {
             await acao();
-            retorno.textContent = '';
+            retorno.textContent = mensagemSucesso;
         } catch (erro) {
             console.error('Controle da ficha:', erro);
             retorno.textContent = 'Não foi possível concluir. Confira a conexão e tente novamente.';
         }
     }
 
-    function alterarCondicoes(alterar) {
+    function alterarCondicoes(alterar, mensagemSucesso) {
         return executar(() => runTransaction(db, async tx => {
             const atual = (await tx.get(ref)).data();
             if (!atual) throw new Error('Ficha indisponível');
             tx.update(ref, { condicoesSaude: alterar(atual.condicoesSaude || []) });
-        }));
+        }), mensagemSucesso);
     }
 
-    function editarCondicao(id, alterar) {
-        return alterarCondicoes(lista => lista.map(condicao => condicao.id === id ? alterar(condicao) : condicao));
+    function editarCondicao(id, alterar, mensagemSucesso) {
+        return alterarCondicoes(
+            lista => lista.map(condicao => condicao.id === id ? alterar(condicao) : condicao),
+            mensagemSucesso
+        );
     }
 
     for (const campo of painel.querySelectorAll('[data-pv]')) {
@@ -3220,22 +3223,40 @@ function criarEditorSaudeMestre(idFicha) {
                 valor.step = '1';
                 valor.value = efeito.valor ?? 0;
                 valor.setAttribute('aria-label', 'Modificador');
-                function atualizarEfeito(alteracoes) {
-                    void editarCondicao(condicao.id, item => ({
-                        ...item, efeitos: item.efeitos.map((atual, posicao) => posicao === indice ? { ...atual, ...alteracoes } : atual)
-                    }));
-                }
-                atributo.onchange = () => atualizarEfeito({ atributo: atributo.value });
-                valor.onchange = () => {
-                    if (valor.reportValidity()) atualizarEfeito({ valor: Number(valor.value) });
-                };
+                atributo.required = true;
+                valor.required = true;
+
+                const confirmar = botao('✓', async () => {
+                    if (!atributo.reportValidity() || !valor.reportValidity()) return;
+                    const alteracoes = { atributo: atributo.value, valor: Number(valor.value) };
+                    confirmar.disabled = true;
+                    try {
+                        await editarCondicao(condicao.id, item => ({
+                            ...item,
+                            efeitos: item.efeitos.map((atual, posicao) =>
+                                posicao === indice ? { ...atual, ...alteracoes } : atual
+                            )
+                        }), 'Efeito salvo.');
+                    } finally {
+                        confirmar.disabled = false;
+                    }
+                });
+                confirmar.className = 'gm-saude-confirmar-efeito';
+                confirmar.title = 'Salvar efeito';
+                confirmar.setAttribute('aria-label', confirmar.title);
+                valor.addEventListener('keydown', evento => {
+                    if (evento.key !== 'Enter') return;
+                    evento.preventDefault();
+                    confirmar.click();
+                });
                 const remover = botao('✕', () => {
                     if (confirm('Remover este efeito?')) void editarCondicao(condicao.id, item => ({
                         ...item, efeitos: item.efeitos.filter((_, posicao) => posicao !== indice)
                     }));
                 });
                 remover.setAttribute('aria-label', 'Remover efeito');
-                linha.append(atributo, valor, remover);
+                remover.title = 'Remover efeito';
+                linha.append(atributo, valor, confirmar, remover);
                 caixa.append(linha);
             }
             caixa.append(botao('+ Efeito', () => void editarCondicao(condicao.id, item => ({
