@@ -568,7 +568,7 @@ function arquivoEhGif(file) {
     return (file.type || '').toLowerCase() === 'image/gif' || /\.gif$/i.test(file.name || '');
 }
 
-function comprimirImagem(file) {
+function comprimirImagem(file, preservarResolucao = false) {
     return new Promise((resolve, reject) => {
         if (arquivoEhGif(file)) {
             const reader = new FileReader();
@@ -578,20 +578,32 @@ function comprimirImagem(file) {
         } else {
             const reader = new FileReader();
             reader.onload = (event) => {
+                const original = event.target.result;
+                if (preservarResolucao && /^data:image\/(?:png|jpeg|webp|avif);base64,/i.test(original)
+                    && original.length <= LIMITE_IMAGEM_FIRESTORE) {
+                    resolve(original);
+                    return;
+                }
+
                 const imagem = new Image();
                 imagem.onload = () => {
-                    const limite = 1000;
-                    let largura = imagem.width, altura = imagem.height;
-                    if (largura > limite || altura > limite) {
-                        const proporcao = Math.min(limite / largura, limite / altura);
-                        largura = Math.round(largura * proporcao);
-                        altura = Math.round(altura * proporcao);
-                    }
                     const canvas = document.createElement('canvas');
-                    canvas.width = largura; canvas.height = altura;
                     const contexto = canvas.getContext('2d');
-                    contexto.drawImage(imagem, 0, 0, largura, altura);
-                    resolve(canvas.toDataURL('image/webp', 0.78));
+                    const converter = limite => {
+                        const proporcao = Math.min(1, limite / Math.max(imagem.width, imagem.height));
+                        canvas.width = Math.max(1, Math.round(imagem.width * proporcao));
+                        canvas.height = Math.max(1, Math.round(imagem.height * proporcao));
+                        contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+                        return canvas.toDataURL('image/webp', 0.78);
+                    };
+                    if (preservarResolucao) {
+                        const maior = converter(2048);
+                        if (maior.length <= LIMITE_IMAGEM_FIRESTORE) {
+                            resolve(maior);
+                            return;
+                        }
+                    }
+                    resolve(converter(1000));
                 };
                 imagem.onerror = () => reject(new Error("Não foi possível processar esta imagem."));
                 imagem.src = event.target.result;
@@ -780,7 +792,7 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
             const tipo = /^image\//i.test(blob.type) ? blob.type : 'image/png';
             const extensao = tipo.includes('jpeg') ? 'jpg' : tipo.split('/')[1]?.split(';')[0] || 'png';
             const arquivo = new File([blob], `arte-apocalipse.${extensao}`, { type: tipo });
-            const comprimida = await comprimirImagem(arquivo);
+            const comprimida = await comprimirImagem(arquivo, opcoes.preservarResolucao);
             if (new Blob([comprimida]).size > LIMITE_IMAGEM_FIRESTORE) {
                 throw new Error('A imagem ficou grande demais para a ficha. Gere novamente ou use um arquivo menor.');
             }
@@ -805,7 +817,7 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
 
     botaoUsar.addEventListener('click', () => {
         if (!imagemComprimida) return;
-        opcoes.aoUsar?.(imagemComprimida);
+        opcoes.aoUsar?.(imagemComprimida, arquivoGerado);
         status.textContent = 'Imagem adicionada. Salve o item ou personagem para manter a alteração.';
     });
 
@@ -839,10 +851,18 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
         }
     });
 
-    return { resetar, abrir };
+    function fechar() {
+        revisao++;
+        if (timer) { clearInterval(timer); timer = null; }
+        gerando = false;
+        resetar();
+    }
+
+    return { resetar, abrir, fechar, temRascunho: () => gerando || Boolean(arquivoGerado && !figura.hidden),
+        obterOriginal: () => arquivoGerado };
 }
 
-window.abrirSeletor = function(callback, limiteArquivo = null) {
+window.abrirSeletor = function(callback, limiteArquivo = null, preservarResolucao = false) {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*,.gif,image/gif';
@@ -857,7 +877,7 @@ window.abrirSeletor = function(callback, limiteArquivo = null) {
             alert("Selecione um arquivo de imagem válido."); return;
         }
         try {
-            const imagemComprimida = await comprimirImagem(file);
+            const imagemComprimida = await comprimirImagem(file, preservarResolucao);
             const tamanhoFinalBytes = new Blob([imagemComprimida]).size;
 
             if (tamanhoFinalBytes > LIMITE_IMAGEM_FIRESTORE) {
@@ -867,7 +887,7 @@ window.abrirSeletor = function(callback, limiteArquivo = null) {
                 return;
             }
 
-            callback(imagemComprimida);
+            callback(imagemComprimida, file);
         } catch (erro) {
             console.error(erro);
             alert("Não foi possível preparar a imagem.");
@@ -1838,7 +1858,10 @@ const modalHTML = `
                         <i class="fa-solid fa-camera text-2xl mb-1"></i>
                         <span class="text-[9px] font-bold text-center leading-tight">SEM IMAGEM</span>
                     </div>
+                        <div class="item-editor-imagem-acoes">
                         <button id="btn-upload" type="button" class="btn-metal p-2 rounded font-bold"><i class="fa-solid fa-camera" aria-hidden="true"></i> Fazer upload</button>
+                            <button id="btn-ampliar-imagem-item" type="button" class="btn-metal p-2 rounded font-bold" hidden><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i> Ver imagem grande</button>
+                        </div>
                     </div>
                     <section class="ai-image-generator ai-modal-generator" aria-labelledby="ai-item-title">
                             <h4 id="ai-item-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Ou gerar por IA</h4>
@@ -1846,7 +1869,10 @@ const modalHTML = `
                             <textarea id="ai-item-prompt" rows="2" maxlength="500" placeholder="Se deixar em branco, usaremos nome e descrição do item."></textarea>
                             <button id="ai-item-generate" type="button" class="ai-image-generate"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Gerar imagem</button>
                             <p id="ai-item-status" class="ai-image-status" role="status" aria-live="polite"></p>
-                            <figure id="ai-item-preview" class="ai-image-preview" hidden><img id="ai-item-preview-img" alt="Prévia da imagem gerada"></figure>
+                            <figure id="ai-item-preview" class="ai-image-preview" hidden>
+                                <img id="ai-item-preview-img" alt="Prévia da imagem gerada">
+                                <button id="ai-item-ampliar" type="button" class="btn-metal p-2 rounded font-bold">Ver imagem gerada em tamanho grande</button>
+                            </figure>
                             <div class="ai-image-actions"><button id="ai-item-use" type="button" disabled>Usar imagem gerada</button><button id="ai-item-download" type="button" disabled>Baixar PNG</button></div>
                         </section>
                 </section>
@@ -1878,6 +1904,17 @@ const modalHTML = `
             </div>
         </div>
     </div>
+
+    <dialog id="visualizador-imagem-item" aria-labelledby="visualizador-imagem-item-titulo">
+        <div class="item-imagem-ampliada">
+            <header>
+                <h2 id="visualizador-imagem-item-titulo" class="fonte-titulo">Imagem do item</h2>
+                <button type="button" class="btn-metal rounded p-2" data-fechar-imagem autofocus>Fechar <span aria-hidden="true">×</span></button>
+            </header>
+            <div class="item-imagem-ampliada-area"><img alt=""></div>
+            <button type="button" class="btn-metal rounded p-2" data-tamanho-imagem aria-pressed="false">Ver em tamanho original</button>
+        </div>
+    </dialog>
 
     <div id="modal-foto" class="fixed inset-0 bg-black/80 z-50 flex justify-center items-center overflow-y-auto p-3 hidden">
         <div class="painel-papel p-4 sm:p-6 rounded-lg w-full max-w-[400px] max-h-[calc(100vh-1.5rem)] overflow-y-auto flex flex-col gap-3 relative overscroll-contain" style="max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);">
@@ -1932,6 +1969,108 @@ const btnSolicitarTransferencia = document.getElementById('btn-solicitar-transfe
 const btnUpload = document.getElementById('btn-upload');
 
 const modalPesoTotalEl = document.getElementById('modal-peso-total');
+const promptImagemItem = document.getElementById('ai-item-prompt');
+const seletorCapacidadeItem = document.getElementById('modal-mochila-capacidade');
+const marcadorMochilaAtiva = document.getElementById('modal-mochila-ativa');
+const btnAmpliarImagemItem = document.getElementById('btn-ampliar-imagem-item');
+const visualizadorImagemItem = document.getElementById('visualizador-imagem-item');
+const imagemAmpliadaItem = visualizadorImagemItem.querySelector('img');
+const btnTamanhoImagemItem = visualizadorImagemItem.querySelector('[data-tamanho-imagem]');
+let sessaoEditorItem = null;
+let voltandoDoEditorItem = false;
+let arquivoOriginalItem = null;
+let urlImagemAmpliadaItem = null;
+
+function abrirImagemAmpliadaItem(fonte, legenda) {
+    if (!fonte || visualizadorImagemItem.open) return;
+    urlImagemAmpliadaItem = fonte instanceof Blob ? URL.createObjectURL(fonte) : null;
+    imagemAmpliadaItem.src = urlImagemAmpliadaItem || fonte;
+    imagemAmpliadaItem.alt = legenda || 'Imagem do item';
+    btnTamanhoImagemItem.setAttribute('aria-pressed', 'false');
+    btnTamanhoImagemItem.textContent = 'Ver em tamanho original';
+    visualizadorImagemItem.showModal();
+}
+
+visualizadorImagemItem.querySelector('[data-fechar-imagem]').onclick = () => visualizadorImagemItem.close();
+btnTamanhoImagemItem.onclick = () => {
+    const original = btnTamanhoImagemItem.getAttribute('aria-pressed') !== 'true';
+    btnTamanhoImagemItem.setAttribute('aria-pressed', String(original));
+    btnTamanhoImagemItem.textContent = original ? 'Ajustar à tela' : 'Ver em tamanho original';
+    visualizadorImagemItem.classList.toggle('item-imagem-tamanho-original', original);
+};
+visualizadorImagemItem.addEventListener('close', () => {
+    imagemAmpliadaItem.removeAttribute('src');
+    if (urlImagemAmpliadaItem) URL.revokeObjectURL(urlImagemAmpliadaItem);
+    urlImagemAmpliadaItem = null;
+    visualizadorImagemItem.classList.remove('item-imagem-tamanho-original');
+});
+btnAmpliarImagemItem.onclick = () => abrirImagemAmpliadaItem(arquivoOriginalItem || imagemAtualBase64, inputNome.value);
+document.getElementById('ai-item-ampliar').onclick = () => {
+    abrirImagemAmpliadaItem(controladorImagemItem?.obterOriginal(), inputNome.value || 'Imagem gerada para o item');
+};
+
+function dadosEditorItem() {
+    return [inputNome.value, inputQtd.value, inputPeso.value, inputDesc.value, seletorCapacidadeItem.value,
+        marcadorMochilaAtiva.checked, imagemAtualBase64, promptImagemItem.value];
+}
+
+function editorItemTemAlteracoes() {
+    return sessaoEditorItem && (controladorImagemItem?.temRascunho()
+        || dadosEditorItem().some((valor, indice) => valor !== sessaoEditorItem.inicial[indice]));
+}
+
+function protegerSaidaEditorItem(evento) {
+    if (!editorItemTemAlteracoes()) return;
+    evento.preventDefault();
+    evento.returnValue = true;
+}
+
+function adicionarEstadoEditorItem() {
+    history.pushState({ ...history.state, editorItemAberto: true }, '');
+}
+
+function fecharEditorItem() {
+    sessaoEditorItem = null;
+    arquivoOriginalItem = null;
+    controladorImagemItem?.fechar();
+    if (visualizadorImagemItem.open) visualizadorImagemItem.close();
+    modal.classList.add('hidden');
+    window.removeEventListener('beforeunload', protegerSaidaEditorItem);
+    if (history.state?.editorItemAberto) {
+        voltandoDoEditorItem = true;
+        history.back();
+    }
+}
+
+function solicitarFechamentoEditorItem() {
+    if (editorItemTemAlteracoes() && !confirm('Sair sem salvar as alterações deste item?')) return false;
+    tocarSom(audioCancelarItem);
+    fecharEditorItem();
+    return true;
+}
+
+window.addEventListener('popstate', () => {
+    voltandoDoEditorItem = false;
+    if (!sessaoEditorItem) {
+        if (history.state?.editorItemAberto) {
+            const { editorItemAberto, ...estado } = history.state;
+            history.replaceState(estado, '');
+        }
+        return;
+    }
+    if (history.state?.editorItemAberto) return;
+    if (visualizadorImagemItem.open) {
+        visualizadorImagemItem.close();
+        adicionarEstadoEditorItem();
+        return;
+    }
+    if (!solicitarFechamentoEditorItem()) adicionarEstadoEditorItem();
+});
+document.addEventListener('keydown', evento => {
+    if (evento.key !== 'Escape' || !sessaoEditorItem || visualizadorImagemItem.open) return;
+    evento.preventDefault();
+    solicitarFechamentoEditorItem();
+});
 
 const modalFoto = document.getElementById('modal-foto');
 const previewFoto = document.getElementById('modal-preview-foto');
@@ -1960,7 +2099,12 @@ const controladorImagemItem = configurarGeradorImagemIA('item', {
     contexto: () => contextoImagemDaFicha(quadradoAtual),
     nomeArquivo: 'imagem-item-apocalipse.png',
     descricaoPadrao: () => [inputNome.value, inputDesc.value].filter(Boolean).join('. '),
-    aoUsar: imagem => { imagemAtualBase64 = imagem; atualizarPreviewModal(); }
+    preservarResolucao: true,
+    aoUsar: (imagem, original) => {
+        imagemAtualBase64 = imagem;
+        arquivoOriginalItem = original;
+        atualizarPreviewModal();
+    }
 });
 const controladorImagemFoto = configurarGeradorImagemIA('foto', {
     contexto: () => ({ fichaId: fichaAtualId, local: 'retrato' }),
@@ -1999,9 +2143,10 @@ btnSalvarFoto.onclick = () => {
 };
 
 function atualizarPreviewModal() {
+    btnAmpliarImagemItem.hidden = !imagemAtualBase64;
     if (imagemAtualBase64) {
         modalPreview.innerHTML = `
-            <img src="${imagemAtualBase64}" style="width:100%;height:100%;object-fit:contain;padding:4px;">
+            <img src="${escaparTextoItem(imagemAtualBase64)}" alt="" style="width:100%;height:100%;object-fit:contain;padding:4px;">
             <button id="btn-remover-img-modal" class="absolute top-1 right-1 bg-red-800 text-white rounded-full w-5 h-5 flex items-center justify-center cursor-pointer z-20 text-[10px] font-bold">X</button>
         `;
         modalPreview.classList.remove('border-dashed');
@@ -2010,6 +2155,7 @@ function atualizarPreviewModal() {
             e.preventDefault();
             if (!confirm('Deseja realmente remover esta imagem da edição?')) return;
             imagemAtualBase64 = null;
+            arquivoOriginalItem = null;
             atualizarPreviewModal();
         };
     } else {
@@ -2032,7 +2178,7 @@ if (inputQtd) inputQtd.addEventListener('input', atualizarPesoTotalModal);
 if (inputPeso) inputPeso.addEventListener('input', atualizarPesoTotalModal);
 
 function abrirModal(q, dados = null) {
-    if (modoAcesso === "convidado-visualizar" || fichaBloqueada) return;
+    if (modoAcesso === "convidado-visualizar" || fichaBloqueada || sessaoEditorItem || voltandoDoEditorItem) return;
     tocarSom(audioClique);
     quadradoAtual = q;
 
@@ -2077,15 +2223,26 @@ function abrirModal(q, dados = null) {
         document.querySelector('#modal-item h3').innerText = isMochilaSlot ? "EQUIPAR MOCHILA" : "NOVO ITEM";
         btnSalvarItem.innerText = "ADICIONAR";
     }
+    arquivoOriginalItem = null;
+    promptImagemItem.value = '';
+    sessaoEditorItem = { inicial: dadosEditorItem() };
+    adicionarEstadoEditorItem();
+    window.addEventListener('beforeunload', protegerSaidaEditorItem);
     atualizarPesoTotalModal();
     atualizarPreviewModal();
     modal.classList.remove('hidden');
     controladorImagemItem?.abrir();
 }
 
-btnCancelar.onclick = () => { tocarSom(audioCancelarItem); modal.classList.add('hidden'); };
+btnCancelar.onclick = solicitarFechamentoEditorItem;
 btnUpload.onclick = () => {
-    window.abrirSeletor((img) => { imagemAtualBase64 = img; atualizarPreviewModal(); }, LIMITE_UPLOAD_IMAGEM);
+    const sessao = sessaoEditorItem;
+    window.abrirSeletor((img, original) => {
+        if (sessao !== sessaoEditorItem) return;
+        imagemAtualBase64 = img;
+        arquivoOriginalItem = original;
+        atualizarPreviewModal();
+    }, LIMITE_UPLOAD_IMAGEM, true);
 };
 
 btnExcluir.onclick = () => {
@@ -2107,8 +2264,8 @@ btnExcluir.onclick = () => {
 
     atualizarEstadoMochila();
     recalcularPesoGeral();
-    modal.classList.add('hidden');
-    agendarAutosave();
+    fecharEditorItem();
+    agendarAutosave(0);
 };
 
 const seletorDestinoInterno = document.getElementById('item-destino-interno');
@@ -2218,8 +2375,8 @@ function moverItemInternamente(destinoId) {
     esvaziarSlotItem(origem);
     atualizarEstadoMochila();
     recalcularPesoGeral();
-    modal.classList.add('hidden');
-    agendarAutosave();
+    fecharEditorItem();
+    agendarAutosave(0);
 }
 
 seletorDestinoInterno.addEventListener('change', () => {
@@ -2329,11 +2486,7 @@ async function solicitarTransferenciaItemAoMestre() {
     const { campo, posicao } = transferenciaPosicaoAtual(quadradoAtual);
     if (!posicao) { alert('Não foi possível identificar a posição do item.'); return; }
     const itemNaTela = JSON.parse(quadradoAtual.dataset.itemData);
-    const pesoNoCampo = Number(String(inputPeso.value || '0').replace(',', '.'));
-    if (inputNome.value.trim() !== String(itemNaTela.nome || '').trim()
-        || (parseInt(inputQtd.value, 10) || 0) !== (parseInt(itemNaTela.qtd, 10) || 0)
-        || pesoNoCampo !== Number(String(itemNaTela.peso || '0').replace(',', '.'))
-        || inputDesc.value !== String(itemNaTela.desc || '')) {
+    if (editorItemTemAlteracoes()) {
         alert('Salve primeiro as alterações do item. Depois, abra-o novamente para pedir a transferência.'); return;
     }
     if ((itemNaTela.tipo === 'mochila' || itemNaTela.mochilaCapacidade) && itemNaTela.mochilaAtiva
@@ -2374,7 +2527,7 @@ async function solicitarTransferenciaItemAoMestre() {
             status: 'pendente',
             criadoEm: serverTimestamp()
         });
-        modal.classList.add('hidden');
+        fecharEditorItem();
         alert('Pedido enviado ao Mestre. O item continuará na sua ficha até a aprovação.');
     } catch (erro) {
         console.error('Erro ao solicitar transferência:', erro);
@@ -2419,8 +2572,8 @@ btnSalvarItem.onclick = () => {
     renderizarItem(quadradoAtual, dados);
     atualizarEstadoMochila();
     recalcularPesoGeral();
-    modal.classList.add('hidden');
-    agendarAutosave();
+    fecharEditorItem();
+    agendarAutosave(0);
 };
 
 function escaparTextoItem(valor) {

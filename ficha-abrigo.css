@@ -704,3 +704,51 @@
     #area-ficha .abrigo-main[data-abrigo-view="ficha"] #foto-personagem:not(:has(img)) { min-height: 175px; }
 }
 
+/* Visualização da imagem do item, independente da miniatura do editor. */
+#modal-item .item-editor-imagem-acoes { display: grid; gap: 8px; min-width: 0; }
+#modal-item #btn-ampliar-imagem-item[hidden] { display: none; }
+#modal-item #ai-item-ampliar { display: block; width: 100%; margin-top: 8px; }
+#visualizador-imagem-item {
+    width: min(96vw, 1100px);
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    border: 1px solid #84775d;
+    border-radius: 10px;
+    background: #151611;
+    color: #f3eee2;
+}
+#visualizador-imagem-item::backdrop { background: #050604e8; }
+.item-imagem-ampliada {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    height: 88vh;
+    height: 88dvh;
+    padding: clamp(8px, 2vw, 16px);
+}
+.item-imagem-ampliada header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.item-imagem-ampliada button { min-height: 44px; }
+.item-imagem-ampliada-area { overflow: auto; overscroll-behavior: contain; background: #080a08; }
+.item-imagem-ampliada-area img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.item-imagem-tamanho-original .item-imagem-ampliada-area img {
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+}
+
+@media (max-width: 767px) {
+    #area-ficha .abrigo-main .equip-grid {
+        --abrigo-slot-largura: clamp(64px, 18vw, 128px);
+        --abrigo-slot-altura: clamp(94px, 19vw, 128px);
+        padding-inline: 6px;
+    }
+    #area-ficha .abrigo-main #abrigo-mochila .painel-inventario > div:has(> #inventario) { padding-inline: 7px; }
+    #area-ficha .abrigo-main #abrigo-mochila #inventario { gap: 6px; }
+    #area-ficha .abrigo-main #cofre-grid { gap: 5px; }
+}
+@media (min-width: 640px) and (max-width: 767px) {
+    #area-ficha .abrigo-main .equip-grid { --abrigo-slot-altura: var(--abrigo-slot-largura); }
+}
