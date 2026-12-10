@@ -672,6 +672,9 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
     const contador = document.createElement('p');
     contador.className = 'ai-image-status ai-image-cota';
     contador.hidden = !opcoes.contexto;
+    const prazoCota = document.createElement('span');
+    prazoCota.className = 'ai-image-cota-prazo';
+    const quebraCota = document.createElement('br');
     botao.before(contador);
 
     const ajuda = document.createElement('details');
@@ -714,7 +717,10 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
                 ? 'Os créditos diários da mesa acabaram, tente novamente em: '
                 : 'Os créditos desse local acabaram, tente novamente em: ';
             const alternativa = limiteDiario ? 'Enquanto isso, faça upload de uma imagem de até 1 MB.' : AJUDA_UPLOAD_IA;
-            contador.textContent = aviso + tempoParaTentar(prazo, agora) + ' (às ' + horario + '). ' + alternativa;
+            if (contador.firstChild?.textContent !== aviso) {
+                contador.replaceChildren(aviso, prazoCota, quebraCota, alternativa);
+            }
+            prazoCota.textContent = tempoParaTentar(prazo, agora) + ' (às ' + horario + ').';
         } else {
             const restantes = tempoLocal && tempoLocal <= agora ? 2 : cotaAtual.local;
             contador.textContent = 'Tentativas restantes neste espaço: ' + restantes + ' de 2. Extras da ficha: ' + cotaAtual.extras
