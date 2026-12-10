@@ -45,6 +45,9 @@
 @media (max-width: 639px) {
     .jogo-banner img { aspect-ratio: 8 / 5; }
 }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    .jogo-banner img { aspect-ratio: auto; }
+}
 .abrigo-barra .ficha-barra-email { color: var(--abrigo-suave); }
 .abrigo-barra button { min-height: 38px; }
 .abrigo-main { min-width: 0; }
