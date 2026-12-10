@@ -1297,8 +1297,16 @@ function fichaSolicitada() {
 }
 
 onAuthStateChanged(auth, async (user) => {
+    const email = user?.email?.trim() || '';
+    const emailEhDoMestre = email.toLowerCase() === emailMestre.toLowerCase();
+    const contaPainel = document.getElementById('painel-email-conta');
+    if (contaPainel) {
+        const emailJogador = emailEhDoMestre ? '' : email;
+        contaPainel.querySelector('span').textContent = emailJogador;
+        contaPainel.hidden = !emailJogador;
+    }
+
     if (user) {
-        const emailEhDoMestre = (user.email || '').trim().toLowerCase() === emailMestre.toLowerCase();
         if (emailEhDoMestre && user.emailVerified !== true) {
             usuarioAtual = null;
             document.getElementById('campos-login')?.classList.add('hidden');
