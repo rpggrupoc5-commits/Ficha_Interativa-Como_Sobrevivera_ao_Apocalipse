@@ -10,7 +10,7 @@ const TERMOS_BLOQUEADOS = [
 const normalizarTexto = texto => texto.toLocaleLowerCase('pt-BR')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 
-export async function gerarImagemApocalipse(descricao, informarStatus = () => {}, obterToken = async () => '') {
+export async function gerarImagemApocalipse(descricao, informarStatus = () => {}, obterToken = async () => '', contexto = {}, atualizarCota = () => {}) {
     const texto = String(descricao || '').trim().slice(0, 500);
     if (!texto) throw new Error('Digite uma descrição para gerar a imagem.');
     const textoNormalizado = normalizarTexto(texto);
@@ -50,8 +50,10 @@ export async function gerarImagemApocalipse(descricao, informarStatus = () => {}
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ descricao: `${textoEmIngles}${ESTILO_TRAVADO}` })
+            body: JSON.stringify({ ...contexto, descricao: `${textoEmIngles}${ESTILO_TRAVADO}` })
         });
+        const cota = response.headers.get('X-Cota-Imagem');
+        if (cota) atualizarCota(JSON.parse(cota));
         if (!response.ok) {
             let mensagem = '';
             try { mensagem = (await response.json())?.mensagem || ''; } catch {}
