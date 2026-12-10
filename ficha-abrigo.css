@@ -709,6 +709,13 @@
 #modal-item #btn-ampliar-imagem-item[hidden] { display: none; }
 #modal-item #ai-item-ampliar { display: none; width: 100%; }
 #modal-item #ai-item-preview:not([hidden]) + #ai-item-ampliar { display: block; }
+@media (min-width: 768px) {
+    #modal-item #modal-preview {
+        width: clamp(132px, 12vw, 164px);
+        height: auto;
+        aspect-ratio: 1;
+    }
+}
 @media (max-width: 767px) {
     #modal-item #modal-preview {
         width: clamp(104px, 32vw, 136px);
