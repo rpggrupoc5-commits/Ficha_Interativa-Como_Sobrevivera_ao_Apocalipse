@@ -2060,7 +2060,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=controles-texto-alertas">
+    <link rel="stylesheet" href="central-mestre.css?v=ajuda-console-verde">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
         #modal-item .item-editor-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -2705,6 +2705,16 @@
                 </section>
                 <footer class="gm-console-dock" aria-label="Controles inferiores da Central do Mestre">
                     <div class="gm-dock-faders">
+                        <details class="gm-dock-ajuda">
+                            <summary><span class="gm-dock-ajuda-icone" aria-hidden="true">!</span>Como funcionam os controles</summary>
+                            <dl>
+                                <div><dt>Tamanho do texto</dt><dd>Ajusta as letras da Central do Mestre de 100% a 130%. O navegador salva a preferência.</dd></div>
+                                <div><dt>Discreto</dt><dd>Mantém os contadores visíveis, com os alertas de luz desativados.</dd></div>
+                                <div><dt>Mensagens</dt><dd>O botão Atender pisca quando há mensagens novas.</dd></div>
+                                <div><dt>Mensagens e pedidos</dt><dd>Também acende a luz verde de Pedidos quando há algo pendente.</dd></div>
+                                <div><dt>Rádio</dt><dd>Liga ou desliga o som do rádio. O seletor Alertas da mesa controla os avisos visuais.</dd></div>
+                            </dl>
+                        </details>
                         <label class="gm-dock-range" for="gm-dock-tamanho-texto">
                             <span>Tamanho do texto <output for="gm-dock-tamanho-texto">100%</output></span>
                             <input id="gm-dock-tamanho-texto" type="range" min="100" max="130" step="5" value="100" aria-label="Tamanho do texto">
