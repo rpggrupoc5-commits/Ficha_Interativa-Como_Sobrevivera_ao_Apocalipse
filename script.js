@@ -41,7 +41,8 @@ import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTr
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
-import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=2-cloudflare';
+import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=cotas';
+import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -601,6 +602,39 @@ function comprimirImagem(file) {
 }
 
 const LIMITE_IMAGEM_FIRESTORE = 900 * 1024;
+const LIMITE_UPLOAD_IMAGEM = 1024 * 1024;
+const AJUDA_UPLOAD_IA = 'Se a IA não gerar a imagem, baixe uma imagem da internet e use Fazer upload. Limite: 1 MB.';
+
+function contextoImagemDaFicha(slot) {
+    if (!slot || !fichaAtualId) return null;
+    const local = slot.dataset.abrigoSlot ? 'equip-' + slot.dataset.abrigoSlot
+        : slot.id === 'foto-personagem' ? 'retrato' : slot.id;
+    return { fichaId: fichaAtualId, local };
+}
+
+let consultandoCotaMestre = false;
+let totalCotaMestre = null;
+const cotaMestre = document.getElementById('gm-cota-imagem');
+function exibirCotaMestre(cota) {
+    if (!cotaMestre) return;
+    if (totalCotaMestre && cota.agora < totalCotaMestre.agora) return;
+    totalCotaMestre = cota;
+    cotaMestre.textContent = 'Imagens restantes hoje: ' + cota.global + ' de 170. Renovação diária às 21h no horário da Bahia.';
+}
+async function atualizarCotaMestre() {
+    if (!cotaMestre || !commEhMestre() || consultandoCotaMestre) return;
+    consultandoCotaMestre = true;
+    try {
+        exibirCotaMestre(await consultarCotaImagem(usuarioAtual, { acao: 'consultar' }));
+    } catch (erro) {
+        cotaMestre.textContent = erro.message;
+    } finally {
+        consultandoCotaMestre = false;
+    }
+}
+setInterval(() => {
+    if (!document.hidden && cotaMestre?.getClientRects().length) atualizarCotaMestre();
+}, 30000);
 
 function configurarGeradorImagemIA(prefixo, opcoes = {}) {
     const botao = document.getElementById(`ai-${prefixo}-generate`);
@@ -615,6 +649,94 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
     let arquivoGerado = null;
     let imagemComprimida = null;
     const nomeArquivo = opcoes.nomeArquivo || 'arte-apocalipse.png';
+    let revisao = 0;
+    let cotaAtual = null;
+    let instanteConsulta = 0;
+    let consultaEmAndamento = false;
+    let consultaPeriodica = 0;
+    let timer = null;
+    let gerando = false;
+    const contador = document.createElement('p');
+    contador.className = 'ai-image-status';
+    contador.hidden = !opcoes.contexto;
+    botao.before(contador);
+
+    function exibirCota() {
+        if (!opcoes.contexto || commEhMestre()) {
+            contador.hidden = true;
+            botao.disabled = gerando;
+            return;
+        }
+        contador.hidden = false;
+        if (!cotaAtual) {
+            botao.disabled = gerando;
+            return;
+        }
+
+        const agora = cotaAtual.agora + (performance.now() - instanteConsulta);
+        const tempoLocal = cotaAtual.renovaLocal;
+        const tempoGlobal = cotaAtual.renovaDia;
+        const diaEsgotado = !cotaAtual.global && tempoGlobal > agora;
+        const localEsgotado = !cotaAtual.local && !cotaAtual.extras && tempoLocal > agora;
+        const prazo = Math.max(diaEsgotado ? tempoGlobal : 0, localEsgotado ? tempoLocal : 0);
+        if (prazo) {
+            const horario = new Date(prazo).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            contador.textContent = 'Nova tentativa em ' + tempoParaTentar(prazo, agora) + ' (às ' + horario + '). ' + AJUDA_UPLOAD_IA;
+        } else {
+            const restantes = tempoLocal && tempoLocal <= agora ? 2 : cotaAtual.local;
+            contador.textContent = 'Tentativas restantes neste espaço: ' + restantes + ' de 2. Extras da ficha: ' + cotaAtual.extras
+                + '. Tentativas usadas hoje na ficha: ' + cotaAtual.usadasHoje + '.';
+        }
+        botao.disabled = gerando || Boolean(prazo);
+    }
+
+    function receberCota(cota) {
+        if (commEhMestre()) exibirCotaMestre(cota);
+        cotaAtual = cota;
+        instanteConsulta = performance.now();
+        exibirCota();
+    }
+
+    async function abrir() {
+        resetar();
+        if (timer) { clearInterval(timer); timer = null; }
+        const atual = ++revisao;
+        gerando = false;
+        cotaAtual = null;
+        contador.textContent = '';
+        exibirCota();
+        if (commEhMestre() || !opcoes.contexto) return;
+        contador.textContent = 'Consultando tentativas…';
+        acompanharCota();
+        await consultarLocal(atual);
+    }
+
+    async function consultarLocal(atual) {
+        const contexto = opcoes.contexto();
+        if (!contexto) return;
+        consultaEmAndamento = true;
+        consultaPeriodica = performance.now();
+        try {
+            const cota = await consultarCotaImagem(usuarioAtual, { acao: 'consultar', ...contexto });
+            if (atual === revisao && !gerando) receberCota(cota);
+        } catch (erro) {
+            if (atual === revisao && !cotaAtual) contador.textContent = erro.message;
+        } finally {
+            consultaEmAndamento = false;
+        }
+    }
+
+    function acompanharCota() {
+        if (timer || !opcoes.contexto || commEhMestre()) return;
+        timer = setInterval(() => {
+            if (!botao.getClientRects().length) { clearInterval(timer); timer = null; return; }
+            exibirCota();
+            if (!document.hidden && !gerando && !consultaEmAndamento && performance.now() - consultaPeriodica >= 30000) {
+                consultarLocal(revisao);
+            }
+        }, 1000);
+    }
+
     const resetar = (texto = '') => {
         arquivoGerado = null;
         imagemComprimida = null;
@@ -632,6 +754,10 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
             prompt.focus();
             return;
         }
+        const contexto = opcoes.contexto?.() || {};
+        const atual = ++revisao;
+        gerando = true;
+        exibirCota();
         botao.disabled = true;
         botaoUsar.disabled = true;
         botaoBaixar.disabled = true;
@@ -640,9 +766,17 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
         try {
             const blob = await gerarImagemApocalipse(
                 texto,
-                mensagem => { status.textContent = mensagem; },
-                () => usuarioAtual?.getIdToken()
+                mensagem => { if (atual === revisao) status.textContent = mensagem; },
+                () => usuarioAtual?.getIdToken(),
+                contexto,
+                cota => {
+                    if (commEhMestre()) exibirCotaMestre(cota);
+                    if (atual !== revisao) return;
+                    receberCota(cota);
+                    acompanharCota();
+                }
             );
+            if (atual !== revisao) return;
             const tipo = /^image\//i.test(blob.type) ? blob.type : 'image/png';
             const extensao = tipo.includes('jpeg') ? 'jpg' : tipo.split('/')[1]?.split(';')[0] || 'png';
             const arquivo = new File([blob], `arte-apocalipse.${extensao}`, { type: tipo });
@@ -650,6 +784,7 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
             if (new Blob([comprimida]).size > LIMITE_IMAGEM_FIRESTORE) {
                 throw new Error('A imagem ficou grande demais para a ficha. Gere novamente ou use um arquivo menor.');
             }
+            if (atual !== revisao) return;
             arquivoGerado = blob;
             imagemComprimida = comprimida;
             imagemPreview.src = comprimida;
@@ -659,9 +794,12 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
             status.textContent = 'Imagem pronta. Escolha “Usar imagem” para anexá-la ao item ou personagem.';
         } catch (erro) {
             console.error('Falha ao gerar imagem por IA:', erro);
-            status.textContent = erro.message || 'Não foi possível gerar a imagem. Tente novamente.';
+            if (atual === revisao) {
+                status.textContent = (erro.message || 'Não foi possível gerar a imagem.')
+                    + (opcoes.contexto ? ' ' + AJUDA_UPLOAD_IA : '');
+            }
         } finally {
-            botao.disabled = false;
+            if (atual === revisao) { gerando = false; exibirCota(); }
         }
     });
 
@@ -701,15 +839,19 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
         }
     });
 
-    return { resetar };
+    return { resetar, abrir };
 }
 
-window.abrirSeletor = function(callback) {
+window.abrirSeletor = function(callback, limiteArquivo = null) {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*,.gif,image/gif';
     input.onchange = async (e) => {
         const file = e.target.files[0]; if (!file) return;
+        if (limiteArquivo && file.size > limiteArquivo) {
+            alert('Escolha uma imagem de até 1 MB.');
+            return;
+        }
         const ehGif = arquivoEhGif(file);
         if (!((file.type || '').toLowerCase().startsWith('image/') || ehGif)) {
             alert("Selecione um arquivo de imagem válido."); return;
@@ -1565,6 +1707,7 @@ function abrirModalFoto(elemento) {
     imagemFotoBase64 = dadosAtuais.img || null;
     atualizarPreviewFoto();
     modalFoto.classList.remove('hidden');
+    controladorImagemFoto?.abrir();
 }
 
 function atualizarPreviewFoto() {
@@ -1802,15 +1945,17 @@ if (fotoContainer) {
 
 btnCancelarFoto.onclick = () => { tocarSom(audioCancelarItem); modalFoto.classList.add('hidden'); };
 btnUploadFoto.onclick = () => {
-    window.abrirSeletor((img) => { imagemFotoBase64 = img; atualizarPreviewFoto(); });
+    window.abrirSeletor((img) => { imagemFotoBase64 = img; atualizarPreviewFoto(); }, LIMITE_UPLOAD_IMAGEM);
 };
 
-configurarGeradorImagemIA('item', {
+const controladorImagemItem = configurarGeradorImagemIA('item', {
+    contexto: () => contextoImagemDaFicha(quadradoAtual),
     nomeArquivo: 'imagem-item-apocalipse.png',
     descricaoPadrao: () => [inputNome.value, inputDesc.value].filter(Boolean).join('. '),
     aoUsar: imagem => { imagemAtualBase64 = imagem; atualizarPreviewModal(); }
 });
-configurarGeradorImagemIA('foto', {
+const controladorImagemFoto = configurarGeradorImagemIA('foto', {
+    contexto: () => ({ fichaId: fichaAtualId, local: 'retrato' }),
     nomeArquivo: 'retrato-apocalipse.png',
     descricaoPadrao: () => [inputFotoNome.value, inputFotoDesc.value].filter(Boolean).join('. '),
     aoUsar: imagem => { imagemFotoBase64 = imagem; atualizarPreviewFoto(); }
@@ -1927,11 +2072,12 @@ function abrirModal(q, dados = null) {
     atualizarPesoTotalModal();
     atualizarPreviewModal();
     modal.classList.remove('hidden');
+    controladorImagemItem?.abrir();
 }
 
 btnCancelar.onclick = () => { tocarSom(audioCancelarItem); modal.classList.add('hidden'); };
 btnUpload.onclick = () => {
-    window.abrirSeletor((img) => { imagemAtualBase64 = img; atualizarPreviewModal(); });
+    window.abrirSeletor((img) => { imagemAtualBase64 = img; atualizarPreviewModal(); }, LIMITE_UPLOAD_IMAGEM);
 };
 
 btnExcluir.onclick = () => {
@@ -3266,6 +3412,7 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
         const corpo = document.createElement('div');
         corpo.className = 'gm-ficha-expansivel-corpo';
         if (detalhesSaude) corpo.append(detalhesSaude);
+        if (ficha.tipo !== 'pdm') corpo.append(criarPainelExtraImagem(idFicha, () => usuarioAtual));
         corpo.append(retrato, conteudo);
         expansivel.append(resumo, corpo);
         expansivel.addEventListener('toggle', () => {
@@ -6149,6 +6296,7 @@ function configurarNavegacaoCentralMestre() {
         titulo.hidden = destino !== visao;
         voltar.hidden = destino === visao;
         central.dataset.activePanel = destino.id;
+        if (destino.id === 'gm-painel-loot') atualizarCotaMestre();
         for (const atalho of atalhos) {
             const ativo = atalho.getAttribute('aria-controls') === destino.id;
             atalho.setAttribute('aria-pressed', String(ativo));
