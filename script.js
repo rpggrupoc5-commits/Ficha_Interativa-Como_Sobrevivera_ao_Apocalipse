@@ -42,7 +42,7 @@ import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './li
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=cotas';
-import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js';
+import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -603,7 +603,7 @@ function comprimirImagem(file) {
 
 const LIMITE_IMAGEM_FIRESTORE = 900 * 1024;
 const LIMITE_UPLOAD_IMAGEM = 1024 * 1024;
-const AJUDA_UPLOAD_IA = 'Se a IA não gerar a imagem, baixe uma imagem da internet e use Fazer upload. Limite: 1 MB.';
+const AJUDA_UPLOAD_IA = 'Faça upload de uma imagem de até 1 MB ou peça mais créditos ao Mestre.';
 
 function contextoImagemDaFicha(slot) {
     if (!slot || !fichaAtualId) return null;
@@ -3112,10 +3112,16 @@ function criarEditorSaudeMestre(idFicha) {
             <label class="gm-estado-doente"><input type="checkbox" data-doente> <span>Doente</span></label>
         </div>
         <div class="gm-saude-detalhes">
-            <details><summary>Condição de saúde</summary><div data-condicoes></div><button type="button" data-adicionar-condicao>+ Condição</button></details>
-            <button type="button" data-bloquear disabled>Carregando permissão…</button>
-            <details data-historico><summary>Histórico de edições</summary><button type="button" data-apagar-historico>Excluir histórico</button><ol></ol></details>
-            <p data-retorno role="status"></p>
+            <details class="gm-ficha-controle">
+                <summary><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i><span>Condições de saúde</span></summary>
+                <div class="gm-ficha-controle-corpo"><div data-condicoes></div><button type="button" data-adicionar-condicao>+ Adicionar condição</button></div>
+            </details>
+            <details class="gm-ficha-controle" data-historico>
+                <summary><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>Histórico de edições</span></summary>
+                <div class="gm-ficha-controle-corpo"><ol></ol><button type="button" data-apagar-historico>Excluir histórico</button></div>
+            </details>
+            <button class="gm-ficha-permissao" type="button" data-bloquear disabled><i class="fa-solid fa-lock" aria-hidden="true"></i><span>Carregando permissão…</span></button>
+            <p class="gm-ficha-controle-status" data-retorno role="status"></p>
         </div>`;
     const selecionar = seletor => painel.querySelector(seletor);
     const retorno = selecionar('[data-retorno]');
@@ -3279,7 +3285,7 @@ function criarEditorSaudeMestre(idFicha) {
         veneno.checked = lista.some(item => item.id === SAUDE_ID_VENENO);
         doente.checked = lista.some(item => item.id === SAUDE_ID_DOENTE);
         bloquear.disabled = false;
-        bloquear.textContent = dados.edicaoBloqueada ? 'Desbloquear edição' : 'Bloquear edição';
+        bloquear.querySelector('span').textContent = dados.edicaoBloqueada ? 'Desbloquear edição' : 'Bloquear edição';
         renderizarCondicoes(lista);
     }, () => { retorno.textContent = 'Não foi possível acompanhar os dados da ficha.'; });
     encerrarCartoesSaude.add(() => { pararFicha(); pararHistorico?.(); });
@@ -3408,15 +3414,21 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
         const expansivel = document.createElement('details');
         expansivel.className = 'gm-ficha-expansivel';
         const resumo = document.createElement('summary');
-        resumo.textContent = 'Abrir ficha completa e controles';
+        resumo.innerHTML = '<i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Abrir ficha e controles</span>';
+        const rotuloResumo = resumo.querySelector('span');
         const corpo = document.createElement('div');
         corpo.className = 'gm-ficha-expansivel-corpo';
-        if (detalhesSaude) corpo.append(detalhesSaude);
-        if (ficha.tipo !== 'pdm') corpo.append(criarPainelExtraImagem(idFicha, () => usuarioAtual));
+        if (detalhesSaude) {
+            if (ficha.tipo !== 'pdm') {
+                const creditos = criarPainelExtraImagem(idFicha, () => usuarioAtual);
+                detalhesSaude.insertBefore(creditos, detalhesSaude.querySelector('[data-bloquear]'));
+            }
+            corpo.append(detalhesSaude);
+        }
         corpo.append(retrato, conteudo);
         expansivel.append(resumo, corpo);
         expansivel.addEventListener('toggle', () => {
-            resumo.textContent = expansivel.open ? 'Recolher ficha' : 'Abrir ficha completa e controles';
+            rotuloResumo.textContent = expansivel.open ? 'Recolher ficha' : 'Abrir ficha e controles';
             if (!expansivel.open) expansivel.querySelectorAll('details[open]').forEach(item => { item.open = false; });
         });
         card.append(expansivel);
