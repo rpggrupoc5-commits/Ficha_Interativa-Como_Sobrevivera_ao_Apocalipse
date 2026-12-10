@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Como Sobreviver ao Apocalipse</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="marca/icone-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="marca/icone-180.png">
+    <link rel="manifest" href="manifest.webmanifest">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Barlow+Condensed:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
     <style>
@@ -2111,7 +2114,7 @@
             #modal-item .item-editor-mover { grid-template-columns: minmax(0, 1fr); }
         }
     </style>
-    <link rel="stylesheet" href="ficha-abrigo.css?v=mochila-diario-desktop">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=arte-cabecalho">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2738,7 +2741,9 @@
             <p id="ficha-bloqueio-aviso" hidden class="ficha-bloqueio-aviso" role="status">Edição bloqueada pelo Mestre. Você ainda pode consultar esta ficha.</p>
             <header class="abrigo-barra">
                 <div class="ficha-barra-identidade px-3">
-                    <h1 class="abrigo-marca"><span class="abrigo-marca-inicio">Como Sobreviver ao</span> <span class="abrigo-marca-titulo">Apocalipse</span></h1>
+                    <h1 class="abrigo-marca">
+                        <img src="marca/cabecalho-704.jpg" srcset="marca/cabecalho-704.jpg 704w, marca/cabecalho-1408.jpg 1408w" sizes="(max-width: 420px) 90vw, (max-width: 1023px) 384px, 320px" width="704" height="384" alt="Como Sobreviver ao Apocalipse">
+                    </h1>
                     <span id="ficha-email-conta" class="ficha-barra-email" hidden></span>
                 </div>
                 <div class="flex gap-2 w-full md:w-auto justify-center">
