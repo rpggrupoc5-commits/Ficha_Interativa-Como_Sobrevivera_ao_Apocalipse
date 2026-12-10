@@ -1426,6 +1426,9 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('walkie-led').removeAttribute('data-mensagem-pendente');
         commLidasJogador.clear();
         radioMestre?.reiniciar();
+        pararListenerSolicitacoesMestre();
+        pararListenerTransferenciasMestre?.();
+        pararListenerTransferenciasMestre = null;
         trilhaMestre?.reiniciar();
         ultimoArquivoGrandeTrilha = null;
         trilhaJogador?.atualizar(null);
@@ -3947,6 +3950,7 @@ async function carregarDashboardMestre() {
         iniciarListenerTransferenciasMestre();
         lista.innerHTML = '';
         const docs = [...snapshot.docs].sort((a,b) => (a.data().nome || '').localeCompare(b.data().nome || '', 'pt-BR'));
+        void carregarSolicitacoesPendentes(docs);
         preencherDestinosLoot(docs);
         const dadosMestre = await getDoc(dadosMestreRef).catch(erro => console.error('Cor do Mestre indisponível:', erro));
         preencherFichasDaPersonalizacao(docs, dadosMestre?.data()?.temaDados);
@@ -3957,7 +3961,6 @@ async function carregarDashboardMestre() {
         for (const d of docs) {
             lista.appendChild(await criarCardFicha(d.id, d.data(), true));
         }
-        await carregarSolicitacoesPendentes();
     } catch (e) {
         console.error('Erro ao carregar painel do mestre:', e);
         lista.innerHTML = `<p class="text-red-800 col-span-full font-bold text-lg">Erro ao carregar fichas (${e.code || 'erro'}): ${e.message}</p>`;
@@ -4004,75 +4007,99 @@ function gerarLinkConvite(idFicha) {
     }
 }
 
-async function carregarSolicitacoesPendentes() {
+const listenersSolicitacoesMestre = [];
+let revisaoSolicitacoesMestre = 0;
+
+function pararListenerSolicitacoesMestre() {
+    revisaoSolicitacoesMestre++;
+    for (const parar of listenersSolicitacoesMestre.splice(0)) parar();
+}
+
+async function carregarSolicitacoesPendentes(fichas) {
     const container = document.getElementById('solicitacoes-mestre');
-    if (!container) return;
+    if (!container || !commEhMestre()) return;
 
+    pararListenerSolicitacoesMestre();
+    const revisao = revisaoSolicitacoesMestre;
     container.innerHTML = '<p class="text-[#111] text-lg">Buscando solicitações...</p>';
-
     try {
-        const fichasSnap = await getDocs(collection(db, 'fichas'));
-        const todas = [];
+        const listaFichas = fichas || (await getDocs(collection(db, 'fichas'))).docs;
+        if (revisao !== revisaoSolicitacoesMestre || !commEhMestre()) return;
+        const porFicha = new Map();
+        const falhas = new Set();
 
-        for (const fichaDoc of fichasSnap.docs) {
-            try {
-                const solSnap = await getDocs(collection(db, 'fichas', fichaDoc.id, 'solicitacoes'));
-                solSnap.forEach(s => {
-                    const data = s.data();
-                    if (data.status === 'pendente') {
-                        todas.push({
-                            fichaId: fichaDoc.id,
-                            fichaNome: fichaDoc.data().nome || 'Sem nome',
-                            uidConvidado: s.id,
-                            ...data
-                        });
-                    }
-                });
-            } catch (errFicha) {
-                console.warn("Erro ao ler solicitações da ficha " + fichaDoc.id, errFicha);
+        const renderizar = () => {
+            if (revisao !== revisaoSolicitacoesMestre || porFicha.size !== listaFichas.length) return;
+            const todas = listaFichas.flatMap(ficha => porFicha.get(ficha.id));
+            renderizarSolicitacoesMestre(container, todas);
+            if (falhas.size) {
+                const aviso = document.createElement('p');
+                aviso.className = 'text-[#a6211e] text-lg font-bold';
+                aviso.textContent = 'Alguns pedidos de acesso não carregaram. Atualize a lista para tentar novamente.';
+                if (todas.length) container.prepend(aviso);
+                else container.replaceChildren(aviso);
             }
+        };
+
+        for (const ficha of listaFichas) {
+            const pendentes = query(collection(db, 'fichas', ficha.id, 'solicitacoes'), where('status', '==', 'pendente'));
+            const parar = onSnapshot(pendentes, retrato => {
+                porFicha.set(ficha.id, retrato.docs.map(pedido => ({
+                    fichaId: ficha.id,
+                    fichaNome: ficha.data().nome || 'Sem nome',
+                    uidConvidado: pedido.id
+                })));
+                renderizar();
+            }, erro => {
+                console.warn('Erro ao acompanhar pedidos da ficha ' + ficha.id, erro);
+                falhas.add(ficha.id);
+                porFicha.set(ficha.id, []);
+                renderizar();
+            });
+            listenersSolicitacoesMestre.push(parar);
         }
-
-        container.innerHTML = '';
-
-        atualizarContagemPedidosCentral('acessos', todas.length);
-        if (todas.length === 0) {
-            container.innerHTML = '<p class="text-[#111] text-lg font-bold">Nenhuma solicitação pendente no momento.</p>';
-            return;
-        }
-
-        todas.forEach(sol => {
-            const linha = document.createElement('div');
-            linha.className = 'flex flex-col md:flex-row md:items-center justify-between gap-3 rounded border-2 border-[#7a4e32] bg-white/90 p-4';
-
-            const dados = document.createElement('div');
-            dados.className = 'min-w-0';
-
-            const nome = document.createElement('p');
-            nome.className = 'font-bold text-[#211b17] text-lg';
-            nome.textContent = `Ficha: ${sol.fichaNome}`;
-
-            const uid = document.createElement('p');
-            uid.className = 'text-[#211b17] font-bold mt-1 break-all text-base';
-            uid.textContent = `UID do Convidado: ${sol.uidConvidado}`;
-
-            dados.append(nome, uid);
-
-            const acoes = document.createElement('div');
-            acoes.className = 'flex flex-wrap gap-2 mt-2 md:mt-0';
-
-            acoes.append(criarBotaoPainel('APROVAR (EDITAR)', 'btn-verde text-base', () => { tocarSom(audioClique); aprovarSolicitacao(sol.fichaId, sol.uidConvidado, 'editar'); }));
-            acoes.append(criarBotaoPainel('APROVAR (VER)', 'btn-azul text-base', () => { tocarSom(audioClique); aprovarSolicitacao(sol.fichaId, sol.uidConvidado, 'visualizar'); }));
-            acoes.append(criarBotaoPainel('RECUSAR', 'btn-perigo text-base', () => { tocarSom(audioSairPainel); recusarSolicitacao(sol.fichaId, sol.uidConvidado); }));
-
-            linha.append(dados, acoes);
-            container.appendChild(linha);
-        });
-
-    } catch (e) {
-        console.error('Erro ao carregar solicitações:', e);
-        container.innerHTML = `<p class="text-red-800 font-bold text-lg">Erro ao buscar solicitações (${e.code || 'erro'}): ${e.message}</p>`;
+        if (!listaFichas.length) renderizar();
+    } catch (erro) {
+        if (revisao !== revisaoSolicitacoesMestre) return;
+        console.error('Erro ao carregar solicitações:', erro);
+        container.textContent = 'Não foi possível acompanhar os pedidos de acesso. Atualize a lista para tentar novamente.';
     }
+}
+
+function renderizarSolicitacoesMestre(container, todas) {
+    container.replaceChildren();
+    atualizarContagemPedidosCentral('acessos', todas.length);
+    if (!todas.length) {
+        container.innerHTML = '<p class="text-[#111] text-lg font-bold">Nenhuma solicitação pendente no momento.</p>';
+        return;
+    }
+    todas.forEach(sol => {
+        const linha = document.createElement('div');
+        linha.className = 'flex flex-col md:flex-row md:items-center justify-between gap-3 rounded border-2 border-[#7a4e32] bg-white/90 p-4';
+
+        const dados = document.createElement('div');
+        dados.className = 'min-w-0';
+
+        const nome = document.createElement('p');
+        nome.className = 'font-bold text-[#211b17] text-lg';
+        nome.textContent = `Ficha: ${sol.fichaNome}`;
+
+        const uid = document.createElement('p');
+        uid.className = 'text-[#211b17] font-bold mt-1 break-all text-base';
+        uid.textContent = `UID do Convidado: ${sol.uidConvidado}`;
+
+        dados.append(nome, uid);
+
+        const acoes = document.createElement('div');
+        acoes.className = 'flex flex-wrap gap-2 mt-2 md:mt-0';
+
+        acoes.append(criarBotaoPainel('APROVAR (EDITAR)', 'btn-verde text-base', () => { tocarSom(audioClique); aprovarSolicitacao(sol.fichaId, sol.uidConvidado, 'editar'); }));
+        acoes.append(criarBotaoPainel('APROVAR (VER)', 'btn-azul text-base', () => { tocarSom(audioClique); aprovarSolicitacao(sol.fichaId, sol.uidConvidado, 'visualizar'); }));
+        acoes.append(criarBotaoPainel('RECUSAR', 'btn-perigo text-base', () => { tocarSom(audioSairPainel); recusarSolicitacao(sol.fichaId, sol.uidConvidado); }));
+
+        linha.append(dados, acoes);
+        container.appendChild(linha);
+    });
 }
 
 async function aprovarSolicitacao(fichaId, uidConvidado, permissao) {
@@ -4088,7 +4115,6 @@ async function aprovarSolicitacao(fichaId, uidConvidado, permissao) {
             respondidoEm: new Date().toISOString()
         }, { merge: true });
         alert(`Acesso aprovado como ${permissao}.`);
-        carregarSolicitacoesPendentes();
         carregarDashboardMestre();
     } catch (e) {
         console.error("Erro ao aprovar:", e);
@@ -4134,7 +4160,6 @@ async function recusarSolicitacao(fichaId, uidConvidado) {
             respondidoEm: new Date().toISOString()
         }, { merge: true });
         alert('Solicitação recusada.');
-        carregarSolicitacoesPendentes();
     } catch (e) {
         console.error("Erro ao recusar:", e);
         alert(`Erro ao recusar (${e.code || 'erro'}): ${e.message}`);
