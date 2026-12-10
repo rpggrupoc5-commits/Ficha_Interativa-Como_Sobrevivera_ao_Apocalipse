@@ -22,18 +22,28 @@
     background: linear-gradient(160deg,#1e211b,#0b0d0b 65%);
     box-shadow: inset 0 2px #ffffff13;
 }
-.abrigo-barra .ficha-barra-identidade { flex-wrap: wrap; align-items: center; gap: 10px 24px; }
-.abrigo-marca {
-    width: clamp(250px, 27vw, 320px);
-    max-width: 100%;
+.jogo-banner {
+    flex: 0 0 100%;
+    min-width: 0;
+    width: 100%;
     margin: 0;
 }
-.abrigo-marca img {
+.jogo-banner img {
     display: block;
     width: 100%;
     height: auto;
+    aspect-ratio: 3 / 1;
+    object-fit: cover;
+    object-position: center 30%;
     border: 1px solid #615b4e;
     border-radius: 8px;
+}
+.jogo-banner-painel { margin-bottom: clamp(14px, 2vw, 24px); }
+@media (max-width: 1023px) {
+    .jogo-banner img { aspect-ratio: 9 / 4; }
+}
+@media (max-width: 639px) {
+    .jogo-banner img { aspect-ratio: 8 / 5; }
 }
 .abrigo-barra .ficha-barra-email { color: var(--abrigo-suave); }
 .abrigo-barra button { min-height: 38px; }
@@ -589,7 +599,6 @@
     body:has(#area-ficha:not(.hidden)) { --abrigo-nav-reserva: 70px; }
     #area-ficha { padding-bottom: calc(var(--abrigo-nav-reserva) + 4px + env(safe-area-inset-bottom)); }
     .abrigo-barra { gap: 10px; padding: 9px 10px; }
-    .abrigo-barra .ficha-barra-identidade { gap: 4px 12px; text-align: left; }
     #area-ficha .abrigo-barra button {
         font-size: 1rem;
         min-height: 34px;
@@ -677,13 +686,6 @@
         justify-content: center;
         text-align: center;
     }
-    .abrigo-marca {
-        flex-basis: 100%;
-        width: 100%;
-        max-width: 384px;
-        margin-inline: auto;
-    }
-    .abrigo-barra .ficha-barra-email { flex-basis: 100%; }
     .abrigo-main[data-abrigo-view="ficha"] .abrigo-retrato {
         height: auto;
         background: #111410c9;
