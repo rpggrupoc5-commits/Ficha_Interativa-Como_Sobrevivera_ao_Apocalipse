@@ -1726,7 +1726,7 @@
         @media (max-width: 767px) {
             .ficha-barra-identidade { justify-content: center; text-align: center; }
         }
-        #dashboard-mestre .gm-dashboard-header h1 { color: #f2f7ff !important; font-size: clamp(1.65rem, 5vw, 3.8rem) !important; line-height: 1; }
+        #dashboard-mestre .gm-dashboard-header h1 { color: #f2f7ff !important; font-size: calc(clamp(1.65rem, 5vw, 3.8rem) * var(--gm-escala-texto, 1)) !important; line-height: 1; }
         #dashboard-mestre .gm-dashboard-header p { margin-top: 8px; color: #bfdbf0 !important; font-size: clamp(.85rem, 2vw, 1.1rem); }
         #dashboard-mestre .gm-dashboard-header > div:last-child { width: auto; flex: none; }
         #dashboard-mestre .gm-dashboard-header button { min-height: 44px; }
@@ -1739,7 +1739,7 @@
         }
         #dashboard-mestre [hidden] { display: none !important; }
         #dashboard-mestre button:focus-visible { outline: 2px solid #9acaff; outline-offset: -3px; }
-        #dashboard-mestre .gm-navigation-heading h2, #dashboard-mestre .gm-players-title h2 { font-size: clamp(1.5rem, 3vw, 2rem); color: #edf4fd !important; }
+        #dashboard-mestre .gm-navigation-heading h2, #dashboard-mestre .gm-players-title h2 { font-size: calc(clamp(1.5rem, 3vw, 2rem) * var(--gm-escala-texto, 1)); color: #edf4fd !important; }
         #dashboard-mestre .gm-overview-heading p { color: #c6d9eb; }
         #dashboard-mestre .gm-tab-count { padding: 2px 7px; border-radius: 999px; background: #9e3f35; font-size: .78rem; }
         #dashboard-mestre .gm-overview-grid {
@@ -2060,7 +2060,7 @@
             text-decoration: underline;
         }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=contador-e-setas">
+    <link rel="stylesheet" href="central-mestre.css?v=controles-texto-alertas">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
         #modal-item .item-editor-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -2705,14 +2705,16 @@
                 </section>
                 <footer class="gm-console-dock" aria-label="Controles inferiores da Central do Mestre">
                     <div class="gm-dock-faders">
-                        <label class="gm-dock-range" for="gm-dock-brilho">
-                            <span>Brilho do visor <output for="gm-dock-brilho">100%</output></span>
-                            <input id="gm-dock-brilho" type="range" min="65" max="125" value="100" aria-label="Brilho do visor de mensagens">
+                        <label class="gm-dock-range" for="gm-dock-tamanho-texto">
+                            <span>Tamanho do texto <output for="gm-dock-tamanho-texto">100%</output></span>
+                            <input id="gm-dock-tamanho-texto" type="range" min="100" max="130" step="5" value="100" aria-label="Tamanho do texto">
                         </label>
-                        <label class="gm-dock-range" for="gm-dock-luz">
-                            <span>Luz do painel <output for="gm-dock-luz">70%</output></span>
-                            <input id="gm-dock-luz" type="range" min="20" max="100" value="70" aria-label="Intensidade das luzes do painel">
-                        </label>
+                        <fieldset class="gm-dock-alertas">
+                            <legend>Alertas da mesa</legend>
+                            <label><input type="radio" name="gm-dock-alertas" value="discreto"><span>Discreto</span></label>
+                            <label><input type="radio" name="gm-dock-alertas" value="mensagens"><span>Mensagens</span></label>
+                            <label><input type="radio" name="gm-dock-alertas" value="todos" checked><span>Mensagens e pedidos</span></label>
+                        </fieldset>
                     </div>
                     <nav class="gm-dock-levers" aria-label="Atalhos do painel">
                         <button type="button" class="gm-dock-lever" data-gm-open="visao" aria-controls="gm-painel-visao" aria-pressed="true">
@@ -3175,7 +3177,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=contador-e-setas"
+    <script type="module" src="script.js?v=controles-texto-alertas"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

@@ -6568,22 +6568,44 @@ function configurarNavegacaoCentralMestre() {
 
 function configurarControlesDockMestre() {
     const central = document.getElementById('dashboard-mestre');
-    const shell = central?.querySelector('.gm-dashboard-shell');
-    if (!shell) return;
-    const vincularFaixa = (seletor, saidaSeletor, variavel, padrao) => {
-        const controle = central.querySelector(seletor);
-        if (!controle) return;
-        const saida = central.querySelector(saidaSeletor);
-        const aplicar = () => {
-            const valor = Number(controle.value) || padrao;
-            if (saida) saida.textContent = `${valor}%`;
-            shell.style.setProperty(variavel, String(valor / 100));
+    if (!central) return;
+    const tamanho = central.querySelector('#gm-dock-tamanho-texto');
+    const saida = central.querySelector('output[for="gm-dock-tamanho-texto"]');
+    const modos = [...central.querySelectorAll('input[name="gm-dock-alertas"]')];
+    const chave = 'central-mestre-controles';
+    let preferencias;
+    try {
+        preferencias = JSON.parse(localStorage.getItem(chave));
+    } catch {
+        // Os controles continuam funcionando na página com o armazenamento indisponível.
+    }
+
+    if (tamanho && saida && modos.length) {
+        const tamanhoSalvo = Number(preferencias?.tamanho);
+        if (tamanhoSalvo >= Number(tamanho.min) && tamanhoSalvo <= Number(tamanho.max)) {
+            tamanho.value = String(tamanhoSalvo);
+        }
+        const modoSalvo = modos.find(modo => modo.value === preferencias?.alertas);
+        if (modoSalvo) modoSalvo.checked = true;
+
+        const aplicar = (salvar) => {
+            const valor = Number(tamanho.value);
+            const alertas = modos.find(modo => modo.checked)?.value || 'todos';
+            saida.value = valor + '%';
+            tamanho.setAttribute('aria-valuetext', saida.value);
+            central.style.setProperty('--gm-escala-texto', String(valor / 100));
+            central.toggleAttribute('data-gm-texto-ampliado', valor > 100);
+            central.dataset.gmAlertas = alertas;
+            if (salvar) {
+                try { localStorage.setItem(chave, JSON.stringify({ tamanho: valor, alertas })); }
+                catch { /* A preferência já foi aplicada nesta página. */ }
+            }
         };
-        controle.addEventListener('input', aplicar);
-        aplicar();
-    };
-    vincularFaixa('#gm-dock-brilho', '.gm-dock-range output[for="gm-dock-brilho"]', '--gm-screen-brightness', 100);
-    vincularFaixa('#gm-dock-luz', '.gm-dock-range output[for="gm-dock-luz"]', '--gm-panel-light', 70);
+        tamanho.addEventListener('input', () => aplicar(false));
+        tamanho.addEventListener('change', () => aplicar(true));
+        for (const modo of modos) modo.addEventListener('change', () => aplicar(true));
+        aplicar(false);
+    }
 
     const botaoSom = central.querySelector('#gm-dock-radio-power');
     const controleSom = central.querySelector('#gm-radio-mestre [data-radio-som]');
@@ -6616,6 +6638,14 @@ function atualizarContagemPedidosCentral(tipo, quantidade) {
     const total = Number(acessos || 0) + Number(transferencias || 0);
     selo.hidden = total === 0;
     selo.textContent = String(total);
+    const central = status.closest('#dashboard-mestre');
+    central?.toggleAttribute('data-gm-pedidos-pendentes', total > 0);
+    const atalho = central?.querySelector('.gm-dock-lever[data-gm-open="pedidos"]');
+    if (atalho) {
+        const rotulo = total === 1 ? 'Pedidos, 1 pendente' : 'Pedidos, ' + total + ' pendentes';
+        if (total > 0) atalho.setAttribute('aria-label', rotulo);
+        else atalho.removeAttribute('aria-label');
+    }
     if (total > 0) {
         status.textContent = total === 1 ? '1 pedido pendente' : total + ' pedidos pendentes';
     } else if (acessos !== undefined && transferencias !== undefined) {
