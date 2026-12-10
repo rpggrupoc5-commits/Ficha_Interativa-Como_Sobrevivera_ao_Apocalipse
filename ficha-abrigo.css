@@ -24,24 +24,16 @@
 }
 .abrigo-barra .ficha-barra-identidade { flex-wrap: wrap; align-items: center; gap: 10px 24px; }
 .abrigo-marca {
-    display: grid;
-    justify-items: start;
-    gap: .2em;
-    padding: .15em 0 .18em 12px;
-    border-left: 4px solid #a5222a;
-    line-height: 1;
-    text-transform: uppercase;
+    width: clamp(250px, 27vw, 320px);
+    max-width: 100%;
+    margin: 0;
 }
-.abrigo-marca-inicio {
-    font: 700 clamp(.85rem, 1.65vw, 1.25rem)/1.18 'Special Elite', monospace;
-    letter-spacing: .06em;
-    color: #f1dfba;
-}
-.abrigo-marca-titulo {
-    font: 700 clamp(2.55rem, 4.8vw, 4.35rem)/.98 'Oswald', sans-serif;
-    letter-spacing: .06em;
-    color: #e84e50;
-    text-shadow: 0 2px #741b20, 0 4px 9px #0009;
+.abrigo-marca img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid #615b4e;
+    border-radius: 8px;
 }
 .abrigo-barra .ficha-barra-email { color: var(--abrigo-suave); }
 .abrigo-barra button { min-height: 38px; }
@@ -687,13 +679,11 @@
     }
     .abrigo-marca {
         flex-basis: 100%;
-        justify-items: center;
-        border-left: 0;
-        padding: 4px 0 7px;
+        width: 100%;
+        max-width: 384px;
         margin-inline: auto;
     }
-    .abrigo-marca-inicio { font-size: clamp(.88rem, 3.9vw, 1.3rem); }
-    .abrigo-marca-titulo { font-size: clamp(2.25rem, 10vw, 4rem); }
+    .abrigo-barra .ficha-barra-email { flex-basis: 100%; }
     .abrigo-main[data-abrigo-view="ficha"] .abrigo-retrato {
         height: auto;
         background: #111410c9;

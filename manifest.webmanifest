@@ -1,0 +1,23 @@
+{
+  "name": "Como Sobreviver ao Apocalipse",
+  "short_name": "Apocalipse",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111210",
+  "theme_color": "#111210",
+  "icons": [
+    {
+      "src": "marca/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "marca/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
