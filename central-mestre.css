@@ -1023,7 +1023,7 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
     padding: 12px;
     border-inline-start: 3px solid var(--gm-ouro);
 }
-#dashboard-mestre .gm-overview-link strong { display: block; font-size: clamp(1.08rem, 2vw, 1.35rem); line-height: 1.2; }
+#dashboard-mestre .gm-overview-link strong { display: block; font-size: calc(clamp(1.08rem, 2vw, 1.35rem) * var(--gm-escala-texto, 1)); line-height: 1.2; }
 #dashboard-mestre .gm-overview-link small {
     margin-top: 4px;
     color: var(--gm-marfim);
@@ -1091,13 +1091,13 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
     #dashboard-mestre #gm-painel-visao .gm-overview-link strong {
         color: inherit;
         font-family: 'Barlow Condensed', sans-serif;
-        font-size: 1.375rem;
+        font-size: calc(1.375rem * var(--gm-escala-texto, 1));
         font-weight: 600;
         letter-spacing: .015em;
     }
 
     #dashboard-mestre #gm-painel-visao .gm-overview-link small {
-        font-size: 1.0625rem;
+        font-size: calc(1.0625rem * var(--gm-escala-texto, 1));
         line-height: 1.25;
         color: inherit;
         font-weight: 400;
@@ -1428,7 +1428,7 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 #resultado-loot .botao-fechar { margin-inline-start: auto; margin-bottom: 6px; }
 
 
-#dashboard-mestre .gm-radio[data-nao-lidas] button.gm-radio-atender:not(:disabled) {
+#dashboard-mestre:not(:where([data-gm-alertas="discreto"])) .gm-radio[data-nao-lidas] button.gm-radio-atender:not(:disabled) {
     --gm-botoes-face: linear-gradient(#ea3136, #ae161f 55%, #6e1019);
     --gm-botoes-borda: #ff9696;
     background: var(--gm-botoes-face) !important;
@@ -1446,7 +1446,7 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
     outline-offset: -2px;
 }
 @media (prefers-reduced-motion: reduce) {
-    #dashboard-mestre .gm-radio[data-nao-lidas] button.gm-radio-atender:not(:disabled) { animation: none; }
+    #dashboard-mestre:not(:where([data-gm-alertas="discreto"])) .gm-radio[data-nao-lidas] button.gm-radio-atender:not(:disabled) { animation: none; }
 }
 #dashboard-mestre .gm-saude-ficha {
     margin: 0 12px 12px;
@@ -1460,14 +1460,14 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 #dashboard-mestre .gm-saude-ficha h4 { margin: 0 0 8px; color: #d7e6b1; font: 700 1.1rem/1.2 'Oswald', sans-serif; text-transform: uppercase; }
 #dashboard-mestre .gm-saude-ficha h4 i { color: #d34b40; margin-right: 5px; }
 #dashboard-mestre .gm-saude-pv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-#dashboard-mestre .gm-saude-ficha label { display: grid; gap: 4px; font-weight: 700; font-size: .95rem; }
+#dashboard-mestre .gm-saude-ficha label { display: grid; gap: 4px; font-weight: 700; font-size: calc(.95rem * var(--gm-escala-texto, 1)); }
 #dashboard-mestre .gm-saude-ficha input, #dashboard-mestre .gm-saude-ficha select {
     width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #8d7b52; border-radius: 5px;
     padding: 6px 8px; background: #101711; color: #fff8e8; font: 600 1rem/1.2 'Barlow Condensed', sans-serif;
 }
 #dashboard-mestre .gm-pv-status { --pv-color:#a8a29e; --pv-speed:3.2s; margin-top: 9px; padding: 7px; overflow: hidden; border: 1px solid #50624c; border-radius: 7px; background: #07120e; color: #f6f1e7; }
 #dashboard-mestre .gm-pv-status-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-#dashboard-mestre .gm-pv-status-cabecalho strong { color: var(--pv-color); font: 700 1.05rem/1.1 'Oswald', sans-serif; letter-spacing: .03em; }
+#dashboard-mestre .gm-pv-status-cabecalho strong { color: var(--pv-color); font: 700 calc(1.05rem * var(--gm-escala-texto, 1))/1.1 'Oswald', sans-serif; letter-spacing: .03em; }
 #dashboard-mestre .gm-pv-status-cabecalho span { color: #eee8d8; font-weight: 700; }
 #dashboard-mestre .gm-pv-status-ecg { height: 31px; margin-top: 4px; overflow: hidden; background: repeating-linear-gradient(to bottom, transparent 0 7px, color-mix(in srgb, var(--pv-color) 14%, transparent) 7px 8px); }
 #dashboard-mestre .gm-pv-status-linha { display: block; width: 200%; height: 100%; animation: gm-pv-status-deslizar var(--pv-speed) linear infinite; }
@@ -1590,7 +1590,7 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 @media(prefers-reduced-motion:reduce){.ai-image-generator button{transition:none}}
 
 /* Console dock: botões ligados à navegação e ao rádio existentes. */
-#dashboard-mestre .gm-console-dock{--gm-lamp-opacity:var(--gm-panel-light,.7);position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(170px,.85fr) minmax(0,1.8fr) minmax(170px,.75fr);gap:clamp(12px,2vw,26px);align-items:center;margin:18px -4px -4px;padding:clamp(14px,2vw,24px);overflow:hidden;border:1px solid #a8ada6;border-bottom-color:#4e4742;border-radius:10px 10px 14px 14px;color:#f1e6ce;background:radial-gradient(ellipse at 50% 0,#fff2,transparent 60%),linear-gradient(180deg,#777b77 0%,#35393a 16%,#17191a 56%,#343432 100%);box-shadow:inset 0 2px 4px #fff6,inset 0 -4px 8px #000c,0 10px 18px #0008}
+#dashboard-mestre .gm-console-dock{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(170px,.85fr) minmax(0,1.8fr) minmax(170px,.75fr);gap:clamp(12px,2vw,26px);align-items:center;margin:18px -4px -4px;padding:clamp(14px,2vw,24px);overflow:hidden;border:1px solid #a8ada6;border-bottom-color:#4e4742;border-radius:10px 10px 14px 14px;color:#f1e6ce;background:radial-gradient(ellipse at 50% 0,#fff2,transparent 60%),linear-gradient(180deg,#777b77 0%,#35393a 16%,#17191a 56%,#343432 100%);box-shadow:inset 0 2px 4px #fff6,inset 0 -4px 8px #000c,0 10px 18px #0008}
 #dashboard-mestre .gm-console-dock::before{content:"";position:absolute;inset:5px;z-index:-1;pointer-events:none;border:1px solid #050707;border-radius:7px;background:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 3px)}
 #dashboard-mestre .gm-dock-faders{display:grid;gap:13px}
 #dashboard-mestre .gm-dock-range{display:grid;gap:6px;min-width:0;color:#f3ead4;font:700 .92rem/1.2 'Barlow Condensed',sans-serif}
@@ -1604,7 +1604,7 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 #dashboard-mestre .gm-lever-slot{position:relative;display:grid;place-items:start center;width:24px;height:56px;padding:4px;border:2px solid #050707;border-radius:15px;background:linear-gradient(90deg,#080a0a,#4d5150 44%,#080a0a);box-shadow:inset 0 2px 4px #000,0 1px #9998;transition:background .2s ease}
 #dashboard-mestre .gm-lever-knob{display:block;width:17px;height:21px;border:1px solid #e8d9b17a;border-radius:50%;background:radial-gradient(circle at 35% 24%,#fff4,transparent 25%),linear-gradient(#c24a35,#691b14 65%,#3a100d);box-shadow:inset 0 2px 4px #fff5,0 2px 4px #000c,0 0 7px #c0392866;transform:translateY(0);transition:transform .22s cubic-bezier(.2,.9,.25,1.2)}
 #dashboard-mestre .gm-dock-lever.is-active .gm-lever-knob{transform:translateY(27px)}
-#dashboard-mestre .gm-dock-led{display:inline-block;width:11px;height:11px;flex:none;border:1px solid #6e7b5d;border-radius:50%;background:#263020;box-shadow:inset 0 1px 2px #000;opacity:var(--gm-lamp-opacity,.7)}
+#dashboard-mestre .gm-dock-led{display:inline-block;width:11px;height:11px;flex:none;border:1px solid #6e7b5d;border-radius:50%;background:#263020;box-shadow:inset 0 1px 2px #000;opacity:.7}
 #dashboard-mestre .gm-dock-lever.is-active .gm-dock-led{background:#91ff4b;box-shadow:0 0 6px #8eff40,0 0 13px #66f22b99;animation:gm-led-pulse 1.9s ease-in-out infinite}
 #dashboard-mestre .gm-dock-power-panel{display:grid;gap:12px;align-content:center;color:#d8d3c6;font:600 .9rem/1.3 'Barlow Condensed',sans-serif}
 #dashboard-mestre .gm-dock-power{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:58px;padding:8px 10px;border:1px solid #8b8268;border-radius:7px;color:#f5ead3;background:linear-gradient(#3b3d38,#181a19);box-shadow:inset 0 1px #fff3,0 4px 8px #0009;font-weight:700;cursor:pointer;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
@@ -1614,12 +1614,11 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 #dashboard-mestre .gm-dock-power.is-on .gm-power-switch i{transform:translateX(21px);background:linear-gradient(#d8ff96,#589130);box-shadow:0 0 8px #9dff57,inset 0 1px #fff8}
 #dashboard-mestre .gm-dock-led-power{background:#338c37;border-color:#82cf4c;box-shadow:0 0 9px #74ff51}
 #dashboard-mestre .gm-dock-power:not(.is-on) .gm-dock-led-power{background:#512523;border-color:#74443f;box-shadow:inset 0 1px 2px #000}
-#dashboard-mestre .gm-radio-tela{filter:brightness(var(--gm-screen-brightness,1));transition:filter .12s linear}
 #dashboard-mestre .gm-tab-panel.gm-panel-enter{animation:gm-panel-focus .34s cubic-bezier(.2,.75,.25,1) both}
 @keyframes gm-panel-focus{from{opacity:.58;transform:translateY(10px) scale(.995);filter:brightness(.82)}to{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}}
 @keyframes gm-led-pulse{50%{box-shadow:0 0 3px #8eff40,0 0 8px #66f22b66}}
 @media(max-width:760px){#dashboard-mestre .gm-console-dock{grid-template-columns:1fr 1.5fr}#dashboard-mestre .gm-dock-levers{grid-column:1/-1;grid-row:1}#dashboard-mestre .gm-dock-power-panel{grid-column:1/-1;grid-template-columns:1fr auto;align-items:center}}
-@media(max-width:480px){#dashboard-mestre .gm-console-dock{grid-template-columns:1fr}#dashboard-mestre .gm-dock-faders{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#dashboard-mestre .gm-dock-levers{gap:5px}#dashboard-mestre .gm-dock-lever{min-height:94px;font-size:.76rem}#dashboard-mestre .gm-dock-power-panel{grid-template-columns:1fr}}
+@media(max-width:480px){#dashboard-mestre .gm-console-dock{grid-template-columns:1fr}#dashboard-mestre .gm-dock-levers{gap:5px}#dashboard-mestre .gm-dock-lever{min-height:94px;font-size:.76rem}#dashboard-mestre .gm-dock-power-panel{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#dashboard-mestre .gm-dock-lever,#dashboard-mestre .gm-lever-knob,#dashboard-mestre .gm-dock-power{transition:none}#dashboard-mestre .gm-dock-lever.is-active .gm-dock-led,#dashboard-mestre .gm-tab-panel.gm-panel-enter{animation:none}}
 
 /* Estado explícito dos seletores físicos: vermelho em espera, verde ligado. */
@@ -1802,4 +1801,69 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
     border-radius: 5px;
     background: #0d140e;
     color: #fcf5df;
+}
+
+/* Preferências do console do Mestre */
+#dashboard-mestre {
+    --texto-interface: calc(1.125rem * var(--gm-escala-texto, 1));
+    --texto-auxiliar: calc(1.0625rem * var(--gm-escala-texto, 1));
+    --texto-compacto: calc(.9375rem * var(--gm-escala-texto, 1));
+}
+#dashboard-mestre[data-gm-texto-ampliado] .gm-dashboard-shell .text-lg:not(button, i, svg) { font-size: calc(1.25rem * var(--gm-escala-texto, 1)); }
+#dashboard-mestre[data-gm-texto-ampliado] .gm-dashboard-shell .text-xl:not(button, i, svg) { font-size: calc(1.375rem * var(--gm-escala-texto, 1)); }
+#dashboard-mestre[data-gm-texto-ampliado] .gm-dashboard-shell .text-2xl:not(button, i, svg) { font-size: calc(1.5rem * var(--gm-escala-texto, 1)); }
+#dashboard-mestre[data-gm-texto-ampliado] .gm-dashboard-shell .text-3xl:not(button, i, svg) { font-size: calc(1.875rem * var(--gm-escala-texto, 1)); }
+#dashboard-mestre .gm-dock-faders { min-width: 0; }
+#dashboard-mestre .gm-dock-alertas { margin: 0; padding: 0; min-width: 0; border: 0; }
+#dashboard-mestre .gm-dock-alertas legend {
+    margin-bottom: 5px;
+    color: #f3ead4;
+    font: 700 .95rem/1.2 'Barlow Condensed', sans-serif;
+}
+#dashboard-mestre .gm-dock-alertas label { display: block; position: relative; margin-top: 4px; cursor: pointer; }
+#dashboard-mestre .gm-dock-alertas input { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; }
+#dashboard-mestre .gm-dock-alertas label span {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    padding: 4px 7px;
+    border: 1px solid #6c6453;
+    border-radius: 5px;
+    color: #f3ead4;
+    background: linear-gradient(#36352f, #21221e);
+    font: 600 .95rem/1.13 'Barlow Condensed', sans-serif;
+}
+#dashboard-mestre .gm-dock-alertas label span::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border: 1px solid #736b51;
+    border-radius: 50%;
+    background: #181812;
+    box-shadow: inset 0 1px 2px #000;
+}
+#dashboard-mestre .gm-dock-alertas input:checked + span { border-color: #d6ad64; background: linear-gradient(#57452c, #30271c); }
+#dashboard-mestre .gm-dock-alertas input:checked + span::before {
+    border-color: #ffe0a0;
+    background: #ffbf54;
+    box-shadow: 0 0 7px #ffbe5580;
+}
+#dashboard-mestre .gm-dock-alertas input:focus-visible + span { outline: 2px solid #ffe0a0; outline-offset: -2px; }
+#dashboard-mestre[data-gm-alertas="todos"][data-gm-pedidos-pendentes] .gm-dock-lever[data-gm-open="pedidos"] .gm-dock-led {
+    border-color: #ffebad;
+    background: #ffbb42;
+    box-shadow: 0 0 7px #ffbe58, 0 0 14px #ffad3e88;
+    animation: none;
+}
+@media (min-width: 481px) and (max-width: 760px) {
+    #dashboard-mestre .gm-dock-faders {
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+@media (max-width: 760px) {
+    #dashboard-mestre .gm-dock-alertas label span { min-height: 40px; }
 }
