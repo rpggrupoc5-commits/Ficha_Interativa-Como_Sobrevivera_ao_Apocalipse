@@ -1,4 +1,5 @@
-import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=3';
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=4';
+import { acompanharSomDasCaixas } from './caixas-mestre.js?v=batidas';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
 export const GRUPO_TRILHA = 'trilha_radio_v1';
@@ -366,8 +367,10 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
         ajustarVolume();
     });
 
-    function indicarReproducao(ativa) {
-        if (!jogador) painel.toggleAttribute('data-trilha-reproduzindo', ativa);
+    function indicarReproducao(ativa, elemento = null) {
+        if (jogador) return;
+        painel.toggleAttribute('data-trilha-reproduzindo', ativa);
+        acompanharSomDasCaixas(painel, ativa ? elemento : null);
     }
 
     function liberar() {
@@ -541,7 +544,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
         }
         elemento.addEventListener('playing', () => {
             if (elemento !== midia || !url) return;
-            indicarReproducao(!elemento.paused);
+            indicarReproducao(!elemento.paused, elemento);
             iniciouFaixa = true;
             if (elemento === audio) audioPreparado = true;
             liberarReproducao.hidden = true;

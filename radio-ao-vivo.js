@@ -1,3 +1,5 @@
+import { acompanharSomDasCaixas } from './caixas-mestre.js?v=batidas';
+
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
 export const LIMITE_OUVINTES_RADIO = 200;
 
@@ -118,7 +120,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     };
     audio.addEventListener('playing', () => {
         if (!estacao) return;
-        aoReproduzir(true);
+        aoReproduzir(true, audio);
         mostrar('No ar');
         if (contabilizada) return;
         contabilizada = true;
@@ -171,7 +173,10 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
         entradaVolume: volume, avisarVolume: campo('[data-vivo-monitor-volume-ajuda]'),
-        aoReproduzir: ativo => monitor.toggleAttribute('data-vivo-reproduzindo', ativo)
+        aoReproduzir(ativo, audio) {
+            monitor.toggleAttribute('data-vivo-reproduzindo', ativo);
+            acompanharSomDasCaixas(monitor, ativo ? audio : null);
+        }
     });
     const escolhidos = new Set();
     let jogadores = [];
