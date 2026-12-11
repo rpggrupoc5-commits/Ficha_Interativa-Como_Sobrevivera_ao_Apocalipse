@@ -76,6 +76,13 @@ let baseSaudeSincronizada = {};
 let baseImagensFicha = {};
 let salvarNovamente = false;
 const camposSaudeAoVivo = ['pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude'];
+let listenersPreviaSaude = new Set();
+
+function encerrarListenersPreviaSaude() {
+    const anteriores = listenersPreviaSaude;
+    listenersPreviaSaude = new Set();
+    for (const encerrar of anteriores) encerrar();
+}
 const ordenarCampos = (_, valor) => valor && typeof valor === 'object' && !Array.isArray(valor)
     ? Object.fromEntries(Object.keys(valor).sort().map(chave => [chave, valor[chave]])) : valor;
 const mesmaInformacao = (a, b) => JSON.stringify(a, ordenarCampos) === JSON.stringify(b, ordenarCampos);
@@ -1349,6 +1356,7 @@ function fichaSolicitada() {
 }
 
 onAuthStateChanged(auth, async (user) => {
+    encerrarListenersPreviaSaude();
     const email = user?.email?.trim() || '';
     const emailEhDoMestre = email.toLowerCase() === emailMestre.toLowerCase();
     const contaPainel = document.getElementById('painel-email-conta');
@@ -1685,6 +1693,7 @@ function mostrarBannerConvidado(html) {
 }
 
 function mostrarAreaFicha() {
+    encerrarListenersPreviaSaude();
     const conta = document.getElementById('ficha-email-conta');
     if (conta) {
         const email = usuarioAtual?.email?.trim() || '';
@@ -3314,6 +3323,11 @@ function criarPreviaSaudeFicha(ficha) {
             <li class="previa-saude-veneno" data-previa-veneno><i class="fa-solid fa-skull-crossbones" aria-hidden="true"></i> <span>Envenenado<span class="sr-only" data-previa-estado></span></span></li>
             <li class="previa-saude-doente" data-previa-doente><i class="fa-solid fa-virus" aria-hidden="true"></i> <span>Doente<span class="sr-only" data-previa-estado></span></span></li>
         </ul>`;
+    atualizarPreviaSaudeFicha(painel, ficha);
+    return painel;
+}
+
+function atualizarPreviaSaudeFicha(painel, ficha) {
     const valorPV = valor => String(valor ?? '').trim() || '—';
     painel.querySelector('[data-previa-pv-atual]').textContent = valorPV(ficha.pontosVidaAtual);
     painel.querySelector('[data-previa-pv-maximo]').textContent = valorPV(ficha.pontosVidaMaximo);
@@ -3324,7 +3338,6 @@ function criarPreviaSaudeFicha(ficha) {
         item.toggleAttribute('data-ativo', ativo);
         item.querySelector('[data-previa-estado]').textContent = ativo ? ' ativo' : ' inativo';
     }
-    return painel;
 }
 
 function criarEditorSaudeMestre(idFicha) {
@@ -3693,6 +3706,8 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
 }
 
 async function carregarDashboardJogador() {
+    encerrarListenersPreviaSaude();
+    const listeners = listenersPreviaSaude;
     const lista = document.getElementById('cards-jogador');
     lista.innerHTML = '<p class="text-[#111] text-lg">Carregando seus personagens...</p>';
     try {
@@ -3702,6 +3717,7 @@ async function carregarDashboardJogador() {
             getDoc(doc(db, 'fichas', uid)),
             getDocs(query(collection(db, 'fichas'), where('proprietarioUid', '==', uid)))
         ]);
+        if (listeners !== listenersPreviaSaude) return;
         const falhas = [propria, vinculadas].filter(resultado => resultado.status === 'rejected');
         if (propria.status === 'fulfilled' && propria.value.exists()) {
             encontrados.set(propria.value.id, propria.value.data());
@@ -3720,9 +3736,38 @@ async function carregarDashboardJogador() {
             return;
         }
         for (const [id, ficha] of [...encontrados.entries()].sort((a,b) => (a[1].nome || '').localeCompare(b[1].nome || '', 'pt-BR'))) {
-            lista.appendChild(await criarCardFicha(id, ficha));
+            const card = await criarCardFicha(id, ficha);
+            if (listeners !== listenersPreviaSaude) return;
+            lista.appendChild(card);
+
+            const painelSaude = card.querySelector('.previa-saude-ficha');
+            let saudeAnterior = ficha;
+            function saudeIndisponivel() {
+                atualizarPreviaSaudeFicha(painelSaude, {});
+                painelSaude.querySelector('[data-pv-status-percentual]').textContent = 'Saúde indisponível';
+            }
+            const encerrar = onSnapshot(doc(db, 'fichas', id), retrato => {
+                if (listeners !== listenersPreviaSaude) return;
+                if (!retrato.exists()) {
+                    saudeIndisponivel();
+                    saudeAnterior = null;
+                    return;
+                }
+                const dados = retrato.data();
+                if (saudeAnterior && camposSaudeAoVivo.every(campo =>
+                    mesmaInformacao(dados[campo], saudeAnterior[campo]))) return;
+                atualizarPreviaSaudeFicha(painelSaude, dados);
+                saudeAnterior = dados;
+            }, erro => {
+                if (listeners !== listenersPreviaSaude) return;
+                saudeIndisponivel();
+                console.warn('Não foi possível acompanhar a saúde na prévia:', erro);
+            });
+            listeners.add(encerrar);
         }
     } catch (e) {
+        if (listeners !== listenersPreviaSaude) return;
+        encerrarListenersPreviaSaude();
         console.error('Erro ao carregar painel do jogador:', e);
         const erro = document.createElement('p');
         erro.className = 'text-red-800 col-span-full font-bold text-lg';
