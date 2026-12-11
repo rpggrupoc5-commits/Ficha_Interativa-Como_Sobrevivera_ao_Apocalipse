@@ -1,4 +1,4 @@
-import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=1';
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=3';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
 export const GRUPO_TRILHA = 'trilha_radio_v1';
@@ -366,8 +366,13 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
         ajustarVolume();
     });
 
+    function indicarReproducao(ativa) {
+        if (!jogador) painel.toggleAttribute('data-trilha-reproduzindo', ativa);
+    }
+
     function liberar() {
         versao++;
+        indicarReproducao(false);
         clearTimeout(inicioAgendado);
         iniciouFaixa = iniciouAtrasado = false;
         pedido = '';
@@ -529,8 +534,14 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
                 liberarReproducao.hidden = false;
             } else status.textContent = 'Este arquivo não pôde ser reproduzido. Para vídeo, tente MP4.';
         });
+        for (const evento of ['pause', 'waiting', 'ended', 'error', 'emptied']) {
+            elemento.addEventListener(evento, () => {
+                if (elemento === midia) indicarReproducao(false);
+            });
+        }
         elemento.addEventListener('playing', () => {
             if (elemento !== midia || !url) return;
+            indicarReproducao(!elemento.paused);
             iniciouFaixa = true;
             if (elemento === audio) audioPreparado = true;
             liberarReproducao.hidden = true;
@@ -565,6 +576,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
         janela.replaceChildren(suporte);
         function falhou() {
             if (tentativa !== versao) return;
+            indicarReproducao(false);
             clearTimeout(prazoYoutube);
             status.textContent = 'O vídeo está indisponível ou o YouTube bloqueou a reprodução nesta página.';
         }
@@ -585,6 +597,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
                 },
                 onStateChange(evento) {
                     if (tentativa !== versao) return;
+                    indicarReproducao(evento.data === YT.PlayerState.PLAYING && !youtubeSuspenso);
                     if (evento.data === YT.PlayerState.ENDED) terminou(youtube.getDuration());
                     else if (evento.data === YT.PlayerState.PLAYING) {
                         liberarReproducao.hidden = true;
@@ -666,6 +679,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
         posicaoYoutube,
         suspenderYoutube(suspenso, refletir = true) {
             youtubeSuspenso = suspenso;
+            if (suspenso && youtube) indicarReproducao(false);
             if (youtubePronto && refletir) sincronizar(!suspenso);
         }
     };

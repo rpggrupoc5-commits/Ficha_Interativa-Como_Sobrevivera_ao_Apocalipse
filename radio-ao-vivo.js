@@ -49,7 +49,7 @@ function registrarEscuta(estacao) {
     }).catch(() => {});
 }
 
-export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avisarVolume }) {
+export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avisarVolume, aoReproduzir = () => {} }) {
     const audio = new Audio();
     audio.preload = 'none';
     let estacao = null;
@@ -96,6 +96,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     function atualizar(proxima) {
         if (estacao?.url === proxima?.url) return;
         revisao++;
+        aoReproduzir(false);
         audio.pause();
         estacao = proxima;
         bloqueado = pendente = contabilizada = false;
@@ -117,16 +118,23 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     };
     audio.addEventListener('playing', () => {
         if (!estacao) return;
+        aoReproduzir(true);
         mostrar('No ar');
         if (contabilizada) return;
         contabilizada = true;
         registrarEscuta(estacao);
     });
+    audio.addEventListener('pause', () => {
+        if (audio.paused) aoReproduzir(false);
+    });
     audio.addEventListener('waiting', () => {
-        if (estacao && !audio.paused) mostrar('Carregando o sinal…');
+        if (!estacao || audio.paused) return;
+        aoReproduzir(false);
+        mostrar('Carregando o sinal…');
     });
     function sinalInterrompido() {
         if (!estacao || bloqueado) return;
+        aoReproduzir(false);
         mostrar('O sinal da emissora foi interrompido.', 'Tentar novamente');
     }
     audio.addEventListener('error', sinalInterrompido);
@@ -162,7 +170,8 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     const monitor = campo('[data-vivo-monitor]');
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
-        entradaVolume: volume, avisarVolume: campo('[data-vivo-monitor-volume-ajuda]')
+        entradaVolume: volume, avisarVolume: campo('[data-vivo-monitor-volume-ajuda]'),
+        aoReproduzir: ativo => monitor.toggleAttribute('data-vivo-reproduzindo', ativo)
     });
     const escolhidos = new Set();
     let jogadores = [];
