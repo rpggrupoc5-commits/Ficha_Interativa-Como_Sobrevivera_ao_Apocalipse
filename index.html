@@ -2061,6 +2061,7 @@
         }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=ajuda-console-verde">
+    <link rel="stylesheet" href="radio-ao-vivo.css?v=1">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
         #modal-item .item-editor-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -2241,6 +2242,7 @@
                     <div class="gm-overview-grid">
                         <button type="button" class="gm-overview-link" data-gm-open="comunicacao" aria-controls="gm-painel-comunicacao"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span><strong>Comunicação</strong><small>Canal geral e conversas privadas</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="trilhas" aria-controls="gm-painel-trilhas"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span><strong>Compartilhamentos de mídia.</strong><small>Áudios, vídeos, imagens, textos e playlists</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="gm-overview-link" data-gm-open="radio-ao-vivo" aria-controls="gm-painel-radio-ao-vivo"><i class="fa-solid fa-radio" aria-hidden="true"></i><span><strong>Rádio ao vivo</strong><small>Emissoras para ouvir pelo Walk Talk</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="jogadores" aria-controls="gm-painel-jogadores"><i class="fa-solid fa-users" aria-hidden="true"></i><span><strong>Jogadores</strong><small>Fichas, contas e PDMs</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="pedidos" aria-controls="gm-painel-pedidos"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span><strong>Pedidos <span class="gm-tab-count" data-gm-count hidden></span></strong><small>Acessos e transferências de itens</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="rolagens" aria-controls="gm-painel-rolagens"><i class="fa-solid fa-dice" aria-hidden="true"></i><span><strong>Rolagens</strong><small>Dados e histórico da mesa</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
@@ -2432,6 +2434,51 @@
                         </div>
                     </div>
                 </section>
+                </section>
+                <section class="gm-tab-panel" id="gm-painel-radio-ao-vivo" aria-labelledby="radio-vivo-titulo" hidden>
+                    <header class="radio-vivo-cabecalho">
+                        <div>
+                            <h2 id="radio-vivo-titulo" class="fonte-titulo"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Rádio ao vivo</h2>
+                            <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Catálogo Radio Browser</a>
+                        </div>
+                        <div class="radio-vivo-sinal" data-vivo-no-ar role="status">
+                            <i aria-hidden="true"></i>
+                            <div><strong data-vivo-nome-no-ar>Nenhuma estação no ar</strong><small data-vivo-ouvintes></small></div>
+                        </div>
+                    </header>
+                    <div class="radio-vivo-grade">
+                        <section class="radio-vivo-modulo" aria-labelledby="radio-vivo-estacoes">
+                            <h3 id="radio-vivo-estacoes">Emissoras</h3>
+                            <form class="radio-vivo-busca" data-vivo-procura>
+                                <label>Nome da estação <input type="search" name="nome" maxlength="80" placeholder="Ex.: Nacional FM"></label>
+                                <label>País <select name="pais"><option value="">Todos</option><option value="BR" selected>Brasil</option><option value="PT">Portugal</option></select></label>
+                                <button type="submit" data-vivo-buscar>Buscar</button>
+                            </form>
+                            <p data-vivo-procura-status role="status"></p>
+                            <div class="radio-vivo-estacoes" data-vivo-estacoes aria-label="Estações encontradas"></div>
+                        </section>
+                        <section class="radio-vivo-modulo" aria-labelledby="radio-vivo-transmissao">
+                            <h3 id="radio-vivo-transmissao">Transmitir no Walk Talk</h3>
+                            <div class="radio-vivo-selecao">
+                                <strong data-vivo-escolhida>Escolha uma estação na lista</strong>
+                                <button type="button" data-vivo-ouvir aria-pressed="false" disabled>Ouvir neste aparelho</button>
+                            </div>
+                            <div class="radio-vivo-monitor" data-vivo-monitor hidden>
+                                <label>Seu volume <input type="range" data-vivo-monitor-volume min="0" max="100" value="60"></label>
+                                <p data-vivo-monitor-volume-ajuda hidden>Use o volume do aparelho para ajustar o som.</p>
+                                <p data-vivo-monitor-status role="status"></p>
+                                <button type="button" data-vivo-monitor-liberar hidden>Liberar áudio</button>
+                            </div>
+                            <label>Quem vai ouvir <select data-vivo-publico><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option></select></label>
+                            <div class="radio-vivo-jogadores" data-vivo-jogadores role="group" aria-label="Escolher jogadores" hidden></div>
+                            <p data-vivo-resumo></p>
+                            <div class="radio-vivo-acoes">
+                                <button type="button" class="btn-verde" data-vivo-transmitir disabled><i class="fa-solid fa-play" aria-hidden="true"></i> Transmitir</button>
+                                <button type="button" class="btn-metal" data-vivo-parar disabled><i class="fa-solid fa-stop" aria-hidden="true"></i> Encerrar rádio</button>
+                            </div>
+                            <p data-vivo-operacao-status role="status"></p>
+                        </section>
+                    </div>
                 </section>
                 <section class="gm-tab-panel" id="gm-painel-jogadores" aria-label="Jogadores" hidden>
                 <div class="gm-dashboard-cards-title gm-players-title"><h2 class="fonte-titulo">Fichas e PDMs</h2><button id="btn-criar-pdm-dashboard" class="fonte-titulo text-xl px-4 py-2 rounded btn-perigo w-full md:w-auto">+ CRIAR PDM</button></div>
@@ -3044,7 +3091,14 @@
                 <button type="button" data-trilha-compactar aria-expanded="true" aria-controls="trilha-jogador-controles">Recolher</button>
             </div>
         </header>
-        <div class="trilha-canais-jogador" data-trilha-canais-jogador></div>
+        <div class="trilha-canais-jogador" data-trilha-canais-jogador>
+            <section class="trilha-canal-jogador radio-vivo-recepcao" data-radio-vivo-recepcao hidden aria-label="Emissora de rádio ao vivo">
+                <strong data-radio-vivo-nome></strong>
+                <p data-radio-vivo-status role="status"></p>
+                <p data-radio-vivo-volume-ajuda hidden>Use o volume do aparelho para ajustar o som.</p>
+            </section>
+        </div>
+        <button type="button" class="trilha-liberar radio-vivo-liberar" data-trilha-liberar hidden>Liberar áudio</button>
         <template>
             <section class="trilha-canal-jogador" hidden>
                 <strong></strong>
@@ -3187,7 +3241,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=pedidos-em-tempo-real"
+    <script type="module" src="script.js?v=radio-ao-vivo"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

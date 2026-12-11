@@ -1,0 +1,330 @@
+export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
+export const LIMITE_OUVINTES_RADIO = 200;
+
+export function ehSinalRadioAoVivo(registro) {
+    return registro.senderUid === 'MESTRE' && registro.grupoId === GRUPO_RADIO_AO_VIVO;
+}
+
+export function validarEstacaoRadio(estacao) {
+    if (typeof estacao?.id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(estacao.id)
+        || typeof estacao.nome !== 'string' || !estacao.nome.trim() || typeof estacao.url !== 'string'
+        || estacao.url.length > 1200) return null;
+    try {
+        const url = new URL(estacao.url);
+        if (url.protocol !== 'https:' || url.username || url.password || !url.hostname.includes('.')
+            || url.hostname.endsWith('.local') || /^\d+(?:\.\d+){3}$/.test(url.hostname)) return null;
+        const limitar = (valor, tamanho) => typeof valor === 'string' ? valor.trim().slice(0, tamanho) : '';
+        return {
+            id: estacao.id, nome: limitar(estacao.nome, 110), url: url.href,
+            pais: limitar(estacao.pais, 55), regiao: limitar(estacao.regiao, 55), codec: limitar(estacao.codec, 10)
+        };
+    } catch {
+        return null;
+    }
+}
+
+export function sinaisRadioAoVivo(registros) {
+    const sinais = new Map();
+    const horario = registro => registro.criadoEm?.toMillis?.() ?? (Number(registro.criadoEmMs) || 0);
+    const recebidos = (registros || []).filter(registro => ehSinalRadioAoVivo(registro) && registro.recipientUid);
+    recebidos.sort((a, b) => horario(b) - horario(a)
+        || String(b.id || '').localeCompare(String(a.id || '')));
+    for (const registro of recebidos) {
+        if (sinais.has(registro.recipientUid)) continue;
+        try {
+            const estacao = validarEstacaoRadio(JSON.parse(registro.texto));
+            if (estacao) sinais.set(registro.recipientUid, estacao);
+        } catch {
+            // Um registro inválido não precisa interromper os demais ouvintes.
+        }
+    }
+    return sinais;
+}
+
+function registrarEscuta(estacao) {
+    void fetch('/api/radio-browser', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: estacao.id })
+    }).catch(() => {});
+}
+
+export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avisarVolume }) {
+    const audio = new Audio();
+    audio.preload = 'none';
+    let estacao = null;
+    let revisao = 0;
+    let bloqueado = false;
+    let pendente = false;
+    let contabilizada = false;
+
+    function mostrar(texto, acao = '') {
+        status.textContent = texto;
+        liberar.hidden = !acao;
+        if (acao) liberar.textContent = acao;
+    }
+
+    function aplicarVolume() {
+        const volume = Number(entradaVolume.value) / 100;
+        audio.muted = volume === 0;
+        audio.volume = volume;
+        if (avisarVolume) avisarVolume.hidden = Math.abs(audio.volume - volume) < 0.01;
+    }
+    entradaVolume.addEventListener('input', aplicarVolume);
+    aplicarVolume();
+
+    async function tocar() {
+        if (!estacao || pendente) return;
+        const atual = revisao;
+        try {
+            pendente = true;
+            mostrar('Conectando à emissora…');
+            await audio.play();
+            if (atual !== revisao) return;
+            bloqueado = false;
+            mostrar('No ar');
+        } catch (erro) {
+            if (atual !== revisao || erro.name === 'AbortError') return;
+            bloqueado = erro.name === 'NotAllowedError';
+            mostrar(bloqueado ? 'O navegador pediu um toque para liberar o som.' : 'Não foi possível ouvir esta estação.',
+                bloqueado ? 'Liberar áudio' : 'Tentar novamente');
+        } finally {
+            if (atual === revisao) pendente = false;
+        }
+    }
+
+    function atualizar(proxima) {
+        if (estacao?.url === proxima?.url) return;
+        revisao++;
+        audio.pause();
+        estacao = proxima;
+        bloqueado = pendente = contabilizada = false;
+        if (!estacao) {
+            audio.removeAttribute('src');
+            audio.load();
+            mostrar('');
+            return;
+        }
+        audio.src = estacao.url;
+        aplicarVolume();
+        void tocar();
+    }
+
+    liberar.onclick = () => {
+        if (!estacao) return;
+        if (!bloqueado) audio.load();
+        void tocar();
+    };
+    audio.addEventListener('playing', () => {
+        if (!estacao) return;
+        mostrar('No ar');
+        if (contabilizada) return;
+        contabilizada = true;
+        registrarEscuta(estacao);
+    });
+    audio.addEventListener('waiting', () => {
+        if (estacao && !audio.paused) mostrar('Carregando o sinal…');
+    });
+    function sinalInterrompido() {
+        if (!estacao || bloqueado) return;
+        mostrar('O sinal da emissora foi interrompido.', 'Tentar novamente');
+    }
+    audio.addEventListener('error', sinalInterrompido);
+    audio.addEventListener('ended', sinalInterrompido);
+
+    return {
+        atualizar,
+        ouvirComInteracao() { if (bloqueado) void tocar(); }
+    };
+}
+
+export function configurarRadioAoVivoMestre(painel, { publicar }) {
+    const campo = seletor => painel.querySelector(seletor);
+    const procura = campo('[data-vivo-procura]');
+    const busca = campo('[data-vivo-buscar]');
+    const lista = campo('[data-vivo-estacoes]');
+    const procuraStatus = campo('[data-vivo-procura-status]');
+    const publico = campo('[data-vivo-publico]');
+    const listaJogadores = campo('[data-vivo-jogadores]');
+    const resumo = campo('[data-vivo-resumo]');
+    const ouvir = campo('[data-vivo-ouvir]');
+    const transmitir = campo('[data-vivo-transmitir]');
+    const parar = campo('[data-vivo-parar]');
+    const operacaoStatus = campo('[data-vivo-operacao-status]');
+    const selecionadaNome = campo('[data-vivo-escolhida]');
+    const resumoNoAr = campo('[data-vivo-no-ar]');
+    const nomeNoAr = campo('[data-vivo-nome-no-ar]');
+    const quantidade = campo('[data-vivo-ouvintes]');
+    const monitor = campo('[data-vivo-monitor]');
+    const player = criarReprodutorRadioAoVivo({
+        status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
+        entradaVolume: campo('[data-vivo-monitor-volume]'), avisarVolume: campo('[data-vivo-monitor-volume-ajuda]')
+    });
+    const escolhidos = new Set();
+    let jogadores = [];
+    let estacao = null;
+    let estacoes = [];
+    let transmissao = new Map();
+    let ocupado = false;
+    let iniciado = false;
+    let consulta;
+    let monitorando = false;
+
+    function destinatarios() {
+        return publico.value === 'todos' ? jogadores : jogadores.filter(jogador => escolhidos.has(jogador.uid));
+    }
+
+    function atualizarControles() {
+        const total = destinatarios().length;
+        resumo.textContent = total === 1 ? '1 jogador selecionado' : total + ' jogadores selecionados';
+        listaJogadores.hidden = publico.value !== 'escolher';
+        transmitir.disabled = ocupado || !estacao || total === 0 || total > LIMITE_OUVINTES_RADIO;
+        parar.disabled = ocupado || transmissao.size === 0;
+        ouvir.disabled = !estacao;
+        ouvir.textContent = monitorando ? 'Parar de ouvir aqui' : 'Ouvir neste aparelho';
+        ouvir.setAttribute('aria-pressed', String(monitorando));
+        const ativa = transmissao.values().next().value;
+        resumoNoAr.toggleAttribute('data-no-ar', Boolean(ativa));
+        nomeNoAr.textContent = ativa ? 'No ar · ' + ativa.nome : 'Nenhuma estação no ar';
+        quantidade.textContent = ativa ? (transmissao.size === 1 ? '1 destinatário' : transmissao.size + ' destinatários') : '';
+        selecionadaNome.textContent = estacao?.nome || 'Escolha uma estação na lista';
+    }
+
+    function renderizarEstacoes() {
+        lista.replaceChildren();
+        for (const item of estacoes) {
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'radio-vivo-estacao';
+            botao.setAttribute('aria-pressed', String(estacao?.id === item.id));
+            const nome = document.createElement('strong');
+            nome.textContent = item.nome;
+            const local = document.createElement('small');
+            const pais = item.pais === 'Brazil' ? 'Brasil' : item.pais;
+            local.textContent = [item.regiao, pais, item.codec].filter(Boolean).join(' · ');
+            botao.append(nome, local);
+            botao.onclick = () => {
+                estacao = item;
+                if (monitorando) player.atualizar(item);
+                for (const outro of lista.querySelectorAll('button')) outro.setAttribute('aria-pressed', String(outro === botao));
+                atualizarControles();
+            };
+            lista.append(botao);
+        }
+    }
+
+    async function buscar() {
+        consulta?.abort();
+        const atual = consulta = new AbortController();
+        busca.disabled = true;
+        procuraStatus.textContent = 'Buscando estações…';
+        const parametros = new URLSearchParams({
+            nome: procura.elements.nome.value.trim(),
+            pais: procura.elements.pais.value
+        });
+        try {
+            const resposta = await fetch('/api/radio-browser?' + parametros, {
+                signal: AbortSignal.any([atual.signal, AbortSignal.timeout(13000)])
+            });
+            const dados = await resposta.json();
+            if (consulta !== atual) return;
+            if (!resposta.ok) throw new Error(dados.mensagem || 'Não foi possível consultar o catálogo.');
+            estacoes = (dados.estacoes || []).map(validarEstacaoRadio).filter(Boolean);
+            renderizarEstacoes();
+            procuraStatus.textContent = estacoes.length ? ''
+                : 'Nenhuma estação compatível encontrada. Experimente outro nome ou país.';
+        } catch (erro) {
+            if (consulta === atual && !atual.signal.aborted) {
+                procuraStatus.textContent = erro.name === 'TimeoutError'
+                    ? 'A busca demorou demais. Tente novamente.' : erro.message;
+            }
+        } finally {
+            if (consulta === atual) busca.disabled = false;
+        }
+    }
+
+    procura.addEventListener('submit', evento => {
+        evento.preventDefault();
+        iniciado = true;
+        void buscar();
+    });
+
+    publico.addEventListener('change', atualizarControles);
+    ouvir.onclick = () => {
+        monitorando = !monitorando;
+        monitor.hidden = !monitorando;
+        player.atualizar(monitorando ? estacao : null);
+        atualizarControles();
+    };
+
+    async function executar(estacaoPublicada, ouvintes) {
+        if (ocupado) return;
+        ocupado = true;
+        atualizarControles();
+        operacaoStatus.textContent = estacaoPublicada ? 'Enviando a estação…' : 'Encerrando a transmissão…';
+        try {
+            await publicar(estacaoPublicada, ouvintes);
+            operacaoStatus.textContent = estacaoPublicada ? 'Estação enviada ao Walk Talk.' : 'Transmissão encerrada.';
+            if (!estacaoPublicada && monitorando) ouvir.click();
+        } catch (erro) {
+            operacaoStatus.textContent = erro.message || 'Não foi possível enviar o comando.';
+        } finally {
+            ocupado = false;
+            atualizarControles();
+        }
+    }
+
+    transmitir.onclick = () => void executar(estacao, destinatarios());
+    parar.onclick = () => void executar(null, []);
+    atualizarControles();
+
+    return {
+        abrir() {
+            if (iniciado) return;
+            iniciado = true;
+            void buscar();
+        },
+        jogadores(lista) {
+            if (lista.length === jogadores.length && lista.every((jogador, i) =>
+                jogador.uid === jogadores[i].uid && jogador.rotulo === jogadores[i].rotulo)) return;
+            jogadores = lista;
+            for (const uid of escolhidos) if (!jogadores.some(jogador => jogador.uid === uid)) escolhidos.delete(uid);
+            listaJogadores.replaceChildren();
+            for (const jogador of jogadores) {
+                const label = document.createElement('label');
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.checked = escolhidos.has(jogador.uid);
+                input.onchange = () => {
+                    if (input.checked) escolhidos.add(jogador.uid);
+                    else escolhidos.delete(jogador.uid);
+                    atualizarControles();
+                };
+                label.append(input, document.createTextNode(jogador.rotulo));
+                listaJogadores.append(label);
+            }
+            atualizarControles();
+        },
+        atualizar(registros) {
+            transmissao = sinaisRadioAoVivo(registros);
+            atualizarControles();
+        },
+        reiniciar() {
+            consulta?.abort();
+            consulta = null;
+            iniciado = false;
+            procuraStatus.textContent = '';
+            publico.value = 'todos';
+            busca.disabled = false;
+            transmissao = new Map();
+            jogadores = [];
+            escolhidos.clear();
+            listaJogadores.replaceChildren();
+            monitorando = false;
+            monitor.hidden = true;
+            player.atualizar(null);
+            operacaoStatus.textContent = '';
+            atualizarControles();
+        }
+    };
+}
