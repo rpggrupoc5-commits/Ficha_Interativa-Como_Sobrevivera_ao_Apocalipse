@@ -1,0 +1,155 @@
+#gm-painel-radio-ao-vivo {
+    --vivo-metal: #81734f;
+    --vivo-luz: #bcf37d;
+    color: #f2ecd8;
+}
+#gm-painel-radio-ao-vivo [hidden], #trilha-jogador .radio-vivo-recepcao[hidden],
+#trilha-jogador .radio-vivo-liberar[hidden] { display: none; }
+.radio-vivo-cabecalho, .radio-vivo-modulo {
+    border: 1px solid var(--vivo-metal);
+    border-radius: 10px;
+    background: linear-gradient(145deg, #2b3024, #131812 68%);
+    box-shadow: inset 0 1px #fff2, 0 5px 14px #0006;
+}
+.radio-vivo-cabecalho {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 37%);
+    align-items: center;
+    gap: 12px;
+    padding: clamp(12px, 2vw, 22px);
+}
+.radio-vivo-cabecalho h2 { margin: 0; font-size: clamp(1.45rem, 4vw, 2.2rem); line-height: 1.2; }
+.radio-vivo-cabecalho h2 i { color: var(--vivo-luz); }
+.radio-vivo-cabecalho a { display: inline-block; margin-top: 4px; color: #dcd2b1; text-underline-offset: 3px; }
+.radio-vivo-sinal {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #6b7555;
+    border-radius: 8px;
+    color: #e6edce;
+    background: repeating-linear-gradient(0deg, #e1ffad06 0 1px, transparent 1px 4px), #101910;
+    box-shadow: inset 0 3px 9px #000b;
+    overflow-wrap: anywhere;
+}
+.radio-vivo-sinal i {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #687553;
+    border-radius: 50%;
+    background: #41472c;
+}
+.radio-vivo-sinal[data-no-ar] i {
+    border-color: #e1ffac;
+    background: var(--vivo-luz);
+    box-shadow: 0 0 12px #99ed4aaa;
+}
+.radio-vivo-sinal small { display: block; color: #c4d2a9; }
+.radio-vivo-sinal small:empty, #gm-painel-radio-ao-vivo p:empty { display: none; }
+.radio-vivo-grade {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+}
+.radio-vivo-modulo { display: grid; align-content: start; gap: 10px; min-width: 0; padding: clamp(10px, 1.8vw, 18px); }
+.radio-vivo-modulo h3 {
+    margin: 0;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #70684e;
+    font: 600 1.18em/1.2 'Oswald', sans-serif;
+}
+.radio-vivo-modulo label { display: grid; gap: 4px; min-width: 0; }
+.radio-vivo-modulo :is(input[type="search"], select) {
+    min-height: 44px;
+    width: 100%;
+    padding: 6px 9px;
+    border: 1px solid #817553;
+    border-radius: 6px;
+    color: #fff8e7;
+    background: #111710;
+    color-scheme: dark;
+}
+.radio-vivo-modulo input[type="range"], .radio-vivo-jogadores input { accent-color: #b1ce82; }
+.radio-vivo-busca { display: grid; grid-template-columns: minmax(0, 1fr) minmax(88px, .5fr) auto; gap: 8px; align-items: end; }
+#gm-painel-radio-ao-vivo .radio-vivo-busca button, #gm-painel-radio-ao-vivo .radio-vivo-acoes button { min-height: 44px; }
+.radio-vivo-estacoes {
+    display: grid;
+    gap: 6px;
+    max-height: min(440px, 62vh);
+    padding: 2px;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+#dashboard-mestre .gm-dashboard-shell .radio-vivo-estacao {
+    --gm-botoes-face: linear-gradient(140deg, #33382b, #1b2018);
+    --gm-botoes-borda: #777559;
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+    padding: 8px 10px;
+    overflow-wrap: anywhere;
+    text-align: left;
+    letter-spacing: normal;
+}
+#dashboard-mestre .gm-dashboard-shell .radio-vivo-estacao[aria-pressed="true"] {
+    --gm-botoes-face: linear-gradient(140deg, #4a6035, #29381e);
+    --gm-botoes-borda: #bbd68a;
+    box-shadow: inset 3px 0 #c6e69b, inset 0 1px #ffffff30;
+}
+.radio-vivo-estacao small { color: #e3dfc7; font-size: .88em; line-height: 1.15; }
+.radio-vivo-selecao, .radio-vivo-monitor {
+    display: grid;
+    align-items: start;
+    gap: 8px;
+    border: 1px solid #6b624a;
+    border-radius: 7px;
+    padding: 10px;
+    background: #131911;
+    overflow-wrap: anywhere;
+}
+.radio-vivo-modulo p { margin: 0; color: #e0d5b4; line-height: 1.35; }
+.radio-vivo-jogadores {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    max-height: 220px;
+    overflow: auto;
+}
+.radio-vivo-jogadores label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    background: #222b1c;
+    overflow-wrap: anywhere;
+}
+.radio-vivo-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.radio-vivo-acoes button { flex: 1 1 115px; }
+#dashboard-mestre #gm-painel-radio-ao-vivo [data-vivo-transmitir]:enabled {
+    --gm-botoes-face: linear-gradient(#536c36, #2a3e1b);
+    --gm-botoes-borda: #a8c078;
+}
+.radio-vivo-recepcao {
+    padding: 5px 7px;
+    border: 1px solid #667957;
+    border-radius: 6px;
+    color: #eff6d9;
+    background: #131f13;
+    overflow-wrap: anywhere;
+}
+.radio-vivo-recepcao strong { color: #d2ecac; }
+#trilha-jogador[data-trilha-compacto] .radio-vivo-liberar { min-height: 32px; width: 100%; }
+@media (max-width: 800px) {
+    .radio-vivo-cabecalho, .radio-vivo-grade { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 500px) {
+    .radio-vivo-busca { grid-template-columns: minmax(0, 1fr) minmax(0, .65fr); }
+    .radio-vivo-busca button { grid-column: 1 / -1; }
+}

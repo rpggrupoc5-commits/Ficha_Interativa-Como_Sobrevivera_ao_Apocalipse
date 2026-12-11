@@ -1,3 +1,4 @@
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=1';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
 export const GRUPO_TRILHA = 'trilha_radio_v1';
@@ -702,20 +703,31 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
         });
         return [canal, estado];
     }));
-    function atualizarVisibilidade() {
-        const ativos = [...canais.values()].filter(estado => !estado.elemento.hidden).length;
-        painel.hidden = ativos === 0;
-        titulo.textContent = ativos > 1 ? 'Rádio da mesa · ' + ativos : 'Rádio da mesa';
-        indicar(ativos > 0);
-    }
-    configurarCompactacao(painel, compacto => {
+    const radio = painel.querySelector('[data-radio-vivo-recepcao]');
+    const nomeRadio = radio?.querySelector('[data-radio-vivo-nome]');
+    const playerRadio = radio && criarReprodutorRadioAoVivo({
+        status: radio.querySelector('[data-radio-vivo-status]'),
+        liberar: painel.querySelector('.radio-vivo-liberar'),
+        entradaVolume: volume,
+        avisarVolume: radio.querySelector('[data-radio-vivo-volume-ajuda]')
+    });
+    const definirCompactacao = configurarCompactacao(painel, compacto => {
         for (const { player } of canais.values()) player.suspenderYoutube(compacto);
     });
+    function atualizarVisibilidade() {
+        const radioAtivo = Boolean(radio && !radio.hidden);
+        const ativos = [...canais.values()].filter(estado => !estado.elemento.hidden).length + Number(radioAtivo);
+        if (radioAtivo && painel.hidden && ativos === 1) definirCompactacao(true);
+        painel.hidden = ativos === 0;
+        titulo.textContent = ativos > 1 ? 'Rádio da mesa · ' + ativos : radioAtivo ? 'Rádio ao vivo' : 'Rádio da mesa';
+        indicar(ativos > 0, radioAtivo);
+    }
     configurarMovimento(painel);
     configurarTransparencia(painel);
     function ativarAudioDaFicha(evento) {
         if (!evento.isTrusted || evento.target.closest?.('[data-trilha-liberar]')) return;
         for (const { player } of canais.values()) player.ativarComInteracao();
+        playerRadio?.ouvirComInteracao();
     }
     document.addEventListener('click', ativarAudioDaFicha, true);
     document.addEventListener('keydown', evento => {
@@ -723,6 +735,12 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
     }, true);
     return {
         atualizar(registros, uid) {
+            if (radio) {
+                const estacao = sinaisRadioAoVivo(registros).get(uid) || null;
+                radio.hidden = !estacao;
+                nomeRadio.textContent = estacao?.nome || '';
+                playerRadio.atualizar(estacao);
+            }
             for (const [canal, estado] of canais) {
                 const proximo = trilhasMaisRecentes(registros || [], canal).get(uid);
                 const finalAntigo = proximo?.modo === 'finalizando' && Date.now() - proximo.horario > ESPERA_PROXIMA_MS

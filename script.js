@@ -37,12 +37,13 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=atender-mensagem';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=confirmar-remocao';
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=radio-ao-vivo';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=cotas';
 import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
+import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -356,6 +357,7 @@ const commLidasJogador = new Set();
 let radioMestre = null;
 let trilhaMestre = null;
 let trilhaJogador = null;
+let radioAoVivoMestre = null;
 const commRadioAudio = new Audio('radio_alerta.mp3');
 commRadioAudio.preload = 'auto';
 commRadioAudio.volume = 0.85;
@@ -1430,6 +1432,7 @@ onAuthStateChanged(auth, async (user) => {
         pararListenerTransferenciasMestre?.();
         pararListenerTransferenciasMestre = null;
         trilhaMestre?.reiniciar();
+        radioAoVivoMestre?.reiniciar();
         ultimoArquivoGrandeTrilha = null;
         trilhaJogador?.atualizar(null);
         pararListenerLoot?.();
@@ -4783,6 +4786,10 @@ function commAtualizarContatos() {
         const fichas = [...(commFichasPorConta.get(contato.uid)?.personagens || [])].sort().join(', ');
         return { ...contato, rotulo: fichas && fichas !== conta ? fichas + ' · ' + conta : conta };
     }).sort((a, b) => a.rotulo.localeCompare(b.rotulo, 'pt-BR'));
+    if (radioAoVivoMestre) {
+        const registrados = new Set(commDestinosGerais.map(jogador => jogador.uid));
+        radioAoVivoMestre.jogadores(contatos.filter(contato => registrados.has(contato.uid)));
+    }
     if (contatos.length !== commContatos.length || contatos.some((c, i) =>
         c.uid !== commContatos[i]?.uid || c.rotulo !== commContatos[i]?.rotulo)) {
         commContatos = contatos;
@@ -5119,6 +5126,32 @@ async function publicarComandosTrilha(canal, comandos, registros) {
     return { id, horario: hora };
 }
 
+async function publicarRadioAoVivo(estacao, jogadores) {
+    if (!commEhMestre()) throw new Error('Apenas o Mestre pode iniciar ou encerrar a rádio.');
+    const mestre = usuarioAtual;
+    const sinal = estacao && validarEstacaoRadio(estacao);
+    if (estacao && (!sinal || !jogadores.length || jogadores.length > LIMITE_OUVINTES_RADIO)) {
+        throw new Error('Escolha uma estação válida e entre 1 e ' + LIMITE_OUVINTES_RADIO + ' jogadores.');
+    }
+    const consulta = query(collection(db, 'comunicacoes'), where('grupoId', '==', GRUPO_RADIO_AO_VIVO));
+    const transmissoes = await getDocs(consulta);
+    if (usuarioAtual !== mestre) throw new Error('A sessão do Mestre mudou. Entre novamente.');
+    const anteriores = transmissoes.docs.filter(registro => ehSinalRadioAoVivo(registro.data()));
+    if (anteriores.length + jogadores.length > 500) {
+        throw new Error('Muitos destinatários ativos. Encerre a transmissão antes de iniciar outra.');
+    }
+    const lote = writeBatch(db);
+    for (const anterior of anteriores) lote.delete(anterior.ref);
+    if (sinal) {
+        const horario = Date.now();
+        const texto = JSON.stringify(sinal);
+        for (const jogador of jogadores) {
+            await commEnviarPara(jogador.uid, jogador.nome || 'Jogador', texto, GRUPO_RADIO_AO_VIVO, lote, horario, null, false);
+        }
+    }
+    await lote.commit();
+}
+
 async function gravarPlaylistTrilha(playlist, anterior, titulos) {
     if (!commEhMestre()) throw new Error('Apenas o Mestre pode salvar playlists.');
     const lote = writeBatch(db);
@@ -5165,8 +5198,9 @@ function configurarRecepcaoTrilha() {
                 return commEnviarPara('MESTRE', 'Mestre', JSON.stringify({ inicio, fase }),
                     grupoConfirmacaoTrilha(canal), null, Date.now(), null, false);
             },
-            indicar(ativa) {
-                document.getElementById('walkie-trilha-status').textContent = ativa ? 'TRILHA DISPONÍVEL' : 'CANAL SEGURO';
+            indicar(ativa, radioAoVivo) {
+                const estado = radioAoVivo ? 'RÁDIO AO VIVO' : ativa ? 'TRILHA DISPONÍVEL' : 'CANAL SEGURO';
+                document.getElementById('walkie-trilha-status').textContent = estado;
             }
         });
     }
@@ -5244,6 +5278,12 @@ function iniciarComunicacaoMestre() {
             commSelecionarConversaMestre(conversa, true, mensagem.id);
         }, { chatAberto: () => !painelComunicacao.hidden });
     }
+    const painelRadioAoVivo = document.getElementById('gm-painel-radio-ao-vivo');
+    if (painelRadioAoVivo && !radioAoVivoMestre) {
+        radioAoVivoMestre = configurarRadioAoVivoMestre(painelRadioAoVivo, {
+            publicar: publicarRadioAoVivo
+        });
+    }
     if (!trilhaMestre) {
         trilhaMestre = configurarCentralTrilhasMestre(document.getElementById('trilha-central'), {
             enviar: publicarComandosTrilha,
@@ -5264,12 +5304,13 @@ function iniciarComunicacaoMestre() {
     const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
         const registros = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         estado.textContent = snap.metadata?.fromCache === true ? 'Conectando ao histórico…' : '';
-        const mensagens = registros.filter(mensagem => !ehRegistroDaTrilha(mensagem));
+        const mensagens = registros.filter(mensagem => !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem));
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
         commAtualizarContatos();
         commRenderizarHistoricoMestre();
         try { radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true); }
         catch (erro) { console.error('Falha no visor do rádio do Mestre:', erro); }
+        if (snap.metadata?.fromCache !== true) radioAoVivoMestre?.atualizar(registros);
         try { trilhaMestre.atualizar(registros, usuarioAtual?.uid); }
         catch (erro) { console.error('Falha ao atualizar mídia do Mestre:', erro); }
         const filtroRolagens = document.getElementById('rolagem-filtro-mestre')?.value;
@@ -5305,7 +5346,7 @@ function iniciarComunicacaoJogador() {
     const atualizar = () => {
         if (!falhas.size) estado.textContent = '';
         const mensagens = [...new Map([...recebidas, ...enviadas].map(m => [m.id, m])).values()]
-            .filter(mensagem => !ehRegistroDaTrilha(mensagem));
+            .filter(mensagem => !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem));
         if (primeiraAtualizacao || mensagens.length !== commMensagens.size || mensagens.some(m => !commMensagens.has(m.id))) {
             primeiraAtualizacao = false;
             commProcessarMensagensJogador(mensagens);
@@ -6552,6 +6593,7 @@ function configurarNavegacaoCentralMestre() {
         voltar.hidden = destino === visao;
         central.dataset.activePanel = destino.id;
         if (destino.id === 'gm-painel-loot') atualizarCotaMestre();
+        if (destino.id === 'gm-painel-radio-ao-vivo') radioAoVivoMestre?.abrir();
         for (const atalho of atalhos) {
             const ativo = atalho.getAttribute('aria-controls') === destino.id;
             atalho.setAttribute('aria-pressed', String(ativo));
