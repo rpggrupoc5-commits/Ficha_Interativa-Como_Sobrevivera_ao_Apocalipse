@@ -160,7 +160,7 @@
     --gm-botoes-face: linear-gradient(#536c36, #2a3e1b);
     --gm-botoes-borda: #a8c078;
 }
-#dashboard-mestre[data-active-panel="gm-painel-radio-ao-vivo"] #gm-voltar-visao,
+#dashboard-mestre #gm-voltar-visao,
 #dashboard-mestre #gm-painel-radio-ao-vivo [data-vivo-parar] {
     background: linear-gradient(#a93237, #761d23 55%, #501217) !important;
     border-color: #e58784;
