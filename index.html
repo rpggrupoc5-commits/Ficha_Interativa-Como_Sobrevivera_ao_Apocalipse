@@ -2061,7 +2061,7 @@
         }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=caixas-pulso-visivel">
-    <link rel="stylesheet" href="radio-ao-vivo.css?v=3">
+    <link rel="stylesheet" href="radio-ao-vivo.css?v=publico-paises">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
         #modal-item .item-editor-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -2451,36 +2451,44 @@
                             <h3 id="radio-vivo-estacoes">Emissoras</h3>
                             <form class="radio-vivo-busca" data-vivo-procura>
                                 <label>Nome da estação <input type="search" name="nome" maxlength="80" placeholder="Ex.: Nacional FM"></label>
-                                <label>País <select name="pais"><option value="">Todos</option><option value="BR" selected>Brasil</option><option value="US">Estados Unidos</option><option value="PT">Portugal</option></select></label>
+                                <label>País <select name="pais"><option value="">Todos os países</option></select></label>
                                 <button type="submit" data-vivo-buscar>Buscar</button>
                             </form>
                             <p data-vivo-procura-status role="status"></p>
                             <div class="radio-vivo-estacoes" data-vivo-estacoes aria-label="Estações encontradas"></div>
                         </section>
                         <section class="radio-vivo-modulo" aria-labelledby="radio-vivo-transmissao">
-                            <h3 id="radio-vivo-transmissao">Transmitir no Walk Talk</h3>
+                            <h3 id="radio-vivo-transmissao">Transmissão da rádio</h3>
                             <div class="radio-vivo-selecao">
+                                <small>Estação selecionada</small>
                                 <strong data-vivo-escolhida>Escolha uma estação na lista</strong>
-                                <button type="button" data-vivo-ouvir aria-pressed="false" disabled>Ouvir neste aparelho</button>
+                            </div>
+                            <label>Quem vai ouvir
+                                <select data-vivo-publico aria-describedby="radio-vivo-resumo">
+                                    <option value="todos">Todos os jogadores</option>
+                                    <option value="escolher">Escolher jogadores</option>
+                                    <option value="so-eu">Só eu</option>
+                                    <option value="eu-e-escolhidos">Eu e os Escolhidos</option>
+                                </select>
+                            </label>
+                            <div class="radio-vivo-jogadores" data-vivo-jogadores role="group" aria-label="Jogadores que vão ouvir" hidden></div>
+                            <p id="radio-vivo-resumo" data-vivo-resumo></p>
+                            <div class="radio-vivo-acoes">
+                                <button type="button" class="btn-verde" data-vivo-transmitir disabled><i class="fa-solid fa-play" aria-hidden="true"></i> Iniciar rádio</button>
+                                <button type="button" class="btn-metal" data-vivo-parar disabled><i class="fa-solid fa-stop" aria-hidden="true"></i> Encerrar rádio</button>
                             </div>
                             <div class="radio-vivo-monitor radio-vivo-volume">
                                 <div class="radio-vivo-volume-legenda">
-                                    <label for="radio-vivo-volume-mestre">Volume da rádio no Mestre</label>
+                                    <label for="radio-vivo-volume-mestre">Seu volume</label>
                                     <output for="radio-vivo-volume-mestre" data-vivo-monitor-volume-valor>60%</output>
                                 </div>
                                 <input id="radio-vivo-volume-mestre" type="range" data-vivo-monitor-volume min="0" max="100" value="60">
                                 <p data-vivo-monitor-volume-ajuda hidden>Use o volume do aparelho para ajustar o som.</p>
                             </div>
                             <div class="radio-vivo-monitor" data-vivo-monitor hidden>
+                                <strong data-vivo-monitor-nome></strong>
                                 <p data-vivo-monitor-status role="status"></p>
                                 <button type="button" data-vivo-monitor-liberar hidden>Liberar áudio</button>
-                            </div>
-                            <label>Quem vai ouvir <select data-vivo-publico><option value="todos">Todos os jogadores</option><option value="escolher">Escolher jogadores</option><option value="so-eu">Só eu</option></select></label>
-                            <div class="radio-vivo-jogadores" data-vivo-jogadores role="group" aria-label="Escolher jogadores" hidden></div>
-                            <p data-vivo-resumo></p>
-                            <div class="radio-vivo-acoes">
-                                <button type="button" class="btn-verde" data-vivo-transmitir disabled><i class="fa-solid fa-play" aria-hidden="true"></i> <span data-vivo-transmitir-texto>Transmitir</span></button>
-                                <button type="button" class="btn-metal" data-vivo-parar disabled><i class="fa-solid fa-stop" aria-hidden="true"></i> <span data-vivo-parar-texto>Encerrar rádio</span></button>
                             </div>
                             <p data-vivo-operacao-status role="status"></p>
                         </section>
@@ -3247,7 +3255,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=caixas-batidas"
+    <script type="module" src="script.js?v=radio-publico-paises"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
