@@ -12,8 +12,8 @@ service cloud.firestore {
     // claim definida por um ambiente confiável no servidor.
     function mestre() {
       return logado()
-        && request.auth.token.email == "rpggrupoc5@gmail.com"
-        && request.auth.token.email_verified == true;
+        && request.auth.token.get("email", "") == "rpggrupoc5@gmail.com"
+        && request.auth.token.get("email_verified", false) == true;
     }
 
     function camposFicha() {
