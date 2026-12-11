@@ -4068,6 +4068,48 @@ function voltarAoPainel() {
     }, 100);
 }
 
+async function alterarEdicaoDasFichasEmLote(bloqueada) {
+    if (!commEhMestre() || usuarioAtual.emailVerified !== true) return;
+    const mestre = usuarioAtual;
+    const bloquear = document.getElementById('btn-bloquear-fichas');
+    const desbloquear = document.getElementById('btn-desbloquear-fichas');
+    const status = document.getElementById('edicao-fichas-lote-status');
+    if (bloquear.disabled || desbloquear.disabled) return;
+    if (!confirm(bloqueada ? 'Bloquear a edição de todas as fichas dos jogadores?'
+        : 'Desbloquear a edição de todas as fichas dos jogadores?')) return;
+    bloquear.disabled = desbloquear.disabled = true;
+    status.textContent = 'Atualizando fichas…';
+    let atualizadas = 0;
+    try {
+        const fichas = await getDocsFromServer(collection(db, 'fichas'));
+        const alteraveis = fichas.docs.filter(ficha => {
+            const dados = ficha.data();
+            return dados.tipo !== 'pdm' && (dados.edicaoBloqueada === true) !== bloqueada;
+        });
+        for (let inicio = 0; inicio < alteraveis.length; inicio += 450) {
+            if (usuarioAtual !== mestre) throw new Error('A sessão do Mestre mudou.');
+            const parte = alteraveis.slice(inicio, inicio + 450);
+            const lote = writeBatch(db);
+            for (const ficha of parte) lote.update(ficha.ref, { edicaoBloqueada: bloqueada });
+            await lote.commit();
+            atualizadas += parte.length;
+        }
+        status.textContent = atualizadas ? 'Fichas atualizadas: ' + atualizadas + '.'
+            : 'As fichas dos jogadores já estão nesse estado.';
+        if (atualizadas && usuarioAtual === mestre) void atualizarPainelMestre();
+    } catch (erro) {
+        console.error('Falha ao atualizar a edição das fichas:', erro);
+        status.textContent = atualizadas
+            ? 'Fichas atualizadas: ' + atualizadas + '. Repita a ação para concluir.'
+            : 'Não foi possível atualizar as fichas. Tente novamente.';
+    } finally {
+        bloquear.disabled = desbloquear.disabled = false;
+    }
+}
+
+document.getElementById('btn-bloquear-fichas')?.addEventListener('click', () => void alterarEdicaoDasFichasEmLote(true));
+document.getElementById('btn-desbloquear-fichas')?.addEventListener('click', () => void alterarEdicaoDasFichasEmLote(false));
+
 document.getElementById('btn-voltar-painel').onclick = voltarAoPainel;
 document.getElementById('btn-sair-jogador').onclick = () => { tocarSom(audioSairPainel); signOut(auth).then(() => window.location.reload()); };
 document.getElementById('btn-sair-mestre').onclick = () => { tocarSom(audioSairPainel); signOut(auth).then(() => window.location.reload()); };
