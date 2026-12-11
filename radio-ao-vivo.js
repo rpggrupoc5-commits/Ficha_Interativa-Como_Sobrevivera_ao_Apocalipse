@@ -148,6 +148,29 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     };
 }
 
+const PAISES_POR_REGIAO = [
+    ['América Latina e Caribe', 'AG AI AR AW BB BL BO BQ BR BS BZ CL CO CR CU CW DM DO EC FK GD GF GP GT GY HN HT JM KN KY LC MF MQ MS MX NI PA PE PR PY SR SV SX TC TT UY VC VE VG VI'],
+    ['América do Norte', 'CA US'],
+    ['Europa', 'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA'],
+    ['Ásia', 'AE AF AM AZ BD BH BN BT CN GE HK ID IL IN IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE'],
+    ['Oceania', 'AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PN PW SB TK TO TV VU WF WS']
+];
+
+const nomesDosPaises = new Intl.DisplayNames('pt-BR', { type: 'region' });
+const ordemDosPaises = new Intl.Collator('pt-BR');
+
+function prepararPaises(campo) {
+    for (const [regiao, lista] of PAISES_POR_REGIAO) {
+        const grupo = document.createElement('optgroup');
+        grupo.label = regiao;
+        const paises = lista.split(' ').map(codigo => [codigo, nomesDosPaises.of(codigo)]);
+        paises.sort((a, b) => ordemDosPaises.compare(a[1], b[1]));
+        for (const [codigo, nome] of paises) grupo.append(new Option(nome, codigo, codigo === 'BR'));
+        campo.append(grupo);
+    }
+    campo.value = 'BR';
+}
+
 export function configurarRadioAoVivoMestre(painel, { publicar }) {
     const campo = seletor => painel.querySelector(seletor);
     const procura = campo('[data-vivo-procura]');
@@ -157,11 +180,8 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     const publico = campo('[data-vivo-publico]');
     const listaJogadores = campo('[data-vivo-jogadores]');
     const resumo = campo('[data-vivo-resumo]');
-    const ouvir = campo('[data-vivo-ouvir]');
     const volume = campo('[data-vivo-monitor-volume]');
     const valorVolume = campo('[data-vivo-monitor-volume-valor]');
-    const textoTransmitir = campo('[data-vivo-transmitir-texto]');
-    const textoParar = campo('[data-vivo-parar-texto]');
     const transmitir = campo('[data-vivo-transmitir]');
     const parar = campo('[data-vivo-parar]');
     const operacaoStatus = campo('[data-vivo-operacao-status]');
@@ -170,6 +190,8 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     const nomeNoAr = campo('[data-vivo-nome-no-ar]');
     const quantidade = campo('[data-vivo-ouvintes]');
     const monitor = campo('[data-vivo-monitor]');
+    const monitorNome = campo('[data-vivo-monitor-nome]');
+    prepararPaises(procura.elements.pais);
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
         entradaVolume: volume, avisarVolume: campo('[data-vivo-monitor-volume-ajuda]'),
@@ -186,35 +208,51 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     let ocupado = false;
     let iniciado = false;
     let consulta;
-    let monitorando = false;
+    let estacaoLocal = null;
 
     function destinatarios() {
         if (publico.value === 'so-eu') return [];
         return publico.value === 'todos' ? jogadores : jogadores.filter(jogador => escolhidos.has(jogador.uid));
     }
 
+    function incluiMestre() {
+        return publico.value === 'so-eu' || publico.value === 'eu-e-escolhidos';
+    }
+
     function atualizarControles() {
         const soEu = publico.value === 'so-eu';
-        const total = destinatarios().length;
-        resumo.textContent = soEu ? 'A emissora tocará apenas neste aparelho.'
-            : total === 1 ? '1 jogador selecionado' : total + ' jogadores selecionados';
-        listaJogadores.hidden = publico.value !== 'escolher';
-        transmitir.disabled = ocupado || !estacao || (soEu ? monitorando : total === 0 || total > LIMITE_OUVINTES_RADIO);
-        textoTransmitir.textContent = soEu ? 'Ouvir só eu' : 'Transmitir';
-        parar.disabled = ocupado || (!monitorando && (soEu || transmissao.size === 0));
-        textoParar.textContent = soEu || transmissao.size === 0 ? 'Parar de ouvir' : 'Encerrar rádio';
-        ouvir.hidden = soEu;
-        ouvir.disabled = !estacao;
-        ouvir.textContent = monitorando ? 'Parar de ouvir aqui' : 'Ouvir neste aparelho';
-        ouvir.setAttribute('aria-pressed', String(monitorando));
+        const selecaoManual = publico.value === 'escolher' || publico.value === 'eu-e-escolhidos';
+        const ouvintes = destinatarios();
+        const total = ouvintes.length;
+        if (soEu) resumo.textContent = 'A rádio toca só no seu aparelho.';
+        else if (selecaoManual && total === 0) resumo.textContent = 'Marque pelo menos um jogador.';
+        else {
+            const jogadoresRotulo = total === 1 ? '1 jogador' : total + ' jogadores';
+            resumo.textContent = incluiMestre() ? 'Você e ' + jogadoresRotulo + ' vão ouvir.'
+                : jogadoresRotulo + (total === 1 ? ' vai ouvir pelo Walk Talk.' : ' vão ouvir pelo Walk Talk.');
+        }
+        listaJogadores.hidden = !selecaoManual;
+
         const ativa = transmissao.values().next().value;
+        const jaEstaNoAr = estacao && transmissao.size === total &&
+            ouvintes.every(jogador => transmissao.get(jogador.uid)?.id === estacao.id) &&
+            (incluiMestre() ? estacaoLocal?.id === estacao.id : !estacaoLocal);
+        transmitir.disabled = ocupado || !estacao || jaEstaNoAr ||
+            (!soEu && (total === 0 || total > LIMITE_OUVINTES_RADIO));
+        publico.disabled = ocupado;
+        parar.disabled = ocupado || (!estacaoLocal && !ativa);
+
         resumoNoAr.toggleAttribute('data-no-ar', Boolean(ativa));
-        nomeNoAr.textContent = ativa ? 'No ar · ' + ativa.nome : 'Nenhuma estação no ar';
-        quantidade.textContent = ativa ? (transmissao.size === 1 ? '1 destinatário' : transmissao.size + ' destinatários') : '';
+        nomeNoAr.textContent = ativa ? 'No ar · ' + ativa.nome
+            : estacaoLocal ? 'Escuta do Mestre · ' + estacaoLocal.nome : 'Nenhuma estação no ar';
+        const destinos = [];
+        if (estacaoLocal) destinos.push('Mestre');
+        if (ativa) destinos.push(transmissao.size === 1 ? '1 jogador' : transmissao.size + ' jogadores');
+        quantidade.textContent = destinos.join(' e ');
         selecionadaNome.textContent = estacao?.nome || 'Escolha uma estação na lista';
     }
 
-    function renderizarEstacoes() {
+    function renderizarEstacoes(codigoPais) {
         lista.replaceChildren();
         for (const item of estacoes) {
             const botao = document.createElement('button');
@@ -224,12 +262,11 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
             const nome = document.createElement('strong');
             nome.textContent = item.nome;
             const local = document.createElement('small');
-            const pais = item.pais === 'Brazil' ? 'Brasil' : item.pais;
+            const pais = codigoPais ? nomesDosPaises.of(codigoPais) : item.pais === 'Brazil' ? 'Brasil' : item.pais;
             local.textContent = [item.regiao, pais, item.codec].filter(Boolean).join(' · ');
             botao.append(nome, local);
             botao.onclick = () => {
                 estacao = item;
-                if (monitorando) player.atualizar(item);
                 for (const outro of lista.querySelectorAll('button')) outro.setAttribute('aria-pressed', String(outro === botao));
                 atualizarControles();
             };
@@ -254,7 +291,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
             if (consulta !== atual) return;
             if (!resposta.ok) throw new Error(dados.mensagem || 'Não foi possível consultar o catálogo.');
             estacoes = (dados.estacoes || []).map(validarEstacaoRadio).filter(Boolean);
-            renderizarEstacoes();
+            renderizarEstacoes(parametros.get('pais'));
             procuraStatus.textContent = estacoes.length ? ''
                 : 'Nenhuma estação compatível encontrada. Experimente outro nome ou país.';
         } catch (erro) {
@@ -278,26 +315,23 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
         valorVolume.value = volume.value + '%';
     });
 
-    function ouvirLocalmente(ativo) {
-        monitorando = ativo;
-        monitor.hidden = !ativo;
-        player.atualizar(ativo ? estacao : null);
-        atualizarControles();
+    function ouvirLocalmente(proxima) {
+        estacaoLocal = proxima;
+        monitor.hidden = !proxima;
+        monitorNome.textContent = proxima?.nome || '';
+        player.atualizar(proxima);
     }
 
-    ouvir.onclick = () => ouvirLocalmente(!monitorando);
-
-    async function executar(estacaoPublicada, ouvintes) {
+    async function executar(acao, durante, depois) {
         if (ocupado) return;
         ocupado = true;
         atualizarControles();
-        operacaoStatus.textContent = estacaoPublicada ? 'Enviando a estação…' : 'Encerrando a transmissão…';
+        operacaoStatus.textContent = durante;
         try {
-            await publicar(estacaoPublicada, ouvintes);
-            operacaoStatus.textContent = estacaoPublicada ? 'Estação enviada ao Walk Talk.' : 'Transmissão encerrada.';
-            if (!estacaoPublicada && monitorando) ouvirLocalmente(false);
+            await acao();
+            operacaoStatus.textContent = depois;
         } catch (erro) {
-            operacaoStatus.textContent = erro.message || 'Não foi possível enviar o comando.';
+            operacaoStatus.textContent = erro.message || 'Não foi possível atualizar a rádio.';
         } finally {
             ocupado = false;
             atualizarControles();
@@ -305,18 +339,35 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     }
 
     transmitir.onclick = () => {
-        if (publico.value === 'so-eu') {
-            ouvirLocalmente(true);
-            return;
-        }
-        void executar(estacao, destinatarios());
+        if (transmitir.disabled) return;
+        const proxima = estacao;
+        const ouvintes = destinatarios();
+        const tocarNoMestre = incluiMestre();
+        void executar(async () => {
+            const anterior = estacaoLocal;
+            // Inicia dentro do clique para aproveitar a autorização de áudio do navegador.
+            if (tocarNoMestre) ouvirLocalmente(proxima);
+            try {
+                if (ouvintes.length || transmissao.size) {
+                    await publicar(ouvintes.length ? proxima : null, ouvintes);
+                    transmissao = new Map(ouvintes.map(jogador => [jogador.uid, proxima]));
+                }
+            } catch (erro) {
+                if (tocarNoMestre) ouvirLocalmente(anterior);
+                throw erro;
+            }
+            if (!tocarNoMestre) ouvirLocalmente(null);
+        }, 'Iniciando a rádio…', ouvintes.length ? 'Estação enviada ao Walk Talk.' : '');
     };
     parar.onclick = () => {
-        if (publico.value === 'so-eu' || transmissao.size === 0) {
-            ouvirLocalmente(false);
-            return;
-        }
-        void executar(null, []);
+        if (parar.disabled) return;
+        void executar(async () => {
+            ouvirLocalmente(null);
+            if (transmissao.size) {
+                await publicar(null, []);
+                transmissao = new Map();
+            }
+        }, 'Encerrando a rádio…', 'Rádio encerrada.');
     };
     atualizarControles();
 
@@ -362,9 +413,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
             jogadores = [];
             escolhidos.clear();
             listaJogadores.replaceChildren();
-            monitorando = false;
-            monitor.hidden = true;
-            player.atualizar(null);
+            ouvirLocalmente(null);
             operacaoStatus.textContent = '';
             atualizarControles();
         }
