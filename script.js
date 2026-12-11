@@ -3604,7 +3604,8 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
     linkFicha.target = '_blank';
     linkFicha.rel = 'noopener';
     linkFicha.textContent = modoMestre ? 'ABRIR / EDITAR' : 'ABRIR FICHA';
-    linkFicha.className = 'px-4 py-3 rounded text-sm md:text-base font-bold text-white tracking-wide shadow-md hover:brightness-110 active:scale-[.98] transition btn-perigo inline-block text-center cursor-pointer';
+    linkFicha.className = 'px-4 py-3 rounded text-sm md:text-base font-bold text-white tracking-wide shadow-md hover:brightness-110 active:scale-[.98] transition inline-block text-center cursor-pointer';
+    linkFicha.classList.add(modoMestre ? 'btn-perigo' : 'btn-verde');
     linkFicha.onclick = () => tocarSom(audioClique);
     acoes.append(linkFicha);
 
