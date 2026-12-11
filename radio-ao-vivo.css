@@ -123,6 +123,9 @@
     background: #131911;
     overflow-wrap: anywhere;
 }
+.radio-vivo-selecao { gap: 3px; }
+.radio-vivo-selecao small { color: #c4d2a9; }
+.radio-vivo-acoes button { padding-inline: 10px; }
 .radio-vivo-volume-legenda {
     display: flex;
     justify-content: space-between;
