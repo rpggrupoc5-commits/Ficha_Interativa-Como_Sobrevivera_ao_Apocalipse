@@ -152,36 +152,56 @@
     border-top-color: #b8b3a3;
     border-bottom-color: #51433b;
     border-radius: 50%;
-    background: radial-gradient(circle, #879196 1px, transparent 1.25px) 0 0 / 4px 4px,
-        radial-gradient(circle at 47% 32%, #30373b, #0c1114 73%);
+    background: radial-gradient(circle, #111a19 45%, #060a0b 69%, #282f31 76%);
     box-shadow: 0 0 0 1px #22292d, 0 4px 9px #000b, inset 0 0 12px 4px #000c;
+    overflow: hidden;
+    isolation: isolate;
+    --gm-cone-drive: var(--gm-cone-grave, 0);
 }
+.gm-radio-alto-falante:nth-child(2) { --gm-cone-drive: var(--gm-cone-medio, 0); }
+.gm-radio-alto-falante::before,
 .gm-radio-alto-falante::after {
     content: '';
     position: absolute;
-    inset: 5%;
-    border: 2px solid #b7f587;
     border-radius: 50%;
-    background: radial-gradient(circle, #b5f07a44 0 20%, #7ab54129 36%, transparent 63%);
-    box-shadow: inset 0 0 11px #a9ef7459, 0 0 10px #a9ef7466;
-    opacity: var(--gm-caixa-opacity, 0);
-    transform: scale(.87);
-    animation: var(--gm-caixa-animacao, none);
     pointer-events: none;
 }
-.gm-radio-alto-falante:nth-child(2)::after { animation-delay: -270ms; }
+.gm-radio-alto-falante::before {
+    inset: 7%;
+    border: 2px solid #29332c;
+    background: radial-gradient(circle at 46% 43%,
+        #647b55 0 16%, #313d2b 17% 26%, #17251c 28% 43%,
+        #526345 45% 47%, #1a231a 49% 62%, #0a0f0c 68%);
+    box-shadow: inset 0 3px 5px #a4bf762e, inset 0 -4px 8px #000d;
+    transform: scale(.92);
+}
+.gm-radio-alto-falante::after {
+    inset: 0;
+    background: radial-gradient(circle, transparent 1px, #101619e8 1.25px) 0 0 / 4px 4px;
+    box-shadow: inset 0 0 9px 2px #000c;
+}
 #dashboard-mestre:has(
     #gm-painel-radio-ao-vivo :is([data-vivo-no-ar][data-no-ar], [data-vivo-reproduzindo]),
     #trilha-central [data-trilha-reproduzindo]
 ) .gm-radio-coluna {
-    --gm-caixa-opacity: .83;
-    --gm-caixa-animacao: gm-radio-pulso-caixa 1.05s ease-in-out infinite;
+    --gm-caixas-ativas: gm-radio-batida-cone;
     border-color: #94ad75;
 }
-@keyframes gm-radio-pulso-caixa {
-    0%, 100% { transform: scale(.83); opacity: .62; }
-    18%, 57% { transform: scale(1.12); opacity: 1; }
-    36%, 75% { transform: scale(.92); opacity: .79; }
+.gm-radio-alto-falante::before {
+    animation: var(--gm-caixas-ativas, none) 1.4s infinite;
+}
+.gm-radio-alto-falante:nth-child(2)::before {
+    animation-duration: 1.72s;
+    animation-delay: -.31s;
+}
+.gm-radio-coluna[data-gm-caixas-reativas] .gm-radio-alto-falante::before {
+    animation: none;
+    transform: translateY(calc(var(--gm-cone-drive) * -2px)) scale(calc(.92 + var(--gm-cone-drive) * .23));
+}
+@keyframes gm-radio-batida-cone {
+    0%, 31%, 58%, 79%, 100% { transform: scale(.92); animation-timing-function: ease-in; }
+    10%, 66% { transform: translateY(-1.5px) scale(1.14); animation-timing-function: cubic-bezier(.18, .7, .3, 1); }
+    39% { transform: translateY(-1px) scale(1.05); animation-timing-function: ease-out; }
 }
 .gm-radio-tela {
     min-height: 258px;
@@ -341,7 +361,11 @@
     .gm-radio-trilho { transform: scale(.84); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .gm-radio-alto-falante::after { animation: none; }
+    .gm-radio-alto-falante::before,
+    .gm-radio-coluna[data-gm-caixas-reativas] .gm-radio-alto-falante::before {
+        animation: none;
+        transform: scale(.92);
+    }
     .gm-radio[data-alerta] .gm-radio-luz { animation: none; }
     .gm-radio-trilho::after { transition: none; }
 }
