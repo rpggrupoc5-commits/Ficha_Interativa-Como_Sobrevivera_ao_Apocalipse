@@ -148,6 +148,10 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     const listaJogadores = campo('[data-vivo-jogadores]');
     const resumo = campo('[data-vivo-resumo]');
     const ouvir = campo('[data-vivo-ouvir]');
+    const volume = campo('[data-vivo-monitor-volume]');
+    const valorVolume = campo('[data-vivo-monitor-volume-valor]');
+    const textoTransmitir = campo('[data-vivo-transmitir-texto]');
+    const textoParar = campo('[data-vivo-parar-texto]');
     const transmitir = campo('[data-vivo-transmitir]');
     const parar = campo('[data-vivo-parar]');
     const operacaoStatus = campo('[data-vivo-operacao-status]');
@@ -158,7 +162,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     const monitor = campo('[data-vivo-monitor]');
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
-        entradaVolume: campo('[data-vivo-monitor-volume]'), avisarVolume: campo('[data-vivo-monitor-volume-ajuda]')
+        entradaVolume: volume, avisarVolume: campo('[data-vivo-monitor-volume-ajuda]')
     });
     const escolhidos = new Set();
     let jogadores = [];
@@ -171,15 +175,21 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     let monitorando = false;
 
     function destinatarios() {
+        if (publico.value === 'so-eu') return [];
         return publico.value === 'todos' ? jogadores : jogadores.filter(jogador => escolhidos.has(jogador.uid));
     }
 
     function atualizarControles() {
+        const soEu = publico.value === 'so-eu';
         const total = destinatarios().length;
-        resumo.textContent = total === 1 ? '1 jogador selecionado' : total + ' jogadores selecionados';
+        resumo.textContent = soEu ? 'A emissora tocará apenas neste aparelho.'
+            : total === 1 ? '1 jogador selecionado' : total + ' jogadores selecionados';
         listaJogadores.hidden = publico.value !== 'escolher';
-        transmitir.disabled = ocupado || !estacao || total === 0 || total > LIMITE_OUVINTES_RADIO;
-        parar.disabled = ocupado || transmissao.size === 0;
+        transmitir.disabled = ocupado || !estacao || (soEu ? monitorando : total === 0 || total > LIMITE_OUVINTES_RADIO);
+        textoTransmitir.textContent = soEu ? 'Ouvir só eu' : 'Transmitir';
+        parar.disabled = ocupado || (!monitorando && (soEu || transmissao.size === 0));
+        textoParar.textContent = soEu || transmissao.size === 0 ? 'Parar de ouvir' : 'Encerrar rádio';
+        ouvir.hidden = soEu;
         ouvir.disabled = !estacao;
         ouvir.textContent = monitorando ? 'Parar de ouvir aqui' : 'Ouvir neste aparelho';
         ouvir.setAttribute('aria-pressed', String(monitorando));
@@ -250,12 +260,18 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     });
 
     publico.addEventListener('change', atualizarControles);
-    ouvir.onclick = () => {
-        monitorando = !monitorando;
-        monitor.hidden = !monitorando;
-        player.atualizar(monitorando ? estacao : null);
+    volume.addEventListener('input', () => {
+        valorVolume.value = volume.value + '%';
+    });
+
+    function ouvirLocalmente(ativo) {
+        monitorando = ativo;
+        monitor.hidden = !ativo;
+        player.atualizar(ativo ? estacao : null);
         atualizarControles();
-    };
+    }
+
+    ouvir.onclick = () => ouvirLocalmente(!monitorando);
 
     async function executar(estacaoPublicada, ouvintes) {
         if (ocupado) return;
@@ -265,7 +281,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
         try {
             await publicar(estacaoPublicada, ouvintes);
             operacaoStatus.textContent = estacaoPublicada ? 'Estação enviada ao Walk Talk.' : 'Transmissão encerrada.';
-            if (!estacaoPublicada && monitorando) ouvir.click();
+            if (!estacaoPublicada && monitorando) ouvirLocalmente(false);
         } catch (erro) {
             operacaoStatus.textContent = erro.message || 'Não foi possível enviar o comando.';
         } finally {
@@ -274,8 +290,20 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
         }
     }
 
-    transmitir.onclick = () => void executar(estacao, destinatarios());
-    parar.onclick = () => void executar(null, []);
+    transmitir.onclick = () => {
+        if (publico.value === 'so-eu') {
+            ouvirLocalmente(true);
+            return;
+        }
+        void executar(estacao, destinatarios());
+    };
+    parar.onclick = () => {
+        if (publico.value === 'so-eu' || transmissao.size === 0) {
+            ouvirLocalmente(false);
+            return;
+        }
+        void executar(null, []);
+    };
     atualizarControles();
 
     return {
