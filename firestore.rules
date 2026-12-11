@@ -57,13 +57,52 @@ service cloud.firestore {
         && get(caminhoAcesso(fichaId)).data.permissao == "editar";
     }
 
+    function exigirAprovacao() {
+      let config = /databases/$(database)/documents/configuracoes/acessoFichas;
+      return exists(config) && get(config).data.exigirAprovacao == true;
+    }
+
+    function entradaAutorizada(fichaId) {
+      let acesso = /databases/$(database)/documents/fichas/$(fichaId)/entradas/$(request.auth.uid);
+      return !exigirAprovacao() || (exists(acesso)
+        && (get(acesso).data.modo == 'sempre'
+          || (get(acesso).data.modo == 'sessao' && request.time < get(acesso).data.expiraEm)));
+    }
+
+    function espelhoValido(previa, ficha) {
+      return previa.keys().hasOnly([
+          'proprietarioUid', 'nome', 'tipo', 'nivel', 'exp', 'fotoPersonagem',
+          'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude'
+        ])
+        && previa.proprietarioUid == ficha.get('proprietarioUid', null)
+        && previa.nome == ficha.get('nome', '')
+        && previa.tipo == ficha.get('tipo', 'jogador')
+        && previa.nivel == ficha.get('nivel', '')
+        && previa.exp == ficha.get('exp', '')
+        && previa.fotoPersonagem == ficha.get('fotoPersonagem', '')
+        && previa.pontosVidaAtual == ficha.get('pontosVidaAtual', '')
+        && previa.pontosVidaMaximo == ficha.get('pontosVidaMaximo', '')
+        && previa.condicoesSaude == ficha.get('condicoesSaude', []);
+    }
+
+    function preservarPrevia(fichaId) {
+      let previa = /databases/$(database)/documents/previasFichas/$(fichaId);
+      return !exigirAprovacao()
+        || !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'nome', 'tipo', 'nivel', 'exp', 'fotoPersonagem',
+          'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude'
+        ])
+        || (existsAfter(previa) && espelhoValido(getAfter(previa).data, request.resource.data));
+    }
+
     function podeAcessarFicha(fichaId) {
-      return mestre() || donoFicha(fichaId) || temAcessoConvidado(fichaId);
+      return mestre() || (logado() && (donoFicha(fichaId) || temAcessoConvidado(fichaId)) && entradaAutorizada(fichaId));
     }
 
     function edicaoLiberada(fichaId) {
       return (donoFicha(fichaId) || convidadoPodeEditar(fichaId))
-        && get(caminhoFicha(fichaId)).data.get('edicaoBloqueada', false) == false;
+        && get(caminhoFicha(fichaId)).data.get('edicaoBloqueada', false) == false
+        && entradaAutorizada(fichaId);
     }
 
     function solicitacaoValida(fichaId, uidConvidado) {
@@ -121,20 +160,20 @@ service cloud.firestore {
     }
 
     match /fichas/{fichaId} {
-      allow get: if mestre()
-        || (logado() && (fichaId == request.auth.uid
-            || resource.data.proprietarioUid == request.auth.uid))
-        || temAcessoConvidado(fichaId);
+      allow get: if mestre() || (logado()
+        && (fichaId == request.auth.uid || resource.data.proprietarioUid == request.auth.uid
+            || temAcessoConvidado(fichaId))
+        && entradaAutorizada(fichaId));
 
       allow list: if mestre()
-        || (logado() && resource.data.proprietarioUid == request.auth.uid);
+        || (logado() && !exigirAprovacao() && resource.data.proprietarioUid == request.auth.uid);
 
       allow create: if mestre()
-        || (logado() && fichaId == request.auth.uid
+        || (logado() && fichaId == request.auth.uid && entradaAutorizada(fichaId)
             && request.resource.data.keys().hasOnly(camposFicha()));
 
       allow update: if mestre()
-        || (edicaoLiberada(fichaId)
+        || (edicaoLiberada(fichaId) && preservarPrevia(fichaId)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha()));
 
       allow delete: if mestre();
@@ -150,7 +189,7 @@ service cloud.firestore {
       }
 
       match /imagens/{imagemId} {
-        allow read: if podeAcessarFicha(fichaId);
+        allow read: if podeAcessarFicha(fichaId) || (imagemId == 'personagem' && donoFicha(fichaId));
         allow delete: if mestre();
         allow create, update: if mestre() || edicaoLiberada(fichaId);
       }
@@ -168,10 +207,55 @@ service cloud.firestore {
         allow list, delete: if mestre();
       }
 
+      match /entradas/{uid} {
+        allow get: if mestre() || (logado() && request.auth.uid == uid);
+        allow list, delete: if mestre();
+        allow create, update: if mestre()
+          && request.resource.data.keys().hasOnly(['modo', 'expiraEm'])
+          && (request.resource.data.modo == 'sessao'
+            ? request.resource.data.expiraEm is timestamp
+              && request.time < request.resource.data.expiraEm
+              && request.resource.data.expiraEm <= request.time + duration.value(8, 'h')
+            : request.resource.data.modo in ['sempre', 'bloqueado']
+              && request.resource.data.expiraEm == null);
+      }
+
+      match /pedidosEntrada/{uid} {
+        function pedidoDeEntradaValido() {
+          return logado() && request.auth.uid == uid && exigirAprovacao()
+            && existeFicha(fichaId) && (donoFicha(fichaId) || temAcessoConvidado(fichaId))
+            && !entradaAutorizada(fichaId)
+            && request.resource.data.keys().hasOnly(['status', 'criadoEm'])
+            && request.resource.data.status == 'pendente'
+            && request.resource.data.criadoEm == request.time;
+        }
+        allow get: if mestre() || (logado() && request.auth.uid == uid);
+        allow list, delete: if mestre();
+        allow create: if mestre() || pedidoDeEntradaValido();
+        allow update: if mestre() || (resource.data.status != 'pendente' && pedidoDeEntradaValido());
+      }
+
       match /acessos/{uidConvidado} {
         allow get: if logado() && request.auth.uid == uidConvidado;
         allow read, write, delete: if mestre();
       }
+    }
+
+    match /configuracoes/acessoFichas {
+      allow get: if logado();
+      allow create, update: if mestre()
+        && request.resource.data.keys().hasOnly(['exigirAprovacao'])
+        && request.resource.data.exigirAprovacao is bool;
+    }
+
+    match /previasFichas/{fichaId} {
+      allow get: if mestre() || (logado()
+        && (fichaId == request.auth.uid || resource.data.proprietarioUid == request.auth.uid));
+      allow list: if mestre() || (logado() && resource.data.proprietarioUid == request.auth.uid);
+      allow create, update: if (mestre() || edicaoLiberada(fichaId))
+        && existsAfter(caminhoFicha(fichaId))
+        && espelhoValido(request.resource.data, getAfter(caminhoFicha(fichaId)).data);
+      allow delete: if mestre();
     }
 
     match /usuarios/{uid} {
@@ -314,6 +398,7 @@ service cloud.firestore {
         && request.resource.data.remetenteNome.size() <= 80
         && request.resource.data.fichaOrigemId is string
         && donoFicha(request.resource.data.fichaOrigemId)
+        && edicaoLiberada(request.resource.data.fichaOrigemId)
         && request.resource.data.fichaOrigemNome is string
         && request.resource.data.fichaOrigemNome.size() <= 100
         && request.resource.data.origemCampo in ['itensMochila', 'itensEquipamento']
