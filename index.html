@@ -993,6 +993,12 @@
         .talento-esquiva { color:#1a110a; }
         #talento-esquiva { accent-color:#556b2f; }
 
+        .ajustes-saude-atributo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3rem; min-width: 0; }
+        .ajustes-saude-atributo[hidden], .pv-ferimentos[hidden] { display: none; }
+        .ajustes-saude-atributo > span { padding: .15rem .45rem; border: 1px solid currentColor; border-radius: .35rem; font-size: .8rem; line-height: 1.25; overflow-wrap: anywhere; }
+        .ajuste-saude-negativo { color: #ffb4a5; background: #412019; }
+        .ajuste-saude-positivo { color: #c8eda3; background: #26391e; }
+        .pv-ferimentos { margin: .35rem 0 0; color: #f6cf90; font-size: .82rem; line-height: 1.3; overflow-wrap: anywhere; }
         .acao-percentual, .esquiva-percentual { display:flex; align-items:baseline; justify-content:center; gap:2px; width:100%; min-width:0; box-sizing:border-box; white-space:nowrap; border-bottom:2px solid #3a2517; padding:0 1px 2px; }
 
         .acao-percentual .input-campo, #esquiva.input-campo { width:2rem !important; flex:0 0 2rem !important; text-align:center !important; padding:4px 0 4px !important; border-bottom:0 !important; }
@@ -2904,6 +2910,7 @@
                                             <use class="pv-wave-misto" href="#pv-wave-shape-envenenado"></use><use class="pv-wave-misto" href="#pv-wave-shape-envenenado" x="150"></use>
                                         </svg>
                                     </div>
+                                    <p id="pv-ferimentos" class="pv-ferimentos" hidden></p>
                                 </div>
                                 <div class="pv-estados-saude" aria-label="Estados de saúde">
                                     <label class="pv-estado pv-estado-veneno"><input type="checkbox" id="pv-envenenado"><span><i class="fa-solid fa-skull-crossbones" aria-hidden="true"></i> Envenenado</span></label>
@@ -2949,46 +2956,55 @@
                             <section class="painel-papel painel-atributos flex flex-col">
                                 <h3 class="titulo-painel">ATRIBUTOS</h3>
                                 <div class="p-3 md:p-4 flex-1 flex flex-col gap-2 fonte-papel font-bold text-[#1a110a]">
-                                    <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>BASE</span><span>AÇÃO%</span><span class="rolagem-atributo-jogue">JOGUE</span></div>
+                                    <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>VALOR</span><span>AÇÃO%</span><span class="rolagem-atributo-jogue">JOGUE</span></div>
 
                                     <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                         <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-hand-fist"></i></div> FORÇA</span>
-                                        <input type="number" id="forca" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="forca-acao" class="input-campo text-center" readonly><span>%</span></span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força AÇÃO%" data-dado="100" data-valor-id="forca-acao" data-percentual="true" aria-label="Rolar d100 de Força AÇÃO%">D100</button>
+                                        <input type="number" id="forca" aria-describedby="ajustes-saude-forca" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="forca-acao" aria-describedby="ajustes-saude-forca" class="input-campo text-center" readonly><span>%</span></span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força AÇÃO%" data-dado="100" data-valor-id="forca-acao" data-percentual="true" aria-label="Rolar d100 de Força AÇÃO%">D100</button>
+                                        <div id="ajustes-saude-forca" class="ajustes-saude-atributo" data-ajustes-saude="forca forca-acao" hidden></div>
                                     </div>
                                     <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                         <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-crosshairs"></i></div> DESTREZA</span>
-                                        <input type="number" id="destreza" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="destreza-acao" class="input-campo text-center" readonly><span>%</span></span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza AÇÃO%" data-dado="100" data-valor-id="destreza-acao" data-percentual="true" aria-label="Rolar d100 de Destreza AÇÃO%">D100</button>
+                                        <input type="number" id="destreza" aria-describedby="ajustes-saude-destreza" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="destreza-acao" aria-describedby="ajustes-saude-destreza" class="input-campo text-center" readonly><span>%</span></span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza AÇÃO%" data-dado="100" data-valor-id="destreza-acao" data-percentual="true" aria-label="Rolar d100 de Destreza AÇÃO%">D100</button>
+                                        <div id="ajustes-saude-destreza" class="ajustes-saude-atributo" data-ajustes-saude="destreza destreza-acao" hidden></div>
                                     </div>
                                     <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                         <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-heart-pulse"></i></div> CONSTITUIÇÃO</span>
-                                        <input type="number" id="constituicao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CON" data-rotulo="Constituição" data-dado="20" data-valor-id="constituicao" data-percentual="false" aria-label="Rolar d20 de Constituição">D20</button>
+                                        <input type="number" id="constituicao" aria-describedby="ajustes-saude-constituicao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CON" data-rotulo="Constituição" data-dado="20" data-valor-id="constituicao" data-percentual="false" aria-label="Rolar d20 de Constituição">D20</button>
+                                        <div id="ajustes-saude-constituicao" class="ajustes-saude-atributo" data-ajustes-saude="constituicao" hidden></div>
                                     </div>
                                     <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                         <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-brain"></i></div> INTELIGÊNCIA</span>
-                                        <input type="number" id="inteligencia" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="INT" data-rotulo="Inteligência" data-dado="20" data-valor-id="inteligencia" data-percentual="false" aria-label="Rolar d20 de Inteligência">D20</button>
+                                        <input type="number" id="inteligencia" aria-describedby="ajustes-saude-inteligencia" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="INT" data-rotulo="Inteligência" data-dado="20" data-valor-id="inteligencia" data-percentual="false" aria-label="Rolar d20 de Inteligência">D20</button>
+                                        <div id="ajustes-saude-inteligencia" class="ajustes-saude-atributo" data-ajustes-saude="inteligencia" hidden></div>
                                     </div>
                                     <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                         <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-eye"></i></div> PERCEPÇÃO</span>
-                                        <input type="number" id="percepcao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="PER" data-rotulo="Percepção" data-dado="20" data-valor-id="percepcao" data-percentual="false" aria-label="Rolar d20 de Percepção">D20</button>
+                                        <input type="number" id="percepcao" aria-describedby="ajustes-saude-percepcao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="PER" data-rotulo="Percepção" data-dado="20" data-valor-id="percepcao" data-percentual="false" aria-label="Rolar d20 de Percepção">D20</button>
+                                        <div id="ajustes-saude-percepcao" class="ajustes-saude-atributo" data-ajustes-saude="percepcao" hidden></div>
                                     </div>
                                     <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                         <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-shield-halved"></i></div> VONTADE</span>
-                                        <input type="number" id="vontade" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="VON" data-rotulo="Vontade" data-dado="20" data-valor-id="vontade" data-percentual="false" aria-label="Rolar d20 de Vontade">D20</button>
+                                        <input type="number" id="vontade" aria-describedby="ajustes-saude-vontade" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="VON" data-rotulo="Vontade" data-dado="20" data-valor-id="vontade" data-percentual="false" aria-label="Rolar d20 de Vontade">D20</button>
+                                        <div id="ajustes-saude-vontade" class="ajustes-saude-atributo" data-ajustes-saude="vontade" hidden></div>
                                     </div>
                                     <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center pb-1">
                                         <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-users"></i></div> CARISMA</span>
-                                        <input type="number" id="carisma" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CAR" data-rotulo="Carisma" data-dado="20" data-valor-id="carisma" data-percentual="false" aria-label="Rolar d20 de Carisma">D20</button>
+                                        <input type="number" id="carisma" aria-describedby="ajustes-saude-carisma" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CAR" data-rotulo="Carisma" data-dado="20" data-valor-id="carisma" data-percentual="false" aria-label="Rolar d20 de Carisma">D20</button>
+                                        <div id="ajustes-saude-carisma" class="ajustes-saude-atributo" data-ajustes-saude="carisma" hidden></div>
                                     </div>
                                 </div>
                                 <div class="bg-black/10 p-3 md:p-4 mt-auto linha-esquiva grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center font-bold text-[#1a110a] border-t-2 border-[#3a2517] fonte-papel">
                                     <div class="esquiva-label flex flex-col items-start text-sm min-w-0"><div class="flex items-center gap-2"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA: <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details></div><label class="talento-esquiva inline-flex items-center gap-1 cursor-pointer text-sm leading-snug max-w-full"><input type="checkbox" id="talento-esquiva" class="h-4 w-4"><span>Talento Esquiva Aprimorada?</span></label></div>
                                     <span></span>
-                                    <span class="esquiva-percentual"><input type="number" id="esquiva" class="input-campo" step="any" readonly aria-label="Valor calculado da Esquiva"><span>%</span></span>
+                                    <span class="esquiva-percentual"><input type="number" id="esquiva" aria-describedby="ajustes-saude-esquiva" class="input-campo" step="any" readonly aria-label="Valor calculado da Esquiva"><span>%</span></span>
                                     <button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="ESQ" data-rotulo="Esquiva" data-dado="100" data-valor-id="esquiva" data-percentual="true" aria-label="Rolar d100 de Esquiva">D100</button>
+                                    <div id="ajustes-saude-esquiva" class="ajustes-saude-atributo" data-ajustes-saude="esquiva" hidden></div>
                                     <span class="flex items-center gap-2 text-sm min-w-0"><i class="fa-solid fa-shoe-prints text-lg"></i> MOV:</span>
-                                    <input type="number" id="movimentacao" value="6" class="input-campo text-center">
+                                    <input type="number" id="movimentacao" aria-describedby="ajustes-saude-movimentacao" value="6" class="input-campo text-center">
                                     <span></span>
                                     <span></span>
+                                    <div id="ajustes-saude-movimentacao" class="ajustes-saude-atributo" data-ajustes-saude="movimentacao" hidden></div>
                                 </div>
 
                                 <div id="condicoes-saude-painel" class="condicao-saude mx-3 mb-3 md:mx-4 md:mb-4 rounded-lg border-2 border-[#704b28] bg-black/10 p-3 md:p-4 text-[#1a110a] fonte-papel">
@@ -2996,7 +3012,7 @@
                                         <h4 class="fonte-titulo text-lg md:text-xl uppercase tracking-wide">Condição de Saúde</h4>
                                         <button type="button" id="adicionar-condicao-saude" class="btn-metal px-3 py-2 text-xs md:text-sm">+ ADICIONAR</button>
                                     </div>
-                                    <p class="mt-1 mb-3 text-base md:text-lg leading-relaxed">Cadastre doenças, remédios, efeitos ou ferimentos. Os modificadores se somam automaticamente aos atributos e às rolagens.</p>
+                                    <p class="mt-1 mb-3 text-base md:text-lg leading-relaxed">Os efeitos ativos afetam os atributos e as rolagens. Ao editar um atributo, o campo mostra o valor base. Para configurar Envenenado ou Doente, marque o estado em Pontos de Vida e adicione seus efeitos aqui.</p>
                                     <div id="condicoes-saude-lista" class="space-y-3"></div>
                                 </div>
                             </section>
@@ -3281,7 +3297,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=aprovacao-fichas"
+    <script type="module" src="script.js?v=ferimentos-atributos"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
