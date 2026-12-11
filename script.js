@@ -16,6 +16,8 @@ import {
     doc,
     setDoc,
     getDoc,
+    getDocFromServer,
+    Timestamp,
     collection,
     getDocs,
     getDocsFromServer,
@@ -1357,6 +1359,8 @@ function fichaSolicitada() {
 
 onAuthStateChanged(auth, async (user) => {
     encerrarListenersPreviaSaude();
+    encerrarControleEntrada();
+    document.getElementById('painel-entrada-ficha').hidden = true;
     const email = user?.email?.trim() || '';
     const emailEhDoMestre = email.toLowerCase() === emailMestre.toLowerCase();
     const contaPainel = document.getElementById('painel-email-conta');
@@ -1391,6 +1395,8 @@ onAuthStateChanged(auth, async (user) => {
 
         if (usuarioAtual !== user) return;
         sitePrincipal.classList.remove('hidden');
+        await iniciarControleEntrada(user, emailEhDoMestre, fichaId);
+        if (usuarioAtual !== user) return;
 
         if (fichaId) {
             try {
@@ -1463,21 +1469,283 @@ onAuthStateChanged(auth, async (user) => {
     }
 });
 
+const CAMPOS_PREVIA_ENTRADA = {
+    proprietarioUid: null, nome: '', tipo: 'jogador', nivel: '', exp: '',
+    fotoPersonagem: '', pontosVidaAtual: '', pontosVidaMaximo: '', condicoesSaude: []
+};
+const HORAS_ENTRADA_SESSAO = 8;
+let politicaEntradaFicha = null;
+let pararPoliticaEntrada, pararPermissaoEntrada, pararPedidoEntrada, fimEntradaSessao;
+
+function previaEntradaFicha(dados) {
+    return Object.fromEntries(Object.entries(CAMPOS_PREVIA_ENTRADA).map(([campo, padrao]) =>
+        [campo, Object.hasOwn(dados, campo) ? dados[campo] : padrao]));
+}
+
+function gravarPreviaEntrada(transacao, fichaId, dados) {
+    transacao.set(doc(db, 'previasFichas', fichaId), previaEntradaFicha(dados));
+}
+
+function monitorarPreviaEntrada(transacao, fichaId, atual, alteracoes) {
+    if (politicaEntradaFicha === null) return;
+    if (!Object.keys(alteracoes).some(campo => Object.hasOwn(CAMPOS_PREVIA_ENTRADA, campo))) return;
+    gravarPreviaEntrada(transacao, fichaId, { ...atual, ...alteracoes });
+}
+
+function referenciaEntrada(fichaId, uid) {
+    return doc(db, 'fichas', fichaId, 'entradas', uid);
+}
+
+function referenciaPedidoEntrada(fichaId, uid) {
+    return doc(db, 'fichas', fichaId, 'pedidosEntrada', uid);
+}
+
+function entradaFichaValida(dados, agora = Date.now()) {
+    return dados?.modo === 'sempre'
+        || (dados?.modo === 'sessao' && (dados.expiraEm?.toMillis?.() || 0) > agora);
+}
+
+function encerrarControleEntrada() {
+    pararPoliticaEntrada?.();
+    pararPermissaoEntrada?.();
+    pararPedidoEntrada?.();
+    clearTimeout(fimEntradaSessao);
+    pararPoliticaEntrada = pararPermissaoEntrada = pararPedidoEntrada = fimEntradaSessao = null;
+    politicaEntradaFicha = null;
+}
+
+function revalidarEntradaFicha() {
+    desativarAutosave();
+    salvarNovamente = false;
+    document.getElementById('area-ficha').classList.add('hidden');
+    window.location.reload();
+}
+
+async function iniciarControleEntrada(user, ehMestre, fichaId) {
+    const ref = doc(db, 'configuracoes', 'acessoFichas');
+    const retrato = await getDoc(ref).catch(erro => {
+        if (erro.code !== 'permission-denied') console.warn('Política de acesso indisponível:', erro);
+        return null;
+    });
+    if (usuarioAtual !== user) return;
+    politicaEntradaFicha = retrato ? retrato.data() || {} : null;
+    atualizarControlesEntradaMestre();
+    if (!retrato) return;
+    pararPoliticaEntrada = onSnapshot(ref, snap => {
+        if (usuarioAtual !== user) return;
+        const exigia = politicaEntradaFicha?.exigirAprovacao === true;
+        politicaEntradaFicha = snap.data() || {};
+        atualizarControlesEntradaMestre();
+        if (ehMestre || exigia === (politicaEntradaFicha.exigirAprovacao === true)) return;
+        if (fichaId) revalidarEntradaFicha();
+        else void carregarDashboardJogador();
+    }, erro => console.warn('Não foi possível acompanhar a política de entrada:', erro));
+}
+
+async function consultarPreviaEntrada(fichaId, uid) {
+    const consulta = await getDocFromServer(doc(db, 'previasFichas', fichaId)).catch(erro => {
+        if (erro.code !== 'permission-denied') throw erro;
+        return null;
+    });
+    if (consulta?.exists()) return consulta;
+    if (fichaId !== uid) return null;
+    const resultado = await getDocsFromServer(query(collection(db, 'previasFichas'),
+        where('proprietarioUid', '==', uid), limit(1)));
+    return resultado.docs[0] || null;
+}
+
+function mostrarPedidoEntradaFicha(fichaId, nome, user) {
+    const painel = document.getElementById('painel-entrada-ficha');
+    const mensagem = painel.querySelector('[data-entrada-mensagem]');
+    const solicitar = painel.querySelector('[data-entrada-solicitar]');
+    const voltar = painel.querySelector('[data-entrada-voltar]');
+    const permissao = referenciaEntrada(fichaId, user.uid);
+    const pedido = referenciaPedidoEntrada(fichaId, user.uid);
+    let liberado = false;
+    let carregando = true;
+    let aguardando = false;
+
+    painel.hidden = false;
+    painel.querySelector('[data-entrada-nome]').textContent = nome || 'O Mestre precisa liberar este acesso.';
+    function renderizar() {
+        mensagem.textContent = liberado ? 'Acesso liberado pelo Mestre.'
+            : aguardando ? 'Pedido enviado. Aguarde a aprovação do Mestre.'
+            : 'Peça ao Mestre permissão para abrir a ficha.';
+        solicitar.disabled = carregando || (aguardando && !liberado);
+        solicitar.textContent = liberado ? 'Abrir ficha' : 'Solicitar acesso';
+    }
+    renderizar();
+    voltar.onclick = () => { window.location.href = window.location.pathname; };
+    solicitar.onclick = async () => {
+        if (liberado) {
+            revalidarEntradaFicha();
+            return;
+        }
+        solicitar.disabled = true;
+        try {
+            await setDoc(pedido, { status: 'pendente', criadoEm: serverTimestamp() });
+            aguardando = true;
+            renderizar();
+        } catch (erro) {
+            console.warn('Falha ao solicitar a abertura:', erro);
+            mensagem.textContent = 'Não foi possível enviar o pedido. Tente novamente.';
+            solicitar.disabled = false;
+        }
+    };
+    pararPermissaoEntrada = onSnapshot(permissao, snap => {
+        liberado = entradaFichaValida(snap.data());
+        renderizar();
+    }, () => { mensagem.textContent = 'Não foi possível verificar a permissão.'; });
+    pararPedidoEntrada = onSnapshot(pedido, snap => {
+        carregando = false;
+        aguardando = snap.data()?.status === 'pendente';
+        renderizar();
+    }, () => { mensagem.textContent = 'Não foi possível consultar o pedido.'; });
+}
+
+function vigiarEntradaFicha(fichaId, user) {
+    pararPermissaoEntrada = onSnapshot(referenciaEntrada(fichaId, user.uid), { includeMetadataChanges: true }, snap => {
+        if (usuarioAtual !== user || snap.metadata.fromCache) return;
+        clearTimeout(fimEntradaSessao);
+        const dados = snap.data();
+        if (!entradaFichaValida(dados)) {
+            revalidarEntradaFicha();
+            return;
+        }
+        if (dados.modo === 'sessao') {
+            fimEntradaSessao = setTimeout(revalidarEntradaFicha, Math.max(0, dados.expiraEm.toMillis() - Date.now()));
+        }
+    }, erro => {
+        if (erro.code === 'permission-denied' && usuarioAtual === user) revalidarEntradaFicha();
+    });
+}
+
+function atualizarControlesEntradaMestre() {
+    const controles = document.getElementById('gm-controles-entrada');
+    if (!controles) return;
+    controles.hidden = !commEhMestre() || politicaEntradaFicha === null;
+    controles.querySelector('[data-entrada-exigir]').checked = politicaEntradaFicha?.exigirAprovacao === true;
+}
+
+async function alterarPoliticaEntradaFicha(exigir) {
+    if (!commEhMestre() || usuarioAtual.emailVerified !== true || politicaEntradaFicha === null) return;
+    const mestre = usuarioAtual;
+    const opcao = document.querySelector('[data-entrada-exigir]');
+    const status = document.querySelector('[data-entrada-status]');
+    if (exigir && !confirm('Exigir aprovação do Mestre antes de abrir qualquer ficha de jogador?')) {
+        atualizarControlesEntradaMestre();
+        return;
+    }
+    opcao.disabled = true;
+    status.textContent = exigir ? 'Preparando as prévias…' : 'Atualizando o acesso…';
+    try {
+        if (exigir) {
+            const fichas = await getDocsFromServer(collection(db, 'fichas'));
+            for (let inicio = 0; inicio < fichas.docs.length; inicio += 80) {
+                if (usuarioAtual !== mestre) return;
+                const parte = fichas.docs.slice(inicio, inicio + 80);
+                await runTransaction(db, async tx => {
+                    const atuais = await Promise.all(parte.map(ficha => tx.get(ficha.ref)));
+                    for (const atual of atuais) if (atual.exists()) gravarPreviaEntrada(tx, atual.id, atual.data());
+                });
+            }
+        }
+        if (usuarioAtual !== mestre) return;
+        await setDoc(doc(db, 'configuracoes', 'acessoFichas'), { exigirAprovacao: exigir });
+        status.textContent = exigir ? 'Aprovação obrigatória.' : 'Aprovação de entrada desativada.';
+    } catch (erro) {
+        console.error('Falha ao atualizar a política de entrada:', erro);
+        status.textContent = 'Não foi possível atualizar o acesso das fichas.';
+        atualizarControlesEntradaMestre();
+    } finally {
+        opcao.disabled = false;
+    }
+}
+
+function dadosPermissaoEntrada(modo) {
+    return { modo, expiraEm: modo === 'sessao'
+        ? Timestamp.fromMillis(Date.now() + HORAS_ENTRADA_SESSAO * 3600_000 - 60_000)
+        : null };
+}
+
+async function definirEntradaFicha(fichaId, uid, modo) {
+    if (!commEhMestre() || usuarioAtual.emailVerified !== true) return;
+    const lote = writeBatch(db);
+    if (modo !== 'recusado') lote.set(referenciaEntrada(fichaId, uid), dadosPermissaoEntrada(modo));
+    lote.set(referenciaPedidoEntrada(fichaId, uid),
+        { status: modo === 'recusado' ? 'recusado' : modo === 'bloqueado' ? 'revogado' : 'aprovado' }, { merge: true });
+    await lote.commit();
+}
+
+async function alterarFichaComPrevia(ref, alteracoes) {
+    if (politicaEntradaFicha === null) return updateDoc(ref, alteracoes);
+    await runTransaction(db, async tx => {
+        const atual = await tx.get(ref);
+        if (!atual.exists()) throw new Error('Ficha indisponível');
+        tx.update(ref, alteracoes);
+        monitorarPreviaEntrada(tx, ref.id, atual.data(), alteracoes);
+    });
+}
+
+function criarControlesEntradaFicha(idFicha, uid) {
+    const controles = document.createElement('div');
+    controles.className = 'gm-ficha-controle-corpo';
+    controles.innerHTML = `<strong>Abertura da ficha</strong>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn-verde px-2 py-1" data-modo-entrada="sessao">Liberar por 8 horas</button>
+            <button type="button" class="btn-verde px-2 py-1" data-modo-entrada="sempre">Liberar sempre</button>
+            <button type="button" class="btn-perigo px-2 py-1" data-modo-entrada="bloqueado">Revogar entrada</button>
+        </div><p role="status"></p>`;
+    controles.addEventListener('click', async evento => {
+        const botao = evento.target.closest('[data-modo-entrada]');
+        if (!botao) return;
+        const retorno = controles.querySelector('[role="status"]');
+        const botoes = [...controles.querySelectorAll('button')];
+        botoes.forEach(item => { item.disabled = true; });
+        try {
+            await definirEntradaFicha(idFicha, uid, botao.dataset.modoEntrada);
+            retorno.textContent = botao.dataset.modoEntrada === 'bloqueado' ? 'Entrada revogada.' : 'Permissão atualizada.';
+        } catch (erro) {
+            console.error('Falha na permissão de entrada:', erro);
+            retorno.textContent = 'Não foi possível atualizar a permissão.';
+        } finally {
+            botoes.forEach(item => { item.disabled = false; });
+        }
+    });
+    return controles;
+}
+
 async function abrirRotaFicha(fichaId, veioDeConvite) {
     tocarSom(audioEntrarFicha);
     fichaAtualId = fichaId;
     const mestreLogado = (usuarioAtual.email || '').trim().toLowerCase() === emailMestre.toLowerCase();
-    const uid = usuarioAtual.uid;
+    const user = usuarioAtual;
+    const uid = user.uid;
+    const entradaProtegida = !mestreLogado && politicaEntradaFicha?.exigirAprovacao === true;
+    if (entradaProtegida) {
+        const previa = await consultarPreviaEntrada(fichaId, uid);
+        const acessoConvidado = !previa && await getDocFromServer(doc(db, 'fichas', fichaId, 'acessos', uid));
+        if (previa || acessoConvidado?.exists()) {
+            fichaId = previa?.id || fichaId;
+            const permissao = await getDocFromServer(referenciaEntrada(fichaId, uid));
+            if (usuarioAtual !== user) return;
+            if (!entradaFichaValida(permissao.data())) {
+                mostrarPedidoEntradaFicha(fichaId, previa?.data()?.nome, user);
+                return;
+            }
+        }
+    }
     let ficha;
     let negada = false;
     try {
-        ficha = await getDoc(doc(db, 'fichas', fichaId));
+        const ler = entradaProtegida ? getDocFromServer : getDoc;
+        ficha = await ler(doc(db, 'fichas', fichaId));
     } catch (erro) {
         if (erro.code !== 'permission-denied' || mestreLogado) throw erro;
         negada = true;
     }
 
-    if (!ficha?.exists() && !mestreLogado && fichaId === uid) {
+    if (!ficha?.exists() && !mestreLogado && !entradaProtegida && fichaId === uid) {
         const vinculadas = await getDocs(query(collection(db, 'fichas'), where('proprietarioUid', '==', uid), limit(1)));
         ficha = vinculadas.docs[0];
     }
@@ -1506,6 +1774,7 @@ async function abrirRotaFicha(fichaId, veioDeConvite) {
                 monitorarRevogacao(ficha.id);
             }
             if (!mestreLogado) {
+                if (entradaProtegida) vigiarEntradaFicha(ficha.id, user);
                 try { iniciarComunicacaoJogador(); }
                 catch (erro) { console.error('Não foi possível ativar o rádio da ficha:', erro); }
             }
@@ -2963,6 +3232,7 @@ async function salvarFicha(opcoes = {}) {
                 }
             }
             tx.set(fichaRef, alteracoes, { merge: true });
+            monitorarPreviaEntrada(tx, fichaAtualId, remoto, alteracoes);
             return itensEquipamento;
         });
         fichaGravada = true;
@@ -3167,7 +3437,11 @@ async function carregarFicha(d) {
         const itens = dados.itensEquipamento;
         ultimasEntregasLoot = Array.isArray(itens) ? itens : [];
         mostrarEntregasLoot();
-    }, erro => console.error('Falha ao atualizar as entregas no cofre:', erro));
+    }, erro => {
+        if (erro.code === 'permission-denied' && modoAcesso !== 'mestre' && politicaEntradaFicha?.exigirAprovacao) {
+            revalidarEntradaFicha();
+        } else console.error('Falha ao atualizar as entregas no cofre:', erro);
+    });
 }
 
 async function registrarContaJogador(user) {
@@ -3393,7 +3667,9 @@ function criarEditorSaudeMestre(idFicha) {
         return executar(() => runTransaction(db, async tx => {
             const atual = (await tx.get(ref)).data();
             if (!atual) throw new Error('Ficha indisponível');
-            tx.update(ref, { condicoesSaude: alterar(atual.condicoesSaude || []) });
+            const alteracoes = { condicoesSaude: alterar(atual.condicoesSaude || []) };
+            tx.update(ref, alteracoes);
+            monitorarPreviaEntrada(tx, idFicha, atual, alteracoes);
         }), mensagemSucesso);
     }
 
@@ -3406,7 +3682,7 @@ function criarEditorSaudeMestre(idFicha) {
 
     for (const campo of painel.querySelectorAll('[data-pv]')) {
         campo.addEventListener('change', () => {
-            if (campo.reportValidity()) void executar(() => updateDoc(ref, { [campo.dataset.pv]: campo.value }));
+            if (campo.reportValidity()) void executar(() => alterarFichaComPrevia(ref, { [campo.dataset.pv]: campo.value }));
         });
     }
     veneno.addEventListener('change', () => {
@@ -3690,6 +3966,9 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
                 const creditos = criarPainelExtraImagem(idFicha, () => usuarioAtual);
                 detalhesSaude.insertBefore(creditos, detalhesSaude.querySelector('[data-bloquear]'));
             }
+            if (politicaEntradaFicha && ficha.tipo !== 'pdm') {
+                detalhesSaude.append(criarControlesEntradaFicha(idFicha, ficha.proprietarioUid || idFicha));
+            }
             corpo.append(detalhesSaude);
         }
         corpo.append(retrato, conteudo);
@@ -3713,9 +3992,10 @@ async function carregarDashboardJogador() {
     try {
         const encontrados = new Map();
         const uid = usuarioAtual.uid;
+        const colecaoPainel = politicaEntradaFicha?.exigirAprovacao ? 'previasFichas' : 'fichas';
         const [propria, vinculadas] = await Promise.allSettled([
-            getDoc(doc(db, 'fichas', uid)),
-            getDocs(query(collection(db, 'fichas'), where('proprietarioUid', '==', uid)))
+            getDoc(doc(db, colecaoPainel, uid)),
+            getDocs(query(collection(db, colecaoPainel), where('proprietarioUid', '==', uid)))
         ]);
         if (listeners !== listenersPreviaSaude) return;
         const falhas = [propria, vinculadas].filter(resultado => resultado.status === 'rejected');
@@ -3746,7 +4026,7 @@ async function carregarDashboardJogador() {
                 atualizarPreviaSaudeFicha(painelSaude, {});
                 painelSaude.querySelector('[data-pv-status-percentual]').textContent = 'Saúde indisponível';
             }
-            const encerrar = onSnapshot(doc(db, 'fichas', id), retrato => {
+            const encerrar = onSnapshot(doc(db, colecaoPainel, id), retrato => {
                 if (listeners !== listenersPreviaSaude) return;
                 if (!retrato.exists()) {
                     saudeIndisponivel();
@@ -4107,6 +4387,9 @@ async function alterarEdicaoDasFichasEmLote(bloqueada) {
     }
 }
 
+document.querySelector('[data-entrada-exigir]')?.addEventListener('change', evento =>
+    void alterarPoliticaEntradaFicha(evento.target.checked));
+
 document.getElementById('btn-bloquear-fichas')?.addEventListener('click', () => void alterarEdicaoDasFichasEmLote(true));
 document.getElementById('btn-desbloquear-fichas')?.addEventListener('click', () => void alterarEdicaoDasFichasEmLote(false));
 
@@ -4146,12 +4429,13 @@ async function carregarSolicitacoesPendentes(fichas) {
     try {
         const listaFichas = fichas || (await getDocs(collection(db, 'fichas'))).docs;
         if (revisao !== revisaoSolicitacoesMestre || !commEhMestre()) return;
-        const porFicha = new Map();
+        const fontesPorFicha = politicaEntradaFicha ? ['solicitacoes', 'pedidosEntrada'] : ['solicitacoes'];
+        const pendentesPorFonte = new Map();
         const falhas = new Set();
 
         const renderizar = () => {
-            if (revisao !== revisaoSolicitacoesMestre || porFicha.size !== listaFichas.length) return;
-            const todas = listaFichas.flatMap(ficha => porFicha.get(ficha.id));
+            if (revisao !== revisaoSolicitacoesMestre || pendentesPorFonte.size !== listaFichas.length * fontesPorFicha.length) return;
+            const todas = [...pendentesPorFonte.values()].flat();
             renderizarSolicitacoesMestre(container, todas);
             if (falhas.size) {
                 const aviso = document.createElement('p');
@@ -4163,21 +4447,25 @@ async function carregarSolicitacoesPendentes(fichas) {
         };
 
         for (const ficha of listaFichas) {
-            const pendentes = query(collection(db, 'fichas', ficha.id, 'solicitacoes'), where('status', '==', 'pendente'));
-            const parar = onSnapshot(pendentes, retrato => {
-                porFicha.set(ficha.id, retrato.docs.map(pedido => ({
-                    fichaId: ficha.id,
-                    fichaNome: ficha.data().nome || 'Sem nome',
-                    uidConvidado: pedido.id
-                })));
-                renderizar();
-            }, erro => {
-                console.warn('Erro ao acompanhar pedidos da ficha ' + ficha.id, erro);
-                falhas.add(ficha.id);
-                porFicha.set(ficha.id, []);
-                renderizar();
-            });
-            listenersSolicitacoesMestre.push(parar);
+            for (const fonte of fontesPorFicha) {
+                const chave = ficha.id + '/' + fonte;
+                const consulta = query(collection(db, 'fichas', ficha.id, fonte), where('status', '==', 'pendente'));
+                const parar = onSnapshot(consulta, retrato => {
+                    pendentesPorFonte.set(chave, retrato.docs.map(pedido => ({
+                        fichaId: ficha.id,
+                        fichaNome: ficha.data().nome || 'Sem nome',
+                        uidConvidado: pedido.id,
+                        entrada: fonte === 'pedidosEntrada'
+                    })));
+                    renderizar();
+                }, erro => {
+                    console.warn('Erro ao acompanhar pedidos da ficha ' + ficha.id, erro);
+                    falhas.add(chave);
+                    pendentesPorFonte.set(chave, []);
+                    renderizar();
+                });
+                listenersSolicitacoesMestre.push(parar);
+            }
         }
         if (!listaFichas.length) renderizar();
     } catch (erro) {
@@ -4203,20 +4491,39 @@ function renderizarSolicitacoesMestre(container, todas) {
 
         const nome = document.createElement('p');
         nome.className = 'font-bold text-[#211b17] text-lg';
-        nome.textContent = `Ficha: ${sol.fichaNome}`;
+        nome.textContent = (sol.entrada ? 'Abertura da ficha: ' : 'Ficha: ') + sol.fichaNome;
 
         const uid = document.createElement('p');
         uid.className = 'text-[#211b17] font-bold mt-1 break-all text-base';
-        uid.textContent = `UID do Convidado: ${sol.uidConvidado}`;
+        uid.textContent = (sol.entrada ? 'UID do jogador: ' : 'UID do convidado: ') + sol.uidConvidado;
 
         dados.append(nome, uid);
 
         const acoes = document.createElement('div');
         acoes.className = 'flex flex-wrap gap-2 mt-2 md:mt-0';
 
-        acoes.append(criarBotaoPainel('APROVAR (EDITAR)', 'btn-verde text-base', () => { tocarSom(audioClique); aprovarSolicitacao(sol.fichaId, sol.uidConvidado, 'editar'); }));
-        acoes.append(criarBotaoPainel('APROVAR (VER)', 'btn-azul text-base', () => { tocarSom(audioClique); aprovarSolicitacao(sol.fichaId, sol.uidConvidado, 'visualizar'); }));
-        acoes.append(criarBotaoPainel('RECUSAR', 'btn-perigo text-base', () => { tocarSom(audioSairPainel); recusarSolicitacao(sol.fichaId, sol.uidConvidado); }));
+        if (sol.entrada) {
+            for (const [rotulo, classe, modo] of [
+                ['Liberar por 8 horas', 'btn-verde', 'sessao'],
+                ['Liberar sempre', 'btn-verde', 'sempre'],
+                ['Recusar', 'btn-perigo', 'recusado']
+            ]) {
+                const botao = criarBotaoPainel(rotulo, classe, async () => {
+                    acoes.querySelectorAll('button').forEach(item => { item.disabled = true; });
+                    try { await definirEntradaFicha(sol.fichaId, sol.uidConvidado, modo); }
+                    catch (erro) {
+                        console.error('Falha no pedido de abertura:', erro);
+                        alert('Não foi possível responder esse pedido. Tente novamente.');
+                        acoes.querySelectorAll('button').forEach(item => { item.disabled = false; });
+                    }
+                });
+                acoes.append(botao);
+            }
+        } else {
+            acoes.append(criarBotaoPainel('APROVAR (EDITAR)', 'btn-verde text-base', () => { tocarSom(audioClique); aprovarSolicitacao(sol.fichaId, sol.uidConvidado, 'editar'); }));
+            acoes.append(criarBotaoPainel('APROVAR (VER)', 'btn-azul text-base', () => { tocarSom(audioClique); aprovarSolicitacao(sol.fichaId, sol.uidConvidado, 'visualizar'); }));
+            acoes.append(criarBotaoPainel('RECUSAR', 'btn-perigo text-base', () => { tocarSom(audioSairPainel); recusarSolicitacao(sol.fichaId, sol.uidConvidado); }));
+        }
 
         linha.append(dados, acoes);
         container.appendChild(linha);
@@ -4225,16 +4532,21 @@ function renderizarSolicitacoesMestre(container, todas) {
 
 async function aprovarSolicitacao(fichaId, uidConvidado, permissao) {
     try {
-        await setDoc(doc(db, 'fichas', fichaId, 'acessos', uidConvidado), {
+        const lote = writeBatch(db);
+        lote.set(doc(db, 'fichas', fichaId, 'acessos', uidConvidado), {
             permissao: permissao,
             aprovadoEm: new Date().toISOString(),
             aprovadoPor: usuarioAtual.uid
         });
-        await setDoc(doc(db, 'fichas', fichaId, 'solicitacoes', uidConvidado), {
+        lote.set(doc(db, 'fichas', fichaId, 'solicitacoes', uidConvidado), {
             status: 'aprovado',
             permissao: permissao,
             respondidoEm: new Date().toISOString()
         }, { merge: true });
+        if (politicaEntradaFicha?.exigirAprovacao) {
+            lote.set(referenciaEntrada(fichaId, uidConvidado), dadosPermissaoEntrada('sessao'));
+        }
+        await lote.commit();
         alert(`Acesso aprovado como ${permissao}.`);
         carregarDashboardMestre();
     } catch (e) {
@@ -4262,6 +4574,7 @@ async function revogarAcesso(fichaId, uidConvidado) {
     if (!confirm("Tem certeza que deseja revogar o acesso deste convidado? A ficha fechará para ele.")) return;
     try {
         await deleteDoc(doc(db, 'fichas', fichaId, 'acessos', uidConvidado));
+        if (politicaEntradaFicha) await definirEntradaFicha(fichaId, uidConvidado, 'bloqueado');
         await setDoc(doc(db, 'fichas', fichaId, 'solicitacoes', uidConvidado), {
             status: 'revogado',
             respondidoEm: new Date().toISOString()
@@ -4512,10 +4825,16 @@ async function excluirFicha(idFicha, ficha) {
         const imagens = await getDocs(collection(db, 'fichas', idFicha, 'imagens'));
         const acessos = await getDocs(collection(db, 'fichas', idFicha, 'acessos'));
         const solicitacoes = await getDocs(collection(db, 'fichas', idFicha, 'solicitacoes'));
+        const entrada = politicaEntradaFicha ? await Promise.all([
+            getDocs(collection(db, 'fichas', idFicha, 'pedidosEntrada')),
+            getDocs(collection(db, 'fichas', idFicha, 'entradas'))
+        ]) : [];
         const lote = writeBatch(db);
         imagens.forEach(item => lote.delete(item.ref));
         acessos.forEach(item => lote.delete(item.ref));
         solicitacoes.forEach(item => lote.delete(item.ref));
+        for (const docs of entrada) docs.forEach(item => lote.delete(item.ref));
+        if (politicaEntradaFicha) lote.delete(doc(db, 'previasFichas', idFicha));
         lote.delete(doc(db, 'fichas', idFicha));
         await lote.commit();
         await atualizarPainelMestre();
@@ -4551,12 +4870,12 @@ async function vincularJogador(idFicha, ficha) {
             emailEncontrado = userSnap.data().email || '';
         }
 
-        await setDoc(doc(db, 'fichas', idFicha), {
+        await alterarFichaComPrevia(doc(db, 'fichas', idFicha), {
             proprietarioUid: uidLimpo,
             proprietarioNome: nomeJogador.trim(),
             proprietarioEmail: emailEncontrado,
             tipo: 'jogador'
-        }, { merge: true });
+        });
 
         await atualizarPainelMestre();
         alert('Jogador vinculado com sucesso!');
@@ -4570,7 +4889,7 @@ async function desvincularJogador(idFicha, ficha) {
     if (!ficha.proprietarioUid) return alert('Esta ficha não possui jogador vinculado.');
     if (!confirm(`Desvincular o jogador desta ficha (${ficha.nome || 'Sem nome'})?`)) return;
     try {
-        await setDoc(doc(db, 'fichas', idFicha), { proprietarioUid: null, proprietarioNome: '', proprietarioEmail: '', tipo: 'pdm' }, { merge: true });
+        await alterarFichaComPrevia(doc(db, 'fichas', idFicha), { proprietarioUid: null, proprietarioNome: '', proprietarioEmail: '', tipo: 'pdm' });
         await atualizarPainelMestre(); alert('Jogador desvinculado. A ficha agora é um PDM.');
     } catch (e) { console.error(e); alert(`Erro ao desvincular: ${e.message}`); }
 }
