@@ -2496,6 +2496,14 @@
                 </section>
                 <section class="gm-tab-panel" id="gm-painel-jogadores" aria-label="Jogadores" hidden>
                 <div class="gm-dashboard-cards-title gm-players-title"><h2 class="fonte-titulo">Fichas e PDMs</h2><button id="btn-criar-pdm-dashboard" class="fonte-titulo text-xl px-4 py-2 rounded btn-perigo w-full md:w-auto">+ CRIAR PDM</button></div>
+                <section class="gm-dashboard-card mb-4 rounded-lg p-3" aria-labelledby="edicao-fichas-lote-titulo">
+                    <h3 id="edicao-fichas-lote-titulo" class="fonte-titulo text-xl">Edição das fichas dos jogadores</h3>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <button type="button" id="btn-bloquear-fichas" class="btn-perigo px-3 py-2">Bloquear todas</button>
+                        <button type="button" id="btn-desbloquear-fichas" class="btn-verde px-3 py-2">Desbloquear todas</button>
+                    </div>
+                    <p id="edicao-fichas-lote-status" class="mt-2 text-sm" role="status"></p>
+                </section>
                 <div id="cards-mestre" class="gm-dashboard-cards"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando fichas...</p></div>
                 <section class="gm-dashboard-card gm-dashboard-accounts mb-8 rounded-lg border-2 border-[#3a2517] bg-black/5 p-3 md:p-4">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-[#3a2517] pb-2">
@@ -3255,7 +3263,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=previa-saude-ao-vivo"
+    <script type="module" src="script.js?v=edicao-em-lote"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
