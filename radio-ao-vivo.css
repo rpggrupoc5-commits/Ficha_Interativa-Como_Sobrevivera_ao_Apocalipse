@@ -123,6 +123,14 @@
     background: #131911;
     overflow-wrap: anywhere;
 }
+.radio-vivo-volume-legenda {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+}
+.radio-vivo-volume output { color: #d2ecac; font-variant-numeric: tabular-nums; }
+.radio-vivo-volume input { width: 100%; margin: 0; min-height: 28px; }
 .radio-vivo-modulo p { margin: 0; color: #e0d5b4; line-height: 1.35; }
 .radio-vivo-jogadores {
     display: grid;
