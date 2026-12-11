@@ -170,21 +170,24 @@
     inset: 7%;
     border: 2px solid #29332c;
     background: radial-gradient(circle at 46% 43%,
-        #647b55 0 16%, #313d2b 17% 26%, #17251c 28% 43%,
-        #526345 45% 47%, #1a231a 49% 62%, #0a0f0c 68%);
+        var(--gm-cone-centro, #647b55) 0 16%, #313d2b 17% 26%, #17251c 28% 43%,
+        var(--gm-cone-anel, #526345) 45% 48%, #1a231a 50% 62%, #0a0f0c 68%);
     box-shadow: inset 0 3px 5px #a4bf762e, inset 0 -4px 8px #000d;
     transform: scale(.92);
 }
 .gm-radio-alto-falante::after {
     inset: 0;
-    background: radial-gradient(circle, transparent 1px, #101619e8 1.25px) 0 0 / 4px 4px;
+    background: radial-gradient(circle, transparent 1px, var(--gm-grade-sombra, #101619e8) 1.35px) 0 0 / 4px 4px;
     box-shadow: inset 0 0 9px 2px #000c;
 }
 #dashboard-mestre:has(
     #gm-painel-radio-ao-vivo :is([data-vivo-no-ar][data-no-ar], [data-vivo-reproduzindo]),
     #trilha-central [data-trilha-reproduzindo]
 ) .gm-radio-coluna {
-    --gm-caixas-ativas: gm-radio-batida-cone;
+    --gm-caixas-ativas: var(--gm-caixa-cadencia, gm-radio-batida-cone);
+    --gm-cone-centro: #a9d27a;
+    --gm-cone-anel: #8ab65a;
+    --gm-grade-sombra: #10161999;
     border-color: #94ad75;
 }
 .gm-radio-alto-falante::before {
@@ -202,6 +205,10 @@
     0%, 31%, 58%, 79%, 100% { transform: scale(.92); animation-timing-function: ease-in; }
     10%, 66% { transform: translateY(-1.5px) scale(1.14); animation-timing-function: cubic-bezier(.18, .7, .3, 1); }
     39% { transform: translateY(-1px) scale(1.05); animation-timing-function: ease-out; }
+}
+@keyframes gm-radio-batida-contida {
+    0%, 41%, 78%, 100% { transform: scale(.91); }
+    19%, 59% { transform: scale(1.03); }
 }
 .gm-radio-tela {
     min-height: 258px;
@@ -361,10 +368,13 @@
     .gm-radio-trilho { transform: scale(.84); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .gm-radio-alto-falante::before,
+    .gm-radio-coluna { --gm-caixa-cadencia: gm-radio-batida-contida; }
+    .gm-radio-coluna .gm-radio-alto-falante:nth-child(n)::before {
+        animation-duration: 1.9s;
+        animation-timing-function: ease-in-out;
+    }
     .gm-radio-coluna[data-gm-caixas-reativas] .gm-radio-alto-falante::before {
-        animation: none;
-        transform: scale(.92);
+        animation-name: var(--gm-caixas-ativas, none);
     }
     .gm-radio[data-alerta] .gm-radio-luz { animation: none; }
     .gm-radio-trilho::after { transition: none; }
