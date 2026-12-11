@@ -3260,10 +3260,10 @@ async function obterImagemRetrato(idFicha, ficha) {
 
 const encerrarCartoesSaude = new Set();
 
-let sequenciaIndicadorPontosVidaMestre = 0;
+let sequenciaIndicadorPontosVidaCard = 0;
 
-function criarIndicadorPontosVidaMestre() {
-    const prefixo = `gm-pv-${++sequenciaIndicadorPontosVidaMestre}`;
+function criarIndicadorPontosVidaCard() {
+    const prefixo = `gm-pv-${++sequenciaIndicadorPontosVidaCard}`;
     return `<div class="gm-pv-status pv-status-sem-dados" data-pv-status>
         <div class="gm-pv-status-cabecalho"><strong data-pv-status-nome>PV NÃO DEFINIDO</strong><span data-pv-status-percentual>Informe o PV máximo</span></div>
         <div class="gm-pv-status-ecg" aria-hidden="true"><svg class="gm-pv-status-linha" viewBox="0 0 300 60" preserveAspectRatio="none">
@@ -3287,14 +3287,44 @@ function criarIndicadorPontosVidaMestre() {
     </div>`;
 }
 
-function atualizarIndicadorPontosVidaMestre(painel, dados) {
+function atualizarIndicadorPontosVidaCard(painel, dados) {
     const status = painel.querySelector('[data-pv-status]');
     if (!status) return;
-    const estado = calcularEstadoPontosVida(dados.pontosVidaAtual, dados.pontosVidaMaximo, dados.condicoesSaude || []);
+    const condicoes = Array.isArray(dados.condicoesSaude) ? dados.condicoesSaude.filter(Boolean) : [];
+    const estado = calcularEstadoPontosVida(dados.pontosVidaAtual, dados.pontosVidaMaximo, condicoes);
     status.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-doente', 'pv-status-misto', 'pv-status-sem-dados');
     status.classList.add(estado.classe);
     status.querySelector('[data-pv-status-nome]').textContent = estado.rotulo;
     status.querySelector('[data-pv-status-percentual]').textContent = estado.detalhe;
+    return estado;
+}
+
+function criarPreviaSaudeFicha(ficha) {
+    const painel = document.createElement('section');
+    painel.className = 'previa-saude-ficha';
+    painel.setAttribute('aria-label', 'Pontos de vida');
+    painel.innerHTML = `
+        <h4><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Pontos de vida</h4>
+        <dl class="previa-saude-pv">
+            <div><dt>Atual</dt><dd data-previa-pv-atual></dd></div>
+            <div><dt>Máximo</dt><dd data-previa-pv-maximo></dd></div>
+        </dl>
+        ${criarIndicadorPontosVidaCard()}
+        <ul class="previa-saude-estados">
+            <li class="previa-saude-veneno" data-previa-veneno><i class="fa-solid fa-skull-crossbones" aria-hidden="true"></i> <span>Envenenado<span class="sr-only" data-previa-estado></span></span></li>
+            <li class="previa-saude-doente" data-previa-doente><i class="fa-solid fa-virus" aria-hidden="true"></i> <span>Doente<span class="sr-only" data-previa-estado></span></span></li>
+        </ul>`;
+    const valorPV = valor => String(valor ?? '').trim() || '—';
+    painel.querySelector('[data-previa-pv-atual]').textContent = valorPV(ficha.pontosVidaAtual);
+    painel.querySelector('[data-previa-pv-maximo]').textContent = valorPV(ficha.pontosVidaMaximo);
+
+    const estado = atualizarIndicadorPontosVidaCard(painel, ficha);
+    for (const [seletor, ativo] of [['[data-previa-veneno]', estado.envenenado], ['[data-previa-doente]', estado.doente]]) {
+        const item = painel.querySelector(seletor);
+        item.toggleAttribute('data-ativo', ativo);
+        item.querySelector('[data-previa-estado]').textContent = ativo ? ' ativo' : ' inativo';
+    }
+    return painel;
 }
 
 function criarEditorSaudeMestre(idFicha) {
@@ -3308,7 +3338,7 @@ function criarEditorSaudeMestre(idFicha) {
             <label>Atual<input type="number" min="0" step="1" data-pv="pontosVidaAtual"></label>
             <label>Máximo<input type="number" min="0" step="1" data-pv="pontosVidaMaximo"></label>
         </div>
-        ${criarIndicadorPontosVidaMestre()}
+        ${criarIndicadorPontosVidaCard()}
         <div class="gm-saude-estados" aria-label="Estados de saúde">
             <label class="gm-estado-veneno"><input type="checkbox" data-veneno> <span>Envenenado</span></label>
             <label class="gm-estado-doente"><input type="checkbox" data-doente> <span>Doente</span></label>
@@ -3503,7 +3533,7 @@ function criarEditorSaudeMestre(idFicha) {
         for (const campo of painel.querySelectorAll('[data-pv]')) {
             if (document.activeElement !== campo) campo.value = dados[campo.dataset.pv] ?? '';
         }
-        atualizarIndicadorPontosVidaMestre(painel, dados);
+        atualizarIndicadorPontosVidaCard(painel, dados);
         const lista = dados.condicoesSaude || [];
         veneno.checked = lista.some(item => item.id === SAUDE_ID_VENENO);
         doente.checked = lista.some(item => item.id === SAUDE_ID_DOENTE);
@@ -3594,7 +3624,7 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
         const tipo = ficha.tipo === 'pdm' ? 'PDM' : 'PERSONAGEM';
         const detalhes = document.createElement('p'); detalhes.className = 'text-sm text-[#d2b48c]';
         detalhes.textContent = `${tipo} • Nível ${ficha.nivel || '1'} • EXP ${ficha.exp || '0'}`;
-        conteudo.append(detalhes);
+        conteudo.append(detalhes, criarPreviaSaudeFicha(ficha));
     }
 
     const acoes = document.createElement('div'); acoes.className = 'mt-auto pt-3 flex flex-wrap gap-2';
