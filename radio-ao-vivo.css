@@ -42,10 +42,11 @@
     border-radius: 50%;
     background: #41472c;
 }
-.radio-vivo-sinal[data-no-ar] i {
+.radio-vivo-sinal[data-no-ar] i,
+#gm-painel-radio-ao-vivo:has([data-vivo-monitor][data-vivo-reproduzindo]) .radio-vivo-sinal i {
     border-color: #e1ffac;
-    background: var(--vivo-luz);
-    box-shadow: 0 0 12px #99ed4aaa;
+    background: radial-gradient(circle at 44% 38%, #efffd1, var(--vivo-luz) 40%, #69cc24 76%);
+    box-shadow: 0 0 7px #a8ff5c, 0 0 15px #85ed45b3;
 }
 .radio-vivo-sinal small { display: block; color: #c4d2a9; }
 .radio-vivo-sinal small:empty, #gm-painel-radio-ao-vivo p:empty { display: none; }
