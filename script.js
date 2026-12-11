@@ -17,7 +17,6 @@ import {
     setDoc,
     getDoc,
     getDocFromServer,
-    Timestamp,
     collection,
     getDocs,
     getDocsFromServer,
@@ -1500,9 +1499,14 @@ function referenciaPedidoEntrada(fichaId, uid) {
     return doc(db, 'fichas', fichaId, 'pedidosEntrada', uid);
 }
 
+function fimDaSessaoDeEntrada(dados) {
+    const inicio = dados?.liberadoEm?.toMillis?.();
+    return typeof inicio === 'number' ? inicio + HORAS_ENTRADA_SESSAO * 3600_000 : 0;
+}
+
 function entradaFichaValida(dados, agora = Date.now()) {
     return dados?.modo === 'sempre'
-        || (dados?.modo === 'sessao' && (dados.expiraEm?.toMillis?.() || 0) > agora);
+        || (dados?.modo === 'sessao' && fimDaSessaoDeEntrada(dados) > agora);
 }
 
 function encerrarControleEntrada() {
@@ -1613,7 +1617,7 @@ function vigiarEntradaFicha(fichaId, user) {
             return;
         }
         if (dados.modo === 'sessao') {
-            fimEntradaSessao = setTimeout(revalidarEntradaFicha, Math.max(0, dados.expiraEm.toMillis() - Date.now()));
+            fimEntradaSessao = setTimeout(revalidarEntradaFicha, Math.max(0, fimDaSessaoDeEntrada(dados) - Date.now()));
         }
     }, erro => {
         if (erro.code === 'permission-denied' && usuarioAtual === user) revalidarEntradaFicha();
@@ -1641,9 +1645,9 @@ async function alterarPoliticaEntradaFicha(exigir) {
     try {
         if (exigir) {
             const fichas = await getDocsFromServer(collection(db, 'fichas'));
-            for (let inicio = 0; inicio < fichas.docs.length; inicio += 80) {
+            for (let inicio = 0; inicio < fichas.docs.length; inicio += 10) {
                 if (usuarioAtual !== mestre) return;
-                const parte = fichas.docs.slice(inicio, inicio + 80);
+                const parte = fichas.docs.slice(inicio, inicio + 10);
                 await runTransaction(db, async tx => {
                     const atuais = await Promise.all(parte.map(ficha => tx.get(ficha.ref)));
                     for (const atual of atuais) if (atual.exists()) gravarPreviaEntrada(tx, atual.id, atual.data());
@@ -1663,9 +1667,7 @@ async function alterarPoliticaEntradaFicha(exigir) {
 }
 
 function dadosPermissaoEntrada(modo) {
-    return { modo, expiraEm: modo === 'sessao'
-        ? Timestamp.fromMillis(Date.now() + HORAS_ENTRADA_SESSAO * 3600_000 - 60_000)
-        : null };
+    return { modo, liberadoEm: modo === 'sessao' ? serverTimestamp() : null };
 }
 
 async function definirEntradaFicha(fichaId, uid, modo) {

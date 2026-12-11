@@ -66,7 +66,7 @@ service cloud.firestore {
       let acesso = /databases/$(database)/documents/fichas/$(fichaId)/entradas/$(request.auth.uid);
       return !exigirAprovacao() || (exists(acesso)
         && (get(acesso).data.modo == 'sempre'
-          || (get(acesso).data.modo == 'sessao' && request.time < get(acesso).data.expiraEm)));
+          || (get(acesso).data.modo == 'sessao' && request.time < get(acesso).data.liberadoEm + duration.value(8, 'h'))));
     }
 
     function espelhoValido(previa, ficha) {
@@ -211,13 +211,11 @@ service cloud.firestore {
         allow get: if mestre() || (logado() && request.auth.uid == uid);
         allow list, delete: if mestre();
         allow create, update: if mestre()
-          && request.resource.data.keys().hasOnly(['modo', 'expiraEm'])
+          && request.resource.data.keys().hasOnly(['modo', 'liberadoEm'])
           && (request.resource.data.modo == 'sessao'
-            ? request.resource.data.expiraEm is timestamp
-              && request.time < request.resource.data.expiraEm
-              && request.resource.data.expiraEm <= request.time + duration.value(8, 'h')
+            ? request.resource.data.liberadoEm == request.time
             : request.resource.data.modo in ['sempre', 'bloqueado']
-              && request.resource.data.expiraEm == null);
+              && request.resource.data.liberadoEm == null);
       }
 
       match /pedidosEntrada/{uid} {
