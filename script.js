@@ -7402,6 +7402,7 @@ function aplicarVolumeSistema(ativos) {
 
 function configurarVolumeSistema() {
     const lista = document.querySelector('[data-volume-sistema-lista]');
+    lista.replaceChildren();
     for (const [chave, titulo] of canaisVolumeSistema) {
         const linha = document.createElement('div');
         const id = 'gm-volume-sistema-' + chave;
@@ -7421,6 +7422,7 @@ function configurarVolumeSistema() {
         }
 
         function salvar() {
+            document.getElementById('gm-volume-sistema-status').textContent = '';
             preferenciasVolumeSistema[chave] = { ...estado };
             try { localStorage.setItem(chaveVolumeSistema, JSON.stringify(preferenciasVolumeSistema)); } catch {}
             atualizarExibicao();
@@ -7441,6 +7443,13 @@ function configurarVolumeSistema() {
 }
 
 configurarVolumeSistema();
+document.getElementById('gm-restaurar-volume-sistema').addEventListener('click', () => {
+    preferenciasVolumeSistema = {};
+    try { localStorage.removeItem(chaveVolumeSistema); } catch {}
+    aplicarVolumeSistema(commEhMestre());
+    configurarVolumeSistema();
+    document.getElementById('gm-volume-sistema-status').textContent = 'Volumes padrão restaurados.';
+});
 const restaurarPainelCentralMestre = configurarNavegacaoCentralMestre();
 configurarControlesDockMestre();
 
