@@ -322,9 +322,9 @@ const acabamentoDoLoot = {
 };
 
 export function descreverLoot({ nome, qtd, estado, detalhe }) {
-    const quantidade = qtd === 1 ? 'Uma unidade' : qtd + ' unidades iguais, separadas e fáceis de contar';
+    const abertura = qtd === 1 ? 'Mostre uma unidade de ' + nome : 'Mostre ' + qtd + ' unidades de ' + nome + ', iguais e separadas para que cada uma fique visível';
     const aspecto = aspectoDoLoot[nome];
-    const objeto = quantidade + ' de ' + nome + (aspecto ? ', representada' + (qtd === 1 ? '' : 's') + ' como ' + aspecto : '') + '.';
+    const objeto = abertura + '.' + (aspecto ? ' A aparência de cada unidade deve ser a de ' + aspecto + '.' : '');
     const estadoVisual = acabamentoDoLoot[estado] || '';
     const detalheCatalogo = typeof detalhe === 'string' && detalhe.trim() ? detalhe.trim().replace(/[.!?]$/, '') + '.' : '';
     return [objeto, estadoVisual, detalheCatalogo,
