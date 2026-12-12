@@ -2,55 +2,68 @@ const ESTILO_TRANSPARENTE = ". Keep the exact subject and item count. Show the w
 
 export function removerCorDeFundo(pixels, largura, altura) {
     const total = largura * altura;
+    const amostras = [];
+    function amostrar(indice) {
+        const i = indice * 4;
+        amostras.push([pixels[i], pixels[i + 1], pixels[i + 2]]);
+    }
+    for (let x = 0; x < largura; x += 2) {
+        amostrar(x);
+        amostrar((altura - 1) * largura + x);
+    }
+    for (let y = 1; y < altura - 1; y += 2) {
+        amostrar(y * largura);
+        amostrar(y * largura + largura - 1);
+    }
+    const ordenado = valores => valores.sort((a, b) => a - b);
+    const mediana = valores => ordenado(valores)[Math.floor(valores.length / 2)];
+    const [r, g, b] = [0, 1, 2].map(canal => mediana(amostras.map(pixel => pixel[canal])));
+    if (Math.min(r, b) - g < 9) return false;
+
+    const distancia = (vermelho, verde, azul) => Math.max(Math.abs(vermelho - r), Math.abs(verde - g), Math.abs(azul - b));
+    const desvios = ordenado(amostras.map(pixel => distancia(...pixel)));
+    const desvioBorda = desvios[Math.floor(desvios.length * .8)];
+    if (desvioBorda > 28) return false;
+    const nucleo = Math.max(7, desvioBorda + 4);
+    const tolerancia = nucleo + 10;
     const fila = new Uint32Array(total);
     const visitados = new Uint8Array(total);
     let inicio = 0;
     let fim = 0;
-    let borda = 0;
-    let amostras = 0;
-
-    function intensidade(indice) {
-        const i = indice * 4;
-        return Math.min(pixels[i], pixels[i + 2]) - pixels[i + 1];
-    }
 
     function adicionar(indice) {
         if (visitados[indice]) return;
         visitados[indice] = 1;
-        if (intensidade(indice) >= 38) fila[fim++] = indice;
-    }
-
-    function amostrar(indice) {
-        amostras++;
-        if (intensidade(indice) >= 80) borda++;
-        adicionar(indice);
+        const i = indice * 4;
+        if (distancia(pixels[i], pixels[i + 1], pixels[i + 2]) <= tolerancia) fila[fim++] = indice;
     }
 
     for (let x = 0; x < largura; x++) {
-        amostrar(x);
-        amostrar((altura - 1) * largura + x);
+        adicionar(x);
+        adicionar((altura - 1) * largura + x);
     }
     for (let y = 1; y < altura - 1; y++) {
-        amostrar(y * largura);
-        amostrar(y * largura + largura - 1);
+        adicionar(y * largura);
+        adicionar(y * largura + largura - 1);
     }
-    if (borda < amostras * .55) return false;
 
     let removidos = 0;
+    let preservados = total;
     while (inicio < fim) {
         const posicao = fila[inicio++];
         const i = posicao * 4;
-        const forca = intensidade(posicao);
-        const alfa = Math.round(255 * Math.max(0, (100 - forca) / 62));
+        const diferenca = distancia(pixels[i], pixels[i + 1], pixels[i + 2]);
+        const alfa = Math.round(255 * Math.max(0, (diferenca - nucleo) / (tolerancia - nucleo)));
         pixels[i + 3] = Math.min(alfa, pixels[i + 3]);
         if (alfa === 0) removidos++;
+        if (alfa < 128) preservados--;
         const coluna = posicao % largura;
         if (coluna > 0) adicionar(posicao - 1);
         if (coluna < largura - 1) adicionar(posicao + 1);
         if (posicao >= largura) adicionar(posicao - largura);
         if (posicao < total - largura) adicionar(posicao + largura);
     }
-    return removidos > total * .02 && removidos < total * .98;
+    return removidos > total * .02 && preservados >= Math.max(2, total * .001);
 }
 
 export async function recortarFundoImagem(blob) {
