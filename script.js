@@ -7253,7 +7253,8 @@ document.getElementById('dashboard-mestre')?.addEventListener('click', evento =>
     if (rotulo?.control && evento.target !== rotulo.control) return;
     cliqueCentralEmCurso = true;
     setTimeout(() => { cliqueCentralEmCurso = false; }, 0);
-    if (!evento.target.closest?.('#gm-painel-loot, [data-volume-sistema]')) tocarSom(somCliqueCentral);
+    // Os controles novos da Central usam este som por padrão. O Gerador toca os dados.
+    if (!evento.target.closest?.('#gm-painel-loot')) tocarSom(somCliqueCentral);
 }, { capture: true });
 
 function configurarNavegacaoCentralMestre() {
