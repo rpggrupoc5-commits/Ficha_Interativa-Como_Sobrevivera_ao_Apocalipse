@@ -2065,12 +2065,16 @@
             text-shadow: none;
             text-decoration: underline;
         }
-            .radio-vivo-favoritos { margin-bottom: .65rem; padding: .35rem .65rem; }
-        .radio-vivo-favoritos[aria-pressed="true"] { border-color: #ffd65c; color: #ffd65c; }
-        .radio-vivo-linha-estacao { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: stretch; gap: .35rem; }
-        .radio-vivo-estrela { border: 1px solid #847854; border-radius: .4rem; background: #171b13; color: #e1d9bd; font-size: 1.4rem; line-height: 1; }
-        .radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c; border-color: #ffd65c; }
-        .radio-vivo-estrela:focus-visible { outline: 2px solid #ffd65c; outline-offset: 2px; }
+        .radio-vivo-favoritos { margin-bottom: .65rem; }
+        .radio-vivo-favoritos > summary { display: flex; align-items: center; justify-content: space-between; gap: .65rem; cursor: pointer; list-style: none; padding: .45rem .65rem; border: 1px solid #847854; border-radius: .4rem; background: #171b13; }
+        .radio-vivo-favoritos > summary::-webkit-details-marker { display: none; }
+        .radio-vivo-favoritos > summary::after { content: ''; width: .45rem; height: .45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+        .radio-vivo-favoritos[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+        .radio-vivo-favoritos > .radio-vivo-estacoes { margin-top: .4rem; max-height: 15rem; }
+        .radio-vivo-linha-estacao { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: .35rem; }
+        #gm-painel-radio-ao-vivo button.radio-vivo-estrela { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; box-shadow: none; color: #e1d9bd; font-size: 1.9rem; line-height: 1; }
+        #gm-painel-radio-ao-vivo button.radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c; text-shadow: 0 0 .45rem #ffc83d; }
+        .radio-vivo-estrela:focus-visible { outline: 2px solid #ffd65c; outline-offset: -2px; }
     </style>
     <link rel="stylesheet" href="central-mestre.css?v=previa-saude">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
@@ -2472,7 +2476,10 @@
                     <div class="radio-vivo-grade">
                         <section class="radio-vivo-modulo" aria-labelledby="radio-vivo-estacoes">
                             <h3 id="radio-vivo-estacoes">Emissoras</h3>
-                            <button type="button" class="btn-metal radio-vivo-favoritos" data-vivo-favoritos aria-pressed="false"><span aria-hidden="true">★</span> Favoritos</button>
+                            <details class="radio-vivo-favoritos" data-vivo-favoritos>
+                                <summary>Favoritos</summary>
+                                <div class="radio-vivo-estacoes" data-vivo-lista-favoritos aria-label="Emissoras favoritas"></div>
+                            </details>
                             <form class="radio-vivo-busca" data-vivo-procura>
                                 <label>Nome da estação <input type="search" name="nome" maxlength="80" placeholder="Ex.: Nacional FM"></label>
                                 <label>País <select name="pais"><option value="">Todos os países</option></select></label>
@@ -3303,7 +3310,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=radio-favoritos"
+    <script type="module" src="script.js?v=radio-favoritos-expansivel"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
