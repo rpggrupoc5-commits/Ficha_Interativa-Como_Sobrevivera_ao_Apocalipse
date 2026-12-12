@@ -1502,10 +1502,8 @@ onAuthStateChanged(auth, async (user) => {
             document.getElementById('area-ficha').classList.add('hidden');
             if (emailEhDoMestre) {
                 iniciarComunicacaoMestre();
+                restaurarPainelCentralMestre?.();
                 await carregarDashboardMestre();
-                if (parametros().get('comunicacao') === '1') {
-                    document.querySelector('[data-gm-open="comunicacao"]')?.click();
-                }
             } else {
                 await carregarDashboardJogador();
             }
@@ -7151,7 +7149,14 @@ function configurarNavegacaoCentralMestre() {
     const paineis = Array.from(central.querySelectorAll('.gm-tab-panel'));
     const atalhos = Array.from(central.querySelectorAll('[data-gm-open][aria-controls]'));
     let ultimoAtalho = null;
-    function mostrarPainel(destino, animar = true) {
+    function mostrarPainel(destino, animar = true, atualizarEndereco = true) {
+        if (atualizarEndereco) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('comunicacao');
+            if (destino === visao) url.searchParams.delete('painel');
+            else url.searchParams.set('painel', destino.id.replace(/^gm-painel-/, ''));
+            if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+        }
         for (const painel of paineis) painel.hidden = painel !== destino;
         if (destino.id === 'gm-painel-comunicacao') radioMestre?.silenciarAlerta();
         titulo.hidden = destino !== visao;
@@ -7195,7 +7200,13 @@ function configurarNavegacaoCentralMestre() {
         mostrarPainel(visao);
         ultimoAtalho?.focus();
     });
-    mostrarPainel(visao, false);
+    mostrarPainel(visao, false, false);
+    return () => {
+        const consulta = parametros();
+        const secao = consulta.get('comunicacao') === '1' ? 'comunicacao' : consulta.get('painel');
+        const destino = paineis.find(painel => painel.id === 'gm-painel-' + secao) || visao;
+        mostrarPainel(destino, false);
+    };
 }
 
 function configurarControlesDockMestre() {
@@ -7256,7 +7267,7 @@ function configurarControlesDockMestre() {
     }
 }
 
-configurarNavegacaoCentralMestre();
+const restaurarPainelCentralMestre = configurarNavegacaoCentralMestre();
 configurarControlesDockMestre();
 
 function atualizarContagemPedidosCentral(tipo, quantidade) {
