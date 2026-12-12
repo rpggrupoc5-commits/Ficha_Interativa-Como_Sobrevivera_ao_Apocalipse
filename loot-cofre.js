@@ -118,7 +118,15 @@ async function fotoConferida(nomeArquivo, signal) {
     return { img, credito };
 }
 
-export async function imagemParaLoot(item) {
+export async function imagemParaLoot(item, limiteImagem = 900 * 1024) {
+    if (item.imagemAnexada) {
+        const imagem = item.imagem;
+        if (typeof imagem === 'string' && imagem.length <= limiteImagem
+            && /^data:image\/(?:gif|png|jpeg|webp|avif);base64,/i.test(imagem)) {
+            return { img: imagem, credito: '' };
+        }
+        throw new Error('Não foi possível preparar a imagem escolhida. Anexe o arquivo novamente.');
+    }
     const tempo = new AbortController();
     const limite = setTimeout(() => tempo.abort(), 4000);
     try {
@@ -146,7 +154,7 @@ export async function imagemParaLoot(item) {
             }
         }
 
-        const nomeArquivo = item.imagemAnexada ? null : fotosCommons.get(item.nome.trim().normalize('NFC').toLocaleLowerCase('pt-BR'));
+        const nomeArquivo = fotosCommons.get(item.nome.trim().normalize('NFC').toLocaleLowerCase('pt-BR'));
         if (nomeArquivo) {
             const foto = await fotoConferida(nomeArquivo, tempo.signal);
             if (foto) return foto;
@@ -156,7 +164,6 @@ export async function imagemParaLoot(item) {
     } finally {
         clearTimeout(limite);
     }
-    if (item.imagemAnexada) throw new Error('Não foi possível preparar a imagem escolhida. Anexe o arquivo novamente.');
     return { img: imagemDaCategoria(item), credito: '' };
 }
 

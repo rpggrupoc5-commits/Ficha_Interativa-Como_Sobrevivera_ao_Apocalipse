@@ -40,7 +40,7 @@ import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
     GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=retomar-escuta';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
-import { descreverLoot, imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js?v=descricao-visual';
+import { descreverLoot, imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js?v=imagem-resolucao';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=cotas';
 import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
@@ -439,6 +439,7 @@ let enviandoLoot = false;
 let pararListenerLoot = null;
 let ultimasEntregasLoot = [];
 const entregasLootVistas = new Set();
+const imagensLootCarregando = new Set();
 
 function atualizarFormularioLoot() {
     const temDestinos = seletorDestinoLoot.options.length > 1;
@@ -473,9 +474,10 @@ formularioEnvioLoot.addEventListener('submit', async evento => {
     statusEnvioLoot.textContent = 'Preparando o item e a imagem…';
     atualizarFormularioLoot();
     try {
-        const { img, credito } = await imagemParaLoot(item);
+        const { img, credito } = await imagemParaLoot(item, LIMITE_IMAGEM_FIRESTORE);
         const desc = [descricao, credito].filter(Boolean).join('\n');
-        const dados = { nome: item.nome, qtd: item.qtd, peso: item.peso, desc, img };
+        const imagemId = item.imagemAnexada ? `loot_${item.id}` : '';
+        const dados = { nome: item.nome, qtd: item.qtd, peso: item.peso, desc, img: imagemId ? '' : img };
         const destinoRef = doc(db, 'fichas', fichaId);
         const entrega = await runTransaction(db, async tx => {
             const snapshot = await tx.get(destinoRef);
@@ -484,7 +486,11 @@ formularioEnvioLoot.addEventListener('submit', async evento => {
             const itens = Array.isArray(ficha.itensEquipamento) ? ficha.itensEquipamento : [];
             const existente = itens.find(registro => registro?.entregaLootId === item.id);
             const posicao = existente?.posicao || posicaoLivreCofre(itens, dados);
-            if (!existente) tx.update(destinoRef, { itensEquipamento: [...itens, { posicao, dados, entregaLootId: item.id }] });
+            if (!existente) {
+                if (imagemId) tx.set(doc(destinoRef, 'imagens', imagemId), { imagem: img });
+                tx.update(destinoRef, { itensEquipamento: [...itens, { posicao, dados, entregaLootId: item.id,
+                    ...(imagemId ? { imagemId } : {}) }] });
+            }
             return { nome: String(ficha.nome || '').trim() || 'Personagem sem nome', espaco: Number(posicao.slice(6)) + 1 };
         });
         if (itemLoot?.id === item.id) itemLoot.enviado = true;
@@ -2562,6 +2568,7 @@ document.getElementById('loot-anexar-imagem').addEventListener('click', () => {
 
 const controladorImagemLoot = configurarGeradorImagemIA('loot', {
     nomeArquivo: 'imagem-item-apocalipse.png',
+    preservarResolucao: true,
     descricaoPadrao: () => itemLoot?.desc || '',
     aoUsar: imagem => {
         if (itemLoot && !itemLoot.enviado && !enviandoLoot) anexarImagemLoot(itemLoot, imagem);
@@ -3200,6 +3207,21 @@ async function carregarImagensSeparadas() {
     return imagens;
 }
 
+function carregarImagemEntregaLoot(fichaId, imagemId) {
+    const chave = fichaId + '/' + imagemId;
+    if (imagensLootCarregando.has(chave)) return;
+    imagensLootCarregando.add(chave);
+    const usuario = usuarioAtual;
+    getDocFromServer(doc(db, 'fichas', fichaId, 'imagens', imagemId)).then(snapshot => {
+        const imagem = snapshot.data()?.imagem;
+        if (!imagem || fichaAtualId !== fichaId || usuarioAtual !== usuario) return;
+        baseImagensFicha[imagemId] = imagem;
+        mostrarEntregasLoot();
+    }).catch(erro => {
+        console.warn('Não foi possível carregar a imagem da entrega ao cofre:', erro);
+    }).finally(() => imagensLootCarregando.delete(chave));
+}
+
 function mostrarEntregasLoot() {
     if (!usuarioAtual || salvandoEmProgresso) return;
     let mudou = false;
@@ -3209,9 +3231,12 @@ function mostrarEntregasLoot() {
             .find(elemento => elemento.dataset.original === item.posicao);
         if (!slot || slot.classList.contains('item-adicionado')) continue;
         if (quadradoAtual === slot && !modal.classList.contains('hidden')) continue;
-        // A entrega original sempre inclui a imagem, mesmo sem uma foto do catálogo.
-        if (!item.dados?.img) continue;
-        renderizarItem(slot, { ...item.dados, entregaLootId: item.entregaLootId });
+        const img = item.imagemId ? baseImagensFicha[item.imagemId] : item.dados?.img;
+        if (!img) {
+            if (item.imagemId) carregarImagemEntregaLoot(fichaAtualId, item.imagemId);
+            continue;
+        }
+        renderizarItem(slot, { ...item.dados, img, entregaLootId: item.entregaLootId });
         entregasLootVistas.add(item.entregaLootId);
         mudou = true;
     }
@@ -3295,8 +3320,9 @@ async function salvarFicha(opcoes = {}) {
         const dados = JSON.parse(el.dataset.itemData);
         const indice = todosSlots.indexOf(el);
         const entregaLootId = el.closest('#cofre-grid') ? dados.entregaLootId : '';
-        const imagemEmbutida = entregaLootId && dados.img?.length <= 32000;
-        const imagemId = imagemEmbutida ? '' : `equipamento_${indice}`;
+        const imagemLootId = entregaLootId ? 'loot_' + entregaLootId : '';
+        const imagemEmbutida = entregaLootId && !baseImagensFicha[imagemLootId] && dados.img?.length <= 32000;
+        const imagemId = imagemEmbutida ? '' : imagemLootId || `equipamento_${indice}`;
         if (!imagemEmbutida && dados.img) imagensAtivas[imagemId] = dados.img;
 
         const dadosSalvar = { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemEmbutida ? dados.img : "" };
@@ -3319,6 +3345,7 @@ async function salvarFicha(opcoes = {}) {
     }
 
     // Os arquivos separados também fazem parte da ficha: o HTML guarda só a referência.
+    const imagensLootConhecidas = new Set(Object.keys(baseImagensFicha));
     const assinatura = JSON.stringify([dadosFicha, imagensAtivas]);
     const imagensAlteradas = Object.entries(imagensAtivas).filter(([id, imagem]) => baseImagensFicha[id] !== imagem);
     if (assinatura === ultimoEstadoSalvo) return;
@@ -3387,6 +3414,7 @@ async function salvarFicha(opcoes = {}) {
             const imagensAntigas = await getDocs(collection(db, "fichas", fichaAtualId, "imagens"));
             const imagensPreservadas = new Set(equipamentosSalvos.map(item => item?.imagemId).filter(Boolean));
             for (const documento of imagensAntigas.docs) {
+                if (documento.id.startsWith('loot_') && !imagensLootConhecidas.has(documento.id)) continue;
                 if (!imagensAtivas[documento.id] && !imagensPreservadas.has(documento.id)) {
                     await deleteDoc(documento.ref);
                     delete baseImagensFicha[documento.id];
