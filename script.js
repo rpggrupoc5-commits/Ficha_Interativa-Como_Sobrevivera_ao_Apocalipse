@@ -149,7 +149,7 @@ function renderizarArmasFicha() {
     lista.replaceChildren();
     if (!armasFicha.length) {
         const vazio = document.createElement('p');
-        vazio.className = 'rounded border border-dashed border-[#80613d] p-3 text-center text-base text-[#f4ead2]';
+        vazio.className = 'rounded border border-dashed border-[#80613d] p-3 text-center arsenal-lista-vazia';
         vazio.textContent = 'Nenhuma arma cadastrada. Use “+ ARMA” para começar.';
         lista.appendChild(vazio);
         return;
@@ -376,6 +376,8 @@ const COMM_LIMITE_ARQUIVO = 10 * 1024 * 1024;
 // ==========================================
 const audioTecla = new Audio('tecla.mp3');
 const audioClique = new Audio('clique.mp3');
+const audioBotaoFicha = new Audio('Button_da_ficha_Jogador.mp3');
+audioBotaoFicha.preload = 'auto';
 const audioSalvarAuto = new Audio('salvar_auto.mp3');
 const audioSalvarManual = new Audio('salvar_manual.mp3');
 const audioEntrarFicha = new Audio('entrar_ficha.mp3');
@@ -386,6 +388,7 @@ const audioCancelarItem = new Audio('cancelar_item.mp3');
 
 audioTecla.volume = 0.4;
 audioClique.volume = 0.7;
+audioBotaoFicha.volume = 0.7;
 audioSalvarAuto.volume = 0.8;
 audioSalvarManual.volume = 0.9;
 audioEntrarFicha.volume = 0.8;
@@ -407,14 +410,41 @@ function tocarSomDado() {
 }
 
 let cliqueCentralEmCurso = false;
+let cliqueFichaEmCurso = null;
 
 function tocarSom(audio, pausarAnterior = true) {
     if (!audio || (cliqueCentralEmCurso && audio === audioClique)) return;
+    if (cliqueFichaEmCurso) cliqueFichaEmCurso.somExistente = true;
     try {
         if (pausarAnterior) audio.currentTime = 0;
         audio.play().catch(e => {});
     } catch (e) {}
 }
+
+const seletorBotoesFicha = 'button, a[href], [role="button"], summary, input[type="button"], input[type="submit"], .slot-vazio, .foto-personagem';
+const seletorPaineisFicha = '#area-ficha, #modal-item, #modal-foto, #visualizador-imagem-item, #comm-modal-jogador, #rolagem-modal-jogador, #rolagem-atributo-modal, #trilha-jogador';
+
+function finalizarSomBotaoFicha(evento) {
+    if (cliqueFichaEmCurso?.evento !== evento) return;
+    const { somExistente } = cliqueFichaEmCurso;
+    cliqueFichaEmCurso = null;
+    if (!somExistente) tocarSom(audioBotaoFicha);
+}
+
+window.addEventListener('click', evento => {
+    if (!evento.isTrusted || !document.getElementById('area-ficha')?.matches(':not(.hidden)')) return;
+    const botao = evento.target.closest?.(seletorBotoesFicha);
+    if (!botao?.closest(seletorPaineisFicha) || botao.matches(':disabled, [aria-disabled="true"]')) return;
+    if (botao.matches('.slot-vazio, .foto-personagem') && !botao.onclick) return;
+    if (botao.matches('[data-trilha-liberar], #comm-jogador-reconectar')) return;
+
+    // Os handlers da ficha têm prioridade para tocar um som próprio.
+    cliqueFichaEmCurso = { evento, somExistente: false };
+    // Cobre também controles que interrompem a propagação do clique.
+    setTimeout(() => finalizarSomBotaoFicha(evento), 0);
+}, { capture: true });
+
+window.addEventListener('click', finalizarSomBotaoFicha);
 
 function tocarSomTecla() {
     const agora = Date.now();
@@ -5871,6 +5901,7 @@ function commAbrirModalJogador() {
     commMensagemAlerta = null;
     delete document.getElementById('walkie-led').dataset.mensagemPendente;
     if (modoAcesso !== 'mestre') {
+        if (cliqueFichaEmCurso) cliqueFichaEmCurso.somExistente = true;
         commRadioAudio.play().then(() => { commRadioAudio.pause(); commRadioAudio.currentTime = 0; }).catch(() => {});
     }
 
