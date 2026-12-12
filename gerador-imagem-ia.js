@@ -1,3 +1,75 @@
+const ESTILO_TRANSPARENTE = ". Keep the exact subject and item count. Show the whole subject, separated from all image edges. Use a perfectly flat vivid magenta (#FF00FF) background that reaches every edge, without texture, gradients, floor, shadow, or scenery. Do not use magenta on the subject. This background instruction overrides earlier background directions. No added text or watermark.";
+
+export function removerCorDeFundo(pixels, largura, altura) {
+    const total = largura * altura;
+    const fila = new Uint32Array(total);
+    const visitados = new Uint8Array(total);
+    let inicio = 0;
+    let fim = 0;
+    let borda = 0;
+    let amostras = 0;
+
+    function intensidade(indice) {
+        const i = indice * 4;
+        return Math.min(pixels[i], pixels[i + 2]) - pixels[i + 1];
+    }
+
+    function adicionar(indice) {
+        if (visitados[indice]) return;
+        visitados[indice] = 1;
+        if (intensidade(indice) >= 38) fila[fim++] = indice;
+    }
+
+    function amostrar(indice) {
+        amostras++;
+        if (intensidade(indice) >= 80) borda++;
+        adicionar(indice);
+    }
+
+    for (let x = 0; x < largura; x++) {
+        amostrar(x);
+        amostrar((altura - 1) * largura + x);
+    }
+    for (let y = 1; y < altura - 1; y++) {
+        amostrar(y * largura);
+        amostrar(y * largura + largura - 1);
+    }
+    if (borda < amostras * .55) return false;
+
+    let removidos = 0;
+    while (inicio < fim) {
+        const posicao = fila[inicio++];
+        const i = posicao * 4;
+        const forca = intensidade(posicao);
+        const alfa = Math.round(255 * Math.max(0, (100 - forca) / 62));
+        pixels[i + 3] = Math.min(alfa, pixels[i + 3]);
+        if (alfa === 0) removidos++;
+        const coluna = posicao % largura;
+        if (coluna > 0) adicionar(posicao - 1);
+        if (coluna < largura - 1) adicionar(posicao + 1);
+        if (posicao >= largura) adicionar(posicao - largura);
+        if (posicao < total - largura) adicionar(posicao + largura);
+    }
+    return removidos > total * .02 && removidos < total * .98;
+}
+
+export async function recortarFundoImagem(blob) {
+    const imagem = await createImageBitmap(blob);
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = imagem.width;
+        canvas.height = imagem.height;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(imagem, 0, 0);
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        if (!removerCorDeFundo(pixels.data, canvas.width, canvas.height)) return null;
+        ctx.putImageData(pixels, 0, 0);
+        return await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    } finally {
+        imagem.close?.();
+    }
+}
+
 const ESTILO_TRAVADO = ". Create an accurate image of exactly the described item; do not substitute it with another object. Keep the item count and defining details faithful to the description. Centered portrait or product composition as appropriate, with a subtle dark neutral background, realistic materials, clear silhouette, crisp details, no text, no labels, no watermark, subtle post-apocalyptic wear.";
 const TERMOS_BLOQUEADOS = [
     'pornografia', 'pornografico', 'nudez explicita', 'sexo explicito', 'estupro',
@@ -10,7 +82,7 @@ const TERMOS_BLOQUEADOS = [
 const normalizarTexto = texto => texto.toLocaleLowerCase('pt-BR')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 
-export async function gerarImagemApocalipse(descricao, informarStatus = () => {}, obterToken = async () => '', contexto = {}, atualizarCota = () => {}) {
+export async function gerarImagemApocalipse(descricao, informarStatus = () => {}, obterToken = async () => '', contexto = {}, atualizarCota = () => {}, fundoTransparente = false) {
     const texto = String(descricao || '').trim().slice(0, 500);
     if (!texto) throw new Error('Digite uma descrição para gerar a imagem.');
     const textoNormalizado = normalizarTexto(texto);
@@ -50,7 +122,7 @@ export async function gerarImagemApocalipse(descricao, informarStatus = () => {}
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ ...contexto, descricao: `${textoEmIngles}${ESTILO_TRAVADO}` })
+            body: JSON.stringify({ ...contexto, descricao: `${textoEmIngles}${fundoTransparente ? ESTILO_TRANSPARENTE : ESTILO_TRAVADO}` })
         });
         const cota = response.headers.get('X-Cota-Imagem');
         if (cota) atualizarCota(JSON.parse(cota));
