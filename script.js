@@ -770,18 +770,20 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
         if (!ajuda.open) return;
         explicacao.textContent = !opcoes.contexto || commEhMestre()
             ? 'O Mestre pode gerar imagens enquanto houver saldo diário. ' + AJUDA_COTA_GLOBAL_IA
-            : opcoes.ajudaCotaLocal + ' A janela começa na primeira tentativa. As tentativas extras liberadas pelo Mestre podem ser usadas em qualquer espaço desta ficha quando as locais acabarem. ' + AJUDA_COTA_GLOBAL_IA;
+            : opcoes.ajudaCotaLocal + ' A janela começa na primeira tentativa. Quando as tentativas acabarem, o relógio informa quando você poderá gerar outra imagem. Você também pode pedir tentativas extras ao Mestre.';
     });
     botao.closest('.ai-image-generator').querySelector('h3, h4').after(ajuda);
 
     function exibirCota() {
         const mestre = commEhMestre();
         const mostrarLocal = Boolean(opcoes.contexto && !mestre);
+        const mostrarGlobal = mestre && !opcoes.contexto;
         const cota = mestre ? totalCotaMestre : cotaAtual;
-        contador.hidden = !mestre && !mostrarLocal;
+        contador.hidden = !mostrarGlobal && !mostrarLocal;
+        saldoCota.hidden = !mostrarGlobal && Boolean(cota);
         localCota.hidden = !mostrarLocal || !cota;
         bloqueioCota.hidden = true;
-        renovacaoCota.hidden = !cota;
+        renovacaoCota.hidden = !mostrarGlobal || !cota;
         if (!cota) {
             contador.classList.remove('ai-image-cota-esgotada');
             botao.disabled = gerando;
@@ -790,10 +792,13 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
 
         const agora = agoraDaCota(cota, mestre ? instanteCotaMestre : instanteConsulta);
         const { prazo, limiteDiario, diaVenceu, restantesLocal } = resumirCotaImagem(cota, agora, mostrarLocal);
-        escreverTextoCota(saldoCota, 'Imagens diárias restantes: ' + cota.global + ' de 170.');
-        escreverTextoCota(renovacaoCota, textoRenovacaoCota(cota, agora));
-        if (mostrarLocal) escreverTextoCota(localCota, 'Tentativas restantes neste espaço: ' + restantesLocal +
-            ' de 2. Extras da ficha: ' + cota.extras + '. Tentativas usadas hoje na ficha: ' + cota.usadasHoje + '.');
+        if (mostrarGlobal) {
+            escreverTextoCota(saldoCota, 'Imagens diárias restantes: ' + cota.global + ' de 170.');
+            escreverTextoCota(renovacaoCota, textoRenovacaoCota(cota, agora));
+        }
+        if (mostrarLocal) {
+            escreverTextoCota(localCota, 'Tentativas restantes neste espaço: ' + restantesLocal + ' de 2.');
+        }
         contador.classList.toggle('ai-image-cota-esgotada', Boolean(prazo));
         if (prazo) {
             bloqueioCota.hidden = false;
