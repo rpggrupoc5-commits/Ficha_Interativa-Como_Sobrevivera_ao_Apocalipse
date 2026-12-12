@@ -2093,6 +2093,9 @@
             text-decoration: underline;
         }
         #dashboard-mestre .gm-volume-sistema { grid-column: 1 / -1; min-width: 0; }
+        .ai-image-fundo-transparente { display: flex; align-items: center; gap: .35rem; margin-block: .45rem; }
+        .ai-image-fundo-transparente input { width: 1.05rem; height: 1.05rem; flex: none; accent-color: #b7dc80; }
+        .ai-image-preview[data-fundo-transparente] img { background: repeating-conic-gradient(#343b32 0% 25%, #1a1e18 0% 50%) 50% / 16px 16px; }
         .loot-resumo-medidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .45rem; margin: .65rem auto 0; max-width: 34rem; }
         .loot-resumo-medidas > div { padding: .4rem .3rem; background: #2b2016; border: 1px solid #775333; border-radius: .4rem; }
         .loot-resumo-medidas dt { font-size: .88rem; }
@@ -3394,7 +3397,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=walk-talk-na-ficha"
+    <script type="module" src="script.js?v=fundo-transparente-ia"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
