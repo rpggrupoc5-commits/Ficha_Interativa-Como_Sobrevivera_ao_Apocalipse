@@ -36,7 +36,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
-import { criarRadioMestre } from './radio-mestre.js?v=atender-mensagem';
+import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
     GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=retomar-escuta';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
@@ -1466,6 +1466,7 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         usuarioAtual = user;
+        aplicarVolumeSistema(emailEhDoMestre);
         const fichaId = fichaSolicitada();
         mostrarTransicaoAcesso(fichaId ? 'Abrindo ficha do personagem…'
             : emailEhDoMestre ? 'Abrindo a Central do Mestre…'
@@ -1537,6 +1538,7 @@ onAuthStateChanged(auth, async (user) => {
         ultimasEntregasLoot = [];
         entregasLootVistas.clear();
         usuarioAtual = null;
+        aplicarVolumeSistema(false);
         if (ehConvite() && fichaSolicitada()) {
             mostrarTransicaoAcesso('Conectando como convidado…');
             try {
@@ -5827,6 +5829,7 @@ function iniciarComunicacaoMestre() {
             commSelecionarConversaMestre(conversa, true, mensagem.id);
         }, { chatAberto: () => !painelComunicacao.hidden });
     }
+    aplicarVolumeSistema(true);
     const painelRadioAoVivo = document.getElementById('gm-painel-radio-ao-vivo');
     if (painelRadioAoVivo && !radioAoVivoMestre) {
         radioAoVivoMestre = configurarRadioAoVivoMestre(painelRadioAoVivo, {
@@ -7151,7 +7154,7 @@ document.getElementById('dashboard-mestre')?.addEventListener('click', evento =>
     if (rotulo?.control && evento.target !== rotulo.control) return;
     cliqueCentralEmCurso = true;
     setTimeout(() => { cliqueCentralEmCurso = false; }, 0);
-    tocarSom(somCliqueCentral);
+    if (!evento.target.closest?.('#gm-painel-loot, [data-volume-sistema]')) tocarSom(somCliqueCentral);
 }, { capture: true });
 
 function configurarNavegacaoCentralMestre() {
@@ -7282,6 +7285,98 @@ function configurarControlesDockMestre() {
     }
 }
 
+const chaveVolumeSistema = 'gm-volume-sistema-v1';
+const canaisVolumeSistema = [
+    ['cliques', 'Cliques do painel', [somCliqueCentral]],
+    ['alavancas', 'Alavancas', [somAtalhoCentral]],
+    ['cliques-ficha', 'Cliques das fichas', [audioClique]],
+    ['dados', 'Rolagem de dados', sonsDados],
+    ['teclas', 'Teclas', [audioTecla]],
+    ['alerta-radio', 'Alerta do rádio', []],
+    ['mensagem-radio', 'Mensagem recebida', []],
+    ['salvar-auto', 'Salvamento automático', [audioSalvarAuto]],
+    ['salvar-manual', 'Salvamento manual', [audioSalvarManual]],
+    ['verificar-acesso', 'Verificação de acesso', [audioVerificacaoAcesso]],
+    ['entrar-painel', 'Entrada do painel', [audioEntrarPainel]],
+    ['sair-painel', 'Saída do painel', [audioSairPainel]],
+    ['entrar-ficha', 'Entrada da ficha', [audioEntrarFicha]],
+    ['sair-ficha', 'Saída da ficha', [audioSairFicha]],
+    ['cancelar-item', 'Cancelar item', [audioCancelarItem]]
+];
+const volumesOriginaisSistema = new Map(canaisVolumeSistema.flatMap(([, , sons]) =>
+    sons.filter(Boolean).map(audio => [audio, audio.volume])));
+let preferenciasVolumeSistema = {};
+try {
+    preferenciasVolumeSistema = JSON.parse(localStorage.getItem(chaveVolumeSistema)) || {};
+} catch {}
+
+function volumeCanalSistema(chave, ativos) {
+    const sons = canaisVolumeSistema.find(([id]) => id === chave)[2];
+    const original = Math.round((volumesOriginaisSistema.get(sons[0]) ?? 1) * 100);
+    const preferencia = ativos ? preferenciasVolumeSistema[chave] : null;
+    const nivel = Number(preferencia?.nivel ?? original);
+    return {
+        nivel: Number.isFinite(nivel) ? Math.min(100, Math.max(0, nivel)) : original,
+        mudo: preferencia?.mudo === true
+    };
+}
+
+function aplicarVolumeSistema(ativos) {
+    for (const [chave, , sons] of canaisVolumeSistema) {
+        const { nivel, mudo } = volumeCanalSistema(chave, ativos);
+        for (const audio of sons.filter(Boolean)) {
+            audio.volume = nivel / 100;
+            audio.muted = mudo || nivel === 0;
+        }
+    }
+    const fator = chave => {
+        const { nivel, mudo } = volumeCanalSistema(chave, ativos);
+        return mudo ? 0 : nivel / 100;
+    };
+    radioMestre?.ajustarVolumesSistema(fator('alerta-radio'), fator('mensagem-radio'));
+}
+
+function configurarVolumeSistema() {
+    const lista = document.querySelector('[data-volume-sistema-lista]');
+    for (const [chave, titulo] of canaisVolumeSistema) {
+        const linha = document.createElement('div');
+        const id = 'gm-volume-sistema-' + chave;
+        linha.className = 'gm-volume-sistema-canal';
+        linha.innerHTML = '<label for="' + id + '">' + titulo + '</label>' +
+            '<output for="' + id + '"></output>' +
+            '<input id="' + id + '" type="range" min="0" max="100">' +
+            '<button type="button" aria-label="Mudo: ' + titulo + '">Mudo</button>';
+        const slider = linha.querySelector('input');
+        const botao = linha.querySelector('button');
+        const estado = volumeCanalSistema(chave, true);
+        slider.value = estado.nivel;
+
+        function atualizarExibicao() {
+            linha.querySelector('output').value = estado.nivel + '%';
+            botao.setAttribute('aria-pressed', String(estado.mudo));
+        }
+
+        function salvar() {
+            preferenciasVolumeSistema[chave] = { ...estado };
+            try { localStorage.setItem(chaveVolumeSistema, JSON.stringify(preferenciasVolumeSistema)); } catch {}
+            atualizarExibicao();
+            aplicarVolumeSistema(commEhMestre());
+        }
+
+        slider.addEventListener('input', () => {
+            estado.nivel = Number(slider.value);
+            salvar();
+        });
+        botao.addEventListener('click', () => {
+            estado.mudo = !estado.mudo;
+            salvar();
+        });
+        atualizarExibicao();
+        lista.append(linha);
+    }
+}
+
+configurarVolumeSistema();
 const restaurarPainelCentralMestre = configurarNavegacaoCentralMestre();
 configurarControlesDockMestre();
 
