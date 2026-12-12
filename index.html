@@ -2093,9 +2093,6 @@
             text-decoration: underline;
         }
         #dashboard-mestre .gm-volume-sistema { grid-column: 1 / -1; min-width: 0; }
-        .ai-image-fundo-transparente { display: flex; align-items: center; gap: .35rem; margin-block: .45rem; }
-        .ai-image-fundo-transparente input { width: 1.05rem; height: 1.05rem; flex: none; accent-color: #b7dc80; }
-        .ai-image-preview[data-fundo-transparente] img { background: repeating-conic-gradient(#343b32 0% 25%, #1a1e18 0% 50%) 50% / 16px 16px; }
         #dashboard-mestre .gm-ajuda-loot > summary { font-size: 1.125rem; line-height: 1.35; }
         #dashboard-mestre .gm-ajuda-loot > dl { font-size: 1.1rem; line-height: 1.5; }
         #dashboard-mestre .gm-ajuda-loot dt { font-size: 1.15rem; }
@@ -2835,9 +2832,9 @@
                             <summary><span class="gm-dock-ajuda-icone" aria-hidden="true">!</span>Como usar o Gerador de Itens</summary>
                             <dl>
                                 <div><dt>1. Sorteie um item</dt><dd>Clique em uma categoria para sortear dentro dela ou em <strong>Item aleatório</strong> para sortear entre todas. Confira a quantidade, o peso unitário, o peso total e, quando houver, o estado do item.</dd></div>
-                                <div><dt>2. Confira a descrição</dt><dd>Em <strong>Descrição do item e da imagem</strong>, o gerador sugere um texto com a aparência do item. Edite à vontade para acrescentar detalhes como material, cor ou marcas de uso. Esse texto também acompanha o item no Cofre.</dd></div>
+                                <div><dt>2. Confira a descrição</dt><dd>Em <strong>Descrição do item e da imagem</strong>, o gerador sugere um texto com a aparência do item. Edite à vontade para acrescentar detalhes como material, cor ou marcas de uso. Use esse texto para gerar a imagem aqui ou em outro gerador.</dd></div>
                                 <div><dt>3. Escolha a imagem</dt><dd>Para usar a IA do site, clique em <strong>Gerar imagem por IA</strong> e depois em <strong>Usar no item</strong>. Para usar outro gerador, clique em <strong>Copiar descrição</strong>, cole o texto nele e salve a imagem que ele gerar. Depois volte e clique em <strong>Anexar imagem</strong> para escolher o arquivo de até 1 MB. A imagem anexada aparece no resultado do sorteio.</dd></div>
-                                <div><dt>4. Envie ao Cofre</dt><dd>Em <strong>Personagem que vai receber</strong>, escolha o destinatário e clique em <strong>Enviar para o cofre</strong>. Aguarde a confirmação. O item chega com a quantidade, o peso, a descrição e a imagem escolhida. Se o Cofre estiver cheio ou passar do limite de peso, o painel avisa.</dd></div>
+                                <div><dt>4. Envie ao Cofre</dt><dd>Em <strong>Personagem que vai receber</strong>, escolha o destinatário e clique em <strong>Enviar para o cofre</strong>. Aguarde a confirmação. O item chega com a quantidade, o peso e a imagem escolhida. Se o Cofre estiver cheio ou passar do limite de peso, o painel avisa.</dd></div>
                             </dl>
                         </details>
                     </div>
@@ -3401,7 +3398,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=recorte-adaptativo"
+    <script type="module" src="script.js?v=loot-envio-sem-descricao"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

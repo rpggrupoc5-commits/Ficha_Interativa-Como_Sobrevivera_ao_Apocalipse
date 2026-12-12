@@ -42,7 +42,7 @@ import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTr
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { descreverLoot, imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js?v=imagem-resolucao';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
-import { gerarImagemApocalipse, recortarFundoImagem } from './gerador-imagem-ia.js?v=recorte-adaptativo';
+import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=geracao-original';
 import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
 import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=retomar-escuta';
 
@@ -469,15 +469,13 @@ formularioEnvioLoot.addEventListener('submit', async evento => {
     if (!commEhMestre() || !fichaId || !itemLoot || itemLoot.enviado || enviandoLoot) return;
 
     const item = { ...itemLoot };
-    const descricao = promptLoot.value.trim() || item.desc;
     enviandoLoot = true;
     statusEnvioLoot.textContent = 'Preparando o item e a imagem…';
     atualizarFormularioLoot();
     try {
         const { img, credito } = await imagemParaLoot(item, LIMITE_IMAGEM_FIRESTORE);
-        const desc = [descricao, credito].filter(Boolean).join('\n');
         const imagemId = item.imagemAnexada ? `loot_${item.id}` : '';
-        const dados = { nome: item.nome, qtd: item.qtd, peso: item.peso, desc, img: imagemId ? '' : img };
+        const dados = { nome: item.nome, qtd: item.qtd, peso: item.peso, desc: credito, img: imagemId ? '' : img };
         const destinoRef = doc(db, 'fichas', fichaId);
         const entrega = await runTransaction(db, async tx => {
             const snapshot = await tx.get(destinoRef);
@@ -689,13 +687,6 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
 
     let arquivoGerado = null;
     let imagemComprimida = null;
-    const rotuloFundo = document.createElement('label');
-    rotuloFundo.className = 'ai-image-fundo-transparente';
-    const fundoTransparente = document.createElement('input');
-    fundoTransparente.type = 'checkbox';
-    rotuloFundo.append(fundoTransparente, document.createTextNode(' Fundo transparente'));
-    botao.before(rotuloFundo);
-
     const nomeArquivo = opcoes.nomeArquivo || 'arte-apocalipse.png';
     let revisao = 0;
     let cotaAtual = null;
@@ -831,7 +822,6 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
             return;
         }
         const contexto = opcoes.contexto?.() || {};
-        const removerFundo = fundoTransparente.checked;
         const atual = ++revisao;
         gerando = true;
         exibirCota();
@@ -841,7 +831,7 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
         figura.hidden = true;
         status.textContent = 'Preparando a descrição…';
         try {
-            const original = await gerarImagemApocalipse(
+            const blob = await gerarImagemApocalipse(
                 texto,
                 mensagem => { if (atual === revisao) status.textContent = mensagem; },
                 () => usuarioAtual?.getIdToken(),
@@ -851,21 +841,13 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
                     if (atual !== revisao) return;
                     receberCota(cota);
                     acompanharCota();
-                },
-                removerFundo
+                }
             );
             if (atual !== revisao) return;
-            let recorte = null;
-            if (removerFundo) {
-                status.textContent = 'Removendo o fundo…';
-                recorte = await recortarFundoImagem(original).catch(() => null);
-            }
-            if (atual !== revisao) return;
-            const blob = recorte || original;
             const tipo = /^image\//i.test(blob.type) ? blob.type : 'image/png';
             const extensao = tipo.includes('jpeg') ? 'jpg' : tipo.split('/')[1]?.split(';')[0] || 'png';
             const arquivo = new File([blob], `arte-apocalipse.${extensao}`, { type: tipo });
-            const comprimida = await comprimirImagem(arquivo, opcoes.preservarResolucao || Boolean(recorte));
+            const comprimida = await comprimirImagem(arquivo, opcoes.preservarResolucao);
             if (new Blob([comprimida]).size > LIMITE_IMAGEM_FIRESTORE) {
                 throw new Error('A imagem ficou grande demais para a ficha. Gere novamente ou use um arquivo menor.');
             }
@@ -873,13 +855,10 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
             arquivoGerado = blob;
             imagemComprimida = comprimida;
             imagemPreview.src = comprimida;
-            figura.toggleAttribute('data-fundo-transparente', Boolean(recorte));
             figura.hidden = false;
             botaoUsar.disabled = false;
             botaoBaixar.disabled = false;
-            status.textContent = recorte ? 'Imagem com fundo transparente pronta.'
-                : removerFundo ? 'Não foi possível recortar o fundo desta imagem. A prévia mostra a imagem original.'
-                : 'Imagem pronta. Escolha “Usar imagem” para anexá-la ao item ou personagem.';
+            status.textContent = 'Imagem pronta. Escolha “Usar imagem” para anexá-la ao item ou personagem.';
         } catch (erro) {
             console.error('Falha ao gerar imagem por IA:', erro);
             if (atual === revisao) {
