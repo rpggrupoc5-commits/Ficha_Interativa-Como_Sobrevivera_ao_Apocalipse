@@ -2065,6 +2065,9 @@
             text-shadow: none;
             text-decoration: underline;
         }
+        .radio-vivo-controles-volume { display: inline-flex; align-items: center; gap: .55rem; }
+        #dashboard-mestre .gm-dashboard-shell button.radio-vivo-mudo { min-height: 34px; padding: .25rem .55rem; font-size: .9rem; }
+        #dashboard-mestre .gm-dashboard-shell button.radio-vivo-mudo[aria-pressed="true"] { color: #ffd65c; border-color: #ffd65c; }
         .radio-vivo-favoritos { margin-bottom: .65rem; }
         .radio-vivo-favoritos > summary { display: flex; align-items: center; justify-content: space-between; gap: .65rem; cursor: pointer; list-style: none; padding: .45rem .65rem; border: 1px solid #847854; border-radius: .4rem; background: #171b13; }
         .radio-vivo-favoritos > summary::-webkit-details-marker { display: none; }
@@ -2510,7 +2513,10 @@
                             <div class="radio-vivo-monitor radio-vivo-volume">
                                 <div class="radio-vivo-volume-legenda">
                                     <label for="radio-vivo-volume-mestre">Seu volume</label>
-                                    <output for="radio-vivo-volume-mestre" data-vivo-monitor-volume-valor>60%</output>
+                                    <span class="radio-vivo-controles-volume">
+                                        <output for="radio-vivo-volume-mestre" data-vivo-monitor-volume-valor>60%</output>
+                                        <button type="button" class="radio-vivo-mudo" data-vivo-monitor-mudo aria-pressed="false"><i class="fa-solid fa-volume-xmark" aria-hidden="true"></i> Mudo</button>
+                                    </span>
                                 </div>
                                 <input id="radio-vivo-volume-mestre" type="range" data-vivo-monitor-volume min="0" max="200" value="60">
                                 <p data-vivo-monitor-volume-ajuda hidden>Reforço indisponível para esta estação ou navegador.</p>
@@ -3310,7 +3316,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=radio-estrela-led"
+    <script type="module" src="script.js?v=radio-volume-mudo"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
