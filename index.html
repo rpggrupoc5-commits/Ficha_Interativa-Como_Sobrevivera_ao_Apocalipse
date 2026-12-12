@@ -2065,6 +2065,16 @@
             text-shadow: none;
             text-decoration: underline;
         }
+        #dashboard-mestre .gm-volume-sistema { grid-column: 1 / -1; min-width: 0; }
+        .gm-volume-sistema > summary { display: flex; align-items: center; justify-content: space-between; gap: .6rem; cursor: pointer; list-style: none; padding: .5rem .65rem; border: 1px solid #847854; border-radius: .4rem; background: #171b13; }
+        .gm-volume-sistema > summary::-webkit-details-marker { display: none; }
+        .gm-volume-sistema > summary::after { content: ''; width: .45rem; height: .45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+        .gm-volume-sistema[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+        .gm-volume-sistema-lista { display: grid; gap: .55rem; max-height: 22rem; overflow: auto; padding: .55rem .2rem; }
+        .gm-volume-sistema-canal { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .2rem .55rem; align-items: center; }
+        .gm-volume-sistema-canal input { width: 100%; min-width: 0; accent-color: #b7dc80; }
+        #dashboard-mestre .gm-dashboard-shell .gm-volume-sistema-canal button { min-height: 32px; padding: .2rem .5rem; font-size: .85rem; }
+        #dashboard-mestre .gm-dashboard-shell .gm-volume-sistema-canal button[aria-pressed="true"] { color: #ffd65c; border-color: #ffd65c; }
         .radio-vivo-mudo[aria-pressed="false"] .radio-vivo-icone-mudo,
         .radio-vivo-mudo[aria-pressed="true"] .radio-vivo-icone-som { display: none; }
         .radio-vivo-controles-volume { display: inline-flex; align-items: center; gap: .55rem; }
@@ -2251,6 +2261,10 @@
                             <output for="gm-radio-volume" data-radio-valor aria-hidden="true">85%</output>
                             <input id="gm-radio-volume" data-radio-volume type="range" min="0" max="100" value="85">
                         </div>
+                        <details class="gm-volume-sistema" data-volume-sistema>
+                            <summary>Volume do sistema</summary>
+                            <div class="gm-volume-sistema-lista" data-volume-sistema-lista></div>
+                        </details>
                         <button type="button" class="gm-radio-alavanca" data-radio-som role="switch" aria-label="Som do rádio" aria-checked="true">
                             <span class="gm-radio-trilho" aria-hidden="true"></span><span data-radio-som-texto>Som ligado</span>
                         </button>
@@ -3333,7 +3347,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=som-cliques-mestre"
+    <script type="module" src="script.js?v=volume-sistema-mestre"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

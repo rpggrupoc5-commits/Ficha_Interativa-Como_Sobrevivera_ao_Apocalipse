@@ -91,13 +91,16 @@ export function criarRadioMestre(painel, abrirConversa, {
         rotuloSom.textContent = aguardandoLiberacao ? 'Liberar som' : somAtivo ? 'Som ligado' : 'Ativar som';
     }
 
+    let fatorAlertaSistema = 1;
+    let fatorChatSistema = 1;
+
     function atualizarVolume() {
         const nivel = Number(volume.value);
         const semSom = audio.volume === 0;
-        audio.volume = nivel / 100;
-        audioChat.volume = audio.volume;
+        audio.volume = nivel / 100 * fatorAlertaSistema;
+        audioChat.volume = nivel / 100 * fatorChatSistema;
         valorVolume.value = nivel + '%';
-        if (nivel === 0 && alertaAte > 0) {
+        if (audio.volume === 0 && alertaAte > 0) {
             clearTimeout(ciclo);
             pausar();
         } else if (semSom && somAtivo && alertaAte > 0) {
@@ -191,6 +194,11 @@ export function criarRadioMestre(painel, abrirConversa, {
     });
 
     return {
+        ajustarVolumesSistema(alerta, chat) {
+            fatorAlertaSistema = alerta;
+            fatorChatSistema = chat;
+            atualizarVolume();
+        },
         atualizar(mensagens, confirmado) {
             recebidas = mensagens.filter(m => m.recipientUid === 'MESTRE' && m.senderUid && m.senderUid !== 'MESTRE')
                 .sort((a, b) => Number(b.criadoEmMs || 0) - Number(a.criadoEmMs || 0));
