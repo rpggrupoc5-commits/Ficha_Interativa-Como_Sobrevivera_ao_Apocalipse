@@ -66,13 +66,82 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         if (acao) liberar.textContent = acao;
     }
 
+    let contexto, reforco, reforcoFalhou = false;
+    const Contexto = window.AudioContext || window.webkitAudioContext;
+
+    function desligarReforco() {
+        if (!reforco) return;
+        const anterior = reforco;
+        reforco = null;
+        anterior.fonte?.disconnect();
+        anterior.ganho?.disconnect();
+        anterior.limitador?.disconnect();
+        anterior.audio.pause();
+        anterior.audio.removeAttribute('src');
+        anterior.audio.load();
+    }
+
     function aplicarVolume() {
         const volume = Number(entradaVolume.value) / 100;
-        audio.muted = volume === 0;
-        audio.volume = volume;
-        if (avisarVolume) avisarVolume.hidden = Math.abs(audio.volume - volume) < 0.01;
+        const amplificando = Boolean(reforco?.ganho && contexto.state === 'running');
+        audio.muted = volume === 0 || amplificando;
+        audio.volume = Math.min(1, volume);
+        if (reforco?.ganho) reforco.ganho.gain.value = volume;
+        if (avisarVolume) avisarVolume.hidden = volume <= 1 || amplificando ||
+            Boolean(reforco && !reforco.ganho);
     }
-    entradaVolume.addEventListener('input', aplicarVolume);
+
+    function ajustarReforco() {
+        if (!avisarVolume || Number(entradaVolume.value) <= 100 || !estacao) {
+            desligarReforco();
+        } else if (!reforco && !reforcoFalhou && Contexto) {
+            const extra = new Audio();
+            extra.crossOrigin = 'anonymous';
+            extra.muted = true;
+            const tentativa = reforco = { audio: extra };
+            const falhar = () => {
+                if (reforco !== tentativa) return;
+                reforcoFalhou = true;
+                desligarReforco();
+                aplicarVolume();
+            };
+            try {
+                if (!contexto) {
+                    contexto = new Contexto();
+                    contexto.addEventListener('statechange', aplicarVolume);
+                }
+                if (contexto.state !== 'running') void contexto.resume().catch(falhar);
+                extra.addEventListener('error', falhar);
+                extra.addEventListener('ended', falhar);
+                extra.addEventListener('waiting', () => {
+                    if (tentativa.ganho) falhar();
+                });
+                extra.addEventListener('playing', () => {
+                    if (reforco !== tentativa || tentativa.ganho) return;
+                    try {
+                        tentativa.fonte = contexto.createMediaElementSource(extra);
+                        tentativa.ganho = contexto.createGain();
+                        tentativa.limitador = contexto.createDynamicsCompressor();
+                        tentativa.limitador.threshold.value = -3;
+                        tentativa.limitador.ratio.value = 20;
+                        tentativa.fonte.connect(tentativa.ganho);
+                        tentativa.ganho.connect(tentativa.limitador);
+                        tentativa.limitador.connect(contexto.destination);
+                        aplicarVolume();
+                        extra.muted = false;
+                    } catch {
+                        falhar();
+                    }
+                });
+                extra.src = estacao.url;
+                void extra.play().catch(falhar);
+            } catch {
+                falhar();
+            }
+        }
+        aplicarVolume();
+    }
+    entradaVolume.addEventListener('input', ajustarReforco);
     aplicarVolume();
 
     async function tocar() {
@@ -99,18 +168,21 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         if (estacao?.url === proxima?.url) return;
         revisao++;
         aoReproduzir(false);
+        desligarReforco();
         audio.pause();
+        reforcoFalhou = false;
         estacao = proxima;
         bloqueado = pendente = contabilizada = false;
         if (!estacao) {
             audio.removeAttribute('src');
             audio.load();
+            aplicarVolume();
             mostrar('');
             return;
         }
         audio.src = estacao.url;
-        aplicarVolume();
         void tocar();
+        ajustarReforco();
     }
 
     liberar.onclick = () => {
