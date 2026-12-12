@@ -37,7 +37,19 @@ function abrirVista(tab, moverPagina = true) {
     if (moverPagina) window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-for (const tab of tabs) tab.addEventListener('click', () => abrirVista(tab));
+function selecionarVista(tab) {
+    const url = new URL(window.location.href);
+    const vista = tab.dataset.abrigoTab;
+    if (vista === 'ficha') url.searchParams.delete('aba');
+    else url.searchParams.set('aba', vista);
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+    abrirVista(tab);
+}
+
+for (const tab of tabs) tab.addEventListener('click', () => selecionarVista(tab));
 new MutationObserver(atualizarAviso).observe(led, { attributes: true, attributeFilter: ['class', 'data-mensagem-pendente'] });
 atualizarAviso();
-abrirVista(tabs.find(tab => tab.dataset.abrigoTab === 'ficha'), false);
+const vistaSalva = new URLSearchParams(window.location.search).get('aba');
+const vistaInicial = tabs.find(tab => tab.dataset.abrigoTab === vistaSalva)
+    || tabs.find(tab => tab.dataset.abrigoTab === 'ficha');
+abrirVista(vistaInicial, false);
