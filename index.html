@@ -2073,10 +2073,10 @@
         .radio-vivo-favoritos > .radio-vivo-estacoes { margin-top: .4rem; max-height: 15rem; }
         .radio-vivo-linha-estacao { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: .35rem; }
         #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; color: #e1d9bd; font-size: 1.9rem; line-height: 1; }
-        #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c; text-shadow: 0 0 .45rem #ffc83d; }
+        #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c !important; text-shadow: 0 0 .45rem #ffc83d !important; }
         .radio-vivo-estrela:focus-visible { outline: 2px solid #ffd65c; outline-offset: -2px; }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=previa-saude">
+    <link rel="stylesheet" href="central-mestre.css?v=led-radio-verde">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
@@ -3310,7 +3310,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=radio-resposta-imediata"
+    <script type="module" src="script.js?v=radio-estrela-led"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
