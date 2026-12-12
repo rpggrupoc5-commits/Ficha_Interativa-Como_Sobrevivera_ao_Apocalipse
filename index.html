@@ -2096,6 +2096,10 @@
         .ai-image-fundo-transparente { display: flex; align-items: center; gap: .35rem; margin-block: .45rem; }
         .ai-image-fundo-transparente input { width: 1.05rem; height: 1.05rem; flex: none; accent-color: #b7dc80; }
         .ai-image-preview[data-fundo-transparente] img { background: repeating-conic-gradient(#343b32 0% 25%, #1a1e18 0% 50%) 50% / 16px 16px; }
+        #dashboard-mestre .gm-ajuda-loot > summary { font-size: 1.125rem; line-height: 1.35; }
+        #dashboard-mestre .gm-ajuda-loot > dl { font-size: 1.1rem; line-height: 1.5; }
+        #dashboard-mestre .gm-ajuda-loot dt { font-size: 1.15rem; }
+        #dashboard-mestre .gm-ajuda-loot dl > div + div { margin-top: .55rem; }
         .loot-resumo-medidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .45rem; margin: .65rem auto 0; max-width: 34rem; }
         .loot-resumo-medidas > div { padding: .4rem .3rem; background: #2b2016; border: 1px solid #775333; border-radius: .4rem; }
         .loot-resumo-medidas dt { font-size: .88rem; }
@@ -2827,7 +2831,7 @@
                             <h2 class="fonte-titulo text-3xl text-[#1a110a]">GERADOR DE ITENS (LOOT)</h2>
                             <p class="text-base text-[#3a2517] font-bold fonte-papel">Clique em uma categoria para gerar um item aleatório.</p>
                         </div>
-                        <details class="gm-dock-ajuda w-full md:max-w-md">
+                        <details class="gm-dock-ajuda gm-ajuda-loot w-full md:max-w-lg">
                             <summary><span class="gm-dock-ajuda-icone" aria-hidden="true">!</span>Como usar o Gerador de Itens</summary>
                             <dl>
                                 <div><dt>1. Sorteie um item</dt><dd>Clique em uma categoria para sortear dentro dela ou em <strong>Item aleatório</strong> para sortear entre todas. Confira a quantidade, o peso unitário, o peso total e, quando houver, o estado do item.</dd></div>
