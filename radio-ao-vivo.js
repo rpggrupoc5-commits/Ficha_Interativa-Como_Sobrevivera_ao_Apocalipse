@@ -60,6 +60,8 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     let pendente = false;
     let contabilizada = false;
     let mudo = false;
+    let reproduzindo = false;
+    let reproduzindoAudivel = false;
 
     function mostrar(texto, acao = '') {
         status.textContent = texto;
@@ -84,16 +86,20 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
 
     function aplicarVolume() {
         const volume = Number(entradaVolume.value) / 100;
-        const amplificando = Boolean(reforco?.ganho && contexto.state === 'running');
+        const amplificando = Boolean(reproduzindo && reforco?.ganho && contexto.state === 'running');
         audio.muted = mudo || volume === 0 || amplificando;
         audio.volume = Math.min(1, volume);
-        if (reforco?.ganho) reforco.ganho.gain.value = mudo ? 0 : volume;
-        if (avisarVolume) avisarVolume.hidden = volume <= 1 || amplificando ||
-            Boolean(reforco && !reforco.ganho);
+        if (reforco?.ganho) reforco.ganho.gain.value = mudo || !reproduzindo ? 0 : volume;
+        const audivel = reproduzindo && !mudo && volume > 0;
+        if (reproduzindoAudivel !== audivel) {
+            reproduzindoAudivel = audivel;
+            aoReproduzir(audivel, audivel ? audio : null);
+        }
+        if (avisarVolume) avisarVolume.hidden = volume <= 1 || amplificando || Boolean(reforco && !reforco.ganho);
     }
 
     function ajustarReforco() {
-        if (!avisarVolume || !estacao) {
+        if (!botaoMudo || !estacao) {
             desligarReforco();
         } else if (!reforco && !reforcoFalhou && Contexto) {
             const extra = new Audio();
@@ -160,9 +166,10 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
             await audio.play();
             if (atual !== revisao) return;
             bloqueado = false;
-            mostrar('No ar');
         } catch (erro) {
             if (atual !== revisao || erro.name === 'AbortError') return;
+            reproduzindo = false;
+            aplicarVolume();
             bloqueado = erro.name === 'NotAllowedError';
             mostrar(bloqueado ? 'O navegador pediu um toque para liberar o som.' : 'Não foi possível ouvir esta estação.',
                 bloqueado ? 'Liberar áudio' : 'Tentar novamente');
@@ -174,7 +181,8 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     function atualizar(proxima) {
         if (estacao?.url === proxima?.url) return;
         revisao++;
-        aoReproduzir(false);
+        reproduzindo = false;
+        aplicarVolume();
         desligarReforco();
         audio.pause();
         reforcoFalhou = false;
@@ -195,27 +203,35 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     liberar.onclick = () => {
         if (!estacao) return;
         if (!bloqueado) audio.load();
+        reforcoFalhou = false;
         void tocar();
+        ajustarReforco();
     };
     audio.addEventListener('playing', () => {
         if (!estacao) return;
-        aoReproduzir(true, audio);
+        if (audio.paused) return;
+        reproduzindo = true;
+        aplicarVolume();
         mostrar('No ar');
         if (contabilizada) return;
         contabilizada = true;
         registrarEscuta(estacao);
     });
     audio.addEventListener('pause', () => {
-        if (audio.paused) aoReproduzir(false);
+        if (!audio.paused) return;
+        reproduzindo = false;
+        aplicarVolume();
     });
     audio.addEventListener('waiting', () => {
         if (!estacao || audio.paused) return;
-        aoReproduzir(false);
+        reproduzindo = false;
+        aplicarVolume();
         mostrar('Carregando o sinal…');
     });
     function sinalInterrompido() {
         if (!estacao || bloqueado) return;
-        aoReproduzir(false);
+        reproduzindo = false;
+        aplicarVolume();
         mostrar('O sinal da emissora foi interrompido.', 'Tentar novamente');
     }
     audio.addEventListener('error', sinalInterrompido);
@@ -223,7 +239,12 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
 
     return {
         atualizar,
-        ouvirComInteracao() { if (bloqueado) void tocar(); }
+        ouvirComInteracao() {
+            if (!bloqueado) return;
+            reforcoFalhou = false;
+            void tocar();
+            ajustarReforco();
+        }
     };
 }
 
@@ -286,12 +307,15 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
     const monitor = campo('[data-vivo-monitor]');
     const monitorNome = campo('[data-vivo-monitor-nome]');
     prepararPaises(procura.elements.pais);
+    let localReproduzindo = false;
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
         entradaVolume: volume, botaoMudo: campo('[data-vivo-monitor-mudo]'), avisarVolume: campo('[data-vivo-monitor-volume-ajuda]'),
         aoReproduzir(ativo, audio) {
+            localReproduzindo = ativo;
             monitor.toggleAttribute('data-vivo-reproduzindo', ativo);
             acompanharSomDasCaixas(monitor, ativo ? audio : null);
+            atualizarControles();
         }
     });
     const escolhidos = new Set();
@@ -303,6 +327,19 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
     let iniciado = false;
     let consulta;
     let estacaoLocal = null;
+    const chaveEscutaLocal = 'radio-ao-vivo-escuta-local';
+    let escutaSomenteMestre = null;
+    try {
+        escutaSomenteMestre = validarEstacaoRadio(JSON.parse(sessionStorage.getItem(chaveEscutaLocal)));
+    } catch {}
+
+    function guardarEscutaLocal(estacao) {
+        escutaSomenteMestre = estacao;
+        try {
+            if (estacao) sessionStorage.setItem(chaveEscutaLocal, JSON.stringify(estacao));
+            else sessionStorage.removeItem(chaveEscutaLocal);
+        } catch {}
+    }
 
     function destinatarios() {
         if (publico.value === 'so-eu') return [];
@@ -331,7 +368,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         publico.disabled = ocupado;
         parar.disabled = ocupado || (!estacaoLocal && !ativa);
 
-        resumoNoAr.toggleAttribute('data-no-ar', Boolean(ativa));
+        resumoNoAr.toggleAttribute('data-no-ar', Boolean(ativa) || localReproduzindo);
         nomeNoAr.textContent = ativa ? 'No ar · ' + ativa.nome
             : estacaoLocal ? 'Escuta do Mestre · ' + estacaoLocal.nome : 'Nenhuma estação no ar';
         const destinos = [];
@@ -522,6 +559,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
                     await publicar(ouvintes.length ? proxima : null, ouvintes);
                     transmissao = new Map(ouvintes.map(jogador => [jogador.uid, proxima]));
                 }
+                guardarEscutaLocal(ouvintes.length ? null : proxima);
             } catch (erro) {
                 ouvirLocalmente(anterior);
                 throw erro;
@@ -531,6 +569,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
     parar.onclick = () => {
         if (parar.disabled) return;
         void executar(async () => {
+            guardarEscutaLocal(null);
             ouvirLocalmente(null);
             if (transmissao.size) {
                 await publicar(null, []);
@@ -566,6 +605,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             }
         },
         abrir() {
+            player.ouvirComInteracao();
             if (iniciado) return;
             iniciado = true;
             void buscar();
@@ -593,6 +633,10 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         },
         atualizar(registros) {
             transmissao = sinaisRadioAoVivo(registros);
+            if (!ocupado) {
+                const retomada = escutaSomenteMestre || transmissao.values().next().value || null;
+                if (retomada?.url !== estacaoLocal?.url) ouvirLocalmente(retomada);
+            }
             atualizarControles();
         },
         reiniciar() {
@@ -609,6 +653,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             atualizarFavoritosVisiveis();
             escolhidos.clear();
             listaJogadores.replaceChildren();
+            guardarEscutaLocal(null);
             ouvirLocalmente(null);
             operacaoStatus.textContent = '';
             atualizarControles();

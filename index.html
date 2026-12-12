@@ -2065,6 +2065,8 @@
             text-shadow: none;
             text-decoration: underline;
         }
+        .radio-vivo-mudo[aria-pressed="false"] .radio-vivo-icone-mudo,
+        .radio-vivo-mudo[aria-pressed="true"] .radio-vivo-icone-som { display: none; }
         .radio-vivo-controles-volume { display: inline-flex; align-items: center; gap: .55rem; }
         #dashboard-mestre .gm-dashboard-shell button.radio-vivo-mudo { min-height: 34px; padding: .25rem .55rem; font-size: .9rem; }
         #dashboard-mestre .gm-dashboard-shell button.radio-vivo-mudo[aria-pressed="true"] { color: #ffd65c; border-color: #ffd65c; }
@@ -2079,7 +2081,7 @@
         #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c !important; text-shadow: 0 0 .45rem #ffc83d !important; }
         .radio-vivo-estrela:focus-visible { outline: 2px solid #ffd65c; outline-offset: -2px; }
     </style>
-    <link rel="stylesheet" href="central-mestre.css?v=led-radio-verde">
+    <link rel="stylesheet" href="central-mestre.css?v=caixas-reproducao-local">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
@@ -2515,7 +2517,7 @@
                                     <label for="radio-vivo-volume-mestre">Seu volume</label>
                                     <span class="radio-vivo-controles-volume">
                                         <output for="radio-vivo-volume-mestre" data-vivo-monitor-volume-valor>60%</output>
-                                        <button type="button" class="radio-vivo-mudo" data-vivo-monitor-mudo aria-pressed="false"><i class="fa-solid fa-volume-xmark" aria-hidden="true"></i> Mudo</button>
+                                        <button type="button" class="radio-vivo-mudo" data-vivo-monitor-mudo aria-pressed="false"><i class="fa-solid fa-volume-high radio-vivo-icone-som" aria-hidden="true"></i><i class="fa-solid fa-volume-xmark radio-vivo-icone-mudo" aria-hidden="true"></i> Mudo</button>
                                     </span>
                                 </div>
                                 <input id="radio-vivo-volume-mestre" type="range" data-vivo-monitor-volume min="0" max="200" value="60">
@@ -3316,7 +3318,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=radio-volume-mudo"
+    <script type="module" src="script.js?v=radio-retomar-escuta"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
