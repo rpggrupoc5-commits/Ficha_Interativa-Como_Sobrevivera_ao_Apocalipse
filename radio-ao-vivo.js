@@ -261,7 +261,6 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
     }
     const legado = [...favoritos.values()];
     let migrandoFavoritos = false;
-    let favoritosConectados = false;
     const favoritosPendentes = new Map();
     let favoritosDoServidor = new Map(favoritos);
     let paisResultados = '';
@@ -399,15 +398,13 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             estrela.setAttribute('aria-pressed', String(marcada));
             estrela.title = marcada ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
         }
-        if (listaFavoritos.contains(document.activeElement)) painelFavoritos.querySelector('summary').focus();
-        renderizarEstacoes(listaFavoritos);
+        if (painelFavoritos.open) {
+            if (listaFavoritos.contains(document.activeElement)) painelFavoritos.querySelector('summary').focus();
+            renderizarEstacoes(listaFavoritos);
+        }
     }
 
     async function alternarFavorito(item) {
-        if (!favoritosConectados) {
-            procuraStatus.textContent = 'Aguarde a conexão para salvar seus favoritos.';
-            return;
-        }
         const marcar = !favoritos.has(item.id);
         const existente = favoritosPendentes.get(item.id);
         const pendente = existente || { item, marcar };
@@ -416,6 +413,8 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         atualizarFavoritosVisiveis();
         if (existente) return;
         try {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            if (favoritosPendentes.get(item.id) !== pendente) return;
             let enviado;
             do {
                 enviado = pendente.marcar;
@@ -435,7 +434,9 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         }
     }
 
-    renderizarEstacoes(listaFavoritos);
+    painelFavoritos.addEventListener('toggle', () => {
+        if (painelFavoritos.open) renderizarEstacoes(listaFavoritos);
+    });
 
     async function buscar() {
         consulta?.abort();
@@ -535,7 +536,6 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
 
     return {
         async sincronizarFavoritos(registros) {
-            favoritosConectados = true;
             const atuais = new Map();
             for (const registro of registros) {
                 try {
@@ -598,7 +598,6 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             busca.disabled = false;
             transmissao = new Map();
             jogadores = [];
-            favoritosConectados = false;
             favoritosPendentes.clear();
             favoritosDoServidor.clear();
             atualizarFavoritosVisiveis();
