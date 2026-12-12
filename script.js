@@ -40,9 +40,9 @@ import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
     GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=retomar-escuta';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
-import { descreverLoot, imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js?v=imagem-resolucao';
+import { descreverLoot, imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js?v=descricao-catalogo';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
-import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=geracao-original';
+import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=iluminacao-clara';
 import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
 import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=retomar-escuta';
 
@@ -568,7 +568,7 @@ window.gerarLoot = function(categoria) {
     `;
 
     const descricao = descreverLoot({
-        nome: itemSorteado.nome, qtd: qtdSorteada, categoria: categoriaReal, estado,
+        nome: itemSorteado.nome, qtd: qtdSorteada, estado,
         detalhe: itemSorteado.desc || itemSorteado.descricao
     });
     itemLoot = {
@@ -581,10 +581,10 @@ window.gerarLoot = function(categoria) {
     statusArteLoot.textContent = '';
     imagemAnexadaLoot.hidden = true;
     imagemAnexadaLoot.removeAttribute('src');
-    controladorImagemLoot?.resetar('');
     promptLoot.value = descricao;
     atualizarFormularioLoot();
     painelLoot.classList.remove('hidden');
+    void controladorImagemLoot?.abrir();
 };
 
 // ==========================================
@@ -651,29 +651,79 @@ function contextoImagemDaFicha(slot) {
     return { fichaId: fichaAtualId, local };
 }
 
+const horarioCotaImagem = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Bahia', hour: '2-digit', minute: '2-digit'
+});
+
 let consultandoCotaMestre = false;
 let totalCotaMestre = null;
+let instanteCotaMestre = 0;
+let ultimaConsultaCotaMestre = -Infinity;
 const cotaMestre = document.getElementById('gm-cota-imagem');
+
+function resumirCotaImagem(cota, agora, mostrarLocal) {
+    const diaVenceu = cota.renovaDia <= agora;
+    const prazoLocal = mostrarLocal && cota.renovaLocal > agora && !cota.local && !cota.extras ? cota.renovaLocal : 0;
+    const prazoGlobal = !cota.global && !diaVenceu ? cota.renovaDia : 0;
+    return {
+        prazo: Math.max(prazoLocal, prazoGlobal),
+        limiteDiario: Boolean(prazoGlobal && prazoGlobal >= prazoLocal),
+        diaVenceu,
+        restantesLocal: cota.renovaLocal && cota.renovaLocal <= agora ? 2 : cota.local
+    };
+}
+
+function escreverTextoCota(elemento, texto) {
+    if (elemento.textContent !== texto) elemento.textContent = texto;
+}
+
+function textoRenovacaoCota(cota, agora) {
+    if (cota.renovaDia <= agora) return 'Atualizando o saldo diário…';
+    return 'Renovação em ' + tempoParaTentar(cota.renovaDia, agora) +
+        ' (às ' + horarioCotaImagem.format(cota.renovaDia) + ', horário da Bahia).';
+}
+
+function agoraDaCota(cota, instante) {
+    return cota.agora + Math.max(0, performance.now() - instante);
+}
+
+function atualizarRelogioCotaMestre() {
+    if (!cotaMestre || !totalCotaMestre) return;
+    const agora = agoraDaCota(totalCotaMestre, instanteCotaMestre);
+    escreverTextoCota(cotaMestre, 'Imagens restantes hoje: ' + totalCotaMestre.global +
+        ' de 170. ' + textoRenovacaoCota(totalCotaMestre, agora));
+}
+
 function exibirCotaMestre(cota) {
-    if (!cotaMestre) return;
     if (totalCotaMestre && cota.agora < totalCotaMestre.agora) return;
     totalCotaMestre = cota;
-    cotaMestre.textContent = 'Imagens restantes hoje: ' + cota.global + ' de 170. Renovação diária às 21h no horário da Bahia.';
+    instanteCotaMestre = performance.now();
+    atualizarRelogioCotaMestre();
 }
+
 async function atualizarCotaMestre() {
-    if (!cotaMestre || !commEhMestre() || consultandoCotaMestre) return;
+    if (!commEhMestre() || consultandoCotaMestre) return;
+    const conta = usuarioAtual;
     consultandoCotaMestre = true;
+    ultimaConsultaCotaMestre = performance.now();
     try {
-        exibirCotaMestre(await consultarCotaImagem(usuarioAtual, { acao: 'consultar' }));
+        const cota = await consultarCotaImagem(conta, { acao: 'consultar' });
+        if (usuarioAtual === conta) exibirCotaMestre(cota);
     } catch (erro) {
-        cotaMestre.textContent = erro.message;
+        if (usuarioAtual === conta && !totalCotaMestre && cotaMestre) {
+            escreverTextoCota(cotaMestre, erro.message);
+        }
     } finally {
         consultandoCotaMestre = false;
     }
 }
 setInterval(() => {
-    if (!document.hidden && cotaMestre?.getClientRects().length) atualizarCotaMestre();
-}, 30000);
+    if (document.hidden || !cotaMestre?.getClientRects().length || !commEhMestre()) return;
+    atualizarRelogioCotaMestre();
+    const intervalo = totalCotaMestre && agoraDaCota(totalCotaMestre, instanteCotaMestre) >= totalCotaMestre.renovaDia
+        ? 5000 : 30000;
+    if (performance.now() - ultimaConsultaCotaMestre >= intervalo) void atualizarCotaMestre();
+}, 1000);
 
 function configurarGeradorImagemIA(prefixo, opcoes = {}) {
     const botao = document.getElementById(`ai-${prefixo}-generate`);
@@ -695,12 +745,19 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
     let consultaPeriodica = 0;
     let timer = null;
     let gerando = false;
-    const contador = document.createElement('p');
+    const contador = document.createElement('div');
     contador.className = 'ai-image-status ai-image-cota';
-    contador.hidden = !opcoes.contexto;
+    const saldoCota = document.createElement('div');
+    const renovacaoCota = document.createElement('div');
+    renovacaoCota.className = 'ai-image-cota-prazo';
+    const localCota = document.createElement('div');
+    const bloqueioCota = document.createElement('div');
+    const textoBloqueio = document.createTextNode('');
     const prazoCota = document.createElement('span');
     prazoCota.className = 'ai-image-cota-prazo';
-    const quebraCota = document.createElement('br');
+    const alternativaCota = document.createElement('div');
+    bloqueioCota.append(textoBloqueio, prazoCota, alternativaCota);
+    contador.append(saldoCota, renovacaoCota, localCota, bloqueioCota);
     botao.before(contador);
 
     const ajuda = document.createElement('details');
@@ -718,41 +775,37 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
     botao.closest('.ai-image-generator').querySelector('h3, h4').after(ajuda);
 
     function exibirCota() {
-        if (!opcoes.contexto || commEhMestre()) {
-            contador.hidden = true;
-            botao.disabled = gerando;
-            return;
-        }
-        contador.hidden = false;
-        if (!cotaAtual) {
+        const mestre = commEhMestre();
+        const mostrarLocal = Boolean(opcoes.contexto && !mestre);
+        const cota = mestre ? totalCotaMestre : cotaAtual;
+        contador.hidden = !mestre && !mostrarLocal;
+        localCota.hidden = !mostrarLocal || !cota;
+        bloqueioCota.hidden = true;
+        renovacaoCota.hidden = !cota;
+        if (!cota) {
+            contador.classList.remove('ai-image-cota-esgotada');
             botao.disabled = gerando;
             return;
         }
 
-        const agora = cotaAtual.agora + (performance.now() - instanteConsulta);
-        const tempoLocal = cotaAtual.renovaLocal;
-        const tempoGlobal = cotaAtual.renovaDia;
-        const diaEsgotado = !cotaAtual.global && tempoGlobal > agora;
-        const localEsgotado = !cotaAtual.local && !cotaAtual.extras && tempoLocal > agora;
-        const prazo = Math.max(diaEsgotado ? tempoGlobal : 0, localEsgotado ? tempoLocal : 0);
+        const agora = agoraDaCota(cota, mestre ? instanteCotaMestre : instanteConsulta);
+        const { prazo, limiteDiario, diaVenceu, restantesLocal } = resumirCotaImagem(cota, agora, mostrarLocal);
+        escreverTextoCota(saldoCota, 'Imagens diárias restantes: ' + cota.global + ' de 170.');
+        escreverTextoCota(renovacaoCota, textoRenovacaoCota(cota, agora));
+        if (mostrarLocal) escreverTextoCota(localCota, 'Tentativas restantes neste espaço: ' + restantesLocal +
+            ' de 2. Extras da ficha: ' + cota.extras + '. Tentativas usadas hoje na ficha: ' + cota.usadasHoje + '.');
         contador.classList.toggle('ai-image-cota-esgotada', Boolean(prazo));
         if (prazo) {
-            const horario = new Date(prazo).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-            const limiteDiario = diaEsgotado && prazo === tempoGlobal;
-            const aviso = limiteDiario
+            bloqueioCota.hidden = false;
+            textoBloqueio.textContent = limiteDiario
                 ? 'Os créditos diários da mesa acabaram, tente novamente em: '
                 : 'Os créditos desse local acabaram, tente novamente em: ';
-            const alternativa = limiteDiario ? 'Enquanto isso, faça upload de uma imagem de até 1 MB.' : AJUDA_UPLOAD_IA;
-            if (contador.firstChild?.textContent !== aviso) {
-                contador.replaceChildren(aviso, prazoCota, quebraCota, alternativa);
-            }
-            prazoCota.textContent = tempoParaTentar(prazo, agora) + ' (às ' + horario + ').';
-        } else {
-            const restantes = tempoLocal && tempoLocal <= agora ? 2 : cotaAtual.local;
-            contador.textContent = 'Tentativas restantes neste espaço: ' + restantes + ' de 2. Extras da ficha: ' + cotaAtual.extras
-                + '. Tentativas usadas hoje na ficha: ' + cotaAtual.usadasHoje + '.';
+            escreverTextoCota(prazoCota, tempoParaTentar(prazo, agora) + ' (às ' + horarioCotaImagem.format(prazo) + ').');
+            escreverTextoCota(alternativaCota, limiteDiario
+                ? 'Enquanto isso, faça upload de uma imagem de até 1 MB.'
+                : AJUDA_UPLOAD_IA);
         }
-        botao.disabled = gerando || Boolean(prazo);
+        botao.disabled = gerando || Boolean(prazo) || diaVenceu;
     }
 
     function receberCota(cota) {
@@ -768,18 +821,21 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
         const atual = ++revisao;
         gerando = false;
         cotaAtual = null;
-        contador.classList.remove('ai-image-cota-esgotada');
-        contador.textContent = '';
+        escreverTextoCota(saldoCota, 'Consultando tentativas…');
         ajuda.open = false;
         exibirCota();
-        if (commEhMestre() || !opcoes.contexto) return;
-        contador.textContent = 'Consultando tentativas…';
         acompanharCota();
-        await consultarLocal(atual);
+        if (commEhMestre()) {
+            await atualizarCotaMestre();
+            if (atual === revisao) {
+                if (!totalCotaMestre) escreverTextoCota(saldoCota, 'Não foi possível consultar o saldo agora.');
+                exibirCota();
+            }
+        } else if (opcoes.contexto) await consultarLocal(atual);
     }
 
     async function consultarLocal(atual) {
-        const contexto = opcoes.contexto();
+        const contexto = opcoes.contexto?.();
         if (!contexto) return;
         consultaEmAndamento = true;
         consultaPeriodica = performance.now();
@@ -787,19 +843,24 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
             const cota = await consultarCotaImagem(usuarioAtual, { acao: 'consultar', ...contexto });
             if (atual === revisao && !gerando) receberCota(cota);
         } catch (erro) {
-            if (atual === revisao && !cotaAtual) contador.textContent = erro.message;
+            if (atual === revisao && !cotaAtual) escreverTextoCota(saldoCota, erro.message);
         } finally {
             consultaEmAndamento = false;
         }
     }
 
     function acompanharCota() {
-        if (timer || !opcoes.contexto || commEhMestre()) return;
+        if (timer || (!opcoes.contexto && !commEhMestre())) return;
         timer = setInterval(() => {
             if (!botao.getClientRects().length) { clearInterval(timer); timer = null; return; }
             exibirCota();
-            if (!document.hidden && !gerando && !consultaEmAndamento && performance.now() - consultaPeriodica >= 30000) {
-                consultarLocal(revisao);
+            if (document.hidden || gerando) return;
+            if (commEhMestre()) {
+                const diaVenceu = totalCotaMestre && agoraDaCota(totalCotaMestre, instanteCotaMestre) >= totalCotaMestre.renovaDia;
+                if (performance.now() - ultimaConsultaCotaMestre >= (diaVenceu ? 5000 : 30000)) void atualizarCotaMestre();
+            } else if (!consultaEmAndamento) {
+                const diaVenceu = cotaAtual && agoraDaCota(cotaAtual, instanteConsulta) >= cotaAtual.renovaDia;
+                if (performance.now() - consultaPeriodica >= (diaVenceu ? 5000 : 30000)) void consultarLocal(revisao);
             }
         }, 1000);
     }
@@ -815,6 +876,7 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
     };
 
     botao.addEventListener('click', async () => {
+        if (botao.disabled || gerando) return;
         const texto = (prompt.value || opcoes.descricaoPadrao?.() || '').trim();
         if (!texto) {
             status.textContent = 'Digite uma descrição para gerar a imagem.';
@@ -837,11 +899,14 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
                 () => usuarioAtual?.getIdToken(),
                 contexto,
                 cota => {
-                    if (commEhMestre()) exibirCotaMestre(cota);
-                    if (atual !== revisao) return;
+                    if (atual !== revisao) {
+                        if (commEhMestre()) exibirCotaMestre(cota);
+                        return;
+                    }
                     receberCota(cota);
                     acompanharCota();
-                }
+                },
+                opcoes.perfilImagem
             );
             if (atual !== revisao) return;
             const tipo = /^image\//i.test(blob.type) ? blob.type : 'image/png';
@@ -2527,6 +2592,7 @@ const controladorImagemItem = configurarGeradorImagemIA('item', {
     }
 });
 const controladorImagemFoto = configurarGeradorImagemIA('foto', {
+    perfilImagem: 'retrato',
     contexto: () => ({ fichaId: fichaAtualId, local: 'retrato' }),
     ajudaCotaLocal: 'O retrato tem 2 tentativas a cada 12 horas e usa um saldo separado dos espaços de itens.',
     nomeArquivo: 'retrato-apocalipse.png',
