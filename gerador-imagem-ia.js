@@ -1,4 +1,10 @@
-const ESTILO_TRAVADO = ". Create an accurate image of exactly the described item; do not substitute it with another object. Keep the item count and defining details faithful to the description. Centered portrait or product composition as appropriate, with a subtle dark neutral background, realistic materials, clear silhouette, crisp details, no text, no labels, no watermark, subtle post-apocalyptic wear.";
+const ESTILO_ITEM = 'Realistic tabletop RPG inventory product photograph. Use a clean light neutral gray background and bright diffuse lighting from the front and sides. Show the full object and exact requested count, large and centered with a narrow margin. Frame long props diagonally from tip to base, with a recognizable silhouette. Make materials and colors easy to distinguish. Include no extra props, people, floating labels or watermarks.';
+const ESTILO_RETRATO = 'Realistic character portrait for a tabletop survival RPG. Frame the person prominently with balanced front lighting, natural colors, sharp facial details and a simple light neutral background. Preserve the requested appearance, expression and clothing. No captions or watermark.';
+
+export function montarDescricaoImagem(descricao, perfil) {
+    const estilo = perfil === 'retrato' ? ESTILO_RETRATO : ESTILO_ITEM;
+    return descricao.trim().slice(0, 730) + '\\n\\n' + estilo;
+}
 const TERMOS_BLOQUEADOS = [
     'pornografia', 'pornografico', 'nudez explicita', 'sexo explicito', 'estupro',
     'genitais', 'mutilacao explicita', 'desmembramento', 'decapitacao',
@@ -10,7 +16,7 @@ const TERMOS_BLOQUEADOS = [
 const normalizarTexto = texto => texto.toLocaleLowerCase('pt-BR')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 
-export async function gerarImagemApocalipse(descricao, informarStatus = () => {}, obterToken = async () => '', contexto = {}, atualizarCota = () => {}) {
+export async function gerarImagemApocalipse(descricao, informarStatus = () => {}, obterToken = async () => '', contexto = {}, atualizarCota = () => {}, perfil = 'item') {
     const texto = String(descricao || '').trim().slice(0, 500);
     if (!texto) throw new Error('Digite uma descrição para gerar a imagem.');
     const textoNormalizado = normalizarTexto(texto);
@@ -27,8 +33,8 @@ export async function gerarImagemApocalipse(descricao, informarStatus = () => {}
         const resposta = await fetch(traducaoUrl, { signal: traducaoAbort.signal, credentials: 'omit' });
         if (resposta.ok) {
             const dados = await resposta.json();
-            const traduzido = dados?.responseData?.translatedText?.trim();
-            if (traduzido) textoEmIngles = traduzido;
+            const traduzido = dados?.responseStatus === 200 ? dados.responseData?.translatedText?.trim() : null;
+            if (traduzido && traduzido.length <= 730) textoEmIngles = traduzido;
         }
     } catch {
         // Se a tradução falhar ou exceder o tempo limite, usa a descrição original.
@@ -50,7 +56,7 @@ export async function gerarImagemApocalipse(descricao, informarStatus = () => {}
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ ...contexto, descricao: `${textoEmIngles}${ESTILO_TRAVADO}` })
+            body: JSON.stringify({ ...contexto, descricao: montarDescricaoImagem(textoEmIngles, perfil) })
         });
         const cota = response.headers.get('X-Cota-Imagem');
         if (cota) atualizarCota(JSON.parse(cota));
