@@ -44,7 +44,7 @@ import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './l
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=cotas';
 import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
-import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=favoritos-expansiveis';
+import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=favoritos-sincronizados';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -5785,6 +5785,32 @@ function commProcessarMensagensJogador(lista) {
     rolagemReceberPeloRadio(lista);
 }
 
+const GRUPO_FAVORITO_RADIO = 'radio_favorito_v1';
+const GRUPO_FAVORITO_RADIO_REMOVIDO = 'radio_favorito_removido_v1';
+
+function ehRegistroFavoritoRadio(registro) {
+    return registro.senderUid === 'MESTRE' && [GRUPO_FAVORITO_RADIO, GRUPO_FAVORITO_RADIO_REMOVIDO].includes(registro.grupoId);
+}
+
+async function salvarFavoritoRadio(estacao, marcar, migracao = false) {
+    if (!commEhMestre()) throw new Error('Apenas o Mestre pode salvar favoritos.');
+    const uid = usuarioAtual.uid;
+    const ativo = doc(db, 'comunicacoes', 'radio_favorito_' + uid + '_' + estacao.id);
+    const removido = doc(db, 'comunicacoes', 'radio_favorito_removido_' + uid + '_' + estacao.id);
+    await runTransaction(db, async tx => {
+        const [registro, exclusao] = await Promise.all([tx.get(ativo), tx.get(removido)]);
+        if (usuarioAtual?.uid !== uid) throw new Error('Conta desconectada.');
+        if (marcar && !registro.exists() && (!migracao || !exclusao.exists())) {
+            await commEnviarPara(uid, 'Mestre', JSON.stringify(estacao), GRUPO_FAVORITO_RADIO, tx, Date.now(), ativo.id, false);
+        } else if (!marcar) {
+            if (!exclusao.exists()) {
+                await commEnviarPara(uid, 'Mestre', estacao.id, GRUPO_FAVORITO_RADIO_REMOVIDO, tx, Date.now(), removido.id, false);
+            }
+            if (registro.exists()) tx.delete(ativo);
+        }
+    });
+}
+
 function iniciarComunicacaoMestre() {
     commLimparListeners();
     commMensagens = new Map();
@@ -5804,7 +5830,8 @@ function iniciarComunicacaoMestre() {
     const painelRadioAoVivo = document.getElementById('gm-painel-radio-ao-vivo');
     if (painelRadioAoVivo && !radioAoVivoMestre) {
         radioAoVivoMestre = configurarRadioAoVivoMestre(painelRadioAoVivo, {
-            publicar: publicarRadioAoVivo
+            publicar: publicarRadioAoVivo,
+            salvarFavorito: salvarFavoritoRadio
         });
     }
     if (!trilhaMestre) {
@@ -5827,13 +5854,18 @@ function iniciarComunicacaoMestre() {
     const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
         const registros = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         estado.textContent = snap.metadata?.fromCache === true ? 'Conectando ao histórico…' : '';
-        const mensagens = registros.filter(mensagem => !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem));
+        const mensagens = registros.filter(mensagem => !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
         commAtualizarContatos();
         commRenderizarHistoricoMestre();
         try { radioMestre.atualizar(mensagens, snap.metadata?.fromCache !== true); }
         catch (erro) { console.error('Falha no visor do rádio do Mestre:', erro); }
-        if (snap.metadata?.fromCache !== true) radioAoVivoMestre?.atualizar(registros);
+        if (!snap.metadata.fromCache) {
+            radioAoVivoMestre?.atualizar(registros);
+            void radioAoVivoMestre?.sincronizarFavoritos(registros.filter(registro =>
+                registro.recipientUid === usuarioAtual?.uid && registro.senderUid === 'MESTRE' &&
+                registro.grupoId === GRUPO_FAVORITO_RADIO));
+        }
         try { trilhaMestre.atualizar(registros, usuarioAtual?.uid); }
         catch (erro) { console.error('Falha ao atualizar mídia do Mestre:', erro); }
         const filtroRolagens = document.getElementById('rolagem-filtro-mestre')?.value;
@@ -5869,7 +5901,7 @@ function iniciarComunicacaoJogador() {
     const atualizar = () => {
         if (!falhas.size) estado.textContent = '';
         const mensagens = [...new Map([...recebidas, ...enviadas].map(m => [m.id, m])).values()]
-            .filter(mensagem => !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem));
+            .filter(mensagem => !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
         if (primeiraAtualizacao || mensagens.length !== commMensagens.size || mensagens.some(m => !commMensagens.has(m.id))) {
             primeiraAtualizacao = false;
             commProcessarMensagensJogador(mensagens);

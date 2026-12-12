@@ -243,7 +243,7 @@ function prepararPaises(campo) {
     campo.value = 'BR';
 }
 
-export function configurarRadioAoVivoMestre(painel, { publicar }) {
+export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }) {
     const campo = seletor => painel.querySelector(seletor);
     const procura = campo('[data-vivo-procura]');
     const busca = campo('[data-vivo-buscar]');
@@ -258,6 +258,10 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     } catch {
         // O catálogo continua disponível quando o navegador restringe o armazenamento.
     }
+    const legado = [...favoritos.values()];
+    let migrandoFavoritos = false;
+    let favoritosConectados = false;
+    const favoritosPendentes = new Set();
     let paisResultados = '';
     const procuraStatus = campo('[data-vivo-procura-status]');
     const publico = campo('[data-vivo-publico]');
@@ -351,24 +355,24 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
                 estrela.setAttribute('aria-label', 'Favoritar ' + item.nome);
                 estrela.title = marcada ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
             }
-            estrela.onclick = () => {
-                if (favoritos.has(item.id)) favoritos.delete(item.id);
-                else favoritos.set(item.id, item);
+            estrela.onclick = async () => {
+                if (favoritosPendentes.has(item.id)) return;
+                if (!favoritosConectados) {
+                    procuraStatus.textContent = 'Aguarde a conexão para salvar seus favoritos.';
+                    return;
+                }
+                const marcar = !favoritos.has(item.id);
+                favoritosPendentes.add(item.id);
+                estrela.setAttribute('aria-busy', 'true');
                 try {
-                    localStorage.setItem(chaveFavoritos, JSON.stringify([...favoritos.values()]));
+                    await salvarFavorito(item, marcar);
+                    procuraStatus.textContent = '';
                 } catch {
-                    procuraStatus.textContent = 'Os favoritos ficam disponíveis até fechar esta página.';
+                    procuraStatus.textContent = 'Não foi possível salvar o favorito. Tente novamente.';
+                } finally {
+                    favoritosPendentes.delete(item.id);
+                    estrela.removeAttribute('aria-busy');
                 }
-                atualizarEstrela();
-                if (mostrandoFavoritos) {
-                    for (const outra of lista.querySelectorAll('.radio-vivo-estrela')) {
-                        if (outra.dataset.estacaoId !== item.id) continue;
-                        outra.setAttribute('aria-pressed', 'false');
-                        outra.title = 'Adicionar aos favoritos';
-                    }
-                }
-                renderizarEstacoes(listaFavoritos);
-                if (mostrandoFavoritos) painelFavoritos.querySelector('summary').focus();
             };
             atualizarEstrela();
             const botao = document.createElement('button');
@@ -495,6 +499,41 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
     atualizarControles();
 
     return {
+        async sincronizarFavoritos(registros) {
+            favoritosConectados = true;
+            const atuais = new Map();
+            for (const registro of registros) {
+                try {
+                    const item = validarEstacaoRadio(JSON.parse(registro.texto));
+                    if (item) atuais.set(item.id, item);
+                } catch {
+                    // Ignora registros inválidos.
+                }
+            }
+            const mudou = atuais.size !== favoritos.size || [...atuais].some(([id, item]) =>
+                JSON.stringify(item) !== JSON.stringify(favoritos.get(id)));
+            favoritos = atuais;
+            if (mudou) {
+                for (const estrela of lista.querySelectorAll('.radio-vivo-estrela')) {
+                    const marcada = favoritos.has(estrela.dataset.estacaoId);
+                    estrela.setAttribute('aria-pressed', String(marcada));
+                    estrela.title = marcada ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
+                }
+                if (listaFavoritos.contains(document.activeElement)) painelFavoritos.querySelector('summary').focus();
+                renderizarEstacoes(listaFavoritos);
+            }
+            if (migrandoFavoritos || !legado.length) return;
+            migrandoFavoritos = true;
+            try {
+                for (const item of legado) await salvarFavorito(item, true, true);
+                legado.length = 0;
+                localStorage.removeItem(chaveFavoritos);
+            } catch {
+                procuraStatus.textContent = 'Alguns favoritos deste navegador ainda aguardam sincronização.';
+            } finally {
+                migrandoFavoritos = false;
+            }
+        },
         abrir() {
             if (iniciado) return;
             iniciado = true;
@@ -534,6 +573,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
             busca.disabled = false;
             transmissao = new Map();
             jogadores = [];
+            favoritosConectados = false;
             escolhidos.clear();
             listaJogadores.replaceChildren();
             ouvirLocalmente(null);
