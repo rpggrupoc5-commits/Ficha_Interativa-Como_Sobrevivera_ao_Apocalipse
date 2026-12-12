@@ -406,8 +406,10 @@ function tocarSomDado() {
     tocarSom(sonsDados[indice], true);
 }
 
+let cliqueCentralEmCurso = false;
+
 function tocarSom(audio, pausarAnterior = true) {
-    if (!audio) return;
+    if (!audio || (cliqueCentralEmCurso && audio === audioClique)) return;
     try {
         if (pausarAnterior) audio.currentTime = 0;
         audio.play().catch(e => {});
@@ -7138,6 +7140,19 @@ function tocarSomAtalhoCentral() {
         console.warn('Som do console indisponível:', erro);
     }
 }
+
+const somCliqueCentral = new Audio('./Butons_grandes_painel.mp3');
+somCliqueCentral.preload = 'auto';
+
+document.getElementById('dashboard-mestre')?.addEventListener('click', evento => {
+    if (!evento.isTrusted || evento.target.closest?.('.gm-dock-lever')) return;
+    const rotulo = evento.target.closest?.('label');
+    // O controle associado ao rótulo recebe seu próprio clique.
+    if (rotulo?.control && evento.target !== rotulo.control) return;
+    cliqueCentralEmCurso = true;
+    setTimeout(() => { cliqueCentralEmCurso = false; }, 0);
+    tocarSom(somCliqueCentral);
+}, { capture: true });
 
 function configurarNavegacaoCentralMestre() {
     const central = document.getElementById('dashboard-mestre');
