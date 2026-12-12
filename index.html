@@ -2268,6 +2268,8 @@
                         <details class="gm-volume-sistema" data-volume-sistema>
                             <summary>Volume do sistema</summary>
                             <div class="gm-volume-sistema-lista" data-volume-sistema-lista></div>
+                            <button id="gm-restaurar-volume-sistema" type="button" class="btn-metal mt-2 px-3 py-1">Restaurar padrão</button>
+                            <span id="gm-volume-sistema-status" role="status" class="block text-sm"></span>
                         </details>
                         <button type="button" class="gm-radio-alavanca" data-radio-som role="switch" aria-label="Som do rádio" aria-checked="true">
                             <span class="gm-radio-trilho" aria-hidden="true"></span><span data-radio-som-texto>Som ligado</span>
@@ -3365,7 +3367,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=loot-imagem-resolucao"
+    <script type="module" src="script.js?v=restaurar-volume-sistema"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
