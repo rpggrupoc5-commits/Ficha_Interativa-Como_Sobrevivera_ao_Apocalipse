@@ -215,30 +215,25 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
         return publico.value === 'todos' ? jogadores : jogadores.filter(jogador => escolhidos.has(jogador.uid));
     }
 
-    function incluiMestre() {
-        return publico.value === 'so-eu' || publico.value === 'eu-e-escolhidos';
-    }
-
     function atualizarControles() {
         const soEu = publico.value === 'so-eu';
-        const selecaoManual = publico.value === 'escolher' || publico.value === 'eu-e-escolhidos';
+        const selecaoManual = publico.value === 'eu-e-escolhidos';
         const ouvintes = destinatarios();
         const total = ouvintes.length;
         if (soEu) resumo.textContent = 'A rádio toca só no seu aparelho.';
         else if (selecaoManual && total === 0) resumo.textContent = 'Marque pelo menos um jogador.';
         else {
             const jogadoresRotulo = total === 1 ? '1 jogador' : total + ' jogadores';
-            resumo.textContent = incluiMestre() ? 'Você e ' + jogadoresRotulo + ' vão ouvir.'
-                : jogadoresRotulo + (total === 1 ? ' vai ouvir pelo Walk Talk.' : ' vão ouvir pelo Walk Talk.');
+            resumo.textContent = total ? 'Você e ' + jogadoresRotulo + ' vão ouvir.' : 'Você vai ouvir. Nenhum jogador disponível.';
         }
         listaJogadores.hidden = !selecaoManual;
 
         const ativa = transmissao.values().next().value;
         const jaEstaNoAr = estacao && transmissao.size === total &&
             ouvintes.every(jogador => transmissao.get(jogador.uid)?.id === estacao.id) &&
-            (incluiMestre() ? estacaoLocal?.id === estacao.id : !estacaoLocal);
+            estacaoLocal?.id === estacao.id;
         transmitir.disabled = ocupado || !estacao || jaEstaNoAr ||
-            (!soEu && (total === 0 || total > LIMITE_OUVINTES_RADIO));
+            ((selecaoManual && total === 0) || total > LIMITE_OUVINTES_RADIO);
         publico.disabled = ocupado;
         parar.disabled = ocupado || (!estacaoLocal && !ativa);
 
@@ -342,21 +337,19 @@ export function configurarRadioAoVivoMestre(painel, { publicar }) {
         if (transmitir.disabled) return;
         const proxima = estacao;
         const ouvintes = destinatarios();
-        const tocarNoMestre = incluiMestre();
         void executar(async () => {
             const anterior = estacaoLocal;
             // Inicia dentro do clique para aproveitar a autorização de áudio do navegador.
-            if (tocarNoMestre) ouvirLocalmente(proxima);
+            ouvirLocalmente(proxima);
             try {
                 if (ouvintes.length || transmissao.size) {
                     await publicar(ouvintes.length ? proxima : null, ouvintes);
                     transmissao = new Map(ouvintes.map(jogador => [jogador.uid, proxima]));
                 }
             } catch (erro) {
-                if (tocarNoMestre) ouvirLocalmente(anterior);
+                ouvirLocalmente(anterior);
                 throw erro;
             }
-            if (!tocarNoMestre) ouvirLocalmente(null);
         }, 'Iniciando a rádio…', ouvintes.length ? 'Estação enviada ao Walk Talk.' : '');
     };
     parar.onclick = () => {
