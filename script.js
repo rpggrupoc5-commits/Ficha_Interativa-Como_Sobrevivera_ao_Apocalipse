@@ -149,7 +149,7 @@ function renderizarArmasFicha() {
     lista.replaceChildren();
     if (!armasFicha.length) {
         const vazio = document.createElement('p');
-        vazio.className = 'rounded border border-dashed border-[#80613d] p-3 text-center text-sm text-[#4a321f]';
+        vazio.className = 'rounded border border-dashed border-[#80613d] p-3 text-center text-base text-[#f4ead2]';
         vazio.textContent = 'Nenhuma arma cadastrada. Use “+ ARMA” para começar.';
         lista.appendChild(vazio);
         return;
