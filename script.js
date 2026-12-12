@@ -1020,7 +1020,7 @@ function formatoAjusteSaude(valor) {
 function descreverAjusteSaude(id, efeito) {
     const alvo = id.endsWith('-acao') ? 'Na AÇÃO%'
         : id === 'esquiva' ? 'Na Esquiva'
-        : id === 'movimentacao' ? 'No Movimento' : 'No Val.';
+        : id === 'movimentacao' ? 'No Movimento' : 'No Valor';
     return formatoAjusteSaude(efeito.valor) + ' ' + alvo + ' Por ' + efeito.origem;
 }
 
