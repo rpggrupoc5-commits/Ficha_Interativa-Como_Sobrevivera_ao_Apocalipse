@@ -1465,6 +1465,33 @@
             overflow-y: auto;
         }
 
+        @media (min-width: 1024px) {
+            #rolagem-modal-jogador .comm-modal-card {
+                width: min(1100px, 100%);
+                max-height: 90dvh;
+                display: grid;
+                grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+                align-items: start;
+                gap: 12px;
+            }
+            #rolagem-modal-jogador .comm-modal-card > :first-child { grid-column: 1 / -1; }
+            #rolagem-modal-jogador .rolagem-jogador-controles {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+            #rolagem-modal-jogador .rolagem-jogador-controles > h3,
+            #rolagem-modal-jogador .rolagem-jogador-controles > label:first-of-type,
+            #rolagem-modal-jogador .rolagem-jogador-controles > .grid,
+            #rolagem-modal-jogador .rolagem-jogador-controles > button { grid-column: 1 / -1; }
+            #rolagem-modal-jogador .rolagem-jogador-controles > *,
+            #rolagem-modal-jogador .rolagem-jogador-historico { min-width: 0; margin: 0; }
+            #rolagem-modal-jogador .rolagem-jogador-historico .comm-chat-list {
+                max-height: 55dvh;
+                overflow-y: auto;
+            }
+        }
+
         .walkie-dados {
             display: inline-block;
             background: linear-gradient(#444d53, #15191d);
@@ -3262,7 +3289,7 @@
                 <a href="#walkie-area" class="botao-fechar" aria-label="Fechar rolagem de dados" title="Fechar rolagem de dados"></a>
             </div>
 
-            <div class="rounded border border-amber-700 bg-black/30 p-3">
+            <div class="rolagem-jogador-controles rounded border border-amber-700 bg-black/30 p-3">
                 <h3 class="font-bold text-lg text-amber-200 mb-3">🎲 ROLAR DADOS</h3>
 
                 <label class="flex flex-col gap-1 text-sm mb-3">
@@ -3323,7 +3350,7 @@
             </div>
 
             <!-- NOVO HISTÓRICO DE ROLAGENS DO JOGADOR -->
-            <div class="rounded border border-amber-700 bg-black/30 p-3 mt-3">
+            <div class="rolagem-jogador-historico rounded border border-amber-700 bg-black/30 p-3 mt-3">
                 <h3 class="font-bold text-lg text-amber-200 mb-3">
                     🎲 MEU HISTÓRICO DE ROLAGENS
                 </h3>
