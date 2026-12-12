@@ -1877,11 +1877,9 @@ async function abrirRotaFicha(fichaId, veioDeConvite) {
                 mostrarBannerConvidado(`Acesso como <b>${permissao === 'editar' ? 'EDITOR' : 'VISUALIZADOR'}</b>.<br><span class="text-sm">Seu UID: ${uid}</span>`);
                 monitorarRevogacao(ficha.id);
             }
-            if (!mestreLogado) {
-                if (entradaProtegida) vigiarEntradaFicha(ficha.id, user);
-                try { iniciarComunicacaoJogador(); }
-                catch (erro) { console.error('Não foi possível ativar o rádio da ficha:', erro); }
-            }
+            if (!mestreLogado && entradaProtegida) vigiarEntradaFicha(ficha.id, user);
+            try { iniciarComunicacaoJogador(); }
+            catch (erro) { console.error('Não foi possível ativar o rádio da ficha:', erro); }
             return;
         }
     }
@@ -5100,7 +5098,8 @@ function commFormatarHora(ms) { try { return new Date(ms).toLocaleString('pt-BR'
 function commCriarElementoMensagem(m, paraMestre=false) {
     const div = document.createElement('article');
     if (paraMestre) div.dataset.commMensagem = m.id;
-    const isMine = m.senderUid === (usuarioAtual?.uid || '') || (m.senderUid === 'MESTRE' && commEhMestre());
+    const uidDaFicha = modoAcesso === 'mestre' ? fichaAtualProprietarioUid : usuarioAtual?.uid;
+    const isMine = paraMestre ? m.senderUid === 'MESTRE' : Boolean(uidDaFicha && m.senderUid === uidDaFicha);
     div.className = 'comm-message ' + (isMine ? 'mine' : 'other');
 
     const meta = document.createElement('div');
@@ -5168,7 +5167,7 @@ function commRenderizarHistoricoJogador() {
             dataRegistro: Number(mensagem.criadoEmMs || 0),
             dados: mensagem
         }));
-    const rolagens = [...rolagensRecebidas.values()].map(rolagem => ({
+    const rolagens = (modoAcesso === 'mestre' ? [] : [...rolagensRecebidas.values()]).map(rolagem => ({
         tipoRegistro: 'rolagem',
         dataRegistro: rolagem.criadoEm?.toMillis?.() || rolagem.criadoEmMs || 0,
         dados: rolagem
@@ -5796,16 +5795,15 @@ function configurarRecepcaoTrilha() {
 }
 
 function commAbrirModalJogador() {
-    if (commEhMestre()) {
-        window.open(window.location.pathname + '?comunicacao=1', '_blank', 'noopener');
-        return;
-    }
+    if (!usuarioAtual || !fichaAtualId) return;
     for (const mensagem of commMensagens.values()) {
         if (mensagem.recipientUid === usuarioAtual?.uid) commLidasJogador.add(mensagem.id);
     }
     commMensagemAlerta = null;
     delete document.getElementById('walkie-led').dataset.mensagemPendente;
-    commRadioAudio.play().then(() => { commRadioAudio.pause(); commRadioAudio.currentTime = 0; }).catch(() => {});
+    if (modoAcesso !== 'mestre') {
+        commRadioAudio.play().then(() => { commRadioAudio.pause(); commRadioAudio.currentTime = 0; }).catch(() => {});
+    }
 
     commPararAlerta();
     const modal = document.getElementById('comm-modal-jogador');
@@ -5949,16 +5947,29 @@ function iniciarComunicacaoMestre() {
 }
 
 function iniciarComunicacaoJogador() {
-    if(!usuarioAtual||commEhMestre()) return;
-    commLimparListeners();commMensagens=new Map();
+    if (!usuarioAtual || !fichaAtualId) return;
+    const simulando = modoAcesso === 'mestre';
+    const uidDaFicha = simulando ? fichaAtualProprietarioUid : usuarioAtual.uid;
+    const texto = document.getElementById('comm-jogador-texto');
+    const enviar = document.getElementById('comm-jogador-enviar');
+    texto.disabled = simulando;
+    enviar.disabled = simulando;
+    commLimparListeners();
+    commMensagens = new Map();
     let recebidas = [], enviadas = [];
-    configurarRecepcaoTrilha();
+    if (!simulando) configurarRecepcaoTrilha();
     let primeiraAtualizacao = true;
     const falhas = new Set();
     const estado = document.getElementById('comm-jogador-conexao');
     const reconectar = document.getElementById('comm-jogador-reconectar');
+    const avisoSimulacao = 'Visão do jogador · histórico em modo de leitura.';
     estado.textContent = 'Carregando comunicações…';
     reconectar.hidden = true;
+    if (!uidDaFicha) {
+        estado.textContent = 'Esta ficha ainda não está vinculada a um jogador.';
+        commRenderizarHistoricoJogador();
+        return;
+    }
     const informarFalha = (fluxo, erro) => {
         falhas.add(fluxo);
         estado.textContent = 'Não foi possível carregar todas as mensagens do rádio.';
@@ -5966,24 +5977,29 @@ function iniciarComunicacaoJogador() {
         console.error('Falha no rádio do jogador (' + fluxo + '):', erro);
     };
     const atualizar = () => {
-        if (!falhas.size) estado.textContent = '';
+        if (!falhas.size) estado.textContent = simulando ? avisoSimulacao : '';
         const mensagens = [...new Map([...recebidas, ...enviadas].map(m => [m.id, m])).values()]
             .filter(mensagem => !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
         if (primeiraAtualizacao || mensagens.length !== commMensagens.size || mensagens.some(m => !commMensagens.has(m.id))) {
             primeiraAtualizacao = false;
-            commProcessarMensagensJogador(mensagens);
+            if (simulando) {
+                commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
+                commRenderizarHistoricoJogador();
+            } else {
+                commProcessarMensagensJogador(mensagens);
+            }
         }
     };
-    const consultaRecebidas = query(collection(db, 'comunicacoes'), where('recipientUid', '==', usuarioAtual.uid));
+    const consultaRecebidas = query(collection(db, 'comunicacoes'), where('recipientUid', '==', uidDaFicha));
     commUnsubscribers.push(onSnapshot(consultaRecebidas, { includeMetadataChanges: true }, snap => {
         recebidas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         atualizar();
-        if (snap.metadata?.fromCache !== true) {
+        if (!simulando && snap.metadata?.fromCache !== true) {
             try { trilhaJogador.atualizar(recebidas, usuarioAtual?.uid); }
             catch (erro) { console.error('Falha ao atualizar mídia do jogador:', erro); }
         }
     }, erro => informarFalha('recebidas', erro)));
-    const consultaEnviadas = query(collection(db, 'comunicacoes'), where('senderUid', '==', usuarioAtual.uid));
+    const consultaEnviadas = query(collection(db, 'comunicacoes'), where('senderUid', '==', uidDaFicha));
     commUnsubscribers.push(onSnapshot(consultaEnviadas, snap => {
         enviadas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         atualizar();
