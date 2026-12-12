@@ -51,7 +51,7 @@ function registrarEscuta(estacao) {
     }).catch(() => {});
 }
 
-export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avisarVolume, aoReproduzir = () => {} }) {
+export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avisarVolume, botaoMudo, aoReproduzir = () => {} }) {
     const audio = new Audio();
     audio.preload = 'none';
     let estacao = null;
@@ -59,6 +59,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     let bloqueado = false;
     let pendente = false;
     let contabilizada = false;
+    let mudo = false;
 
     function mostrar(texto, acao = '') {
         status.textContent = texto;
@@ -84,9 +85,9 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     function aplicarVolume() {
         const volume = Number(entradaVolume.value) / 100;
         const amplificando = Boolean(reforco?.ganho && contexto.state === 'running');
-        audio.muted = volume === 0 || amplificando;
+        audio.muted = mudo || volume === 0 || amplificando;
         audio.volume = Math.min(1, volume);
-        if (reforco?.ganho) reforco.ganho.gain.value = volume;
+        if (reforco?.ganho) reforco.ganho.gain.value = mudo ? 0 : volume;
         if (avisarVolume) avisarVolume.hidden = volume <= 1 || amplificando ||
             Boolean(reforco && !reforco.ganho);
     }
@@ -143,6 +144,11 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         aplicarVolume();
     }
     entradaVolume.addEventListener('input', aplicarVolume);
+    botaoMudo?.addEventListener('click', () => {
+        mudo = !mudo;
+        botaoMudo.setAttribute('aria-pressed', String(mudo));
+        aplicarVolume();
+    });
     aplicarVolume();
 
     async function tocar() {
@@ -282,7 +288,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
     prepararPaises(procura.elements.pais);
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
-        entradaVolume: volume, avisarVolume: campo('[data-vivo-monitor-volume-ajuda]'),
+        entradaVolume: volume, botaoMudo: campo('[data-vivo-monitor-mudo]'), avisarVolume: campo('[data-vivo-monitor-volume-ajuda]'),
         aoReproduzir(ativo, audio) {
             monitor.toggleAttribute('data-vivo-reproduzindo', ativo);
             acompanharSomDasCaixas(monitor, ativo ? audio : null);
