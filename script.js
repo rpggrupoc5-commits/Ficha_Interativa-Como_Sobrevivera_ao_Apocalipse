@@ -42,7 +42,7 @@ import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTr
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { descreverLoot, imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js?v=imagem-resolucao';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
-import { gerarImagemApocalipse, recortarFundoImagem } from './gerador-imagem-ia.js?v=fundo-transparente';
+import { gerarImagemApocalipse, recortarFundoImagem } from './gerador-imagem-ia.js?v=recorte-adaptativo';
 import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
 import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=retomar-escuta';
 
