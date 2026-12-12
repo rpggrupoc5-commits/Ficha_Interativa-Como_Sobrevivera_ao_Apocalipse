@@ -1017,6 +1017,13 @@ function formatoAjusteSaude(valor) {
     return (valor < 0 ? '−' : valor > 0 ? '+' : '') + numero;
 }
 
+function descreverAjusteSaude(id, efeito) {
+    const alvo = id.endsWith('-acao') ? 'Na AÇÃO%'
+        : id === 'esquiva' ? 'Na Esquiva'
+        : id === 'movimentacao' ? 'No Movimento' : 'No Val.';
+    return formatoAjusteSaude(efeito.valor) + ' ' + alvo + ' Por ' + efeito.origem;
+}
+
 function atualizarResumoFerimentos(elemento, ferimentos) {
     elemento.hidden = !ferimentos;
     elemento.textContent = ferimentos
@@ -1107,12 +1114,10 @@ const avisosSaudeAtributos = document.querySelectorAll('[data-ajustes-saude]');
 function renderizarAjustesSaude() {
     for (const aviso of avisosSaudeAtributos) {
         const partes = aviso.dataset.ajustesSaude.split(' ').flatMap(id => {
-            const nome = aviso.dataset.ajustesSaude.includes(' ') && id.endsWith('-acao') ? ' na AÇÃO%' : '';
-            const percentual = id.endsWith('-acao') || id === 'esquiva';
             return ajustesSaudeAtuais[id].map(efeito => {
                 const chip = document.createElement('span');
                 chip.className = efeito.valor < 0 ? 'ajuste-saude-negativo' : 'ajuste-saude-positivo';
-                chip.textContent = formatoAjusteSaude(efeito.valor) + (percentual ? ' p.p.' : '') + nome + ' · ' + efeito.origem;
+                chip.textContent = descreverAjusteSaude(id, efeito);
                 return chip;
             });
         });
@@ -6923,7 +6928,7 @@ function atualizarInstrucaoRolagemAtributo() {
     if (!pendente) return;
     const { valor, bonusSaude } = lerAjustesRolagemAtributo(pendente);
     const efeitos = (ajustesSaudeAtuais[pendente.atributoId] || []).map(efeito =>
-        formatoAjusteSaude(efeito.valor) + (pendente.percentual ? ' p.p.' : '') + ' ' + efeito.origem
+        descreverAjusteSaude(pendente.atributoId, efeito)
     );
     const efetivo = Number.isFinite(valor) ? valor.toLocaleString('pt-BR') + (pendente.percentual ? '%' : '') : 'não preenchido';
     const instrucao = pendente.percentual
