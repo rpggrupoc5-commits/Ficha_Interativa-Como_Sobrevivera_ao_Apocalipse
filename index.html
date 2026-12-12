@@ -2172,6 +2172,21 @@
         #modal-item .item-editor button:disabled { opacity: .55; cursor: not-allowed; }
         #modal-item .item-editor #btn-remover-img-modal { min-height: 0; }
         #modal-item .ai-image-generator { margin: 0; min-width: 0; }
+        :is(#modal-item, #modal-foto) .ai-image-generator {
+            grid-template-columns: minmax(0, 1fr);
+            box-sizing: border-box;
+            max-width: 100%;
+        }
+        :is(#modal-item, #modal-foto) .ai-image-generator > * {
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        :is(#modal-item, #modal-foto) .ai-image-generator .ai-image-cota,
+        :is(#modal-item, #modal-foto) .ai-image-generator .ai-image-cota-prazo {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
         @media (min-width: 720px) {
             #modal-item .item-editor-corpo { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
             #modal-item .item-editor-mover { grid-template-columns: minmax(0, 1fr) auto; }
@@ -3398,7 +3413,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=descricao-e-relogio-ia-v2"
+    <script type="module" src="script.js?v=creditos-ia-da-ficha"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
