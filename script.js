@@ -40,7 +40,7 @@ import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
     GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=retomar-escuta';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
-import { imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js';
+import { descreverLoot, imagemParaLoot, posicaoLivreCofre, preservarEntregasDoCofre } from './loot-cofre.js?v=descricao-visual';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=cotas';
 import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
@@ -431,6 +431,9 @@ const seletorDestinoLoot = document.getElementById('loot-destino');
 const formularioEnvioLoot = document.getElementById('loot-envio');
 const botaoEnviarLoot = document.getElementById('loot-enviar');
 const statusEnvioLoot = document.getElementById('loot-envio-status');
+const promptLoot = document.getElementById('ai-loot-prompt');
+const statusArteLoot = document.getElementById('loot-arte-status');
+const imagemAnexadaLoot = document.getElementById('loot-imagem-anexada');
 let itemLoot = null;
 let enviandoLoot = false;
 let pararListenerLoot = null;
@@ -464,13 +467,14 @@ formularioEnvioLoot.addEventListener('submit', async evento => {
     const fichaId = seletorDestinoLoot.value;
     if (!commEhMestre() || !fichaId || !itemLoot || itemLoot.enviado || enviandoLoot) return;
 
-    const item = itemLoot;
+    const item = { ...itemLoot };
+    const descricao = promptLoot.value.trim() || item.desc;
     enviandoLoot = true;
     statusEnvioLoot.textContent = 'Preparando o item e a imagem…';
     atualizarFormularioLoot();
     try {
         const { img, credito } = await imagemParaLoot(item);
-        const desc = [item.desc.slice(0, Math.max(0, 300 - credito.length - 1)).trim(), credito].filter(Boolean).join('\n');
+        const desc = [descricao, credito].filter(Boolean).join('\n');
         const dados = { nome: item.nome, qtd: item.qtd, peso: item.peso, desc, img };
         const destinoRef = doc(db, 'fichas', fichaId);
         const entrega = await runTransaction(db, async tx => {
@@ -483,7 +487,7 @@ formularioEnvioLoot.addEventListener('submit', async evento => {
             if (!existente) tx.update(destinoRef, { itensEquipamento: [...itens, { posicao, dados, entregaLootId: item.id }] });
             return { nome: String(ficha.nome || '').trim() || 'Personagem sem nome', espaco: Number(posicao.slice(6)) + 1 };
         });
-        item.enviado = true;
+        if (itemLoot?.id === item.id) itemLoot.enviado = true;
         statusEnvioLoot.textContent = `${item.nome} foi para o cofre de ${entrega.nome}, no espaço ${entrega.espaco}.`;
     } catch (erro) {
         console.error('Falha ao enviar o item gerado:', erro);
@@ -552,23 +556,29 @@ window.gerarLoot = function(categoria) {
         <div class="text-2xl font-bold text-[#d8a45c] mb-2 border-b-2 border-[#5c3a21] pb-2 uppercase">${tituloCategoria}</div>
         <p class="mb-1 text-3xl font-bold">${itemSorteado.nome}</p>
         ${estado ? `<p class="mb-2 text-base text-[#d8c3a5]">Estado: <span class="font-bold text-[#fbbf24]">${estado}</span></p>` : ''}
-        <p>Quantidade: <span class="text-xl font-bold text-[#22c55e]">${qtdSorteada}</span></p>
-        <p>Peso Unitário: <span class="font-bold text-[#3b82f6]">${pesoUnitario.toFixed(2)} kg</span></p>
-        <p class="mt-2 text-xl border-t-2 border-[#5c3a21] pt-2">Peso Total: <span class="text-[#fbbf24]">${pesoTotal} kg</span></p>
+        <dl class="loot-resumo-medidas">
+            <div><dt>Quantidade</dt><dd>${qtdSorteada}</dd></div>
+            <div><dt>Peso unitário</dt><dd>${pesoUnitario.toFixed(2)} kg</dd></div>
+            <div><dt>Peso total</dt><dd>${pesoTotal} kg</dd></div>
+        </dl>
     `;
 
-    const descricao = itemSorteado.desc || itemSorteado.descricao ||
-        (categoriaReal === 'item_aleatorio' ? `Suprimento encontrado: ${itemSorteado.nome}.` : `Categoria: ${nomesCategorias[categoriaReal].toLocaleLowerCase('pt-BR')}.`);
+    const descricao = descreverLoot({
+        nome: itemSorteado.nome, qtd: qtdSorteada, categoria: categoriaReal, estado,
+        detalhe: itemSorteado.desc || itemSorteado.descricao
+    });
     itemLoot = {
         id: doc(collection(db, 'fichas')).id,
         nome: itemSorteado.nome, qtd: qtdSorteada, peso: pesoUnitario.toFixed(2),
-        desc: estado ? `${descricao} Estado: ${estado}.` : descricao,
+        desc: descricao,
         imagem: itemSorteado.imagem || itemSorteado.img, categoria: categoriaReal
     };
     statusEnvioLoot.textContent = '';
-    controladorImagemLoot?.resetar('Descreva a imagem ou use o nome e a descrição do item sorteado.');
-    const promptLoot = document.getElementById('ai-loot-prompt');
-    if (promptLoot) promptLoot.value = '';
+    statusArteLoot.textContent = '';
+    imagemAnexadaLoot.hidden = true;
+    imagemAnexadaLoot.removeAttribute('src');
+    controladorImagemLoot?.resetar('');
+    promptLoot.value = descricao;
     atualizarFormularioLoot();
     painelLoot.classList.remove('hidden');
 };
@@ -2521,14 +2531,40 @@ const controladorImagemFoto = configurarGeradorImagemIA('foto', {
     descricaoPadrao: () => [inputFotoNome.value, inputFotoDesc.value].filter(Boolean).join('. '),
     aoUsar: imagem => { imagemFotoBase64 = imagem; atualizarPreviewFoto(); }
 });
+function anexarImagemLoot(item, imagem) {
+    item.imagem = imagem;
+    item.imagemAnexada = true;
+    imagemAnexadaLoot.src = imagem;
+    imagemAnexadaLoot.hidden = false;
+    statusArteLoot.textContent = 'Imagem anexada ao item.';
+}
+
+document.getElementById('loot-copiar-descricao').addEventListener('click', async () => {
+    const texto = promptLoot.value.trim() || itemLoot?.desc;
+    if (!texto) return;
+    try {
+        await navigator.clipboard.writeText(texto);
+        statusArteLoot.textContent = 'Descrição copiada.';
+    } catch {
+        promptLoot.value = texto;
+        promptLoot.focus();
+        promptLoot.select();
+        statusArteLoot.textContent = 'Descrição selecionada. Use o comando Copiar do seu aparelho.';
+    }
+});
+document.getElementById('loot-anexar-imagem').addEventListener('click', () => {
+    const item = itemLoot;
+    if (!item || item.enviado || enviandoLoot) return;
+    window.abrirSeletor(imagem => {
+        if (itemLoot === item && !item.enviado && !enviandoLoot) anexarImagemLoot(item, imagem);
+    }, LIMITE_UPLOAD_IMAGEM, true);
+});
+
 const controladorImagemLoot = configurarGeradorImagemIA('loot', {
     nomeArquivo: 'imagem-item-apocalipse.png',
-    descricaoPadrao: () => itemLoot ? `Imagem individual do item ${itemLoot.nome}. ${itemLoot.desc || ''}. Vista de produto, sem texto.` : '',
+    descricaoPadrao: () => itemLoot?.desc || '',
     aoUsar: imagem => {
-        if (!itemLoot) return;
-        itemLoot.imagem = imagem;
-        const statusEnvio = document.getElementById('loot-envio-status');
-        if (statusEnvio) statusEnvio.textContent = 'Imagem anexada. Envie o item para salvá-la no cofre do personagem.';
+        if (itemLoot && !itemLoot.enviado && !enviandoLoot) anexarImagemLoot(itemLoot, imagem);
     }
 });
 btnExcluirFoto.onclick = () => {

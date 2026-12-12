@@ -2066,6 +2066,10 @@
             text-decoration: underline;
         }
         #dashboard-mestre .gm-volume-sistema { grid-column: 1 / -1; min-width: 0; }
+        .loot-resumo-medidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .45rem; margin: .65rem auto 0; max-width: 34rem; }
+        .loot-resumo-medidas > div { padding: .4rem .3rem; background: #2b2016; border: 1px solid #775333; border-radius: .4rem; }
+        .loot-resumo-medidas dt { font-size: .88rem; }
+        .loot-resumo-medidas dd { margin: 0; color: #f5d397; font-size: 1.1rem; font-weight: 700; }
         .gm-volume-sistema > summary { display: flex; align-items: center; justify-content: space-between; gap: .6rem; cursor: pointer; list-style: none; padding: .5rem .65rem; border: 1px solid #847854; border-radius: .4rem; background: #171b13; }
         .gm-volume-sistema > summary::-webkit-details-marker { display: none; }
         .gm-volume-sistema > summary::after { content: ''; width: .45rem; height: .45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
@@ -2807,9 +2811,14 @@
                         <div id="loot-conteudo"></div>
                         <section class="ai-image-generator gm-loot-ai" aria-labelledby="ai-loot-title">
                             <h3 id="ai-loot-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Arte do item</h3>
-                            <p>Gere uma imagem para o item sorteado. Você pode ajustar a descrição ou usar o nome e a descrição do item.</p>
-                            <label for="ai-loot-prompt">Descrição da imagem</label>
-                            <textarea id="ai-loot-prompt" rows="2" maxlength="500" placeholder="Ex.: garrafa de água antiga, suja e amassada"></textarea>
+                            <label for="ai-loot-prompt">Descrição do item e da imagem</label>
+                            <textarea id="ai-loot-prompt" rows="5" maxlength="500"></textarea>
+                            <div class="ai-image-actions">
+                                <button id="loot-copiar-descricao" type="button"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copiar descrição</button>
+                                <button id="loot-anexar-imagem" type="button"><i class="fa-solid fa-upload" aria-hidden="true"></i> Anexar imagem</button>
+                            </div>
+                            <p id="loot-arte-status" class="ai-image-status" role="status"></p>
+                            <img id="loot-imagem-anexada" class="mx-auto max-w-full max-h-40 rounded" alt="Imagem que será enviada ao cofre" hidden>
                             <button id="ai-loot-generate" type="button" class="ai-image-generate"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Gerar imagem por IA</button>
                             <p id="ai-loot-status" class="ai-image-status" role="status" aria-live="polite"></p>
                             <figure id="ai-loot-preview" class="ai-image-preview" hidden><img id="ai-loot-preview-img" alt="Prévia da imagem gerada para o item"></figure>
@@ -3347,7 +3356,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=volume-sistema-mestre"
+    <script type="module" src="script.js?v=loot-descricao-imagem"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

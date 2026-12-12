@@ -146,7 +146,7 @@ export async function imagemParaLoot(item) {
             }
         }
 
-        const nomeArquivo = fotosCommons.get(item.nome.trim().normalize('NFC').toLocaleLowerCase('pt-BR'));
+        const nomeArquivo = item.imagemAnexada ? null : fotosCommons.get(item.nome.trim().normalize('NFC').toLocaleLowerCase('pt-BR'));
         if (nomeArquivo) {
             const foto = await fotoConferida(nomeArquivo, tempo.signal);
             if (foto) return foto;
@@ -156,5 +156,36 @@ export async function imagemParaLoot(item) {
     } finally {
         clearTimeout(limite);
     }
+    if (item.imagemAnexada) throw new Error('Não foi possível preparar a imagem escolhida. Anexe o arquivo novamente.');
     return { img: imagemDaCategoria(item), credito: '' };
+}
+
+const aspectoDoLoot = {
+    'Água Mineral': 'em garrafa transparente, com tampa lacrada e rótulo simples',
+    Guaraná: 'em lata de refrigerante, com ilustração discreta dos frutos e sem marca legível',
+    'Suco de Caixinha': 'em embalagem cartonada pequena, com canudo lacrado por fora',
+    'Lata de Feijoada': 'em lata metálica fechada, com ilustração discreta de feijão preto no rótulo',
+    'Macarrão Instantâneo': 'em pacote plástico fechado, com o bloco de macarrão sugerido pelo formato',
+    Refrigerante: 'em lata de alumínio, com cores vivas e sem marca legível',
+    Curativo: 'em envelope estéril de papel, com o formato da bandagem visível na embalagem',
+    Dipirona: 'em cartela de comprimidos dentro de uma caixa simples de farmácia',
+    Kama: 'uma pequena foice de lâmina curva e cabo curto de madeira'
+};
+
+const aspectoPorCategoria = {
+    comida: 'com a aparência natural do alimento e sua embalagem quando houver',
+    bebida: 'no recipiente típico da bebida, com material e formato bem visíveis',
+    remedio: 'na apresentação típica de farmácia, com a embalagem em destaque',
+    arma_branca: 'como adereço de RPG, com a silhueta do item bem visível',
+    arma_de_fogo: 'como adereço inerte de RPG, de perfil e sem pessoas',
+    item_aleatorio: 'com o formato e os materiais do objeto bem visíveis'
+};
+
+export function descreverLoot({ nome, qtd, categoria, estado, detalhe }) {
+    const abertura = qtd === 1 ? 'Uma unidade de ' + nome : qtd + ' unidades de ' + nome + ', separadas e inteiramente visíveis';
+    const aparencia = aspectoDoLoot[nome] || aspectoPorCategoria[categoria] || aspectoPorCategoria.item_aleatorio;
+    const estadoVisual = estado ? ' O estado é ' + estado.toLocaleLowerCase('pt-BR') + '.' : '';
+    const detalheCatalogo = detalhe ? ' ' + detalhe.trim().replace(/[.!?]$/, '') + '.' : '';
+    return abertura + ', ' + aparencia + '.' + estadoVisual + detalheCatalogo +
+        ' Arte de inventário para um RPG pós-apocalíptico, com luz suave, fundo escuro simples e sem legendas.';
 }
