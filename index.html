@@ -2498,8 +2498,8 @@
                                     <label for="radio-vivo-volume-mestre">Seu volume</label>
                                     <output for="radio-vivo-volume-mestre" data-vivo-monitor-volume-valor>60%</output>
                                 </div>
-                                <input id="radio-vivo-volume-mestre" type="range" data-vivo-monitor-volume min="0" max="100" value="60">
-                                <p data-vivo-monitor-volume-ajuda hidden>Use o volume do aparelho para ajustar o som.</p>
+                                <input id="radio-vivo-volume-mestre" type="range" data-vivo-monitor-volume min="0" max="200" value="60">
+                                <p data-vivo-monitor-volume-ajuda hidden>Reforço indisponível para esta estação ou navegador.</p>
                             </div>
                             <div class="radio-vivo-monitor" data-vivo-monitor hidden>
                                 <strong data-vivo-monitor-nome></strong>
@@ -3296,7 +3296,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=ficha-inicial"></script>
-    <script type="module" src="script.js?v=radio-todos-inclui-mestre"
+    <script type="module" src="script.js?v=radio-volume-mestre"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
