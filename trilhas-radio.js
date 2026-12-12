@@ -1,4 +1,4 @@
-import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=5';
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=retomar-escuta';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=batidas';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
