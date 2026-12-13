@@ -8041,19 +8041,25 @@ document.getElementById('rolagem-executar-jogador')
 
 document.addEventListener('click', rolagemAbrirModalAtributo);
 
-const ajudaEsquiva = document.getElementById('ajuda-esquiva');
-const resumoAjudaEsquiva = ajudaEsquiva?.querySelector('summary');
-document.getElementById('fechar-ajuda-esquiva')?.addEventListener('click', () => {
-    if (ajudaEsquiva) ajudaEsquiva.open = false;
-    resumoAjudaEsquiva?.focus();
+const ajudasDeTeste = ['esquiva', 'defesa'].map(teste => {
+    const painel = document.getElementById('ajuda-' + teste);
+    const resumo = painel.querySelector('summary');
+    const fechar = () => {
+        painel.open = false;
+        resumo.focus();
+    };
+    document.getElementById('fechar-ajuda-' + teste).addEventListener('click', fechar);
+    return { painel, fechar };
 });
-document.addEventListener('click', (evento) => {
-    if (ajudaEsquiva?.open && !ajudaEsquiva.contains(evento.target)) ajudaEsquiva.open = false;
+document.addEventListener('click', evento => {
+    for (const { painel } of ajudasDeTeste) {
+        if (painel.open && !painel.contains(evento.target)) painel.open = false;
+    }
 });
-document.addEventListener('keydown', (evento) => {
-    if (evento.key === 'Escape' && ajudaEsquiva?.open) {
-        ajudaEsquiva.open = false;
-        resumoAjudaEsquiva?.focus();
+document.addEventListener('keydown', evento => {
+    if (evento.key !== 'Escape') return;
+    for (const { painel, fechar } of ajudasDeTeste) {
+        if (painel.open) fechar();
     }
 });
 document.getElementById('rolagem-atributo-confirmar')
