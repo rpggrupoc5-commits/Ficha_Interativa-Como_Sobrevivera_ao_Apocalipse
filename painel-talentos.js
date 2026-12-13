@@ -115,8 +115,17 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
     return renderizar;
 }
 
+const LINHAS_INICIAIS = 20;
+
+export function ocupacaoTabelaTalentos(manuais, adquiridos) {
+    const ocupados = manuais.filter(Boolean).length + adquiridos;
+    return { ocupados, total: Math.max(LINHAS_INICIAIS, manuais.length, ocupados) };
+}
+
 export function configurarTabelaTalentos(lista, adicionar, aoEditar) {
     let catalogoAnterior = '';
+    let adquiridos = 0;
+    let capacidade = LINHAS_INICIAIS;
     const camposManuais = () => lista.querySelectorAll('.talentos-linha-manual input');
 
     function criarLinha(classe) {
@@ -128,17 +137,32 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar) {
         return linha;
     }
 
-    function atualizarNumeracao() {
-        lista.style.setProperty('--linhas-talentos', Math.ceil(lista.children.length / 2));
-        Array.from(lista.children).forEach((linha, indice) => {
+    function atualizarLinhas() {
+        const campos = Array.from(camposManuais());
+        const total = Math.max(capacidade, adquiridos + campos.filter(campo => campo.value).length);
+        while (campos.length + adquiridos < total) campos.push(adicionarCampo());
+        let vaziosOcultos = campos.length + adquiridos - total;
+        for (const campo of campos.reverse()) {
+            const ocultar = !campo.value && vaziosOcultos > 0;
+            campo.parentElement.hidden = ocultar;
+            if (ocultar) vaziosOcultos--;
+        }
+
+        const visiveis = Array.from(lista.children).filter(linha => !linha.hidden);
+        lista.style.setProperty('--linhas-talentos', Math.ceil(visiveis.length / 2));
+        visiveis.forEach((linha, indice) => {
             const numero = indice + 1;
             linha.firstElementChild.textContent = numero + '.';
             linha.querySelector('input')?.setAttribute('aria-label', 'Talento manual ' + numero);
-            linha.querySelector('.talentos-remover-manual')?.setAttribute('aria-label', 'Remover talento manual ' + numero);
+            const remover = linha.querySelector('.talentos-remover-manual');
+            if (remover) {
+                remover.hidden = numero <= LINHAS_INICIAIS;
+                remover.setAttribute('aria-label', 'Remover linha ' + numero);
+            }
         });
     }
 
-    function adicionarCampo(indice, valor = '') {
+    function adicionarCampo(valor = '') {
         const linha = criarLinha('talentos-linha-manual');
         const input = document.createElement('input');
         input.type = 'text';
@@ -146,40 +170,41 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar) {
         input.value = valor;
         input.disabled = adicionar.disabled;
         input.addEventListener('input', aoEditar);
-        linha.append(input);
-        if (indice >= 20) {
-            const remover = document.createElement('button');
-            remover.type = 'button';
-            remover.className = 'btn-metal talentos-remover-manual';
-            remover.textContent = '×';
-            remover.disabled = adicionar.disabled;
-            remover.onclick = () => {
-                linha.remove();
-                atualizarNumeracao();
-                aoEditar();
-            };
-            linha.append(remover);
-        }
+        const remover = document.createElement('button');
+        remover.type = 'button';
+        remover.className = 'btn-metal talentos-remover-manual';
+        remover.textContent = '×';
+        remover.disabled = adicionar.disabled;
+        remover.onclick = () => {
+            capacidade = Math.max(LINHAS_INICIAIS, lista.querySelectorAll('.talentos-linha:not([hidden])').length - 1);
+            linha.remove();
+            atualizarLinhas();
+            aoEditar();
+        };
+        linha.append(input, remover);
         lista.append(linha);
         return input;
     }
 
     adicionar.onclick = () => {
-        const campo = adicionarCampo(camposManuais().length);
-        atualizarNumeracao();
-        campo.focus();
+        capacidade = lista.querySelectorAll('.talentos-linha:not([hidden])').length + 1;
+        atualizarLinhas();
+        Array.from(camposManuais()).findLast(campo => !campo.parentElement.hidden && !campo.value)?.focus();
+        aoEditar();
     };
 
     return {
         carregar(valores) {
+            capacidade = Math.max(LINHAS_INICIAIS, valores.length);
             camposManuais().forEach(campo => campo.parentElement.remove());
-            for (let indice = 0; indice < Math.max(20, valores.length); indice++) adicionarCampo(indice, valores[indice]);
-            atualizarNumeracao();
+            valores.forEach(adicionarCampo);
+            atualizarLinhas();
         },
         exibirAdquiridos(registros, removerRegistro) {
             const assinatura = JSON.stringify(registros);
             if (catalogoAnterior === assinatura) return;
             catalogoAnterior = assinatura;
+            adquiridos = registros.length;
             lista.querySelectorAll('.talentos-linha-catalogo').forEach(linha => linha.remove());
             lista.prepend(...registros.map(({ id, nome, detalhes, podeRemover }) => {
                 const linha = criarLinha('talentos-linha-catalogo');
@@ -202,11 +227,13 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar) {
                 linha.append(registro);
                 return linha;
             }));
-            atualizarNumeracao();
+            atualizarLinhas();
         },
         ler() {
             const valores = Array.from(camposManuais(), campo => campo.value);
             while (valores.length && valores.at(-1) === '') valores.pop();
+            // As posições vazias ao final preservam as linhas extras na ficha salva.
+            while (capacidade > LINHAS_INICIAIS && valores.length < capacidade) valores.push('');
             return valores;
         },
         permitir(podeEditar) {
