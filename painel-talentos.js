@@ -1,6 +1,6 @@
 import { custoTalento, saldoPontosTalento, totalPontosTalento, validarCompraTalento } from './regras-talentos.js';
 
-export function configurarPainelTalentos(painel, { obterDados, comprar, remover }) {
+export function configurarPainelTalentos(painel, { obterDados, comprar, remover, exibirAdquiridos }) {
     const campo = nome => painel.querySelector(`[data-talentos-${nome}]`);
     const selecionar = campo('catalogo');
     const escolha = campo('escolha');
@@ -83,25 +83,18 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover 
         campo('saldo').textContent = saldo === null ? 'Preencha idade e nível para ver o saldo.'
             : `${saldo} de ${totalPontosTalento(dados.idadeInicial, dados.nivel)} pontos disponíveis`;
         if (dados.erroCatalogo) campo('saldo').textContent += ' Catálogo indisponível. Recarregue para tentar novamente.';
-        campo('adquiridos').replaceChildren(...dados.registros.map(registro => {
-            const li = document.createElement('li');
-            const descricao = document.createElement('span');
+        exibirAdquiridos(dados.registros.map(registro => {
             const talento = dados.catalogo.find(item => item.id === registro.talentoId);
             const complemento = rotulo(registro.talentoId, registro.escolha, dados);
-            descricao.textContent = [talento?.nome || 'Talento ' + registro.talentoId, complemento,
-                `${registro.custo} pt · nível ${registro.nivel}`].filter(Boolean).join(' · ');
-            const botao = document.createElement('button');
-            botao.type = 'button';
-            botao.className = 'btn-metal rounded px-3 py-2';
-            botao.textContent = 'Remover';
-            botao.disabled = !dados.editavel || ocupado || !talento;
-            botao.onclick = () => {
-                if (confirm('Remover ' + talento.nome + ' e devolver os pontos?')) void executar(() => remover(registro.id));
+            return {
+                id: registro.id,
+                nome: [talento?.nome || 'Talento ' + registro.talentoId, complemento].filter(Boolean).join(' · '),
+                detalhes: `${registro.custo} pt · nível ${registro.nivel}`,
+                podeRemover: dados.editavel && !ocupado && Boolean(talento)
             };
-            li.append(descricao, botao);
-            return li;
-        }));
-        campo('vazio').hidden = dados.registros.length > 0;
+        }), (id, nome) => {
+            if (confirm('Remover ' + nome + ' e devolver os pontos?')) void executar(() => remover(id));
+        });
         renderizarDetalhes(dados);
     }
 
@@ -122,44 +115,44 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover 
     return renderizar;
 }
 
-export function configurarTalentosManuais(lista, adicionar, aoEditar) {
-    const colunas = ['talentos-coluna', 'talentos-coluna', 'talentos-extras'].map(classe => {
-        const coluna = document.createElement('div');
-        coluna.className = classe;
-        return coluna;
-    });
-    lista.replaceChildren(...colunas);
+export function configurarTabelaTalentos(lista, adicionar, aoEditar) {
+    let catalogoAnterior = '';
+    const camposManuais = () => lista.querySelectorAll('.talentos-linha-manual input');
+
+    function criarLinha(classe) {
+        const linha = document.createElement('li');
+        linha.className = 'talentos-linha ' + classe;
+        const numero = document.createElement('span');
+        numero.setAttribute('aria-hidden', 'true');
+        linha.append(numero);
+        return linha;
+    }
 
     function atualizarNumeracao() {
-        lista.querySelectorAll('input').forEach((campo, indice) => {
-            const linha = campo.parentElement;
-            linha.querySelector('span').textContent = (indice + 1) + '.';
-            campo.setAttribute('aria-label', 'Talento manual ' + (indice + 1));
-            linha.querySelector('button')?.setAttribute('aria-label', 'Remover talento manual ' + (indice + 1));
+        lista.style.setProperty('--linhas-talentos', Math.ceil(lista.children.length / 2));
+        Array.from(lista.children).forEach((linha, indice) => {
+            const numero = indice + 1;
+            linha.firstElementChild.textContent = numero + '.';
+            linha.querySelector('input')?.setAttribute('aria-label', 'Talento manual ' + numero);
+            linha.querySelector('.talentos-remover-manual')?.setAttribute('aria-label', 'Remover talento manual ' + numero);
         });
     }
 
     function adicionarCampo(indice, valor = '') {
-        const linha = document.createElement('div');
-        linha.className = 'talentos-linha';
-        const numero = document.createElement('span');
-        numero.textContent = (indice + 1) + '.';
-        numero.setAttribute('aria-hidden', 'true');
+        const linha = criarLinha('talentos-linha-manual');
         const input = document.createElement('input');
         input.type = 'text';
         input.maxLength = 100;
         input.value = valor;
         input.disabled = adicionar.disabled;
-        input.setAttribute('aria-label', 'Talento manual ' + (indice + 1));
         input.addEventListener('input', aoEditar);
-        linha.append(numero, input);
+        linha.append(input);
         if (indice >= 20) {
             const remover = document.createElement('button');
             remover.type = 'button';
-            remover.className = 'btn-metal';
+            remover.className = 'btn-metal talentos-remover-manual';
             remover.textContent = '×';
             remover.disabled = adicionar.disabled;
-            remover.setAttribute('aria-label', 'Remover talento manual ' + (indice + 1));
             remover.onclick = () => {
                 linha.remove();
                 atualizarNumeracao();
@@ -167,24 +160,60 @@ export function configurarTalentosManuais(lista, adicionar, aoEditar) {
             };
             linha.append(remover);
         }
-        colunas[indice < 10 ? 0 : indice < 20 ? 1 : 2].append(linha);
+        lista.append(linha);
         return input;
     }
 
-    adicionar.onclick = () => adicionarCampo(lista.querySelectorAll('input').length).focus();
+    adicionar.onclick = () => {
+        const campo = adicionarCampo(camposManuais().length);
+        atualizarNumeracao();
+        campo.focus();
+    };
+
     return {
         carregar(valores) {
-            colunas.forEach(coluna => coluna.replaceChildren());
+            camposManuais().forEach(campo => campo.parentElement.remove());
             for (let indice = 0; indice < Math.max(20, valores.length); indice++) adicionarCampo(indice, valores[indice]);
+            atualizarNumeracao();
+        },
+        exibirAdquiridos(registros, removerRegistro) {
+            const assinatura = JSON.stringify(registros);
+            if (catalogoAnterior === assinatura) return;
+            catalogoAnterior = assinatura;
+            lista.querySelectorAll('.talentos-linha-catalogo').forEach(linha => linha.remove());
+            lista.prepend(...registros.map(({ id, nome, detalhes, podeRemover }) => {
+                const linha = criarLinha('talentos-linha-catalogo');
+                const registro = document.createElement('div');
+                registro.className = 'talentos-registro';
+                const descricao = document.createElement('div');
+                const titulo = document.createElement('strong');
+                titulo.textContent = nome;
+                const meta = document.createElement('small');
+                meta.textContent = detalhes;
+                descricao.append(titulo, meta);
+                const remover = document.createElement('button');
+                remover.type = 'button';
+                remover.className = 'btn-metal rounded px-2';
+                remover.textContent = 'Remover';
+                remover.disabled = !podeRemover;
+                remover.setAttribute('aria-label', 'Remover ' + nome);
+                remover.onclick = () => removerRegistro(id, nome);
+                registro.append(descricao, remover);
+                linha.append(registro);
+                return linha;
+            }));
+            atualizarNumeracao();
         },
         ler() {
-            const valores = [...lista.querySelectorAll('input')].map(campo => campo.value);
+            const valores = Array.from(camposManuais(), campo => campo.value);
             while (valores.length && valores.at(-1) === '') valores.pop();
             return valores;
         },
         permitir(podeEditar) {
             adicionar.disabled = !podeEditar;
-            lista.querySelectorAll('input, button').forEach(controle => { controle.disabled = !podeEditar; });
+            lista.querySelectorAll('.talentos-linha-manual :is(input, button)').forEach(controle => {
+                controle.disabled = !podeEditar;
+            });
         }
     };
 }
