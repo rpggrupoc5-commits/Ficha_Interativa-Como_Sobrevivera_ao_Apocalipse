@@ -1,0 +1,194 @@
+{
+  "versao": "1.0",
+  "regra_defesa": "Teste igual à Esquiva: 2 Movimentos, 1d100 contra chance de Esquiva; sucesso desconta dano dos PP do item antes dos PV.",
+  "total_itens": 17,
+  "itens": [
+    {
+      "id": 1,
+      "nome": "Capacete militar",
+      "peso_kg": 1.5,
+      "pp_max": 10,
+      "protege_contra": "Impacto e estilhaços na cabeça",
+      "penalidade_texto": "—",
+      "penalidade_destreza": 0,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": false
+    },
+    {
+      "id": 2,
+      "nome": "Capacete de bombeiro",
+      "peso_kg": 2,
+      "pp_max": 12,
+      "protege_contra": "Fogo, calor e impacto na cabeça",
+      "penalidade_texto": "—",
+      "penalidade_destreza": 0,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": false
+    },
+    {
+      "id": 3,
+      "nome": "Máscara de gás",
+      "peso_kg": 1,
+      "pp_max": 5,
+      "protege_contra": "Gás, fumaça e contaminação",
+      "penalidade_texto": "PER -1",
+      "penalidade_destreza": 0,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": false
+    },
+    {
+      "id": 4,
+      "nome": "Colete balístico leve",
+      "peso_kg": 4,
+      "pp_max": 15,
+      "protege_contra": "Tiros e cortes no tronco",
+      "penalidade_texto": "DES -1",
+      "penalidade_destreza": -1,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": true
+    },
+    {
+      "id": 5,
+      "nome": "Colete balístico médio",
+      "peso_kg": 8,
+      "pp_max": 25,
+      "protege_contra": "Tiros, cortes e impacto no tronco",
+      "penalidade_texto": "DES -1, Movimento -1",
+      "penalidade_destreza": -1,
+      "penalidade_movimento": -1,
+      "item_maior_defesa_aprimorada": true
+    },
+    {
+      "id": 6,
+      "nome": "Colete de placas pesado",
+      "peso_kg": 14,
+      "pp_max": 40,
+      "protege_contra": "Tiros pesados, cortes e impacto",
+      "penalidade_texto": "DES -2, Movimento -1",
+      "penalidade_destreza": -2,
+      "penalidade_movimento": -1,
+      "item_maior_defesa_aprimorada": true
+    },
+    {
+      "id": 7,
+      "nome": "Jaqueta de couro reforçada",
+      "peso_kg": 3,
+      "pp_max": 8,
+      "protege_contra": "Cortes e impacto leve",
+      "penalidade_texto": "DES -1",
+      "penalidade_destreza": -1,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": true
+    },
+    {
+      "id": 8,
+      "nome": "Roupa de bombeiro completa",
+      "peso_kg": 8,
+      "pp_max": 20,
+      "protege_contra": "Fogo, calor e cortes",
+      "penalidade_texto": "DES -1, Movimento -1",
+      "penalidade_destreza": -1,
+      "penalidade_movimento": -1,
+      "item_maior_defesa_aprimorada": true
+    },
+    {
+      "id": 9,
+      "nome": "Macacão químico",
+      "peso_kg": 4,
+      "pp_max": 10,
+      "protege_contra": "Químico e biológico",
+      "penalidade_texto": "Movimento -1",
+      "penalidade_destreza": 0,
+      "penalidade_movimento": -1,
+      "item_maior_defesa_aprimorada": true
+    },
+    {
+      "id": 10,
+      "nome": "Luvas de trabalho",
+      "peso_kg": 0.5,
+      "pp_max": 4,
+      "protege_contra": "Cortes e calor nas mãos",
+      "penalidade_texto": "—",
+      "penalidade_destreza": 0,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": false
+    },
+    {
+      "id": 11,
+      "nome": "Luvas táticas",
+      "peso_kg": 0.5,
+      "pp_max": 6,
+      "protege_contra": "Cortes e impacto nas mãos",
+      "penalidade_texto": "—",
+      "penalidade_destreza": 0,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": false
+    },
+    {
+      "id": 12,
+      "nome": "Joelheiras e cotoveleiras",
+      "peso_kg": 1,
+      "pp_max": 6,
+      "protege_contra": "Quedas e impacto",
+      "penalidade_texto": "—",
+      "penalidade_destreza": 0,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": false
+    },
+    {
+      "id": 13,
+      "nome": "Calça reforçada",
+      "peso_kg": 2,
+      "pp_max": 8,
+      "protege_contra": "Cortes nas pernas",
+      "penalidade_texto": "—",
+      "penalidade_destreza": 0,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": false
+    },
+    {
+      "id": 14,
+      "nome": "Botas militares",
+      "peso_kg": 2,
+      "pp_max": 8,
+      "protege_contra": "Perfuração nos pés e terreno difícil",
+      "penalidade_texto": "—",
+      "penalidade_destreza": 0,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": false
+    },
+    {
+      "id": 15,
+      "nome": "Botas de bombeiro",
+      "peso_kg": 3,
+      "pp_max": 12,
+      "protege_contra": "Fogo e perfuração nos pés",
+      "penalidade_texto": "—",
+      "penalidade_destreza": 0,
+      "penalidade_movimento": 0,
+      "item_maior_defesa_aprimorada": false
+    },
+    {
+      "id": 16,
+      "nome": "Escudo improvisado",
+      "peso_kg": 6,
+      "pp_max": 20,
+      "protege_contra": "Golpes e tiros leves pela frente",
+      "penalidade_texto": "DES -1, Movimento -1",
+      "penalidade_destreza": -1,
+      "penalidade_movimento": -1,
+      "item_maior_defesa_aprimorada": true
+    },
+    {
+      "id": 17,
+      "nome": "Escudo balístico",
+      "peso_kg": 12,
+      "pp_max": 35,
+      "protege_contra": "Tiros e impacto pela frente",
+      "penalidade_texto": "DES -2, Movimento -1",
+      "penalidade_destreza": -2,
+      "penalidade_movimento": -1,
+      "item_maior_defesa_aprimorada": true
+    }
+  ]
+}

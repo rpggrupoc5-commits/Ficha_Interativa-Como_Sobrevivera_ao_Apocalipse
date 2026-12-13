@@ -1000,6 +1000,13 @@
         .saude-intensidade select { width: 100%; min-width: 0; padding: .35rem; border: 1px solid #827354; border-radius: .35rem; background: #181d16; color: #f4ead2; }
         .ajustes-saude-atributo .ajuste-saude-resumo { flex: 0 0 100%; border: 0; padding-inline: 0; font-weight: 700; }
         .movimento-zero { grid-column: 1 / -1; color: #ffbaad; font-weight: 700; }
+        .rolagem-atributo-card label[hidden] { display: none; }
+        #talentos.talentos-catalogo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding: .75rem; color: var(--abrigo-tinta, #f4ead2); }
+        .talentos-catalogo label { display: grid; gap: .3rem; }
+        .talentos-catalogo [hidden] { display: none; }
+        .talentos-catalogo select, .talentos-catalogo input { min-width: 0; width: 100%; }
+        .talentos-catalogo [data-talentos-adquiridos] { display: grid; gap: .45rem; }
+        .talentos-catalogo [data-talentos-adquiridos] li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
         .ajustes-saude-atributo > span { padding: .15rem .45rem; border: 1px solid currentColor; border-radius: .35rem; font-size: .8rem; line-height: 1.25; overflow-wrap: anywhere; }
         .ajuste-saude-negativo { color: #ffb4a5; background: #412019; }
         .ajuste-saude-positivo { color: #c8eda3; background: #26391e; }
@@ -3117,7 +3124,7 @@
                                     </div>
                                 </div>
                                 <div class="bg-black/10 p-3 md:p-4 mt-auto linha-esquiva grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center font-bold text-[#1a110a] border-t-2 border-[#3a2517] fonte-papel">
-                                    <div class="esquiva-label flex flex-col items-start text-sm min-w-0"><div class="flex items-center gap-2"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA: <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details></div><label class="talento-esquiva inline-flex items-center gap-1 cursor-pointer text-sm leading-snug max-w-full"><input type="checkbox" id="talento-esquiva" class="h-4 w-4"><span>Talento Esquiva Aprimorada?</span></label></div>
+                                    <div class="esquiva-label flex flex-col items-start text-sm min-w-0"><div class="flex items-center gap-2"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA: <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details></div><span id="talento-esquiva" class="text-sm leading-snug" hidden>Esquiva Aprimorada ativa</span></div>
                                     <span></span>
                                     <span class="esquiva-percentual"><input type="number" id="esquiva" aria-describedby="ajustes-saude-esquiva" class="input-campo" step="any" readonly aria-label="Valor calculado da Esquiva"><span>%</span></span>
                                     <button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="ESQ" data-rotulo="Esquiva" data-dado="100" data-valor-id="esquiva" data-percentual="true" aria-label="Rolar d100 de Esquiva">D100</button>
@@ -3212,8 +3219,24 @@
                             <details data-abrigo-open class="painel-papel painel-talentos ficha-recolhivel">
                                 <summary class="titulo-painel">TALENTOS</summary>
                                 <div class="p-3 md:p-4">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 fonte-papel font-bold" id="talentos"></div>
-                                    <button type="button" id="adicionar-talento" class="btn-metal mt-4 px-4 py-2 rounded font-bold">+ ADICIONAR TALENTO</button>
+                                    <div class="talentos-catalogo" id="talentos">
+                                        <p data-talentos-saldo></p>
+                                        <label>Catálogo<select data-talentos-catalogo class="input-campo"></select></label>
+                                        <div data-talentos-detalhes hidden>
+                                            <p><strong>Custo</strong> <span data-talentos-custo></span></p>
+                                            <p><strong>Aplicação</strong> <span data-talentos-aplicacao></span></p>
+                                            <p><strong>Benefício</strong> <span data-talentos-beneficio></span></p>
+                                            <p><strong>Pré-requisito</strong> <span data-talentos-requisito></span></p>
+                                        </div>
+                                        <label hidden>Escolha<select data-talentos-escolha class="input-campo"></select></label>
+                                        <label hidden>Idioma<input type="text" maxlength="80" data-talentos-idioma class="input-campo"></label>
+                                        <button type="button" class="btn-metal rounded px-3 py-2" data-talentos-comprar disabled>Adquirir talento</button>
+                                        <p data-talentos-status role="status"></p>
+                                        <h4>Talentos adquiridos</h4>
+                                        <p data-talentos-vazio>Nenhum talento adquirido pelo catálogo.</p>
+                                        <ul data-talentos-adquiridos></ul>
+                                        <details hidden><summary>Talentos da ficha anterior</summary><ul data-talentos-anteriores></ul></details>
+                                    </div>
                                 </div>
                             </details>
                         </section>
@@ -3397,7 +3420,13 @@
                 <button id="rolagem-atributo-fechar" type="button" class="botao-fechar" aria-label="Fechar teste de atributo" title="Fechar teste de atributo"></button>
             </div>
             <p id="rolagem-atributo-instrucao" class="text-sm text-amber-100/80"></p>
-            <label class="flex flex-col gap-2 text-sm"><span>Adicione bônus ou penalidades ao teste!</span>
+            <label class="flex flex-col gap-2 text-sm" hidden>Dificuldade
+                <input id="rolagem-atributo-dificuldade" class="rolagem-atributo-bonus" type="number" step="1" inputmode="numeric" required>
+            </label>
+            <label class="flex flex-col gap-2 text-sm" hidden>Talento aplicável
+                <select id="rolagem-atributo-talento" class="rolagem-atributo-bonus"></select>
+            </label>
+            <label class="flex flex-col gap-2 text-sm"><span>Bônus ou penalidade extra</span>
                 <input id="rolagem-atributo-bonus" class="rolagem-atributo-bonus" type="number" step="1" inputmode="numeric">
             </label>
             <div class="flex justify-end gap-2 pt-2">
@@ -3420,7 +3449,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=regras-saude-1"
+    <script type="module" src="script.js?v=regras-talentos-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

@@ -1,3 +1,5 @@
+import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
+import { configurarPainelTalentos } from './painel-talentos.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=1';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -1059,7 +1061,7 @@ window.abrirSeletor = function(callback, limiteArquivo = null, preservarResoluca
 
 const forca = document.getElementById('forca');
 const destreza = document.getElementById('destreza');
-const talentoEsquiva = document.getElementById('talento-esquiva');
+const indicadorTalentoEsquiva = document.getElementById('talento-esquiva');
 const forcaAcao = document.getElementById('forca-acao');
 const destrezaAcao = document.getElementById('destreza-acao');
 
@@ -1083,6 +1085,16 @@ const ESTADOS_SAUDE = [
     { id: SAUDE_ID_DOENTE, nome: 'Doente', campo: 'pv-doente' }
 ];
 const TALENTO_ID_ESQUIVA = '__talento_esquiva__';
+const atributosTalentos = SAUDE_ATRIBUTOS.filter(([id]) => SAUDE_BASE_IDS.includes(id) && id !== 'movimentacao');
+let talentosAnteriores = [];
+let talentosAdquiridos = [];
+let talentosCatalogo = [];
+let protecoesCatalogo = [];
+let erroCatalogoRegras = false;
+
+function possuiEsquivaAprimorada(anteriores, adquiridos) {
+    return anteriores.includes(TALENTO_ID_ESQUIVA) || adquiridos.some(talento => talento.talentoId === 16);
+}
 let condicoesSaude = [];
 let valoresBaseSaude = Object.create(null);
 let atributoSaudeEmEdicao = null;
@@ -1179,10 +1191,6 @@ function renderizarIntensidadesFicha() {
     }
 }
 
-function somarModificadoresSaude(id) {
-    return (ajustesSaudeAtuais[id] || []).reduce((total, efeito) => total + efeito.valor, 0);
-}
-
 function obterValorBaseSaude(id) {
     return valoresBaseSaude[id] ?? document.getElementById(id)?.value ?? '';
 }
@@ -1226,10 +1234,12 @@ function formatarCalculoSaude({ base, ajuste, final }) {
 
 function auditarCalculoSaude(antes, depois, campos) {
     if (!campos.some(campo => camposSaudeAoVivo.includes(campo) ||
-        SAUDE_BASE_IDS.includes(campo) || campo === 'talentos')) return [];
+        SAUDE_BASE_IDS.includes(campo) || campo === 'talentos' || campo === 'talentosAdquiridos')) return [];
     const calcularDados = dados => calcularSaudeFicha({
         bases: dados, pvAtual: dados.pontosVidaAtual, pvMaximo: dados.pontosVidaMaximo,
-        condicoes: dados.condicoesSaude || [], esquivaAprimorada: dados.talentos?.includes(TALENTO_ID_ESQUIVA)
+        condicoes: dados.condicoesSaude || [],
+        esquivaAprimorada: possuiEsquivaAprimorada(dados.talentos || [], dados.talentosAdquiridos || []),
+        efeitosTalentos: efeitosPermanentesTalentos(dados.talentosAdquiridos || [])
     });
     const anterior = calcularDados(antes);
     const atual = calcularDados(depois);
@@ -1251,12 +1261,14 @@ function aplicarModificadoresSaude() {
         pvAtual: document.getElementById('pv-atual').value,
         pvMaximo: document.getElementById('pv-maximo').value,
         condicoes: condicoesSaude,
-        esquivaAprimorada: !!talentoEsquiva?.checked
+        esquivaAprimorada: possuiEsquivaAprimorada(talentosAnteriores, talentosAdquiridos),
+        efeitosTalentos: efeitosPermanentesTalentos(talentosAdquiridos)
     }).atributos;
     ajustesSaudeAtuais = Object.fromEntries(Object.entries(calculosSaudeAtuais)
         .map(([id, calculo]) => [id, calculo.efeitos]));
     document.getElementById('movimento-zero').hidden = calculosSaudeAtuais.movimentacao.final !== 0;
     renderizarIntensidadesFicha();
+    indicadorTalentoEsquiva.hidden = !possuiEsquivaAprimorada(talentosAnteriores, talentosAdquiridos);
     for (const id of SAUDE_ATRIBUTOS_IDS) {
         if (id !== atributoSaudeEmEdicao) document.getElementById(id).value = obterValorEfetivoSaude(id);
     }
@@ -1400,10 +1412,6 @@ document.getElementById('adicionar-condicao-saude')?.addEventListener('click', (
 function calcular() {
     aplicarModificadoresSaude();
 }
-if (talentoEsquiva) talentoEsquiva.addEventListener('change', () => {
-    calcular();
-    agendarAutosave();
-});
 SAUDE_BASE_IDS.forEach(id => {
     const campo = document.getElementById(id);
     if (campo) {
@@ -3242,67 +3250,76 @@ slotsEquipamento.forEach(slot => {
     }
 });
 
-const listaT = document.getElementById('talentos');
-let colunasTalentos = [];
-if (listaT) {
-    colunasTalentos = [document.createElement('div'), document.createElement('div'), document.createElement('div')];
-    colunasTalentos[0].className = 'talentos-coluna';
-    colunasTalentos[1].className = 'talentos-coluna';
-    colunasTalentos[2].className = 'talentos-extras';
-    listaT.replaceChildren(...colunasTalentos);
-}
-function adicionarCampoTalento() {
-    if (!listaT) return null;
-    const indice = listaT.querySelectorAll('input').length + 1;
-    const linha = document.createElement('div');
-    linha.className = 'flex items-center gap-2 pb-1';
-    const numero = document.createElement('span');
-    numero.className = 'font-bold w-5 text-right text-[#111] text-sm';
-    numero.textContent = indice + '.';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.maxLength = 100;
-    input.setAttribute('aria-label', 'Talento ' + indice);
-    input.className = 'bg-transparent border-none outline-none font-semibold text-[#111] text-base w-full';
-    input.addEventListener('input', () => agendarAutosave());
-    linha.append(numero, input);
-    if (indice > 20) {
-        const remover = document.createElement('button');
-        remover.type = 'button';
-        remover.className = 'btn-metal px-2 py-1 rounded';
-        remover.textContent = '×';
-        remover.setAttribute('aria-label', 'Excluir espaço extra de talento');
-        remover.addEventListener('click', () => {
-            linha.remove();
-            listaT.querySelectorAll('input').forEach((campo, posicao) => {
-                const numeroAtual = campo.parentElement.querySelector('span');
-                if (numeroAtual) numeroAtual.textContent = (posicao + 1) + '.';
-                campo.setAttribute('aria-label', 'Talento ' + (posicao + 1));
-                campo.parentElement.dataset.talentoExtra = posicao >= 20 ? 'true' : 'false';
-                campo.parentElement.querySelector('button')?.classList.toggle('hidden', posicao < 20);
+async function atualizarTalentoFicha({ id, escolha, removerId }) {
+    if (modoAcesso === 'convidado-visualizar' || fichaBloqueada) throw new Error('A ficha está em modo de consulta.');
+    const autorUid = usuarioAtual?.uid;
+    if (!autorUid || !fichaAtualId) throw new Error('Abra a ficha para editar os talentos.');
+    const ref = doc(db, 'fichas', fichaAtualId);
+    const historico = doc(collection(ref, 'historicoEdicoes'));
+    const compraId = crypto.randomUUID();
+    await salvarFicha({ silencioso: true, semAlerta: true });
+    return runTransaction(db, async tx => {
+        const ficha = (await tx.get(ref)).data();
+        if (!ficha) throw new Error('Ficha indisponível.');
+        if (ficha.edicaoBloqueada && modoAcesso !== 'mestre') throw new Error('A edição desta ficha está bloqueada.');
+        const registros = ficha.talentosAdquiridos || [];
+        const idade = Number(ficha.idade);
+        const nivel = Number(ficha.nivel);
+        let atualizados, mensagem;
+        if (removerId) {
+            const registro = registros.find(item => item.id === removerId);
+            if (!registro) throw new Error('Este talento já foi removido.');
+            const erro = validarRemocaoTalento(registro, talentosCatalogo, registros, idade);
+            if (erro) throw new Error(erro);
+            atualizados = removerRegistroTalento(registro, registros);
+            const devolvidos = registros.reduce((total, item) => total + item.custo, 0)
+                - atualizados.reduce((total, item) => total + item.custo, 0);
+            mensagem = talentosCatalogo.find(item => item.id === registro.talentoId).nome + ' removido. Pontos devolvidos: ' + devolvidos + '.';
+        } else {
+            const talento = talentosCatalogo.find(item => item.id === id);
+            const erro = validarCompraTalento({
+                talento, catalogo: talentosCatalogo, registros, idade, nivel, escolha,
+                atributos: atributosTalentos.map(([id]) => id), protecoes: protecoesCatalogo
             });
-            agendarAutosave();
-        });
-        linha.appendChild(remover);
-    }
-    const destinoTalento = indice <= 10 ? colunasTalentos[0] : indice <= 20 ? colunasTalentos[1] : colunasTalentos[2];
-    destinoTalento.appendChild(linha);
-    return input;
-}
-
-function garantirCamposTalentos(quantidade) {
-    if (!listaT) return;
-    while (listaT.querySelectorAll('input').length < quantidade) adicionarCampoTalento();
-}
-
-if (listaT) {
-    garantirCamposTalentos(20);
-    document.getElementById('adicionar-talento')?.addEventListener('click', () => {
-        const campo = adicionarCampoTalento();
-        campo?.focus();
-        agendarAutosave();
+            if (erro) throw new Error(erro);
+            const custo = custoTalento(talento, registros);
+            atualizados = [...registros, { id: compraId, talentoId: id, nivel, custo, escolha: escolha ?? '' }];
+            mensagem = talento.nome + ' adquirido. Pontos usados: ' + custo + '.';
+        }
+        const alteracoes = { talentosAdquiridos: atualizados };
+        const campos = [mensagem, ...auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, ['talentosAdquiridos'])];
+        tx.update(ref, alteracoes);
+        tx.set(historico, { campos, imagens: [], autorUid, quando: serverTimestamp() });
+        return mensagem;
     });
 }
+
+const renderizarTalentosCatalogo = configurarPainelTalentos(document.getElementById('talentos'), {
+    obterDados: () => ({
+        catalogo: talentosCatalogo, protecoes: protecoesCatalogo, atributos: atributosTalentos,
+        anteriores: talentosAnteriores.filter(nome => typeof nome === 'string' && nome.trim() && nome !== TALENTO_ID_ESQUIVA),
+        registros: talentosAdquiridos, idade: Number(document.getElementById('idade').value),
+        nivel: Number(document.getElementById('nivel').value), erroCatalogo: erroCatalogoRegras,
+        editavel: !!fichaAtualId && modoAcesso !== 'convidado-visualizar' && !fichaBloqueada
+    }),
+    comprar: (id, escolha) => atualizarTalentoFicha({ id, escolha }),
+    remover: removerId => atualizarTalentoFicha({ removerId })
+});
+for (const id of ['idade', 'nivel']) document.getElementById(id).addEventListener('input', renderizarTalentosCatalogo);
+
+async function lerCatalogoRegras(arquivo) {
+    const resposta = await fetch(arquivo);
+    if (!resposta.ok) throw new Error('Catálogo indisponível');
+    return resposta.json();
+}
+Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
+    .then(([talentos, armaduras]) => {
+        talentosCatalogo = talentos.talentos;
+        protecoesCatalogo = armaduras.itens;
+    }).catch(erro => {
+        erroCatalogoRegras = true;
+        console.error('Catálogos da ficha:', erro);
+    }).finally(renderizarTalentosCatalogo);
 
 async function salvarImagemSeparada(idImagem, dadosImagem) {
     if (!dadosImagem) return;
@@ -3375,17 +3392,15 @@ async function salvarFicha(opcoes = {}) {
         percepcao: obterValorBaseSaude('percepcao'),
         vontade: obterValorBaseSaude('vontade'),
         carisma: obterValorBaseSaude('carisma'),
-        esquiva: obterValorBaseSaude('destreza') === '' ? '' : String(talentoEsquiva?.checked ? Math.min(30, Number(obterValorBaseSaude('destreza'))) * 1.5 : Number(obterValorBaseSaude('destreza'))),
+        esquiva: obterValorBaseSaude('destreza') === '' ? '' : String(possuiEsquivaAprimorada(talentosAnteriores, talentosAdquiridos)
+            ? Math.min(30, Number(obterValorBaseSaude('destreza'))) * 1.5 : Number(obterValorBaseSaude('destreza'))),
         movimentacao: obterValorBaseSaude('movimentacao'),
         pontosVidaAtual: document.getElementById('pv-atual').value,
         pontosVidaMaximo: document.getElementById('pv-maximo').value,
         condicoesSaude: lerCondicoesSaudeDaTela(),
         diario: document.getElementById('diario').value,
         armas: armasFicha.map(arma => ({ ...arma })),
-        talentos: [
-            ...Array.from(document.querySelectorAll('#talentos input')).map(input => input.value),
-            ...(talentoEsquiva?.checked ? [TALENTO_ID_ESQUIVA] : [])
-        ],
+        talentos: talentosAnteriores,
         pesoPersonagem: pesoPersonagemInput ? pesoPersonagemInput.value : '',
         fotoPersonagem: "",
         fotoPersonagemNome: "",
@@ -3601,16 +3616,14 @@ async function carregarFicha(d) {
     document.getElementById('pv-maximo').value = d.pontosVidaMaximo ?? '';
     document.getElementById('diario').value = d.diario || '';
     carregarArmasDaFicha(d.armas || []);
-    if (talentoEsquiva) talentoEsquiva.checked = (d.talentos || []).includes(TALENTO_ID_ESQUIVA);
+    talentosAnteriores = Array.isArray(d.talentos) ? d.talentos : [];
+    talentosAdquiridos = Array.isArray(d.talentosAdquiridos) ? d.talentosAdquiridos : [];
     configurarBasesSaude();
     carregarCondicoesSaude(d.condicoesSaude || []);
     calcular();
     if (pesoPersonagemInput) pesoPersonagemInput.value = d.pesoPersonagem || '';
 
-    const talentosVisiveis = (d.talentos || []).filter(talento => talento !== TALENTO_ID_ESQUIVA);
-    garantirCamposTalentos(talentosVisiveis.length);
-    const camposTalentos = document.querySelectorAll('#talentos input');
-    camposTalentos.forEach((input, indice) => { input.value = talentosVisiveis[indice] || ''; });
+    renderizarTalentosCatalogo();
 
     if (d.fotoPersonagem && d.fotoPersonagem.includes('img')) {
         let fotoHTML = d.fotoPersonagem;
@@ -3691,7 +3704,9 @@ async function carregarFicha(d) {
         area.classList.toggle('ficha-edicao-bloqueada', fichaBloqueada);
         const avisoBloqueio = document.getElementById('ficha-bloqueio-aviso');
         if (avisoBloqueio) avisoBloqueio.hidden = !fichaBloqueada;
+        talentosAdquiridos = Array.isArray(dados.talentosAdquiridos) ? dados.talentosAdquiridos : [];
         aplicarSaudeRemota(dados);
+        renderizarTalentosCatalogo();
         area.querySelectorAll('input, textarea, #btn-salvar-ficha, .slot-vazio, .foto-personagem, #condicoes-saude-painel button, [data-saude-intensidade], #condicoes-saude-painel select, #adicionar-arma-ficha, #armas-lista button').forEach(elemento => {
             elemento.inert = fichaBloqueada;
         });
@@ -5327,7 +5342,7 @@ function commRenderizarHistoricoJogador() {
             const titulo = document.createElement('strong');
             titulo.textContent = '🎲 ' + (rolagem.remetenteNome || 'Jogador');
             const formula = document.createElement('div');
-            formula.textContent = 'Fórmula: ' + String(rolagem.expressao || '');
+            formula.textContent = 'Fórmula: ' + String(rolagem.expressao || '') + (rolagem.detalheCalculo ? ' · ' + rolagem.detalheCalculo : '');
             card.append(titulo, formula);
             const agrupada = rolagemAdicionarResultados(card, rolagem);
             const total = document.createElement('strong');
@@ -6715,7 +6730,7 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
         remetente.textContent = `🎲 ${rolagem.remetenteNome || 'Jogador'}`;
 
         const formula = document.createElement('div');
-        formula.textContent = `Fórmula: ${rolagem.expressao}`;
+        formula.textContent = `Fórmula: ${rolagem.expressao}` + (rolagem.detalheCalculo ? ' · ' + rolagem.detalheCalculo : '');
 
         const resultadoTeste = String(rolagem.expressao || '').match(/\b(SUCESSO|FALHA)\b/i)?.[1]?.toUpperCase();
         let destaqueStatus = null;
@@ -7111,8 +7126,9 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
 
     formulaParaUsar = resultado.formula;
     let expressaoRegistrada = formulaParaUsar;
+    let detalheCalculo = '';
     if (contextoAtributo?.tipo === 'percentual') {
-        const base = Number(contextoAtributo.base);
+        const base = contextoAtributo.calculo.final;
         const baseTeste = Math.floor(base);
         const bonus = Number(contextoAtributo.bonus) || 0;
         const alvo = Math.max(0, Math.min(100, baseTeste + bonus));
@@ -7120,8 +7136,18 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         const baseTexto = Number.isInteger(base) ? String(base) : String(base).replace('.', ',');
         const bonusTexto = bonus === 0 ? '' : `${bonus > 0 ? '+' : ''}${bonus}`;
         expressaoRegistrada = `${contextoAtributo.nome} ${baseTexto}%${bonusTexto}=${alvo} ${sucesso ? 'SUCESSO' : 'FALHA'} ${formulaParaUsar}`;
-    } else if (contextoAtributo?.nome) {
-        expressaoRegistrada = `${contextoAtributo.nome}: ${formulaParaUsar}`;
+        detalheCalculo = formatarCalculoSaude(contextoAtributo.calculo) + ' · Ajuste extra ' +
+            formatoAjusteSaude(bonus) + ' · Chance ' + alvo + '% · D100 ' + resultado.dados[0];
+    } else if (contextoAtributo?.tipo === 'atributo') {
+        const { nome, calculo, bonus, dificuldade, reducao, talento } = contextoAtributo;
+        const alvo = dificuldade - reducao;
+        const falhaNatural = resultado.dados[0] === 1;
+        const sucesso = !falhaNatural && resultado.total >= alvo;
+        expressaoRegistrada = `${nome}: ${formulaParaUsar} ${sucesso ? 'SUCESSO' : 'FALHA'}`;
+        detalheCalculo = formatarCalculoSaude(calculo) + ' · Bônus ' + formatoAjusteSaude(bonus) +
+            ' · D20 ' + resultado.dados[0] + ' · Total ' + resultado.total + ' · Dificuldade ' + dificuldade +
+            (talento ? ' − ' + reducao + ' (' + talento + ') = ' + alvo : '') +
+            (falhaNatural ? ' · Falha automática (1 natural)' : '');
     }
 
     const nomeRemetente = ehMestre
@@ -7143,6 +7169,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
             allowedUids,
             dados: resultado.dados,
             expressao: expressaoRegistrada,
+            ...(detalheCalculo ? { detalheCalculo } : {}),
             total: resultado.total,
             criadoEm: serverTimestamp(),
             fechada: false,
@@ -7171,24 +7198,28 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
     }
 }
 
-function lerAjustesRolagemAtributo(pendente) {
-    const valor = obterValorEfetivoSaude(pendente.atributoId);
-    return { valor: valor === '' ? NaN : Number(valor), bonusSaude: somarModificadoresSaude(pendente.atributoId) };
-}
-
 function atualizarInstrucaoRolagemAtributo() {
     const pendente = rolagemAtributoPendente;
     if (!pendente) return;
-    const { valor, bonusSaude } = lerAjustesRolagemAtributo(pendente);
-    const efeitos = (ajustesSaudeAtuais[pendente.atributoId] || []).map(efeito =>
-        descreverAjusteSaude(pendente.atributoId, efeito)
-    );
-    const efetivo = Number.isFinite(valor) ? valor.toLocaleString('pt-BR') + (pendente.percentual ? '%' : '') : 'não preenchido';
-    const instrucao = pendente.percentual
-        ? 'Limite atual do d100: ' + efetivo + '. O ajuste extra altera esse limite.'
-        : 'Valor atual: ' + efetivo + '. Ajuste de saúde no d20: ' + formatoAjusteSaude(bonusSaude) + '.';
-    document.getElementById('rolagem-atributo-instrucao').textContent =
-        efeitos.length ? instrucao + ' Efeitos: ' + efeitos.join(' · ') + '.' : instrucao;
+    const calculo = calculosSaudeAtuais[pendente.atributoId];
+    const instrucao = pendente.percentual ? 'Role igual ou abaixo da chance ajustada.'
+        : 'Atributo ajustado + 1d20 deve alcançar a Dificuldade. Um 1 natural é falha.';
+    document.getElementById('rolagem-atributo-instrucao').textContent = (calculo.base === null
+        ? 'Preencha o atributo na ficha. ' : formatarCalculoSaude(calculo) + '. ') + instrucao;
+}
+
+function opcoesTesteTalento(pendente) {
+    const admitidos = new Set(talentosAdquiridos.map(item => item.talentoId));
+    const atributos = atributosTalentos.map(([, nome]) => nome);
+    const nomeAtributo = atributosTalentos.find(([id]) => id === pendente.atributoId)?.[1];
+    const opcoes = talentosCatalogo.filter(talento => {
+        if (!admitidos.has(talento.id)) return false;
+        if (![93].includes(talento.id) && !/reduz em 5 a dificuldade/i.test(talento.bonus)) return false;
+        if (talento.id === 90) return false; // Inspiração é aplicada ao teste de um aliado.
+        const mencionados = atributos.filter(nome => talento.onde_se_aplica.includes(nome));
+        return !mencionados.length || mencionados.includes(nomeAtributo);
+    });
+    return opcoes.map(talento => new Option(talento.nome + (talento.id === 93 ? ' + Domesticação (−10)' : ' (−5)'), talento.id));
 }
 
 function rolagemAbrirModalAtributo(evento) {
@@ -7209,6 +7240,12 @@ function rolagemAbrirModalAtributo(evento) {
         'ROLAR ' + rolagemAtributoPendente.rotulo.toUpperCase() + ' · D' + rolagemAtributoPendente.lados;
     atualizarInstrucaoRolagemAtributo();
     campoBonus.value = '';
+    const dificuldade = document.getElementById('rolagem-atributo-dificuldade');
+    const talento = document.getElementById('rolagem-atributo-talento');
+    dificuldade.value = '';
+    dificuldade.parentElement.hidden = rolagemAtributoPendente.percentual;
+    talento.parentElement.hidden = rolagemAtributoPendente.percentual;
+    talento.replaceChildren(new Option('Nenhum', ''), ...opcoesTesteTalento(rolagemAtributoPendente));
     modal.classList.remove('hidden');
     campoBonus.focus();
 }
@@ -7231,24 +7268,32 @@ async function rolagemConfirmarModalAtributo() {
         campoBonus.focus();
         return;
     }
-    const { valor, bonusSaude } = lerAjustesRolagemAtributo(pendente);
-    const bonus = bonusDigitado + (pendente.percentual ? 0 : bonusSaude);
-    if (!Number.isInteger(bonus) || bonus < -999 || bonus > 999) {
-        alert('A soma dos bônus ultrapassa o limite permitido.');
-        campoBonus.focus();
+    const calculo = calculosSaudeAtuais[pendente.atributoId];
+    if (calculo.final === null) {
+        alert('Preencha o atributo na ficha antes de rolar.');
         return;
     }
-    if (pendente.percentual && !Number.isFinite(valor)) {
-        alert('Preencha o valor do atributo antes de rolar o d100.');
+    let dificuldade;
+    let reducao = 0;
+    let talento;
+    if (!pendente.percentual) {
+        const campoDificuldade = document.getElementById('rolagem-atributo-dificuldade');
+        if (!campoDificuldade.reportValidity()) return;
+        dificuldade = Number(campoDificuldade.value);
+        if (!Number.isSafeInteger(dificuldade)) return;
+        const talentoId = Number(document.getElementById('rolagem-atributo-talento').value);
+        talento = talentosCatalogo.find(item => item.id === talentoId && talentosAdquiridos.some(compra => compra.talentoId === talentoId));
+        reducao = talento ? (talento.id === 93 ? 10 : 5) : 0;
+    }
+    const modificador = calculo.final + bonusDigitado;
+    if (!pendente.percentual && (!Number.isInteger(modificador) || Math.abs(modificador) > 9999)) {
+        alert('Use um atributo e um bônus que resultem em um modificador inteiro de até quatro algarismos.');
         return;
     }
-
-    const formula = pendente.percentual || bonus === 0
-        ? `1d${pendente.lados}`
-        : `1d${pendente.lados}${bonus > 0 ? '+' : ''}${bonus}`;
-    const contexto = pendente.percentual
-        ? { tipo: 'percentual', nome: pendente.nome, base: valor, bonus }
-        : { tipo: 'atributo', nome: pendente.nome };
+    const formula = pendente.percentual || modificador === 0 ? `1d${pendente.lados}`
+        : `1d${pendente.lados}${modificador > 0 ? '+' : ''}${modificador}`;
+    const contexto = { tipo: pendente.percentual ? 'percentual' : 'atributo', nome: pendente.nome,
+        atributoId: pendente.atributoId, calculo, bonus: bonusDigitado, dificuldade, reducao, talento: talento?.nome };
 
     botao.disabled = true;
     botao.textContent = 'ROLANDO...';

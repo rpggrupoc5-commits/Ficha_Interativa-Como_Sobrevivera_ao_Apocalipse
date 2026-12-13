@@ -22,7 +22,7 @@ service cloud.firestore {
         'forcaAcao', 'destrezaAcao', 'constituicao', 'inteligencia',
         'percepcao', 'vontade', 'carisma', 'esquiva', 'movimentacao',
         'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude',
-        'diario', 'talentos', 'fotoPersonagem', 'itensMochila',
+        'diario', 'talentos', 'talentosAdquiridos', 'fotoPersonagem', 'itensMochila',
         'itensEquipamento', 'armas', 'altura', 'sexo', 'etnia', 'corPele',
         'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc',
         'ultimaAuditoria'
@@ -490,7 +490,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'remetenteUid', 'remetenteNome', 'visibilidade', 'allowedUids',
           'dados', 'expressao', 'total', 'criadoEm', 'fechada', 'fechadaEm', 'fechadaPor',
-          'fichaId', 'temaDados'
+          'fichaId', 'temaDados', 'detalheCalculo'
         ])
         && request.resource.data.keys().hasAll([
           'remetenteUid', 'remetenteNome', 'visibilidade', 'allowedUids',
@@ -509,6 +509,8 @@ service cloud.firestore {
         && request.resource.data.expressao is string
         && request.resource.data.expressao.size() > 0
         && request.resource.data.expressao.size() <= 50
+        && request.resource.data.get('detalheCalculo', '') is string
+        && request.resource.data.get('detalheCalculo', '').size() <= 500
         && request.resource.data.total is int
         && request.resource.data.criadoEm is timestamp
         && request.resource.data.fechada == false

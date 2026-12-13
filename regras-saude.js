@@ -84,7 +84,7 @@ function comLimite(base, efeitos, limitar, origem) {
 
 const maximoAcao = valor => Math.min(30, valor);
 
-export function calcularSaudeFicha({ bases, pvAtual, pvMaximo, condicoes = [], esquivaAprimorada = false }) {
+export function calcularSaudeFicha({ bases, pvAtual, pvMaximo, condicoes = [], esquivaAprimorada = false, efeitosEquipados = [], efeitosTalentos = [] }) {
     const estado = estadoPontosVida(pvAtual, pvMaximo);
     const ids = [...ATRIBUTOS_BASE, ...ATRIBUTOS_DERIVADOS];
     const efeitos = Object.fromEntries(ids.map(id => [id, []]));
@@ -104,6 +104,11 @@ export function calcularSaudeFicha({ bases, pvAtual, pvMaximo, condicoes = [], e
             if (Object.hasOwn(efeitos, efeito?.atributo) && Number.isFinite(valor) && valor !== 0) {
                 efeitos[efeito.atributo].push({ origem, valor });
             }
+        }
+    }
+    for (const { atributo, valor, origem } of [...efeitosTalentos, ...efeitosEquipados]) {
+        if (Object.hasOwn(efeitos, atributo) && Number.isFinite(valor) && valor !== 0) {
+            efeitos[atributo].push({ origem, valor });
         }
     }
 
