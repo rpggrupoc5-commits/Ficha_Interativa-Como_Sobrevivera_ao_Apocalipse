@@ -1,3 +1,5 @@
+import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
+    configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=1';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
     getAuth,
@@ -1075,9 +1077,7 @@ const SAUDE_ATRIBUTOS = [
     ['movimentacao', 'Movimento']
 ];
 const SAUDE_ATRIBUTOS_IDS = SAUDE_ATRIBUTOS.map(([id]) => id);
-const SAUDE_BASE_IDS = SAUDE_ATRIBUTOS_IDS.filter(id => !['forca-acao', 'destreza-acao', 'esquiva'].includes(id));
-const SAUDE_ID_VENENO = '__estado_envenenado__';
-const SAUDE_ID_DOENTE = '__estado_doente__';
+const SAUDE_BASE_IDS = ATRIBUTOS_BASE;
 const ESTADOS_SAUDE = [
     { id: SAUDE_ID_VENENO, nome: 'Envenenado', campo: 'pv-envenenado' },
     { id: SAUDE_ID_DOENTE, nome: 'Doente', campo: 'pv-doente' }
@@ -1087,45 +1087,35 @@ let condicoesSaude = [];
 let valoresBaseSaude = Object.create(null);
 let atributoSaudeEmEdicao = null;
 let ajustesSaudeAtuais = {};
+let calculosSaudeAtuais = {};
 
 function estadoSaudeAtivo(condicoes, id) {
     return condicoes.some(condicao => condicao?.id === id && condicao.ativo !== false);
 }
 
-function atualizarEstadoSaude(condicoes, estado, ativo) {
-    const efeitos = condicoes.find(condicao => condicao?.id === estado.id)?.efeitos || [];
-    const outras = condicoes.filter(condicao => condicao?.id !== estado.id);
-    if (!ativo && !efeitos.length) return outras;
-    const dados = { id: estado.id, nome: estado.nome, efeitos };
-    return [...outras, ativo ? dados : { ...dados, ativo: false }];
+function calcularEstadoPontosVida(atual, maximo, condicoes = []) {
+    return { ...estadoPontosVida(atual, maximo),
+        envenenado: estadoSaudeAtivo(condicoes, SAUDE_ID_VENENO),
+        doente: estadoSaudeAtivo(condicoes, SAUDE_ID_DOENTE) };
 }
 
-function calcularEstadoPontosVida(atualValor, maximoValor, condicoes = []) {
-    const maximo = Number(maximoValor);
-    const atual = String(atualValor ?? '').trim() === '' ? NaN : Number(atualValor);
-    const maximoValido = Number.isFinite(maximo) && maximo > 0;
-    const proporcaoVida = maximoValido && Number.isFinite(atual)
-        ? Math.max(0, Math.min(atual, maximo)) / maximo : null;
-    const percentual = proporcaoVida === null ? null : Math.round(proporcaoVida * 100);
-    const envenenado = estadoSaudeAtivo(condicoes, SAUDE_ID_VENENO);
-    const doente = estadoSaudeAtivo(condicoes, SAUDE_ID_DOENTE);
-    const estado = { percentual, envenenado, doente, ferimentos: null };
-    if (proporcaoVida !== null && proporcaoVida <= .5) {
-        estado.ferimentos = proporcaoVida > .25
-            ? { nome: 'Cuidado', atributos: -1, movimento: -1 }
-            : { nome: 'Perigo', atributos: -3, movimento: -2 };
+function criarSeletorIntensidade(estado, aoAlterar) {
+    const rotulo = document.createElement('label');
+    rotulo.className = 'saude-intensidade';
+    const nome = document.createElement('span');
+    nome.textContent = estado.nome;
+    const seletor = document.createElement('select');
+    seletor.setAttribute('aria-label', 'Intensidade de ' + estado.nome);
+    seletor.append(new Option('Leve', 'leve'));
+    if (estado.id === SAUDE_ID_VENENO) {
+        seletor.append(new Option('Grave', 'grave'));
+    } else {
+        seletor.append(new Option('Grave · Inteligência −1', 'inteligencia'),
+            new Option('Grave · Vontade −1', 'vontade'));
     }
-    const detalhe = percentual === null ? 'Estado de saúde ativo' : percentual + '% dos PV';
-    if (envenenado && doente) return { ...estado, classe: 'pv-status-misto', rotulo: 'ENVEN E DOEN', detalhe: percentual === null ? 'Estados de saúde ativos' : detalhe };
-    if (envenenado) return { ...estado, classe: 'pv-status-envenenado', rotulo: 'ENVENENADO', detalhe };
-    if (doente) return { ...estado, classe: 'pv-status-doente', rotulo: 'DOENTE', detalhe };
-    if (proporcaoVida === null) {
-        return { ...estado, classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: maximoValido ? 'Informe o PV atual' : 'Informe o PV máximo' };
-    }
-    if (proporcaoVida > .75) return { ...estado, classe: 'pv-status-bem', rotulo: 'BEM', detalhe };
-    if (proporcaoVida > .5) return { ...estado, classe: 'pv-status-atencao', rotulo: 'ATENÇÃO', detalhe };
-    if (proporcaoVida > .25) return { ...estado, classe: 'pv-status-cuidado', rotulo: 'CUIDADO', detalhe };
-    return { ...estado, classe: 'pv-status-perigo', rotulo: 'PERIGO', detalhe };
+    seletor.onchange = () => aoAlterar(seletor.value);
+    rotulo.append(nome, seletor);
+    return { rotulo, seletor };
 }
 
 function formatoAjusteSaude(valor) {
@@ -1148,34 +1138,6 @@ function atualizarResumoFerimentos(elemento, ferimentos) {
         : '';
 }
 
-function calcularAjustesSaude(ferimentos, condicoes, multiplicadorEsquiva) {
-    const ajustes = Object.fromEntries(SAUDE_ATRIBUTOS_IDS.map(id => [id, []]));
-    if (ferimentos) {
-        for (const id of SAUDE_BASE_IDS) {
-            const valor = id === 'movimentacao' ? ferimentos.movimento : ferimentos.atributos;
-            ajustes[id].push({ origem: 'Ferimentos (' + ferimentos.nome + ')', valor });
-        }
-    }
-    for (const condicao of condicoes) {
-        if (!condicao || condicao.ativo === false) continue;
-        const origem = ESTADOS_SAUDE.find(estado => estado.id === condicao.id)?.nome || condicao.nome || 'Condição de saúde';
-        for (const efeito of condicao.efeitos || []) {
-            const valor = Number(efeito.valor);
-            if (Object.hasOwn(ajustes, efeito.atributo) && Number.isFinite(valor) && valor !== 0) {
-                ajustes[efeito.atributo].push({ origem, valor });
-            }
-        }
-    }
-    for (const [destino, origem, fator] of [
-        ['forca-acao', 'forca', 3],
-        ['destreza-acao', 'destreza', 3],
-        ['esquiva', 'destreza', multiplicadorEsquiva]
-    ]) {
-        ajustes[destino].unshift(...ajustes[origem].map(efeito => ({ ...efeito, valor: efeito.valor * fator })));
-    }
-    return ajustes;
-}
-
 function atualizarIndicadorPontosVida() {
     const painel = document.getElementById('pv-status');
     const estado = calcularEstadoPontosVida(
@@ -1194,11 +1156,27 @@ for (const id of ['pv-atual', 'pv-maximo']) {
     campo.addEventListener('input', calcular);
     campo.addEventListener('change', salvarSaudeEmBreve);
 }
-for (const estado of ESTADOS_SAUDE) {
-    document.getElementById(estado.campo).addEventListener('change', () => {
-        atualizarCondicoesSaudeDaTela();
-        renderizarCondicoesSaude();
+const seletoresIntensidadeFicha = ESTADOS_SAUDE.map(estado => {
+    const campo = document.getElementById(estado.campo);
+    const controle = criarSeletorIntensidade(estado, configuracao => {
+        lerCondicoesSaudeDaTela();
+        condicoesSaude = ajustarEstadoSaude(condicoesSaude, estado, { configuracao });
+        aplicarModificadoresSaude();
+        salvarSaudeEmBreve();
     });
+    document.getElementById('pv-intensidades').append(controle.rotulo);
+    controle.seletor.dataset.saudeIntensidade = estado.id;
+    campo.addEventListener('change', atualizarCondicoesSaudeDaTela);
+    return { estado, campo, ...controle };
+});
+
+function renderizarIntensidadesFicha() {
+    for (const { estado, campo, rotulo, seletor } of seletoresIntensidadeFicha) {
+        rotulo.hidden = !campo.checked;
+        seletor.value = configuracaoEstadoSaude(condicoesSaude.find(condicao => condicao.id === estado.id));
+        seletor.disabled = campo.disabled;
+        seletor.inert = fichaBloqueada;
+    }
 }
 
 function somarModificadoresSaude(id) {
@@ -1215,36 +1193,70 @@ function configurarBasesSaude() {
 }
 
 function obterValorEfetivoSaude(id) {
-    const origem = id === 'forca-acao' ? 'forca' : ['destreza-acao', 'esquiva'].includes(id) ? 'destreza' : id;
-    const base = obterValorBaseSaude(origem);
-    if (base === '') return '';
-    const fator = id === 'esquiva' ? multiplicadorEsquivaSaude() : id === origem ? 1 : 3;
-    return String(Number(base) * fator + somarModificadoresSaude(id));
-}
-
-function multiplicadorEsquivaSaude() {
-    return talentoEsquiva?.checked ? 1.5 : 1;
+    return String(calculosSaudeAtuais[id]?.final ?? '');
 }
 
 const avisosSaudeAtributos = document.querySelectorAll('[data-ajustes-saude]');
 function renderizarAjustesSaude() {
     for (const aviso of avisosSaudeAtributos) {
         const partes = aviso.dataset.ajustesSaude.split(' ').flatMap(id => {
-            return ajustesSaudeAtuais[id].map(efeito => {
+            const calculo = calculosSaudeAtuais[id];
+            const efeitos = calculo.efeitos.map(efeito => {
                 const chip = document.createElement('span');
                 chip.className = efeito.valor < 0 ? 'ajuste-saude-negativo' : 'ajuste-saude-positivo';
                 chip.textContent = descreverAjusteSaude(id, efeito);
                 return chip;
             });
+            if (!efeitos.length || calculo.base === null) return efeitos;
+            const resumo = document.createElement('span');
+            resumo.className = 'ajuste-saude-resumo';
+            resumo.textContent = SAUDE_ATRIBUTOS.find(([chave]) => chave === id)[1] +
+                ': ' + formatarCalculoSaude(calculo);
+            return [resumo, ...efeitos];
         });
         aviso.replaceChildren(...partes);
         aviso.hidden = partes.length === 0;
     }
 }
 
+function formatarCalculoSaude({ base, ajuste, final }) {
+    const formato = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+    return 'Base ' + formato.format(base) + ' · Ajustes ' + formatoAjusteSaude(ajuste) + ' · Final ' + formato.format(final);
+}
+
+function auditarCalculoSaude(antes, depois, campos) {
+    if (!campos.some(campo => camposSaudeAoVivo.includes(campo) ||
+        SAUDE_BASE_IDS.includes(campo) || campo === 'talentos')) return [];
+    const calcularDados = dados => calcularSaudeFicha({
+        bases: dados, pvAtual: dados.pontosVidaAtual, pvMaximo: dados.pontosVidaMaximo,
+        condicoes: dados.condicoesSaude || [], esquivaAprimorada: dados.talentos?.includes(TALENTO_ID_ESQUIVA)
+    });
+    const anterior = calcularDados(antes);
+    const atual = calcularDados(depois);
+    const mudancas = anterior.estado.rotulo === atual.estado.rotulo ? []
+        : ['Saúde: ' + anterior.estado.rotulo + ' → ' + atual.estado.rotulo];
+    for (const [id, nome] of SAUDE_ATRIBUTOS) {
+        const calculo = atual.atributos[id];
+        if (calculo.base !== null && !mesmaInformacao(calculo, anterior.atributos[id])) {
+            mudancas.push(nome + ': ' + formatarCalculoSaude(calculo));
+        }
+    }
+    return mudancas;
+}
+
 function aplicarModificadoresSaude() {
-    const estado = atualizarIndicadorPontosVida();
-    ajustesSaudeAtuais = calcularAjustesSaude(estado.ferimentos, condicoesSaude, multiplicadorEsquivaSaude());
+    atualizarIndicadorPontosVida();
+    calculosSaudeAtuais = calcularSaudeFicha({
+        bases: Object.fromEntries(SAUDE_BASE_IDS.map(id => [id, obterValorBaseSaude(id)])),
+        pvAtual: document.getElementById('pv-atual').value,
+        pvMaximo: document.getElementById('pv-maximo').value,
+        condicoes: condicoesSaude,
+        esquivaAprimorada: !!talentoEsquiva?.checked
+    }).atributos;
+    ajustesSaudeAtuais = Object.fromEntries(Object.entries(calculosSaudeAtuais)
+        .map(([id, calculo]) => [id, calculo.efeitos]));
+    document.getElementById('movimento-zero').hidden = calculosSaudeAtuais.movimentacao.final !== 0;
+    renderizarIntensidadesFicha();
     for (const id of SAUDE_ATRIBUTOS_IDS) {
         if (id !== atributoSaudeEmEdicao) document.getElementById(id).value = obterValorEfetivoSaude(id);
     }
@@ -1295,7 +1307,7 @@ function renderizarCondicoesSaude() {
     if (!lista) return;
     lista.innerHTML = '';
     condicoesSaude.forEach(condicao => {
-        const estado = ESTADOS_SAUDE.find(item => item.id === condicao.id);
+        if (ESTADOS_SAUDE.some(estado => estado.id === condicao.id)) return;
         const cartao = document.createElement('div');
         cartao.className = 'cartao-condicao-saude rounded border border-[#80613b] bg-[#ead8b8]/80 p-3';
         cartao.dataset.condicaoId = condicao.id;
@@ -1308,15 +1320,8 @@ function renderizarCondicoesSaude() {
             <button type="button" class="adicionar-efeito-saude btn-metal mt-3 rounded px-3 py-2 text-xs">+ EFEITO EM ATRIBUTO</button>`;
         const nome = cartao.querySelector('.nome-condicao-saude');
         const removerCondicao = cartao.querySelector('.remover-condicao-saude');
-        if (estado) {
-            const titulo = document.createElement('strong');
-            titulo.textContent = estado.nome + (condicao.ativo === false ? ' (inativo)' : '');
-            nome.replaceWith(titulo);
-            removerCondicao.remove();
-        } else {
-            nome.value = condicao.nome || '';
-            nome.addEventListener('input', atualizarCondicoesSaudeDaTela);
-        }
+        nome.value = condicao.nome || '';
+        nome.addEventListener('input', atualizarCondicoesSaudeDaTela);
         removerCondicao.addEventListener('click', () => {
             if (!confirm('Deseja realmente excluir esta condição de saúde?')) return;
             lerCondicoesSaudeDaTela();
@@ -1339,17 +1344,23 @@ function renderizarCondicoesSaude() {
 function lerCondicoesSaudeDaTela() {
     const lista = document.getElementById('condicoes-saude-lista');
     if (!lista) return condicoesSaude;
-    condicoesSaude = [...lista.querySelectorAll('.cartao-condicao-saude')].map(cartao => ({
+    const anteriores = new Map(condicoesSaude.map(condicao => [condicao.id, condicao]));
+    const personalizadas = [...lista.querySelectorAll('.cartao-condicao-saude')].map(cartao => ({
+        ...anteriores.get(cartao.dataset.condicaoId),
         id: cartao.dataset.condicaoId,
         nome: cartao.querySelector('.nome-condicao-saude')?.value.trim() || '',
         efeitos: [...cartao.querySelectorAll('.efeitos-condicao-saude > div')].map(linha => ({
             atributo: linha.querySelector('.efeito-saude-atributo')?.value || '',
             valor: Number(linha.querySelector('.efeito-saude-valor')?.value || 0)
-        })).filter(efeito => efeito.atributo && Number.isFinite(efeito.valor) && efeito.valor !== 0)
+        })).filter(efeito => SAUDE_ATRIBUTOS_IDS.includes(efeito.atributo) && Number.isFinite(efeito.valor) && efeito.valor !== 0)
     }));
-    for (const estado of ESTADOS_SAUDE) {
-        const marcado = document.getElementById(estado.campo).checked;
-        condicoesSaude = atualizarEstadoSaude(condicoesSaude, estado, marcado);
+    const porId = new Map(personalizadas.map(condicao => [condicao.id, condicao]));
+    condicoesSaude = condicoesSaude.map(condicao => porId.get(condicao.id) || condicao);
+    for (const { estado, campo } of seletoresIntensidadeFicha) {
+        const anterior = anteriores.get(estado.id);
+        if (campo.checked !== estadoSaudeAtivo(condicoesSaude, estado.id) || anterior?.intensidade) {
+            condicoesSaude = ajustarEstadoSaude(condicoesSaude, estado, { ativo: campo.checked });
+        }
     }
     return condicoesSaude;
 }
@@ -1366,6 +1377,7 @@ function carregarCondicoesSaude(condicoes = []) {
         document.getElementById(estado.campo).checked = estadoSaudeAtivo(dados, estado.id);
     }
     condicoesSaude = dados.map((condicao, indice) => ({
+        ...condicao,
         id: String(condicao.id || 'condicao-' + indice + '-' + Date.now()),
         nome: String(condicao.nome || ''),
         ...(condicao.ativo === false ? { ativo: false } : {}),
@@ -2126,7 +2138,7 @@ async function solicitarAcesso() {
 
 function aplicarPermissoesNaTela() {
     const btnSalvar = document.getElementById('btn-salvar-ficha');
-    const inputsEditaveis = document.querySelectorAll('#area-ficha input, #area-ficha textarea, #condicoes-saude-painel select, #armas-lista select');
+    const inputsEditaveis = document.querySelectorAll('#area-ficha input, #area-ficha textarea, [data-saude-intensidade], #condicoes-saude-painel select, #armas-lista select');
     const slots = document.querySelectorAll('#area-ficha .slot-vazio, #area-ficha .foto-personagem');
 
     if (modoAcesso === "convidado-visualizar") {
@@ -3356,14 +3368,14 @@ async function salvarFicha(opcoes = {}) {
         exp: document.getElementById('exp').value,
         forca: obterValorBaseSaude('forca'),
         destreza: obterValorBaseSaude('destreza'),
-        forcaAcao: obterValorBaseSaude('forca') === '' ? '' : String(Number(obterValorBaseSaude('forca')) * 3),
-        destrezaAcao: obterValorBaseSaude('destreza') === '' ? '' : String(Number(obterValorBaseSaude('destreza')) * 3),
+        forcaAcao: obterValorBaseSaude('forca') === '' ? '' : String(Math.min(30, Number(obterValorBaseSaude('forca'))) * 3),
+        destrezaAcao: obterValorBaseSaude('destreza') === '' ? '' : String(Math.min(30, Number(obterValorBaseSaude('destreza'))) * 3),
         constituicao: obterValorBaseSaude('constituicao'),
         inteligencia: obterValorBaseSaude('inteligencia'),
         percepcao: obterValorBaseSaude('percepcao'),
         vontade: obterValorBaseSaude('vontade'),
         carisma: obterValorBaseSaude('carisma'),
-        esquiva: obterValorBaseSaude('destreza') === '' ? '' : String(Number(obterValorBaseSaude('destreza')) * multiplicadorEsquivaSaude()),
+        esquiva: obterValorBaseSaude('destreza') === '' ? '' : String(talentoEsquiva?.checked ? Math.min(30, Number(obterValorBaseSaude('destreza'))) * 1.5 : Number(obterValorBaseSaude('destreza'))),
         movimentacao: obterValorBaseSaude('movimentacao'),
         pontosVidaAtual: document.getElementById('pv-atual').value,
         pontosVidaMaximo: document.getElementById('pv-maximo').value,
@@ -3472,11 +3484,13 @@ async function salvarFicha(opcoes = {}) {
             for (const campo of camposSaudeAoVivo) {
                 if (mesmaInformacao(alteracoes[campo], baseSaude[campo])) delete alteracoes[campo];
             }
-            if (modoAcesso !== 'mestre' && snapshot.exists()) {
-                if (remoto.edicaoBloqueada) throw new Error('O Mestre bloqueou a edição desta ficha.');
+            dadosAuditoria = null;
+            if (snapshot.exists()) {
+                if (modoAcesso !== 'mestre' && remoto.edicaoBloqueada) throw new Error('O Mestre bloqueou a edição desta ficha.');
                 const campos = Object.keys(alteracoes).filter(campo => !mesmaInformacao(remoto[campo], alteracoes[campo]));
-                if (campos.length || imagensAlteradas.length) {
-                    dadosAuditoria = { campos, imagens: imagensAlteradas.map(([id]) => id), autorUid: usuarioAtual.uid };
+                const calculos = auditarCalculoSaude(remoto, { ...remoto, ...alteracoes }, campos);
+                if (modoAcesso === 'mestre' ? calculos.length : campos.length || imagensAlteradas.length) {
+                    dadosAuditoria = { campos: [...campos, ...calculos], imagens: imagensAlteradas.map(([id]) => id), autorUid: usuarioAtual.uid };
                 }
             }
             tx.set(fichaRef, alteracoes, { merge: true });
@@ -3678,7 +3692,7 @@ async function carregarFicha(d) {
         const avisoBloqueio = document.getElementById('ficha-bloqueio-aviso');
         if (avisoBloqueio) avisoBloqueio.hidden = !fichaBloqueada;
         aplicarSaudeRemota(dados);
-        area.querySelectorAll('input, textarea, #btn-salvar-ficha, .slot-vazio, .foto-personagem, #condicoes-saude-painel button, #condicoes-saude-painel select, #adicionar-arma-ficha, #armas-lista button').forEach(elemento => {
+        area.querySelectorAll('input, textarea, #btn-salvar-ficha, .slot-vazio, .foto-personagem, #condicoes-saude-painel button, [data-saude-intensidade], #condicoes-saude-painel select, #adicionar-arma-ficha, #armas-lista button').forEach(elemento => {
             elemento.inert = fichaBloqueada;
         });
         const itens = dados.itensEquipamento;
@@ -3893,8 +3907,17 @@ function criarEditorSaudeMestre(idFicha) {
         </div>`;
     const selecionar = seletor => painel.querySelector(seletor);
     const retorno = selecionar('[data-retorno]');
-    const veneno = selecionar('[data-veneno]');
-    const doente = selecionar('[data-doente]');
+    const intensidades = document.createElement('div');
+    intensidades.className = 'saude-intensidades';
+    selecionar('.gm-saude-estados').after(intensidades);
+    const controles = ESTADOS_SAUDE.map((estado, indice) => {
+        const campo = selecionar(indice === 0 ? '[data-veneno]' : '[data-doente]');
+        const controle = criarSeletorIntensidade(estado, configuracao => {
+            void alterarCondicoes(lista => ajustarEstadoSaude(lista, estado, { configuracao }));
+        });
+        intensidades.append(controle.rotulo);
+        return { estado, campo, ...controle };
+    });
     const bloquear = selecionar('[data-bloquear]');
     const condicoes = selecionar('[data-condicoes]');
     const historico = selecionar('[data-historico]');
@@ -3908,18 +3931,34 @@ function criarEditorSaudeMestre(idFicha) {
             retorno.textContent = mensagemSucesso;
         } catch (erro) {
             console.error('Controle da ficha:', erro);
-            retorno.textContent = 'Não foi possível concluir. Confira a conexão e tente novamente.';
+            retorno.textContent = erro.message === 'Alteração salva, mas o histórico falhou.'
+                ? erro.message : 'Não foi possível concluir. Confira a conexão e tente novamente.';
         }
     }
 
+    function alterarSaude(obterAlteracoes, mensagemSucesso) {
+        return executar(async () => {
+            const campos = await runTransaction(db, async tx => {
+                const atual = (await tx.get(ref)).data();
+                if (!atual) throw new Error('Ficha indisponível');
+                const alteracoes = obterAlteracoes(atual);
+                tx.update(ref, alteracoes);
+                monitorarPreviaEntrada(tx, idFicha, atual, alteracoes);
+                const chaves = Object.keys(alteracoes).filter(chave => !mesmaInformacao(atual[chave], alteracoes[chave]));
+                return [...chaves, ...auditarCalculoSaude(atual, { ...atual, ...alteracoes }, chaves)];
+            });
+            if (!campos.length) return;
+            try {
+                await addDoc(historicoRef, { campos, imagens: [], autorUid: usuarioAtual.uid, quando: serverTimestamp() });
+            } catch (erro) {
+                console.error('Histórico de saúde:', erro);
+                throw new Error('Alteração salva, mas o histórico falhou.');
+            }
+        }, mensagemSucesso);
+    }
+
     function alterarCondicoes(alterar, mensagemSucesso) {
-        return executar(() => runTransaction(db, async tx => {
-            const atual = (await tx.get(ref)).data();
-            if (!atual) throw new Error('Ficha indisponível');
-            const alteracoes = { condicoesSaude: alterar(atual.condicoesSaude || []) };
-            tx.update(ref, alteracoes);
-            monitorarPreviaEntrada(tx, idFicha, atual, alteracoes);
-        }), mensagemSucesso);
+        return alterarSaude(atual => ({ condicoesSaude: alterar(atual.condicoesSaude || []) }), mensagemSucesso);
     }
 
     function editarCondicao(id, alterar, mensagemSucesso) {
@@ -3931,13 +3970,15 @@ function criarEditorSaudeMestre(idFicha) {
 
     for (const campo of painel.querySelectorAll('[data-pv]')) {
         campo.addEventListener('change', () => {
-            if (campo.reportValidity()) void executar(() => alterarFichaComPrevia(ref, { [campo.dataset.pv]: campo.value }));
+            if (!campo.reportValidity()) return;
+            const valor = campo.value;
+            void alterarSaude(() => ({ [campo.dataset.pv]: valor }));
         });
     }
-    for (const [campo, estado] of [[veneno, ESTADOS_SAUDE[0]], [doente, ESTADOS_SAUDE[1]]]) {
+    for (const { campo, estado } of controles) {
         campo.addEventListener('change', () => {
             const marcado = campo.checked;
-            void alterarCondicoes(lista => atualizarEstadoSaude(lista, estado, marcado));
+            void alterarCondicoes(lista => ajustarEstadoSaude(lista, estado, { ativo: marcado }));
         });
     }
     selecionar('[data-adicionar-condicao]').onclick = () => {
@@ -3963,7 +4004,7 @@ function criarEditorSaudeMestre(idFicha) {
         anteriores = lista;
         condicoes.replaceChildren();
         for (const condicao of lista.filter(Boolean)) {
-            const estado = ESTADOS_SAUDE.find(item => item.id === condicao.id);
+            if (ESTADOS_SAUDE.some(estado => estado.id === condicao.id)) continue;
             const caixa = document.createElement('div');
             const nome = document.createElement('input');
             nome.value = condicao.nome || '';
@@ -3973,13 +4014,7 @@ function criarEditorSaudeMestre(idFicha) {
                 const valor = nome.value.trim();
                 void editarCondicao(condicao.id, item => ({ ...item, nome: valor }));
             };
-            if (estado) {
-                const titulo = document.createElement('strong');
-                titulo.textContent = estado.nome + (condicao.ativo === false ? ' (inativo)' : '');
-                caixa.append(titulo);
-            } else {
-                caixa.append(nome);
-            }
+            caixa.append(nome);
             for (const [indice, efeito] of (condicao.efeitos || []).entries()) {
                 const linha = document.createElement('div');
                 linha.className = 'gm-saude-efeito';
@@ -4031,7 +4066,7 @@ function criarEditorSaudeMestre(idFicha) {
             caixa.append(botao('+ Efeito', () => void editarCondicao(condicao.id, item => ({
                 ...item, efeitos: [...(item.efeitos || []), { atributo: '', valor: 0 }]
             }))));
-            if (!estado) caixa.append(botao('Excluir condição', () => {
+            caixa.append(botao('Excluir condição', () => {
                 if (confirm('Excluir esta condição?')) void alterarCondicoes(itens => itens.filter(item => item.id !== condicao.id));
             }));
             condicoes.append(caixa);
@@ -4073,8 +4108,11 @@ function criarEditorSaudeMestre(idFicha) {
         }
         atualizarIndicadorPontosVidaCard(painel, dados);
         const lista = dados.condicoesSaude || [];
-        veneno.checked = estadoSaudeAtivo(lista, SAUDE_ID_VENENO);
-        doente.checked = estadoSaudeAtivo(lista, SAUDE_ID_DOENTE);
+        for (const { estado, campo, rotulo, seletor } of controles) {
+            campo.checked = estadoSaudeAtivo(lista, estado.id);
+            rotulo.hidden = !campo.checked;
+            seletor.value = configuracaoEstadoSaude(lista.find(condicao => condicao?.id === estado.id));
+        }
         bloquear.disabled = false;
         bloquear.querySelector('span').textContent = dados.edicaoBloqueada ? 'Desbloquear edição' : 'Bloquear edição';
         renderizarCondicoes(lista);

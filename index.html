@@ -994,7 +994,12 @@
         #talento-esquiva { accent-color:#556b2f; }
 
         .ajustes-saude-atributo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3rem; min-width: 0; }
-        .ajustes-saude-atributo[hidden], .pv-ferimentos[hidden] { display: none; }
+        .ajustes-saude-atributo[hidden], .pv-ferimentos[hidden], .saude-intensidade[hidden], .movimento-zero[hidden] { display: none; }
+        .saude-intensidades { display: grid; gap: .4rem; }
+        .saude-intensidade { display: grid; grid-template-columns: 1fr minmax(0, 1.55fr); gap: .4rem; align-items: center; font-family: Oswald, sans-serif; font-size: .9rem; }
+        .saude-intensidade select { width: 100%; min-width: 0; padding: .35rem; border: 1px solid #827354; border-radius: .35rem; background: #181d16; color: #f4ead2; }
+        .ajustes-saude-atributo .ajuste-saude-resumo { flex: 0 0 100%; border: 0; padding-inline: 0; font-weight: 700; }
+        .movimento-zero { grid-column: 1 / -1; color: #ffbaad; font-weight: 700; }
         .ajustes-saude-atributo > span { padding: .15rem .45rem; border: 1px solid currentColor; border-radius: .35rem; font-size: .8rem; line-height: 1.25; overflow-wrap: anywhere; }
         .ajuste-saude-negativo { color: #ffb4a5; background: #412019; }
         .ajuste-saude-positivo { color: #c8eda3; background: #26391e; }
@@ -3032,6 +3037,7 @@
                                     <label class="pv-estado pv-estado-veneno"><input type="checkbox" id="pv-envenenado"><span><i class="fa-solid fa-skull-crossbones" aria-hidden="true"></i> Envenenado</span></label>
                                     <label class="pv-estado pv-estado-doente"><input type="checkbox" id="pv-doente"><span><i class="fa-solid fa-virus" aria-hidden="true"></i> Doente</span></label>
                                 </div>
+                                <div id="pv-intensidades" class="saude-intensidades"></div>
                             </div>
                         </section>
                         <section id="abrigo-radio" class="abrigo-radio" aria-label="Rádio">
@@ -3121,6 +3127,7 @@
                                     <span></span>
                                     <span></span>
                                     <div id="ajustes-saude-movimentacao" class="ajustes-saude-atributo" data-ajustes-saude="movimentacao" hidden></div>
+                                    <p id="movimento-zero" class="movimento-zero" role="status" hidden>Movimento 0. O personagem está sem capacidade de se mover.</p>
                                 </div>
 
                                 <div id="condicoes-saude-painel" class="condicao-saude mx-3 mb-3 md:mx-4 md:mb-4 rounded-lg border-2 border-[#704b28] bg-black/10 p-3 md:p-4 text-[#1a110a] fonte-papel">
@@ -3413,7 +3420,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=som-ficha-contraste-arsenal"
+    <script type="module" src="script.js?v=regras-saude-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
