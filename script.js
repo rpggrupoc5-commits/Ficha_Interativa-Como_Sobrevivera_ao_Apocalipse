@@ -3388,8 +3388,28 @@ async function reporMovimentoFicha(ref) {
 
 function iniciarHistoricoMovimento() {
     encerrarHistoricoMovimento?.();
+    const usuario = usuarioAtual;
+    if (!usuario) return;
+    if (commEhMestre()) {
+        encerrarHistoricoMovimento = acompanharHistoricoMovimento();
+        return;
+    }
+    let pararHistorico;
+    const pararMembro = onSnapshot(doc(db, 'participantesMesa', usuario.uid), retrato => {
+        pararHistorico?.();
+        pararHistorico = retrato.exists() ? acompanharHistoricoMovimento() : null;
+        if (!pararHistorico) limparHistoricoMovimento();
+    }, limparHistoricoMovimento);
+    encerrarHistoricoMovimento = () => { pararMembro(); pararHistorico?.(); };
+}
+
+function limparHistoricoMovimento() {
+    document.querySelectorAll('[data-movimentos-mesa]').forEach(alvo => alvo.replaceChildren());
+}
+
+function acompanharHistoricoMovimento() {
     const alvos = document.querySelectorAll('[data-movimentos-mesa]');
-    encerrarHistoricoMovimento = onSnapshot(query(collection(db, 'movimentosMesa'), orderBy('quando', 'desc'), limit(12)), retrato => {
+    return onSnapshot(query(collection(db, 'movimentosMesa'), orderBy('quando', 'desc'), limit(12)), retrato => {
         for (const alvo of alvos) {
             alvo.replaceChildren(...retrato.docs.map(registro => {
                 const dados = registro.data();
@@ -5481,6 +5501,7 @@ async function vincularJogador(idFicha, ficha) {
             tipo: 'jogador'
         });
 
+        await setDoc(doc(db, 'participantesMesa', uidLimpo), { fichaId: idFicha });
         await atualizarPainelMestre();
         alert('Jogador vinculado com sucesso!');
     } catch (e) {
@@ -5494,6 +5515,9 @@ async function desvincularJogador(idFicha, ficha) {
     if (!confirm(`Desvincular o jogador desta ficha (${ficha.nome || 'Sem nome'})?`)) return;
     try {
         await alterarFichaComPrevia(doc(db, 'fichas', idFicha), { proprietarioUid: null, proprietarioNome: '', proprietarioEmail: '', tipo: 'pdm' });
+        const restantes = await getDocs(query(collection(db, 'fichas'), where('proprietarioUid', '==', ficha.proprietarioUid)));
+        const outra = restantes.docs.find(item => item.data().tipo !== 'pdm');
+        if (outra) await setDoc(doc(db, 'participantesMesa', ficha.proprietarioUid), { fichaId: outra.id });
         await atualizarPainelMestre(); alert('Jogador desvinculado. A ficha agora é um PDM.');
     } catch (e) { console.error(e); alert(`Erro ao desvincular: ${e.message}`); }
 }

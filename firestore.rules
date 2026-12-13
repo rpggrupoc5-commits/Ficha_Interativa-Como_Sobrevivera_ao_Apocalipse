@@ -494,6 +494,25 @@ service cloud.firestore {
         && perfilDeDadosValido(request.resource.data.temaDados);
     }
 
+    function participanteDaMesa() {
+      let membro = /databases/$(database)/documents/participantesMesa/$(request.auth.uid);
+      return exists(membro) && participanteVinculado(request.auth.uid, get(membro).data.fichaId);
+    }
+
+    function participanteVinculado(uid, fichaId) {
+      return fichaId is string && existeFicha(fichaId)
+        && get(caminhoFicha(fichaId)).data.get('proprietarioUid', '') == uid
+        && get(caminhoFicha(fichaId)).data.get('tipo', 'jogador') != 'pdm';
+    }
+
+    match /participantesMesa/{uid} {
+      allow get: if mestre() || (logado() && request.auth.uid == uid);
+      allow list, delete: if mestre();
+      allow create, update: if mestre()
+        && request.resource.data.keys().hasOnly(['fichaId'])
+        && participanteVinculado(uid, request.resource.data.fichaId);
+    }
+
     match /movimentosMesa/{registroId} {
       function reposicaoValida() {
         let dados = request.resource.data;
@@ -508,7 +527,7 @@ service cloud.firestore {
           && getAfter(caminhoFicha(dados.fichaId)).data.movimentoGasto == 0
           && getAfter(caminhoFicha(dados.fichaId)).data.movimentoReposicaoId == registroId;
       }
-      allow read: if logado();
+      allow read: if mestre() || (logado() && participanteDaMesa());
       allow create: if logado() && reposicaoValida();
     }
 
