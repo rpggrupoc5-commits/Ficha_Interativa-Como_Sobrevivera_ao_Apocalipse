@@ -1006,12 +1006,6 @@
         .movimento-turno { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
         .movimento-turno[hidden] { display: none; }
         .movimento-turno details, .movimento-turno p:not(:empty) { flex: 0 0 100%; }
-        #item-referencia-protecao { min-width: 0; margin-block: .55rem; padding: .65rem; border: 1px solid #806746; border-radius: .4rem; background: #f8edd7; color: #251b12; }
-        #item-referencia-protecao[hidden] { display: none; }
-        #item-referencia-protecao summary { cursor: pointer; font-weight: 700; }
-        #item-referencia-protecao label { margin-top: .55rem; }
-        #item-referencia-protecao :is(select, button) { width: 100%; min-height: 2.65rem; margin-top: .25rem; }
-        #item-referencia-protecao p:not(:empty) { margin-top: .35rem; }
         #teste-defesa-ficha { grid-column: 1 / -1; min-width: 0; border: 1px solid #827052; border-radius: .45rem; background: #1c1c16; color: #f4ead2; font: normal 1rem Oswald, sans-serif; }
         #teste-defesa-ficha > summary { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .6rem .75rem; cursor: pointer; font-size: 1.08rem; color: #ffdf9c; list-style: none; }
         #teste-defesa-ficha > summary::-webkit-details-marker { display: none; }
@@ -1039,6 +1033,11 @@
         #painel-protecoes .protecoes-lista[hidden] { display: none; }
         #painel-protecoes .protecoes-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .6rem; border: 1px solid #67543c; border-radius: .45rem; background: #231d15; }
         #painel-protecoes .protecao-info { display: grid; flex: 1 1 8rem; gap: .2rem; }
+        #painel-protecoes .protecao-destino { flex: 1 1 100%; display: grid; gap: .35rem; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+        #painel-protecoes .protecao-destino label { min-width: 0; }
+        @media (max-width: 480px) {
+            #painel-protecoes .protecao-destino { grid-template-columns: minmax(0, 1fr); }
+        }
         #painel-protecoes .protecao-acoes { display: flex; flex-wrap: wrap; gap: .35rem; }
         #painel-protecoes .protecoes-corpo button { min-height: 2.65rem; }
         #painel-protecoes .protecao-dica { color: #e3d2b4; line-height: 1.35; }
@@ -3556,7 +3555,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=protecao-dano-reparo"
+    <script type="module" src="script.js?v=inventario-protecao"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

@@ -58,3 +58,62 @@ export function itemCorrespondeAProtecao(dados, protecao) {
     return normalizar(dados.nome) === normalizar(protecao.nome) && Number(dados.qtd) === 1 &&
         Number(String(dados.peso ?? '').replace(',', '.')) === protecao.peso_kg;
 }
+
+export const CAMPOS_INVENTARIO_PROTECAO = ['itensEquipamento', 'itensMochila'];
+
+export function entradaProtecaoGerenciada(entrada) {
+    return entrada?.dados?.protecaoInventario === true;
+}
+
+export function preservarProtecoesNoInventario(itens, remotos) {
+    const protecoes = (remotos || []).filter(entradaProtecaoGerenciada);
+    const reservados = new Set(protecoes.map(entrada => entrada.posicao));
+    return [...itens.filter(entrada => !entradaProtecaoGerenciada(entrada) && !reservados.has(entrada.posicao)), ...protecoes];
+}
+
+export function planejarPosicaoProtecao(ficha, item, destino, imagem) {
+    const { campo, posicao } = destino;
+    if (!CAMPOS_INVENTARIO_PROTECAO.includes(campo) || !posicao) throw new Error('Escolha um destino válido.');
+    const inventario = Object.fromEntries(CAMPOS_INVENTARIO_PROTECAO.map(chave => [chave, ficha[chave] || []]));
+    const naMochila = campo === 'itensMochila';
+    const noCofre = !naMochila && posicao.startsWith('COFRE:');
+    const todas = CAMPOS_INVENTARIO_PROTECAO.flatMap(chave => inventario[chave]);
+    const registrado = todas.find(entrada => entradaProtecaoGerenciada(entrada) && entrada.dados.protecaoCatalogoId === item.id)
+        || todas.find(entrada => itemCorrespondeAProtecao(entrada?.dados, item));
+    const remover = entrada => entrada === registrado ||
+        (entradaProtecaoGerenciada(entrada) && entrada.dados.protecaoCatalogoId === item.id);
+
+    if (naMochila) {
+        const mochilasEquipadas = inventario.itensEquipamento.filter(entrada =>
+            !String(entrada?.posicao).startsWith('COFRE:') &&
+            (entrada?.dados?.tipo === 'mochila' || entrada?.dados?.mochilaCapacidade));
+        const mochila = mochilasEquipadas.find(entrada => String(entrada.posicao).trim().endsWith('MOCHILA'))
+            || mochilasEquipadas[0];
+        const indice = /^inv-(\d+)$/.exec(posicao);
+        if (!mochila?.dados.mochilaAtiva || !indice || Number(indice[1]) >= Number(mochila.dados.mochilaCapacidade)) {
+            throw new Error('Equipe e ative uma mochila com espaço disponível.');
+        }
+    }
+    for (const chave of CAMPOS_INVENTARIO_PROTECAO) {
+        inventario[chave] = inventario[chave].filter(entrada => !remover(entrada));
+    }
+    if (inventario[campo].some(entrada => entrada?.posicao === posicao)) throw new Error('O espaço foi ocupado. Escolha outro.');
+    if (noCofre) {
+        const pesoExistente = inventario.itensEquipamento
+            .filter(entrada => String(entrada?.posicao).startsWith('COFRE:'))
+            .reduce((peso, entrada) => {
+                const qtd = Number(entrada?.dados?.qtd) || 1;
+                const massa = Number(String(entrada?.dados?.peso || '0').replace(',', '.')) || 0;
+                return peso + qtd * massa;
+            }, 0);
+        if (pesoExistente + item.peso_kg > 100) throw new Error('O Cofre comporta no máximo 100 kg.');
+    }
+    const dados = {
+        nome: item.nome, qtd: 1, peso: String(item.peso_kg),
+        desc: registrado?.dados?.desc || item.protege_contra,
+        img: imagem,
+        protecaoCatalogoId: item.id, protecaoInventario: true
+    };
+    inventario[campo].push({ posicao, dados, imagemId: '' });
+    return inventario;
+}
