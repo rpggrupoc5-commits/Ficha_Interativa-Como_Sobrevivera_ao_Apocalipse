@@ -35,14 +35,14 @@ export function pontosMovimentoRestantes(capacidade, gastos) {
 export function resolverTesteDefesa({ chance, dado, dano, pp, pv, movimento }) {
     if (!Number.isFinite(chance)) throw new Error('Preencha o valor de Destreza antes do teste.');
     if (!Number.isSafeInteger(dano) || dano < 0) throw new Error('Informe um valor de dano válido.');
-    if (!Number.isFinite(pv) || pv < 0) throw new Error('Informe os pontos de vida atuais.');
+    if (dano > 0 && (!Number.isFinite(pv) || pv < 0)) throw new Error('Informe os pontos de vida atuais para aplicar o dano.');
     if (!Number.isInteger(pp) || pp <= 0) throw new Error('Escolha uma proteção utilizável.');
     if (movimento < 2) throw new Error('São necessários 2 Pontos de Movimentação.');
     if (!Number.isInteger(dado) || dado < 1 || dado > 100) throw new Error('Resultado inválido no d100.');
     const sucesso = dado <= chance;
     const absorvido = sucesso ? Math.min(dano, pp) : 0;
     const danoDireto = dano - absorvido;
-    return { sucesso, absorvido, danoDireto, ppFinal: pp - absorvido, pvFinal: Math.max(0, pv - danoDireto) };
+    return { sucesso, absorvido, danoDireto, ppFinal: pp - absorvido, pvFinal: danoDireto > 0 ? Math.max(0, pv - danoDireto) : pv };
 }
 
 export function calcularPPDepoisDoDano(pp, dano) {
