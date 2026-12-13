@@ -7230,7 +7230,7 @@ function rolagemMostrarAnimacao(rolagem) {
         resultado.append(tipo, total, regra);
         if (atributo.toUpperCase() === 'DEF' && rolagem.detalheCalculo) {
             const detalhes = document.createElement('small');
-            detalhes.className = 'rolagem-conta-dados';
+            detalhes.className = 'rolagem-conta-dados rolagem-detalhes-defesa';
             detalhes.textContent = rolagem.detalheCalculo;
             resultado.appendChild(detalhes);
         }

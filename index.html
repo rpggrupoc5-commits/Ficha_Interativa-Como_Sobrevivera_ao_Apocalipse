@@ -1006,8 +1006,10 @@
         .movimento-turno { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
         .movimento-turno[hidden] { display: none; }
         .movimento-turno details, .movimento-turno p:not(:empty) { flex: 0 0 100%; }
-        #teste-defesa-ficha { grid-column: 1 / -1; min-width: 0; border: 1px solid #827052; border-radius: .45rem; background: #1c1c16; color: #f4ead2; font: normal 1rem Oswald, sans-serif; }
-        #teste-defesa-ficha > summary { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .6rem .75rem; cursor: pointer; font-size: 1.08rem; color: #ffdf9c; list-style: none; }
+        .movimento-turno-ficha { font-size: 1.125rem; line-height: 1.45; }
+        #btn-novo-turno-ficha { min-height: 2.75rem; }
+        #teste-defesa-ficha { grid-column: 1 / -1; min-width: 0; border: 1px solid #827052; border-radius: .45rem; background: #1c1c16; color: #f4ead2; font: normal 1.125rem/1.45 Oswald, sans-serif; }
+        #teste-defesa-ficha > summary { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .6rem .75rem; cursor: pointer; font-size: 1.25rem; color: #ffdf9c; list-style: none; }
         #teste-defesa-ficha > summary::-webkit-details-marker { display: none; }
         #teste-defesa-ficha[open] .defesa-seta { transform: rotate(180deg); }
         #teste-defesa-ficha .defesa-corpo { display: grid; gap: .55rem; border-top: 1px solid #68573e; padding: .65rem .75rem; }
@@ -1214,6 +1216,11 @@
             font-variant-numeric: tabular-nums;
         }
         .rolagem-subtotais .rolagem-conta-dados { grid-column: 1 / -1; margin: 0; }
+        #rolagem-resultado-animacao:has(.rolagem-detalhes-defesa) :is(.rolagem-teste-tipo, .rolagem-teste-regra, .rolagem-detalhes-defesa) {
+            font-size: 1.2rem;
+            line-height: 1.45;
+        }
+        .rolagem-detalhes-defesa { max-width: 64ch; margin: .45rem auto .65rem; }
         .rolagem-ajuste-geral { display: block; font-size: .9em; margin-bottom: 5px; }
         #rolagem-resultado-animacao:has(.rolagem-subtotais) { width: 100%; }
         #rolagem-resultado-animacao .rolagem-subtotais {
@@ -3224,7 +3231,7 @@
                                             </div>
                                             <p data-defesa-orientacao></p>
                                             <div class="flex flex-wrap gap-2">
-                                                <button type="button" class="btn-metal rounded px-3 py-2" data-defesa-testar disabled>Rolar Defesa · D100</button>
+                                                <button type="button" class="btn-verde rounded px-3 py-2" data-defesa-testar disabled>Rolar Defesa · D100</button>
                                                 <button type="button" class="btn-metal rounded px-3 py-2" data-defesa-descontar disabled>Aplicar dano aos PP</button>
                                             </div>
                                             <p data-defesa-status role="status"></p>
@@ -3235,9 +3242,9 @@
                                     <input type="number" id="movimentacao" aria-describedby="ajustes-saude-movimentacao" value="6" class="input-campo text-center">
                                     <span></span>
                                     <span></span>
-                                    <div class="movimento-turno">
+                                    <div class="movimento-turno movimento-turno-ficha">
                                         <span>Movimentação no turno <strong id="pontos-movimento-restantes">—</strong></span>
-                                        <button type="button" id="btn-novo-turno-ficha" class="btn-metal rounded px-3 py-2">Novo turno</button>
+                                        <button type="button" id="btn-novo-turno-ficha" class="btn-verde rounded px-3 py-2">Novo turno</button>
                                         <p id="novo-turno-ficha-status" role="status"></p>
                                         <details><summary>Reposições de movimento da mesa</summary><ul data-movimentos-mesa></ul></details>
                                     </div>
@@ -3601,7 +3608,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=rolar-defesa"
+    <script type="module" src="script.js?v=defesa-leitura"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
