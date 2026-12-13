@@ -1008,11 +1008,15 @@
         .movimento-turno details, .movimento-turno p:not(:empty) { flex: 0 0 100%; }
         .movimento-turno-ficha { font-size: 1.125rem; line-height: 1.45; }
         #btn-novo-turno-ficha { min-height: 2.75rem; }
-        #teste-defesa-ficha { grid-column: 1 / -1; min-width: 0; border: 1px solid #827052; border-radius: .45rem; background: #1c1c16; color: #f4ead2; font: normal 1.125rem/1.45 Oswald, sans-serif; }
-        #teste-defesa-ficha > summary { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .6rem .75rem; cursor: pointer; font-size: 1.25rem; color: #ffdf9c; list-style: none; }
-        #teste-defesa-ficha > summary::-webkit-details-marker { display: none; }
-        #teste-defesa-ficha[open] .defesa-seta { transform: rotate(180deg); }
-        #teste-defesa-ficha .defesa-corpo { display: grid; gap: .55rem; border-top: 1px solid #68573e; padding: .65rem .75rem; }
+        .painel-teste-ficha { grid-column: 1 / -1; min-width: 0; border: 1px solid #827052; border-radius: .45rem; background: #1c1c16; color: #f4ead2; font: normal 1.125rem/1.45 Oswald, sans-serif; }
+        .painel-teste-ficha > summary { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .6rem .75rem; cursor: pointer; font-size: 1.25rem; color: #ffdf9c; list-style: none; }
+        .painel-teste-ficha > summary::-webkit-details-marker { display: none; }
+        .painel-teste-ficha[open] .teste-seta { transform: rotate(180deg); }
+        .painel-teste-ficha .teste-corpo { display: grid; gap: .55rem; border-top: 1px solid #68573e; padding: .65rem .75rem; }
+        .esquiva-controles { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+        .esquiva-controles .esquiva-ajuda { margin-right: auto; }
+        #teste-esquiva-ficha .esquiva-percentual { width: auto; }
+        .defesa-informacoes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
         #teste-defesa-ficha .defesa-campos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .5rem; }
         #teste-defesa-ficha .defesa-campos label { display: grid; min-width: 0; gap: .3rem; color: #f4ead2; }
         #teste-defesa-ficha :is(select, input) { width: 100%; min-width: 0; min-height: 2.75rem; padding: .35rem .5rem; border: 1px solid #9a825f; border-radius: .35rem; color: #fff2d8; background: #14130f; color-scheme: dark; font: inherit; }
@@ -3216,15 +3220,34 @@
                                     </div>
                                 </div>
                                 <div class="bg-black/10 p-3 md:p-4 mt-auto linha-esquiva grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center font-bold text-[#1a110a] border-t-2 border-[#3a2517] fonte-papel">
-                                    <div class="esquiva-label flex flex-col items-start text-sm min-w-0"><div class="flex items-center gap-2"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA: <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details></div><span id="talento-esquiva" class="text-sm leading-snug" hidden>Esquiva Aprimorada ativa</span></div>
-                                    <span></span>
-                                    <span class="esquiva-percentual"><input type="number" id="esquiva" aria-describedby="ajustes-saude-esquiva" class="input-campo" step="any" readonly aria-label="Valor calculado da Esquiva"><span>%</span></span>
-                                    <button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="ESQ" data-rotulo="Esquiva" data-dado="100" data-valor-id="esquiva" data-percentual="true" aria-label="Rolar d100 de Esquiva">D100</button>
-                                    <div id="ajustes-saude-esquiva" class="ajustes-saude-atributo" data-ajustes-saude="esquiva" hidden></div>
-                                    <details id="teste-defesa-ficha" class="defesa-ficha">
-                                        <summary class="fonte-titulo"><span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Teste de Defesa</span><i class="fa-solid fa-chevron-down defesa-seta" aria-hidden="true"></i></summary>
-                                        <div class="defesa-corpo">
-                                            <p data-defesa-disponivel></p>
+                                    <details id="teste-esquiva-ficha" class="painel-teste-ficha" open>
+                                        <summary class="fonte-titulo"><span><i class="fa-solid fa-person-running" aria-hidden="true"></i> Esquiva</span><i class="fa-solid fa-chevron-down teste-seta" aria-hidden="true"></i></summary>
+                                        <div class="teste-corpo">
+                                            <div class="esquiva-controles">
+                                                <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details>
+                                                <span class="esquiva-percentual"><input type="number" id="esquiva" aria-describedby="ajustes-saude-esquiva" class="input-campo" step="any" readonly aria-label="Valor calculado da Esquiva"><span>%</span></span>
+                                                <button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="ESQ" data-rotulo="Esquiva" data-dado="100" data-valor-id="esquiva" data-percentual="true" aria-label="Rolar d100 de Esquiva">D100</button>
+                                            </div>
+                                            <span id="talento-esquiva" class="text-sm leading-snug" hidden>Esquiva Aprimorada ativa</span>
+                                            <div id="ajustes-saude-esquiva" class="ajustes-saude-atributo" data-ajustes-saude="esquiva" hidden></div>
+                                        </div>
+                                    </details>
+                                    <details id="teste-defesa-ficha" class="painel-teste-ficha">
+                                        <summary class="fonte-titulo"><span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Teste de Defesa</span><i class="fa-solid fa-chevron-down teste-seta" aria-hidden="true"></i></summary>
+                                        <div class="teste-corpo">
+                                            <div class="defesa-informacoes">
+                                                <details class="esquiva-ajuda" id="ajuda-defesa">
+                                                    <summary aria-label="Informações sobre o Teste de Defesa" aria-controls="balao-ajuda-defesa" aria-haspopup="dialog" title="Informações sobre o Teste de Defesa"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary>
+                                                    <div class="esquiva-ajuda-balao" id="balao-ajuda-defesa" role="dialog" aria-label="Regras do Teste de Defesa">
+                                                        <div class="esquiva-ajuda-balao-cabecalho"><strong>TESTE DE DEFESA</strong><button type="button" id="fechar-ajuda-defesa" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div>
+                                                        <p>Escolha a proteção equipada com PP disponíveis que o Mestre indicar. Role 1d100. O teste passa se o resultado for igual ou menor que a chance de Defesa exibida.</p>
+                                                        <p>Cada tentativa consome 2 Pontos de Movimentação, mesmo em caso de falha.</p>
+                                                        <p>Se informar dano, no sucesso a proteção absorve até os PP restantes e o excedente vai para os PV. Na falha, todo o dano vai para os PV.</p>
+                                                        <p>Deixe o dano em branco para só rolar o dado. Use Aplicar dano aos PP para descontar da proteção sem rolar nem gastar Movimentação.</p>
+                                                    </div>
+                                                </details>
+                                                <p data-defesa-disponivel></p>
+                                            </div>
                                             <div class="defesa-campos">
                                                 <label>Proteção indicada pelo Mestre<select data-defesa-alvo></select></label>
                                                 <label>Dano recebido (opcional)<input type="number" step="1" inputmode="numeric" placeholder="Ex.: 5" data-defesa-dano></label>
@@ -3608,7 +3631,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=defesa-leitura"
+    <script type="module" src="script.js?v=esquiva-ajuda-defesa"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
