@@ -1,5 +1,5 @@
-import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, resolverTesteDefesa } from './regras-defesa.js?v=1';
-import { configurarPainelProtecoes } from './painel-protecoes.js?v=1';
+import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa } from './regras-defesa.js?v=controle-pp';
+import { configurarPainelProtecoes } from './painel-protecoes.js?v=controle-pp';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
 import { configurarPainelTalentos } from './painel-talentos.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
@@ -3510,6 +3510,13 @@ async function alterarProtecaoFicha(acao, id, dano) {
             if (!existente) throw new Error('A proteção não está registrada.');
             protecoes[id] = { ...existente, pp: item.pp_max };
             mensagem = item.nome + ' reparado. PP ' + existente.pp + ' → ' + item.pp_max + '.';
+        } else if (acao === 'dano-pp') {
+            if (!existente?.equipada) throw new Error('Escolha uma proteção equipada.');
+            const ppFinal = calcularPPDepoisDoDano(existente.pp, dano);
+            protecoes[id] = { ...existente, pp: ppFinal };
+            mensagem = item.nome + ' · Dano direto aos PP: ' + (existente.pp - ppFinal) +
+                ' · PP ' + existente.pp + ' → ' + ppFinal + '.' +
+                (ppFinal === 0 ? ' Proteção inutilizável.' : '');
         } else {
             if (!existente?.equipada) throw new Error('Escolha uma proteção equipada.');
             const calculo = calcularRegrasDaFicha(ficha);
@@ -3538,11 +3545,14 @@ const renderizarProtecoes = configurarPainelProtecoes(document.getElementById('p
     obterDados: () => ({
         catalogo: protecoesCatalogo, protecoes: protecoesEquipadas,
         editavel: fichaRegrasEditavel(), mestre: modoAcesso === 'mestre',
-        movimento: pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto)
+        movimento: pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto),
+        chance: calculosSaudeAtuais.esquiva?.final ?? null,
+        pvAtual: document.getElementById('pv-atual').value
     }),
     equipar: id => alterarProtecaoFicha('equipar', id),
     desequipar: id => alterarProtecaoFicha('desequipar', id),
     reparar: id => alterarProtecaoFicha('reparar', id),
+    descontar: (id, dano) => alterarProtecaoFicha('dano-pp', id, dano),
     defender: (id, dano) => alterarProtecaoFicha('defesa', id, dano)
 });
 
