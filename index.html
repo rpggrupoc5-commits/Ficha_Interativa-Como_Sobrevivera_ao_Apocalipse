@@ -1061,8 +1061,8 @@
             background: #fbf1db; border: 1px solid #997f59; border-radius: .3rem; padding: .35rem .55rem;
             color-scheme: light;
         }
-        #area-ficha .abrigo-main #area-ficha .abrigo-main #talentos .talentos-linha[hidden] { display: none; }
-        #talentos .talentos-linha > span { color: #594029; }
+        #area-ficha .abrigo-main #talentos .talentos-linha[hidden] { display: none; }
+        #area-ficha .abrigo-main #talentos .talentos-linha > span { color: #382619; font-weight: 700; }
         #area-ficha .abrigo-main #talentos .talentos-linha > input { color: #302014; }
         #area-ficha .abrigo-main #talentos.talentos-tabela {
             display: grid; gap: .55rem 1rem; list-style: none; padding: 0; margin: 0;
@@ -1080,6 +1080,11 @@
         #adicionar-talento { margin-top: .85rem; min-height: 2.6rem; }
         #talentos-catalogo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; }
         #talentos-catalogo [data-talentos-saldo] { font-weight: 700; }
+        #talentos-catalogo .talentos-ajuda { color: #f4ead2; padding: .25rem .65rem; }
+        .talentos-ajuda dl { display: grid; gap: .65rem; padding: .6rem 0 .8rem; border-top: 1px solid #756343; font-size: 1.05rem; line-height: 1.45; }
+        .talentos-ajuda dt { color: #ffe7a0; font-weight: 700; }
+        .talentos-ajuda dd { margin: .15rem 0 0; }
+        .talentos-ajuda ul { margin: .25rem 0; padding-inline-start: 1.25rem; list-style: disc; }
         #talentos-catalogo [data-talentos-esquiva-status] { margin-block: .45rem; font-weight: 700; }
         #talentos-catalogo [data-talentos-status]:empty { display: none; }
         .painel-medicina { grid-column: 1 / -1; min-width: 0; border: 1px solid #827052; border-radius: .45rem; background: #1c1c16; color: #f4ead2; font: normal 1rem Oswald, sans-serif; }
@@ -3424,6 +3429,38 @@
                                     </section>
                                     <section class="talentos-bloco talentos-catalogo" id="talentos-catalogo" aria-labelledby="titulo-talentos-catalogo">
                                         <h4 id="titulo-talentos-catalogo">Catálogo de talentos</h4>
+                                        <details class="ai-image-ajuda talentos-ajuda">
+                                            <summary><span class="ai-image-ajuda-icone" aria-hidden="true">!</span>Como adquirir talentos</summary>
+                                            <dl>
+                                                <div>
+                                                    <dt>Pontos iniciais pela idade</dt>
+                                                    <dd>
+                                                        <ul>
+                                                            <li>De 13 a 18 anos, 4 pontos.</li>
+                                                            <li>De 19 a 49 anos, 6 pontos.</li>
+                                                            <li>A partir de 50 anos, 8 pontos.</li>
+                                                        </ul>
+                                                        A ficha registra a idade inicial na primeira aquisição e usa essa idade no cálculo dos pontos.
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Pontos ao subir de nível</dt>
+                                                    <dd>Você ganha 2 pontos por nível acima do primeiro. Por exemplo, quem começou aos 25 anos e chegou ao nível 5 tem 6 pontos iniciais mais 8 pelos quatro níveis, somando 14.</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Como ler o saldo</dt>
+                                                    <dd>“6 de 14 pontos disponíveis” significa que você tem 14 pontos no total, já gastou 8 e ainda pode usar 6. Se adquirir um talento de 2 pontos, ficam 4 disponíveis.</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Como adquirir</dt>
+                                                    <dd>Escolha um talento no catálogo e confira o custo, o benefício e os pré-requisitos. Se aparecer um campo de escolha, preencha-o antes de clicar em <strong>Adquirir talento</strong>. Por exemplo, Esquiva Aprimorada exige Artes Marciais. A ficha desconta os pontos e coloca o talento na tabela. Se todas as linhas estiverem ocupadas, use <strong>+Adicionar tabela</strong> para abrir espaço.</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Talentos manuais e remoção</dt>
+                                                    <dd>Escrever em uma linha em branco serve para anotar um talento e não gasta pontos do catálogo. Para retirar um talento adquirido, clique em <strong>Remover</strong> na linha dele. A ficha recalcula o saldo e avisa se outro talento depende daquele que você tentou retirar.</dd>
+                                                </div>
+                                            </dl>
+                                        </details>
                                         <p data-talentos-saldo></p>
                                         <label>Catálogo<select data-talentos-catalogo></select></label>
                                         <div data-talentos-detalhes hidden>
