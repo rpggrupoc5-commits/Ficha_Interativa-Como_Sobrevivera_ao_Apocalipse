@@ -1005,6 +1005,18 @@
         .movimento-turno { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
         .movimento-turno[hidden] { display: none; }
         .movimento-turno details, .movimento-turno p:not(:empty) { flex: 0 0 100%; }
+        #teste-defesa-ficha { grid-column: 1 / -1; min-width: 0; border: 1px solid #827052; border-radius: .45rem; background: #1c1c16; color: #f4ead2; font: normal 1rem Oswald, sans-serif; }
+        #teste-defesa-ficha > summary { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .6rem .75rem; cursor: pointer; font-size: 1.08rem; color: #ffdf9c; list-style: none; }
+        #teste-defesa-ficha > summary::-webkit-details-marker { display: none; }
+        #teste-defesa-ficha[open] .defesa-seta { transform: rotate(180deg); }
+        #teste-defesa-ficha .defesa-corpo { display: grid; gap: .55rem; border-top: 1px solid #68573e; padding: .65rem .75rem; }
+        #teste-defesa-ficha .defesa-campos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .5rem; }
+        #teste-defesa-ficha .defesa-campos label { display: grid; min-width: 0; gap: .3rem; color: #f4ead2; }
+        #teste-defesa-ficha :is(select, input) { width: 100%; min-width: 0; min-height: 2.75rem; padding: .35rem .5rem; border: 1px solid #9a825f; border-radius: .35rem; color: #fff2d8; background: #14130f; color-scheme: dark; font: inherit; }
+        #teste-defesa-ficha input::placeholder { color: #bcb29c; }
+        #teste-defesa-ficha button { min-height: 2.65rem; justify-self: start; }
+        #teste-defesa-ficha [data-defesa-status]:not(:empty) { padding: .45rem .55rem; border-left: 3px solid #d7a756; background: #30251a; }
+        @media (max-width: 550px) { #teste-defesa-ficha .defesa-campos { grid-template-columns: minmax(0, 1fr); } }
         #painel-protecoes .protecoes-corpo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; padding: .75rem; color: #f4ead2; font-family: Oswald, sans-serif; }
         #painel-protecoes .protecoes-bloco { min-width: 0; display: grid; align-content: start; gap: .65rem; padding: .8rem; border: 1px solid #776449; border-radius: .5rem; background: #201c16; }
         #painel-protecoes .protecoes-bloco h4 { color: #ffdf9c; font-size: 1.14rem; }
@@ -3156,6 +3168,19 @@
                                     <span class="esquiva-percentual"><input type="number" id="esquiva" aria-describedby="ajustes-saude-esquiva" class="input-campo" step="any" readonly aria-label="Valor calculado da Esquiva"><span>%</span></span>
                                     <button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="ESQ" data-rotulo="Esquiva" data-dado="100" data-valor-id="esquiva" data-percentual="true" aria-label="Rolar d100 de Esquiva">D100</button>
                                     <div id="ajustes-saude-esquiva" class="ajustes-saude-atributo" data-ajustes-saude="esquiva" hidden></div>
+                                    <details id="teste-defesa-ficha" class="defesa-ficha">
+                                        <summary class="fonte-titulo"><span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Teste de Defesa</span><i class="fa-solid fa-chevron-down defesa-seta" aria-hidden="true"></i></summary>
+                                        <div class="defesa-corpo">
+                                            <p data-defesa-disponivel></p>
+                                            <div class="defesa-campos">
+                                                <label>Proteção indicada pelo Mestre<select data-defesa-alvo></select></label>
+                                                <label>Dano recebido<input type="number" step="1" inputmode="numeric" placeholder="Ex.: 5" data-defesa-dano required></label>
+                                            </div>
+                                            <p data-defesa-orientacao></p>
+                                            <button type="button" class="btn-metal rounded px-3 py-2" data-defesa-testar disabled>Rolar Defesa · D100</button>
+                                            <p data-defesa-status role="status"></p>
+                                        </div>
+                                    </details>
                                     <span class="flex items-center gap-2 text-sm min-w-0"><i class="fa-solid fa-shoe-prints text-lg"></i> MOV:</span>
                                     <input type="number" id="movimentacao" aria-describedby="ajustes-saude-movimentacao" value="6" class="input-campo text-center">
                                     <span></span>
@@ -3215,12 +3240,10 @@
                                             <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-equipar disabled>Equipar proteção</button>
                                         </section>
                                         <section class="protecoes-bloco" aria-labelledby="protecoes-dano-titulo">
-                                            <h4 id="protecoes-dano-titulo">Dano e Teste de Defesa</h4>
-                                            <p class="protecao-dica" data-protecao-disponivel></p>
+                                            <h4 id="protecoes-dano-titulo">Dano direto aos PP</h4>
                                             <label>Proteção atingida<select data-protecao-alvo></select></label>
                                             <label>Dano recebido<input type="number" step="1" inputmode="numeric" placeholder="Ex.: 5" data-protecao-dano required></label>
                                             <div class="protecao-acoes">
-                                                <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-testar disabled>Teste de Defesa</button>
                                                 <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-descontar disabled>Aplicar dano aos PP</button>
                                             </div>
                                             <p class="protecao-dica" data-protecao-orientacao>Equipe uma proteção para começar.</p>
@@ -3523,7 +3546,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=armaduras-pp"
+    <script type="module" src="script.js?v=defesa-esquiva"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
