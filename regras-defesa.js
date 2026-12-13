@@ -44,3 +44,9 @@ export function resolverTesteDefesa({ chance, dado, dano, pp, pv, movimento }) {
     const danoDireto = dano - absorvido;
     return { sucesso, absorvido, danoDireto, ppFinal: pp - absorvido, pvFinal: Math.max(0, pv - danoDireto) };
 }
+
+export function calcularPPDepoisDoDano(pp, dano) {
+    if (!Number.isSafeInteger(pp) || pp <= 0) throw new Error('Escolha uma proteção com PP disponíveis.');
+    if (!Number.isSafeInteger(dano) || dano <= 0) throw new Error('Informe um valor inteiro de dano maior que zero.');
+    return Math.max(0, pp - dano);
+}

@@ -1005,8 +1005,26 @@
         .movimento-turno { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
         .movimento-turno[hidden] { display: none; }
         .movimento-turno details, .movimento-turno p:not(:empty) { flex: 0 0 100%; }
-        .protecoes-corpo { display: grid; gap: .55rem; padding: .75rem; }
-        .protecoes-corpo li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+        #painel-protecoes .protecoes-corpo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; padding: .75rem; color: #f4ead2; font-family: Oswald, sans-serif; }
+        #painel-protecoes .protecoes-bloco { min-width: 0; display: grid; align-content: start; gap: .65rem; padding: .8rem; border: 1px solid #776449; border-radius: .5rem; background: #201c16; }
+        #painel-protecoes .protecoes-bloco h4 { color: #ffdf9c; font-size: 1.14rem; }
+        #painel-protecoes .protecoes-corpo label { display: grid; gap: .25rem; color: #f4ead2; }
+        #painel-protecoes .protecoes-corpo :is(select, input) { width: 100%; min-width: 0; min-height: 2.75rem; padding: .45rem .55rem; color: #fff2d8; background: #14130f; border: 1px solid #9a825f; border-radius: .35rem; font: inherit; color-scheme: dark; }
+        #painel-protecoes .protecoes-corpo :is(select, input):focus-visible { outline: 2px solid #ffcf7b; outline-offset: 2px; }
+        #painel-protecoes .protecoes-corpo input::placeholder { color: #bcb29c; }
+        #painel-protecoes .protecoes-referencia { display: flex; align-items: center; gap: .75rem; }
+        #painel-protecoes .protecoes-referencia[hidden] { display: none; }
+        #painel-protecoes .protecao-foto { display: block; width: 4.7rem; aspect-ratio: 1; flex: none; border: 1px solid #907753; border-radius: .35rem; background: #22201c url('./marca/armaduras-referencia.jpg') var(--foto-x) var(--foto-y) / 400% 400% no-repeat; }
+        #painel-protecoes .protecoes-referencia .protecao-foto { width: clamp(5.5rem, 18vw, 8rem); }
+        #painel-protecoes .protecoes-lista { grid-column: 1 / -1; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+        #painel-protecoes .protecoes-lista[hidden] { display: none; }
+        #painel-protecoes .protecoes-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .6rem; border: 1px solid #67543c; border-radius: .45rem; background: #231d15; }
+        #painel-protecoes .protecao-info { display: grid; flex: 1 1 8rem; gap: .2rem; }
+        #painel-protecoes .protecao-acoes { display: flex; flex-wrap: wrap; gap: .35rem; }
+        #painel-protecoes .protecoes-corpo button { min-height: 2.65rem; }
+        #painel-protecoes .protecao-dica { color: #e3d2b4; line-height: 1.35; }
+        #painel-protecoes [data-protecao-status]:not(:empty) { grid-column: 1 / -1; padding: .55rem .65rem; border-left: 3px solid #d7a756; background: #30251a; }
+        @media (max-width: 760px) { #painel-protecoes .protecoes-corpo { grid-template-columns: minmax(0, 1fr); } }
         .rolagem-atributo-card label[hidden] { display: none; }
         #talentos.talentos-catalogo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding: .75rem; color: var(--abrigo-tinta, #f4ead2); }
         .talentos-catalogo label { display: grid; gap: .3rem; }
@@ -3186,17 +3204,30 @@
                                 </div>
                                 <details class="cofre-panel ficha-recolhivel" id="painel-protecoes">
                                     <summary>Armaduras e EPIs</summary>
-                                    <div class="talentos-catalogo protecoes-corpo">
-                                        <label>Catálogo de proteção<select class="input-campo" data-protecao-catalogo></select></label>
-                                        <p data-protecao-detalhes></p>
-                                        <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-equipar disabled>Equipar proteção</button>
-                                        <ul data-protecao-lista></ul>
-                                        <h4>Teste de Defesa</h4>
-                                        <p data-protecao-disponivel></p>
-                                        <label>Proteção<select class="input-campo" data-protecao-alvo></select></label>
-                                        <label>Dano recebido<input type="number" step="1" min="0" inputmode="numeric" class="input-campo" data-protecao-dano required></label>
-                                        <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-testar disabled>Teste de Defesa</button>
+                                    <div class="protecoes-corpo">
+                                        <section class="protecoes-bloco" aria-labelledby="protecoes-catalogo-titulo">
+                                            <h4 id="protecoes-catalogo-titulo">Catálogo de proteção</h4>
+                                            <label>Proteção para equipar<select data-protecao-catalogo></select></label>
+                                            <div class="protecoes-referencia" data-protecao-referencia hidden>
+                                                <span class="protecao-foto" data-protecao-foto role="img"></span>
+                                                <p data-protecao-detalhes></p>
+                                            </div>
+                                            <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-equipar disabled>Equipar proteção</button>
+                                        </section>
+                                        <section class="protecoes-bloco" aria-labelledby="protecoes-dano-titulo">
+                                            <h4 id="protecoes-dano-titulo">Dano e Teste de Defesa</h4>
+                                            <p class="protecao-dica" data-protecao-disponivel></p>
+                                            <label>Proteção atingida<select data-protecao-alvo></select></label>
+                                            <label>Dano recebido<input type="number" step="1" inputmode="numeric" placeholder="Ex.: 5" data-protecao-dano required></label>
+                                            <div class="protecao-acoes">
+                                                <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-testar disabled>Teste de Defesa</button>
+                                                <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-descontar disabled>Aplicar dano aos PP</button>
+                                            </div>
+                                            <p class="protecao-dica" data-protecao-orientacao>Equipe uma proteção para começar.</p>
+                                        </section>
                                         <p data-protecao-status role="status"></p>
+                                        <ul class="protecoes-lista" aria-label="Proteções registradas" data-protecao-lista hidden></ul>
+
                                     </div>
                                 </details>
                                 <details class="cofre-panel ficha-recolhivel">
@@ -3492,7 +3523,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=regras-livro-2"
+    <script type="module" src="script.js?v=armaduras-pp"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
