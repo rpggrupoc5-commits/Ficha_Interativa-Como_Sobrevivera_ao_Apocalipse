@@ -1,5 +1,5 @@
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa } from './regras-defesa.js?v=controle-pp';
-import { configurarPainelProtecoes } from './painel-protecoes.js?v=controle-pp';
+import { configurarPainelProtecoes } from './painel-protecoes.js?v=defesa-esquiva';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
 import { configurarPainelTalentos } from './painel-talentos.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
@@ -442,7 +442,7 @@ window.addEventListener('click', evento => {
     const botao = evento.target.closest?.(seletorBotoesFicha);
     if (!botao?.closest(seletorPaineisFicha) || botao.matches(':disabled, [aria-disabled="true"]')) return;
     if (botao.matches('.slot-vazio, .foto-personagem') && !botao.onclick) return;
-    if (botao.matches('[data-trilha-liberar], #comm-jogador-reconectar, [data-protecao-testar]')) return;
+    if (botao.matches('[data-trilha-liberar], #comm-jogador-reconectar, [data-defesa-testar]')) return;
 
     // Os handlers da ficha têm prioridade para tocar um som próprio.
     cliqueFichaEmCurso = { evento, somExistente: false };
@@ -3487,14 +3487,17 @@ async function alterarProtecaoFicha(acao, id, dano) {
     if (acao === 'reparar' && !commEhMestre()) throw new Error('Peça ao Mestre para reparar a proteção.');
     await salvarFicha({ silencioso: true, semAlerta: true });
     const dado = acao === 'defesa' ? 1 + Math.floor(Math.random() * 100) : null;
-    if (dado !== null) tocarSomDado();
-    return runTransaction(db, async tx => {
+    const rolagemRef = dado === null ? null : doc(collection(db, 'rolagens'));
+    const autor = usuarioAtual;
+    const mestre = modoAcesso === 'mestre';
+    const { mensagem, rolagem } = await runTransaction(db, async tx => {
         const ficha = (await tx.get(ref)).data();
         fichaPermiteAjusteEmJogo(ficha);
         const protecoes = { ...ficha.protecoesEquipadas };
         const existente = protecoes[id];
         const alteracoes = { protecoesEquipadas: protecoes };
         let mensagem;
+        let rolagem = null;
         if (acao === 'equipar') {
             const area = areaProtecao(id);
             if (existente?.equipada) throw new Error('Esta proteção já está equipada.');
@@ -3532,16 +3535,37 @@ async function alterarProtecaoFicha(acao, id, dano) {
                 ' · D100 ' + dado + ' contra ' + calculo.esquiva.final + '% · Dano ' + dano +
                 ' · PP ' + existente.pp + ' → ' + resultado.ppFinal + ' · PV ' + pv + ' → ' +
                 resultado.pvFinal + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2) + '.';
+            const chance = Math.min(100, Math.max(0, Math.floor(calculo.esquiva.final)));
+            const temaDados = normalizarPerfilDados(ficha.temaDados);
+            rolagem = {
+                remetenteUid: autor.uid,
+                remetenteNome: (mestre ? 'Mestre' : autor.displayName || autor.email?.split('@')[0] || 'Jogador').slice(0, 80),
+                visibilidade: 'privada',
+                allowedUids: [autor.uid],
+                dados: [dado],
+                expressao: `DEF ${chance}%=${chance} ${resultado.sucesso ? 'SUCESSO' : 'FALHA'} 1d100`,
+                detalheCalculo: mensagem,
+                total: dado,
+                criadoEm: serverTimestamp(),
+                fechada: false,
+                fechadaEm: null,
+                fechadaPor: null,
+                ...(temaDados === TEMA_DADOS_PADRAO ? {} : { fichaId: ref.id, temaDados })
+            };
+            tx.set(rolagemRef, rolagem);
         }
         const calculos = auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, Object.keys(alteracoes));
         tx.update(ref, alteracoes);
         if ('pontosVidaAtual' in alteracoes) monitorarPreviaEntrada(tx, ref.id, ficha, alteracoes);
         auditarRegraNaTransacao(tx, ref, [mensagem, ...calculos]);
-        return mensagem;
+        return { mensagem, rolagem };
     });
+    if (rolagem && usuarioAtual?.uid === autor.uid) rolagemMostrarAnimacao({ id: rolagemRef.id, ...rolagem });
+    return mensagem;
 }
 
-const renderizarProtecoes = configurarPainelProtecoes(document.getElementById('painel-protecoes'), {
+const renderizarProtecoes = configurarPainelProtecoes(
+    document.getElementById('painel-protecoes'), document.getElementById('teste-defesa-ficha'), {
     obterDados: () => ({
         catalogo: protecoesCatalogo, protecoes: protecoesEquipadas,
         editavel: fichaRegrasEditavel(), mestre: modoAcesso === 'mestre',
@@ -6559,6 +6583,7 @@ let rolagensPrivadas = new Map();
 let rolagensDoRadio = new Map();
 let rolagemUnsubscribers = [];
 let rolagemAnimacaoAtual = null;
+const rolagensAnimadas = new Set();
 let rolagemThreePromise = null;
 let rolagemThreeAtivo = null;
 let rolagemAtributoPendente = null;
@@ -6918,7 +6943,9 @@ function rolagemMostrarAnimacao(rolagem) {
     const destaqueStatus = document.getElementById('rolagem-status-animacao');
 
     if (!overlay || !palco || !resultado) return;
-    if (rolagem.fechada) return;
+    if (rolagem.fechada || rolagensAnimadas.has(rolagem.id)) return;
+    rolagensAnimadas.add(rolagem.id);
+    if (rolagensAnimadas.size > 150) rolagensAnimadas.delete(rolagensAnimadas.values().next().value);
 
     rolagemLimparDados3D();
     const animacao = Symbol(rolagem.id);
@@ -6937,7 +6964,7 @@ function rolagemMostrarAnimacao(rolagem) {
     const teste = /^([A-Z]+) (\d+(?:,\d+)?)%([+-]\d+)?=(\d+) (SUCESSO|FALHA) 1d100$/i.exec(rolagem.expressao || '');
     if (teste) {
         const [, atributo, base, ajuste, limite] = teste;
-        const nome = { FOR: 'Força', DES: 'Destreza', ESQ: 'Esquiva' }[atributo.toUpperCase()] || atributo;
+        const nome = { FOR: 'Força', DES: 'Destreza', ESQ: 'Esquiva', DEF: 'Defesa' }[atributo.toUpperCase()] || atributo;
         const tipo = document.createElement('p');
         tipo.className = 'rolagem-teste-tipo';
         tipo.textContent = `Teste de ${nome} · D100`;
@@ -6947,6 +6974,12 @@ function rolagemMostrarAnimacao(rolagem) {
         regra.className = 'rolagem-teste-regra';
         regra.textContent = `Para passar, tire ${limite} ou menos.`;
         resultado.append(tipo, total, regra);
+        if (atributo.toUpperCase() === 'DEF' && rolagem.detalheCalculo) {
+            const detalhes = document.createElement('small');
+            detalhes.className = 'rolagem-conta-dados';
+            detalhes.textContent = rolagem.detalheCalculo;
+            resultado.appendChild(detalhes);
+        }
         if (ajuste) {
             const detalhes = document.createElement('small');
             detalhes.className = 'rolagem-conta-dados';
@@ -7335,14 +7368,15 @@ async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = n
     const dadosRef = fichaId ? doc(db, 'fichas', fichaId) : commEhMestre() ? dadosMestreRef : null;
     if (destinatarios.length > 499) throw new Error('Selecione até 499 jogadores por rolagem.');
     if (!dadosRef && !destinatarios.length) {
-        await addDoc(colecao, registro);
-        return;
+        const refCriada = await addDoc(colecao, registro);
+        return { id: refCriada.id, ...registro };
     }
 
     const ref = doc(colecao);
     const horario = Date.now();
     const gravar = async (lote, temaDados = TEMA_DADOS_PADRAO, resultado = registro) => {
-        lote.set(ref, temaDados === TEMA_DADOS_PADRAO ? resultado : { ...resultado, fichaId, temaDados });
+        const dados = temaDados === TEMA_DADOS_PADRAO ? resultado : { ...resultado, fichaId, temaDados };
+        lote.set(ref, dados);
         if (destinatarios.length) {
             const grupo = `rolagem_${ref.id}`;
             const tema = temaDados === TEMA_DADOS_PADRAO ? '' : `\nTema: ${temaDados}`;
@@ -7353,11 +7387,12 @@ async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = n
                     texto, grupo, lote, horario, idMensagem);
             }
         }
+        return { id: ref.id, ...dados };
     };
 
     if (dadosRef) {
         // Registra o perfil selecionado no momento da jogada.
-        await runTransaction(db, async transacao => {
+        return runTransaction(db, async transacao => {
             const preferencias = await transacao.get(dadosRef);
             const ficha = preferencias.data();
             const resultado = { ...registro };
@@ -7401,13 +7436,13 @@ async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = n
                 transacao.update(dadosRef, { movimentoGasto: (ficha.movimentoGasto || 0) + 2 });
                 auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo]);
             }
-            await gravar(transacao, normalizarPerfilDados(ficha?.temaDados), resultado);
+            return gravar(transacao, normalizarPerfilDados(ficha?.temaDados), resultado);
         });
-    } else {
-        const lote = writeBatch(db);
-        await gravar(lote);
-        await lote.commit();
     }
+    const lote = writeBatch(db);
+    const rolagem = await gravar(lote);
+    await lote.commit();
+    return rolagem;
 }
 
 async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtributo = null) {
@@ -7540,7 +7575,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
     botao.textContent = 'ROLANDO...';
 
     try {
-        tocarSomDado();
+        if (cliqueFichaEmCurso) cliqueFichaEmCurso.somExistente = true;
 
         const registro = {
             remetenteUid: usuarioAtual.uid,
@@ -7560,7 +7595,8 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         const areaFichaVisivel = !document.getElementById('area-ficha').classList.contains('hidden');
         const fichaId = areaFichaVisivel && ['dono', 'mestre', 'convidado-editar', 'convidado-visualizar'].includes(modoAcesso)
             ? fichaAtualId : null;
-        await gravarRolagem(registro, fichaId, destinatarios, contextoAtributo);
+        const rolagem = await gravarRolagem(registro, fichaId, destinatarios, contextoAtributo);
+        if (usuarioAtual?.uid === registro.remetenteUid) rolagemMostrarAnimacao(rolagem);
 
         if (formulaSobrescrita === null) {
             campoFormula.value = '';

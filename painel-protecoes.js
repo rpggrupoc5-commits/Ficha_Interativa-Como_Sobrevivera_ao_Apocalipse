@@ -7,14 +7,18 @@ function prepararFoto(foto, item) {
     foto.setAttribute('aria-label', 'Imagem de referência: ' + item.nome);
 }
 
-export function configurarPainelProtecoes(painel, { obterDados, equipar, desequipar, reparar, descontar, defender }) {
+export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, equipar, desequipar, reparar, descontar, defender }) {
     const campo = nome => painel.querySelector(`[data-protecao-${nome}]`);
+    const campoDefesa = nome => painelDefesa.querySelector(`[data-defesa-${nome}]`);
     const catalogo = campo('catalogo');
     const alvo = campo('alvo');
     const dano = campo('dano');
     const retorno = campo('status');
     const adicionar = campo('equipar');
-    const testar = campo('testar');
+    const testar = campoDefesa('testar');
+    const alvoDefesa = campoDefesa('alvo');
+    const danoDefesa = campoDefesa('dano');
+    const retornoDefesa = campoDefesa('status');
     const aplicarDano = campo('descontar');
     const lista = campo('lista');
     const fotoCatalogo = campo('foto');
@@ -33,17 +37,17 @@ export function configurarPainelProtecoes(painel, { obterDados, equipar, desequi
         return controle;
     }
 
-    async function executar(acao) {
+    async function executar(acao, status = retorno) {
         if (ocupado) return;
         ocupado = true;
-        retorno.textContent = 'Aplicando…';
+        status.textContent = 'Aplicando…';
         renderizar();
         try {
-            retorno.textContent = await acao();
+            status.textContent = await acao();
             return true;
         } catch (erro) {
             console.error('Proteção:', erro);
-            retorno.textContent = erro.code === 'permission-denied'
+            status.textContent = erro.code === 'permission-denied'
                 ? 'O Firebase recusou a gravação. Confira com o Mestre se a ficha está liberada para edição.'
                 : erro.message || 'Não foi possível atualizar a proteção.';
             return false;
@@ -55,7 +59,7 @@ export function configurarPainelProtecoes(painel, { obterDados, equipar, desequi
 
     function motivoDefesa(dados) {
         if (!dados.editavel) return 'A ficha está em modo de consulta.';
-        if (!alvo.value) return 'Escolha uma proteção equipada e com PP disponíveis.';
+        if (!alvoDefesa.value) return 'Escolha uma proteção equipada e com PP disponíveis.';
         if (dados.movimento < 2) return 'Você precisa de 2 Pontos de Movimentação para rolar a Defesa.';
         if (!Number.isFinite(dados.chance)) return 'Preencha a Destreza na ficha para calcular a chance de Defesa.';
         if (!String(dados.pvAtual ?? '').trim() || !Number.isFinite(Number(dados.pvAtual)) || Number(dados.pvAtual) < 0) {
@@ -73,12 +77,10 @@ export function configurarPainelProtecoes(painel, { obterDados, equipar, desequi
                 item.pp_max + ' PP', item.penalidade_texto].filter(Boolean).join(' · ');
         }
         adicionar.disabled = !item || !dados.editavel || ocupado;
-        testar.disabled = aplicarDano.disabled = !dados.editavel || !alvo.value || ocupado;
-        const motivo = motivoDefesa(dados);
-        orientacao.textContent = motivo || 'A Defesa rola 1d100. Aplicar dano aos PP desconta somente da proteção, sem rolagem ou gasto de Movimento.';
-        if (alvo.value && dados.editavel && motivo) {
-            orientacao.textContent += ' Você ainda pode aplicar dano diretamente aos PP.';
-        }
+        aplicarDano.disabled = !dados.editavel || !alvo.value || ocupado;
+        testar.disabled = !dados.editavel || !alvoDefesa.value || ocupado;
+        orientacao.textContent = 'O desconto vai até 0 PP, sem gastar Movimentação.';
+        campoDefesa('orientacao').textContent = motivoDefesa(dados);
     }
 
     function criarCartao(item, dados) {
@@ -122,45 +124,49 @@ export function configurarPainelProtecoes(painel, { obterDados, equipar, desequi
             catalogo.replaceChildren(new Option('Escolha uma proteção', ''), ...dados.catalogo.map(item =>
                 new Option(item.nome + ' · ' + areaProtecao(item.id), item.id)));
         }
-        const selecionado = alvo.value;
         const registrados = dados.catalogo.filter(item => dados.protecoes[item.id]);
         const utilizaveis = registrados.filter(item => dados.protecoes[item.id].equipada && dados.protecoes[item.id].pp > 0);
-        alvo.replaceChildren(new Option('Escolha a proteção atingida', ''), ...utilizaveis.map(item => {
-            const protecao = dados.protecoes[item.id];
-            return new Option(item.nome + ' · ' + protecao.pp + '/' + item.pp_max + ' PP', item.id);
-        }));
-        if (utilizaveis.some(item => String(item.id) === selecionado)) alvo.value = selecionado;
-        else if (utilizaveis.length === 1) alvo.value = String(utilizaveis[0].id);
-        if (!utilizaveis.length) alvo.options[0].textContent = 'Nenhuma proteção equipada com PP disponíveis';
+        for (const seletor of [alvo, alvoDefesa]) {
+            const selecionado = seletor.value;
+            const instrucao = utilizaveis.length ? 'Escolha a proteção atingida' : 'Nenhuma proteção equipada com PP disponíveis';
+            seletor.replaceChildren(new Option(instrucao, ''), ...utilizaveis.map(item => {
+                const protecao = dados.protecoes[item.id];
+                return new Option(item.nome + ' · ' + protecao.pp + '/' + item.pp_max + ' PP', item.id);
+            }));
+            if (utilizaveis.some(item => String(item.id) === selecionado)) seletor.value = selecionado;
+            else if (utilizaveis.length === 1) seletor.value = String(utilizaveis[0].id);
+        }
         lista.replaceChildren(...registrados.map(item => criarCartao(item, dados)));
         lista.hidden = registrados.length === 0;
         const chance = Number.isFinite(dados.chance) ? ' · Defesa ' + dados.chance.toLocaleString('pt-BR') + '%' : '';
-        campo('disponivel').textContent = `Movimentação: ${dados.movimento} · Custo da Defesa: 2${chance}`;
+        campoDefesa('disponivel').textContent = `Movimentação: ${dados.movimento} · Custo da Defesa: 2${chance}`;
         renderizarDetalhes(dados);
     }
 
     async function registrarDano(rolar) {
         if (ocupado) return;
+        const status = rolar ? retornoDefesa : retorno;
         if (rolar) {
             const motivo = motivoDefesa(obterDados());
             if (motivo) {
-                retorno.textContent = motivo;
+                status.textContent = motivo;
                 return;
             }
         }
-        const id = Number(alvo.value);
-        const digitado = dano.value;
+        const id = Number((rolar ? alvoDefesa : alvo).value);
+        const entrada = rolar ? danoDefesa : dano;
+        const digitado = entrada.value;
         const valor = Math.abs(Number(digitado));
         if (!digitado || !Number.isSafeInteger(valor) || valor === 0) {
-            retorno.textContent = 'Informe o dano em pontos inteiros. Exemplo: 5.';
-            dano.focus();
+            status.textContent = 'Informe o dano em pontos inteiros. Exemplo: 5.';
+            entrada.focus();
             return;
         }
         const acao = rolar ? defender : descontar;
-        if (await executar(() => acao(id, valor)) && dano.value === digitado) dano.value = '';
+        if (await executar(() => acao(id, valor), status) && entrada.value === digitado) entrada.value = '';
     }
 
-    catalogo.onchange = alvo.onchange = () => renderizarDetalhes();
+    catalogo.onchange = alvo.onchange = alvoDefesa.onchange = () => renderizarDetalhes();
     adicionar.onclick = () => void executar(() => equipar(Number(catalogo.value)));
     testar.onclick = () => void registrarDano(true);
     aplicarDano.onclick = () => void registrarDano(false);
