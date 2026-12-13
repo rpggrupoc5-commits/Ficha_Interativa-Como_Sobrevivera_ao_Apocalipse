@@ -22,7 +22,7 @@ service cloud.firestore {
         'forcaAcao', 'destrezaAcao', 'constituicao', 'inteligencia',
         'percepcao', 'vontade', 'carisma', 'esquiva', 'movimentacao',
         'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude',
-        'diario', 'talentos', 'talentosAdquiridos', 'fotoPersonagem', 'itensMochila',
+        'diario', 'talentos', 'talentosAdquiridos', 'idadeInicialTalentos', 'protecoesEquipadas', 'movimentoGasto', 'fotoPersonagem', 'itensMochila',
         'itensEquipamento', 'armas', 'altura', 'sexo', 'etnia', 'corPele',
         'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc',
         'ultimaAuditoria'
@@ -186,6 +186,23 @@ service cloud.firestore {
           && request.resource.data.quando == request.time
           && request.resource.data.campos is list
           && request.resource.data.imagens is list;
+      }
+
+      match /inspiracoes/{tipo} {
+        function envioValido() {
+          let dados = request.resource.data;
+          return tipo in ['tecnica', 'tatica']
+            && dados.keys().hasOnly(['origem', 'autorUid', 'criadoEm'])
+            && dados.origem is string && dados.origem != fichaId
+            && dados.autorUid == request.auth.uid
+            && dados.criadoEm == request.time
+            && (mestre() || edicaoLiberada(dados.origem))
+            && getAfter(caminhoFicha(dados.origem)).data.movimentoGasto
+              == get(caminhoFicha(dados.origem)).data.get('movimentoGasto', 0) + (tipo == 'tecnica' ? 2 : 3);
+        }
+        allow get: if logado();
+        allow create: if logado() && envioValido();
+        allow delete: if mestre() || edicaoLiberada(fichaId);
       }
 
       match /imagens/{imagemId} {
@@ -459,6 +476,23 @@ service cloud.firestore {
       allow create, update: if mestre()
         && request.resource.data.keys().hasOnly(['temaDados'])
         && perfilDeDadosValido(request.resource.data.temaDados);
+    }
+
+    match /movimentosMesa/{registroId} {
+      function reposicaoValida() {
+        let dados = request.resource.data;
+        return dados.keys().hasOnly(['fichaId', 'personagem', 'fonte', 'autorUid', 'anterior', 'restaurado', 'quando'])
+          && dados.autorUid == request.auth.uid
+          && dados.fichaId is string && existeFicha(dados.fichaId)
+          && (mestre() && dados.fonte == 'Mestre' || edicaoLiberada(dados.fichaId) && dados.fonte == 'Jogador')
+          && dados.personagem is string && dados.personagem.size() <= 120
+          && dados.anterior is number && dados.anterior >= 0
+          && dados.restaurado is number && dados.restaurado >= dados.anterior
+          && dados.quando == request.time
+          && getAfter(caminhoFicha(dados.fichaId)).data.movimentoGasto == 0;
+      }
+      allow read: if logado();
+      allow create: if logado() && reposicaoValida();
     }
 
     match /rolagens/{rolagemId} {
