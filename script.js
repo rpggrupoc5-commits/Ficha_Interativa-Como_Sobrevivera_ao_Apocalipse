@@ -1,7 +1,7 @@
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, preservarProtecoesNoInventario, planejarPosicaoProtecao } from './regras-defesa.js?v=rolar-defesa';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=rolar-defesa';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
-import { configurarPainelTalentos, configurarTalentosManuais } from './painel-talentos.js?v=medicina-talentos-contraste';
+import { configurarPainelTalentos, configurarTalentosManuais } from './painel-talentos.js?v=resultado-lateral-esquiva';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=2';
@@ -3293,8 +3293,10 @@ async function atualizarTalentoFicha({ id, escolha, removerId }) {
     const ref = doc(db, 'fichas', fichaAtualId);
     const historico = doc(collection(ref, 'historicoEdicoes'));
     const compraId = crypto.randomUUID();
+    const registrosNaTela = talentosAdquiridos;
     await salvarFicha({ silencioso: true, semAlerta: true });
-    return runTransaction(db, async tx => {
+    if (fichaAtualId !== ref.id || usuarioAtual?.uid !== autorUid) throw new Error('A ficha ativa mudou. Abra a ficha novamente.');
+    const { mensagem, atualizados, idadeInicialSalva } = await runTransaction(db, async tx => {
         const ficha = (await tx.get(ref)).data();
         if (!ficha) throw new Error('Ficha indisponível.');
         if (ficha.edicaoBloqueada && modoAcesso !== 'mestre') throw new Error('A edição desta ficha está bloqueada.');
@@ -3328,8 +3330,14 @@ async function atualizarTalentoFicha({ id, escolha, removerId }) {
         const campos = [mensagem, ...auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, ['talentosAdquiridos'])];
         tx.update(ref, alteracoes);
         tx.set(historico, { campos, imagens: [], autorUid, quando: serverTimestamp() });
-        return mensagem;
+        return { mensagem, atualizados, idadeInicialSalva: alteracoes.idadeInicialTalentos ?? ficha.idadeInicialTalentos ?? null };
     });
+    if (fichaAtualId === ref.id && usuarioAtual?.uid === autorUid && talentosAdquiridos === registrosNaTela) {
+        talentosAdquiridos = atualizados;
+        idadeInicialTalentos = idadeInicialSalva;
+        aplicarModificadoresSaude();
+    }
+    return mensagem;
 }
 
 const editorTalentosManuais = configurarTalentosManuais(
