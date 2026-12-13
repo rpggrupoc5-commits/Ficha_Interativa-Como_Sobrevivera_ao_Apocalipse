@@ -3374,7 +3374,7 @@ async function reporMovimentoFicha(ref) {
         const capacidade = calcularRegrasDaFicha(ficha).movimentacao;
         if (capacidade.final === null) throw new Error('Preencha o Movimento da ficha.');
         const anterior = pontosMovimentoRestantes(capacidade.final, ficha.movimentoGasto);
-        tx.update(ref, { movimentoGasto: 0 });
+        tx.update(ref, { movimentoGasto: 0, movimentoReposicaoId: movimentoRef.id });
         tx.set(movimentoRef, {
             fichaId: ref.id, personagem: String(ficha.nome || 'Personagem').slice(0, 120),
             fonte: commEhMestre() ? 'Mestre' : 'Jogador',

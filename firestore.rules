@@ -22,7 +22,7 @@ service cloud.firestore {
         'forcaAcao', 'destrezaAcao', 'constituicao', 'inteligencia',
         'percepcao', 'vontade', 'carisma', 'esquiva', 'movimentacao',
         'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude',
-        'diario', 'talentos', 'talentosAdquiridos', 'idadeInicialTalentos', 'protecoesEquipadas', 'movimentoGasto', 'fotoPersonagem', 'itensMochila',
+        'diario', 'talentos', 'talentosAdquiridos', 'idadeInicialTalentos', 'protecoesEquipadas', 'movimentoGasto', 'movimentoReposicaoId', 'fotoPersonagem', 'itensMochila',
         'itensEquipamento', 'armas', 'altura', 'sexo', 'etnia', 'corPele',
         'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc',
         'ultimaAuditoria'
@@ -93,6 +93,20 @@ service cloud.firestore {
           'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude'
         ])
         || (existsAfter(previa) && espelhoValido(getAfter(previa).data, request.resource.data));
+    }
+
+    function preservarRegistroDeReposicao(fichaId) {
+      let atual = resource.data.get('movimentoGasto', 0);
+      let novo = request.resource.data.get('movimentoGasto', 0);
+      let registroId = request.resource.data.get('movimentoReposicaoId', '_sem_reposicao_');
+      let caminho = /databases/$(database)/documents/movimentosMesa/$(registroId);
+      return novo is int && novo >= 0
+        && ((novo >= atual && registroId == resource.data.get('movimentoReposicaoId', '_sem_reposicao_'))
+          || (novo == 0 && registroId != '_sem_reposicao_'
+            && existsAfter(caminho)
+            && getAfter(caminho).data.fichaId == fichaId
+            && getAfter(caminho).data.autorUid == request.auth.uid
+            && getAfter(caminho).data.quando == request.time));
     }
 
     function podeAcessarFicha(fichaId) {
@@ -174,7 +188,9 @@ service cloud.firestore {
 
       allow update: if mestre()
         || (edicaoLiberada(fichaId) && preservarPrevia(fichaId)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha()));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha())
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['movimentoGasto', 'movimentoReposicaoId'])
+              || preservarRegistroDeReposicao(fichaId)));
 
       allow delete: if mestre();
 
@@ -489,7 +505,8 @@ service cloud.firestore {
           && dados.anterior is number && dados.anterior >= 0
           && dados.restaurado is number && dados.restaurado >= dados.anterior
           && dados.quando == request.time
-          && getAfter(caminhoFicha(dados.fichaId)).data.movimentoGasto == 0;
+          && getAfter(caminhoFicha(dados.fichaId)).data.movimentoGasto == 0
+          && getAfter(caminhoFicha(dados.fichaId)).data.movimentoReposicaoId == registroId;
       }
       allow read: if logado();
       allow create: if logado() && reposicaoValida();
