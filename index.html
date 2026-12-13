@@ -3184,7 +3184,10 @@
                                                 <label>Dano recebido<input type="number" step="1" inputmode="numeric" placeholder="Ex.: 5" data-defesa-dano required></label>
                                             </div>
                                             <p data-defesa-orientacao></p>
-                                            <button type="button" class="btn-metal rounded px-3 py-2" data-defesa-testar disabled>Rolar Defesa · D100</button>
+                                            <div class="flex flex-wrap gap-2">
+                                                <button type="button" class="btn-metal rounded px-3 py-2" data-defesa-testar disabled>Rolar Defesa · D100</button>
+                                                <button type="button" class="btn-metal rounded px-3 py-2" data-defesa-descontar disabled>Aplicar dano aos PP</button>
+                                            </div>
                                             <p data-defesa-status role="status"></p>
                                         </div>
                                     </details>
@@ -3553,7 +3556,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=referencias-equipamento"
+    <script type="module" src="script.js?v=protecao-dano-reparo"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

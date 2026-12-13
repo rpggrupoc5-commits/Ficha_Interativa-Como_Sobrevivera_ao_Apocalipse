@@ -1,4 +1,4 @@
-import { areaProtecao } from './regras-defesa.js?v=controle-pp';
+import { areaProtecao } from './regras-defesa.js?v=repor-pp';
 
 const GRADE_REFERENCIA = 4;
 let carregarArte;
@@ -49,6 +49,7 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
     const alvoDefesa = campoDefesa('alvo');
     const danoDefesa = campoDefesa('dano');
     const retornoDefesa = campoDefesa('status');
+    const danoDiretoDefesa = campoDefesa('descontar');
     const aplicarDano = campo('descontar');
     const lista = campo('lista');
     const fotoCatalogo = campo('foto');
@@ -108,7 +109,7 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         }
         adicionar.disabled = !item || !dados.editavel || ocupado;
         aplicarDano.disabled = !dados.editavel || !alvo.value || ocupado;
-        testar.disabled = !dados.editavel || !alvoDefesa.value || ocupado;
+        testar.disabled = danoDiretoDefesa.disabled = !dados.editavel || !alvoDefesa.value || ocupado;
         orientacao.textContent = 'O desconto vai até 0 PP, sem gastar Movimentação.';
         campoDefesa('orientacao').textContent = motivoDefesa(dados);
     }
@@ -138,8 +139,8 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
             remover.disabled = ocupado;
             acoes.append(remover);
         }
-        if (dados.mestre && protecao.pp < item.pp_max) {
-            const consertar = botao('Reparar', () => void executar(() => reparar(item.id)));
+        if (dados.editavel && protecao.pp < item.pp_max) {
+            const consertar = botao('Restaurar PP', () => void executar(() => reparar(item.id)));
             consertar.disabled = ocupado;
             acoes.append(consertar);
         }
@@ -149,12 +150,16 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
 
     function renderizar() {
         const dados = obterDados();
-        if (catalogoAnterior !== dados.catalogo) {
-            catalogoAnterior = dados.catalogo;
-            catalogo.replaceChildren(new Option('Escolha uma proteção', ''), ...dados.catalogo.map(item =>
+        const registrados = dados.catalogo.filter(item => dados.protecoes[item.id]?.equipada);
+        const disponiveis = dados.catalogo.filter(item => !dados.protecoes[item.id]?.equipada);
+        const assinatura = disponiveis.map(item => item.id).join(',');
+        if (catalogoAnterior !== assinatura) {
+            catalogoAnterior = assinatura;
+            const selecionado = catalogo.value;
+            catalogo.replaceChildren(new Option(disponiveis.length ? 'Escolha uma proteção' : 'Nenhuma proteção disponível', ''), ...disponiveis.map(item =>
                 new Option(item.nome + ' · ' + areaProtecao(item.id), item.id)));
+            if (disponiveis.some(item => String(item.id) === selecionado)) catalogo.value = selecionado;
         }
-        const registrados = dados.catalogo.filter(item => dados.protecoes[item.id]);
         const utilizaveis = registrados.filter(item => dados.protecoes[item.id].equipada && dados.protecoes[item.id].pp > 0);
         for (const seletor of [alvo, alvoDefesa]) {
             const selecionado = seletor.value;
@@ -173,9 +178,9 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         renderizarDetalhes(dados);
     }
 
-    async function registrarDano(rolar) {
+    async function registrarDano(rolar, naFicha = rolar) {
         if (ocupado) return;
-        const status = rolar ? retornoDefesa : retorno;
+        const status = naFicha ? retornoDefesa : retorno;
         if (rolar) {
             const motivo = motivoDefesa(obterDados());
             if (motivo) {
@@ -183,8 +188,8 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
                 return;
             }
         }
-        const id = Number((rolar ? alvoDefesa : alvo).value);
-        const entrada = rolar ? danoDefesa : dano;
+        const id = Number((naFicha ? alvoDefesa : alvo).value);
+        const entrada = naFicha ? danoDefesa : dano;
         const digitado = entrada.value;
         const valor = Math.abs(Number(digitado));
         if (!digitado || !Number.isSafeInteger(valor) || valor === 0) {
@@ -197,8 +202,23 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
     }
 
     catalogo.onchange = alvo.onchange = alvoDefesa.onchange = () => renderizarDetalhes();
-    adicionar.onclick = () => void executar(() => equipar(Number(catalogo.value)));
+    adicionar.onclick = async () => {
+        const itemId = Number(catalogo.value);
+        if (await executar(() => equipar(itemId))) {
+            catalogo.value = '';
+            renderizarDetalhes();
+        }
+    };
     testar.onclick = () => void registrarDano(true);
     aplicarDano.onclick = () => void registrarDano(false);
+    danoDiretoDefesa.onclick = () => void registrarDano(false, true);
+    for (const [entrada, naFicha] of [[dano, false], [danoDefesa, true]]) {
+        entrada.addEventListener('keydown', evento => {
+            if (evento.key !== 'Enter') return;
+            evento.preventDefault();
+            const botaoDano = naFicha ? danoDiretoDefesa : aplicarDano;
+            if (!botaoDano.disabled) botaoDano.click();
+        });
+    }
     return renderizar;
 }
