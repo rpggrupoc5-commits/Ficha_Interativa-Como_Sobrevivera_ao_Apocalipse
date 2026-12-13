@@ -994,7 +994,26 @@
         #talento-esquiva { accent-color:#556b2f; }
 
         .ajustes-saude-atributo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3rem; min-width: 0; }
-        .ajustes-saude-atributo[hidden], .pv-ferimentos[hidden] { display: none; }
+        .ajustes-saude-atributo[hidden], .pv-ferimentos[hidden], .saude-intensidade[hidden], .movimento-zero[hidden] { display: none; }
+        .saude-intensidades { display: grid; gap: .4rem; }
+        .saude-intensidade { display: grid; grid-template-columns: 1fr minmax(0, 1.55fr); gap: .4rem; align-items: center; font-family: Oswald, sans-serif; font-size: .9rem; }
+        .saude-intensidade select { width: 100%; min-width: 0; padding: .35rem; border: 1px solid #827354; border-radius: .35rem; background: #181d16; color: #f4ead2; }
+        .ajustes-saude-atributo .ajuste-saude-resumo { flex: 0 0 100%; border: 0; padding-inline: 0; font-weight: 700; }
+        .movimento-zero { grid-column: 1 / -1; color: #ffbaad; font-weight: 700; }
+        .rolagens-atributo-duplas { display: grid; gap: .25rem; min-width: 0; }
+        .rolagens-atributo-duplas .rolagem-atributo-trigger { min-height: 2rem; }
+        .movimento-turno { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
+        .movimento-turno[hidden] { display: none; }
+        .movimento-turno details, .movimento-turno p:not(:empty) { flex: 0 0 100%; }
+        .protecoes-corpo { display: grid; gap: .55rem; padding: .75rem; }
+        .protecoes-corpo li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+        .rolagem-atributo-card label[hidden] { display: none; }
+        #talentos.talentos-catalogo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding: .75rem; color: var(--abrigo-tinta, #f4ead2); }
+        .talentos-catalogo label { display: grid; gap: .3rem; }
+        .talentos-catalogo [hidden] { display: none; }
+        .talentos-catalogo select, .talentos-catalogo input { min-width: 0; width: 100%; }
+        .talentos-catalogo [data-talentos-adquiridos] { display: grid; gap: .45rem; }
+        .talentos-catalogo [data-talentos-adquiridos] li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
         .ajustes-saude-atributo > span { padding: .15rem .45rem; border: 1px solid currentColor; border-radius: .35rem; font-size: .8rem; line-height: 1.25; overflow-wrap: anywhere; }
         .ajuste-saude-negativo { color: #ffb4a5; background: #412019; }
         .ajuste-saude-positivo { color: #c8eda3; background: #26391e; }
@@ -2599,7 +2618,7 @@
                     </div>
                 </section>
                 <section class="gm-tab-panel" id="gm-painel-jogadores" aria-label="Jogadores" hidden>
-                <div class="gm-dashboard-cards-title gm-players-title"><h2 class="fonte-titulo">Fichas e PDMs</h2><button id="btn-criar-pdm-dashboard" class="fonte-titulo text-xl px-4 py-2 rounded btn-perigo w-full md:w-auto">+ CRIAR PDM</button></div>
+                <div class="gm-dashboard-cards-title gm-players-title"><h2 class="fonte-titulo">Fichas e PDMs</h2><button type="button" id="btn-gm-novo-turno" class="btn-metal rounded px-4 py-2">Novo turno para todos</button><button id="btn-criar-pdm-dashboard" class="fonte-titulo text-xl px-4 py-2 rounded btn-perigo w-full md:w-auto">+ CRIAR PDM</button></div>
                 <section id="gm-controles-entrada" class="gm-dashboard-card mb-4 rounded-lg p-3" aria-labelledby="entrada-fichas-titulo" hidden>
                     <h3 id="entrada-fichas-titulo" class="fonte-titulo text-xl">Abertura das fichas</h3>
                     <label class="mt-2 flex items-center gap-2">
@@ -2615,6 +2634,8 @@
                     </div>
                     <p id="edicao-fichas-lote-status" class="mt-2 text-sm" role="status"></p>
                 </section>
+                <p id="gm-novo-turno-status" role="status"></p>
+                <details class="gm-ficha-controle"><summary>Reposições de movimento da mesa</summary><ul class="gm-ficha-controle-corpo" data-movimentos-mesa></ul></details>
                 <div id="cards-mestre" class="gm-dashboard-cards"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando fichas...</p></div>
                 <section class="gm-dashboard-card gm-dashboard-accounts mb-8 rounded-lg border-2 border-[#3a2517] bg-black/5 p-3 md:p-4">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-[#3a2517] pb-2">
@@ -3032,6 +3053,7 @@
                                     <label class="pv-estado pv-estado-veneno"><input type="checkbox" id="pv-envenenado"><span><i class="fa-solid fa-skull-crossbones" aria-hidden="true"></i> Envenenado</span></label>
                                     <label class="pv-estado pv-estado-doente"><input type="checkbox" id="pv-doente"><span><i class="fa-solid fa-virus" aria-hidden="true"></i> Doente</span></label>
                                 </div>
+                                <div id="pv-intensidades" class="saude-intensidades"></div>
                             </div>
                         </section>
                         <section id="abrigo-radio" class="abrigo-radio" aria-label="Rádio">
@@ -3076,12 +3098,12 @@
 
                                     <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                         <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-hand-fist"></i></div> FORÇA</span>
-                                        <input type="number" id="forca" aria-describedby="ajustes-saude-forca" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="forca-acao" aria-describedby="ajustes-saude-forca" class="input-campo text-center" readonly><span>%</span></span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força AÇÃO%" data-dado="100" data-valor-id="forca-acao" data-percentual="true" aria-label="Rolar d100 de Força AÇÃO%">D100</button>
+                                        <input type="number" id="forca" aria-describedby="ajustes-saude-forca" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="forca-acao" aria-describedby="ajustes-saude-forca" class="input-campo text-center" readonly><span>%</span></span><span class="rolagens-atributo-duplas"><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força AÇÃO%" data-dado="100" data-valor-id="forca-acao" data-percentual="true" aria-label="Rolar d100 de Força AÇÃO%">D100</button><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força" data-dado="20" data-valor-id="forca" aria-label="Rolar d20 de Força">D20</button></span>
                                         <div id="ajustes-saude-forca" class="ajustes-saude-atributo" data-ajustes-saude="forca forca-acao" hidden></div>
                                     </div>
                                     <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
                                         <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-crosshairs"></i></div> DESTREZA</span>
-                                        <input type="number" id="destreza" aria-describedby="ajustes-saude-destreza" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="destreza-acao" aria-describedby="ajustes-saude-destreza" class="input-campo text-center" readonly><span>%</span></span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza AÇÃO%" data-dado="100" data-valor-id="destreza-acao" data-percentual="true" aria-label="Rolar d100 de Destreza AÇÃO%">D100</button>
+                                        <input type="number" id="destreza" aria-describedby="ajustes-saude-destreza" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="destreza-acao" aria-describedby="ajustes-saude-destreza" class="input-campo text-center" readonly><span>%</span></span><span class="rolagens-atributo-duplas"><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza AÇÃO%" data-dado="100" data-valor-id="destreza-acao" data-percentual="true" aria-label="Rolar d100 de Destreza AÇÃO%">D100</button><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza" data-dado="20" data-valor-id="destreza" aria-label="Rolar d20 de Destreza">D20</button></span>
                                         <div id="ajustes-saude-destreza" class="ajustes-saude-atributo" data-ajustes-saude="destreza destreza-acao" hidden></div>
                                     </div>
                                     <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
@@ -3111,7 +3133,7 @@
                                     </div>
                                 </div>
                                 <div class="bg-black/10 p-3 md:p-4 mt-auto linha-esquiva grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center font-bold text-[#1a110a] border-t-2 border-[#3a2517] fonte-papel">
-                                    <div class="esquiva-label flex flex-col items-start text-sm min-w-0"><div class="flex items-center gap-2"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA: <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details></div><label class="talento-esquiva inline-flex items-center gap-1 cursor-pointer text-sm leading-snug max-w-full"><input type="checkbox" id="talento-esquiva" class="h-4 w-4"><span>Talento Esquiva Aprimorada?</span></label></div>
+                                    <div class="esquiva-label flex flex-col items-start text-sm min-w-0"><div class="flex items-center gap-2"><i class="fa-solid fa-person-running text-lg"></i> ESQUIVA: <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details></div><span id="talento-esquiva" class="text-sm leading-snug" hidden>Esquiva Aprimorada ativa</span></div>
                                     <span></span>
                                     <span class="esquiva-percentual"><input type="number" id="esquiva" aria-describedby="ajustes-saude-esquiva" class="input-campo" step="any" readonly aria-label="Valor calculado da Esquiva"><span>%</span></span>
                                     <button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="ESQ" data-rotulo="Esquiva" data-dado="100" data-valor-id="esquiva" data-percentual="true" aria-label="Rolar d100 de Esquiva">D100</button>
@@ -3120,7 +3142,21 @@
                                     <input type="number" id="movimentacao" aria-describedby="ajustes-saude-movimentacao" value="6" class="input-campo text-center">
                                     <span></span>
                                     <span></span>
+                                    <div class="movimento-turno">
+                                        <span>Movimentação no turno <strong id="pontos-movimento-restantes">—</strong></span>
+                                        <button type="button" id="btn-novo-turno-ficha" class="btn-metal rounded px-3 py-2">Novo turno</button>
+                                        <p id="novo-turno-ficha-status" role="status"></p>
+                                        <details><summary>Reposições de movimento da mesa</summary><ul data-movimentos-mesa></ul></details>
+                                    </div>
+                                    <details id="inspiracao-ficha" class="movimento-turno" hidden>
+                                        <summary>Inspirar aliado</summary>
+                                        <label>Talento<select id="inspiracao-tipo" class="input-campo"></select></label>
+                                        <label>Aliado<select id="inspiracao-alvo" class="input-campo"></select></label>
+                                        <button type="button" id="inspiracao-enviar" class="btn-metal rounded px-3 py-2">Inspirar</button>
+                                        <p id="inspiracao-status" role="status"></p>
+                                    </details>
                                     <div id="ajustes-saude-movimentacao" class="ajustes-saude-atributo" data-ajustes-saude="movimentacao" hidden></div>
+                                    <p id="movimento-zero" class="movimento-zero" role="status" hidden>Movimento 0. O personagem está sem capacidade de se mover.</p>
                                 </div>
 
                                 <div id="condicoes-saude-painel" class="condicao-saude mx-3 mb-3 md:mx-4 md:mb-4 rounded-lg border-2 border-[#704b28] bg-black/10 p-3 md:p-4 text-[#1a110a] fonte-papel">
@@ -3148,6 +3184,21 @@
                                     <div class="slot-vazio slot-mao-secundaria rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" data-abrigo-slot="MÃO SECUNDÁRIA" onclick="upload(this)"><i class="fa-solid fa-gun text-2xl mb-1 opacity-50"></i>MÃO SECUNDÁRIA</div>
                                     <div class="slot-vazio slot-botas rounded text-xs font-bold text-[#1a110a] text-center flex flex-col justify-end pb-2" data-abrigo-slot="BOTAS" onclick="upload(this)"><i class="fa-solid fa-shoe-prints text-2xl mb-1 opacity-50"></i>BOTAS</div>
                                 </div>
+                                <details class="cofre-panel ficha-recolhivel" id="painel-protecoes">
+                                    <summary>Armaduras e EPIs</summary>
+                                    <div class="talentos-catalogo protecoes-corpo">
+                                        <label>Catálogo de proteção<select class="input-campo" data-protecao-catalogo></select></label>
+                                        <p data-protecao-detalhes></p>
+                                        <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-equipar disabled>Equipar proteção</button>
+                                        <ul data-protecao-lista></ul>
+                                        <h4>Teste de Defesa</h4>
+                                        <p data-protecao-disponivel></p>
+                                        <label>Proteção<select class="input-campo" data-protecao-alvo></select></label>
+                                        <label>Dano recebido<input type="number" step="1" min="0" inputmode="numeric" class="input-campo" data-protecao-dano required></label>
+                                        <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-testar disabled>Teste de Defesa</button>
+                                        <p data-protecao-status role="status"></p>
+                                    </div>
+                                </details>
                                 <details class="cofre-panel ficha-recolhivel">
                                     <summary class="fonte-titulo text-lg"><span><i class="fa-solid fa-vault mr-2" aria-hidden="true"></i>COFRE DE ARMAZENAMENTO</span></summary>
                                     <p class="text-xs mb-2">12 espaços · itens guardados não contam como peso carregado.</p>
@@ -3205,8 +3256,24 @@
                             <details data-abrigo-open class="painel-papel painel-talentos ficha-recolhivel">
                                 <summary class="titulo-painel">TALENTOS</summary>
                                 <div class="p-3 md:p-4">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 fonte-papel font-bold" id="talentos"></div>
-                                    <button type="button" id="adicionar-talento" class="btn-metal mt-4 px-4 py-2 rounded font-bold">+ ADICIONAR TALENTO</button>
+                                    <div class="talentos-catalogo" id="talentos">
+                                        <p data-talentos-saldo></p>
+                                        <label>Catálogo<select data-talentos-catalogo class="input-campo"></select></label>
+                                        <div data-talentos-detalhes hidden>
+                                            <p><strong>Custo</strong> <span data-talentos-custo></span></p>
+                                            <p><strong>Aplicação</strong> <span data-talentos-aplicacao></span></p>
+                                            <p><strong>Benefício</strong> <span data-talentos-beneficio></span></p>
+                                            <p><strong>Pré-requisito</strong> <span data-talentos-requisito></span></p>
+                                        </div>
+                                        <label hidden>Escolha<select data-talentos-escolha class="input-campo"></select></label>
+                                        <label hidden>Idioma<input type="text" maxlength="80" data-talentos-idioma class="input-campo"></label>
+                                        <button type="button" class="btn-metal rounded px-3 py-2" data-talentos-comprar disabled>Adquirir talento</button>
+                                        <p data-talentos-status role="status"></p>
+                                        <h4>Talentos adquiridos</h4>
+                                        <p data-talentos-vazio>Nenhum talento adquirido pelo catálogo.</p>
+                                        <ul data-talentos-adquiridos></ul>
+                                        <details hidden><summary>Talentos da ficha anterior</summary><ul data-talentos-anteriores></ul></details>
+                                    </div>
                                 </div>
                             </details>
                         </section>
@@ -3390,7 +3457,19 @@
                 <button id="rolagem-atributo-fechar" type="button" class="botao-fechar" aria-label="Fechar teste de atributo" title="Fechar teste de atributo"></button>
             </div>
             <p id="rolagem-atributo-instrucao" class="text-sm text-amber-100/80"></p>
-            <label class="flex flex-col gap-2 text-sm"><span>Adicione bônus ou penalidades ao teste!</span>
+            <label class="flex flex-col gap-2 text-sm" hidden>Dificuldade
+                <input id="rolagem-atributo-dificuldade" class="rolagem-atributo-bonus" type="number" step="1" inputmode="numeric" required>
+            </label>
+            <label class="flex flex-col gap-2 text-sm" hidden>Talento aplicável
+                <select id="rolagem-atributo-talento" class="rolagem-atributo-bonus"></select>
+            </label>
+            <label class="flex flex-col gap-2 text-sm" hidden>Categoria do ataque
+                <select id="rolagem-atributo-arma" class="rolagem-atributo-bonus"></select>
+            </label>
+            <label class="flex items-center gap-2 text-sm" hidden>
+                <input id="rolagem-atributo-rajada" type="checkbox"> Dividir tiros entre alvos
+            </label>
+            <label class="flex flex-col gap-2 text-sm"><span>Bônus ou penalidade extra</span>
                 <input id="rolagem-atributo-bonus" class="rolagem-atributo-bonus" type="number" step="1" inputmode="numeric">
             </label>
             <div class="flex justify-end gap-2 pt-2">
@@ -3413,7 +3492,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=som-ficha-contraste-arsenal"
+    <script type="module" src="script.js?v=regras-livro-2"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

@@ -22,7 +22,7 @@ service cloud.firestore {
         'forcaAcao', 'destrezaAcao', 'constituicao', 'inteligencia',
         'percepcao', 'vontade', 'carisma', 'esquiva', 'movimentacao',
         'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude',
-        'diario', 'talentos', 'fotoPersonagem', 'itensMochila',
+        'diario', 'talentos', 'talentosAdquiridos', 'idadeInicialTalentos', 'protecoesEquipadas', 'movimentoGasto', 'movimentoReposicaoId', 'fotoPersonagem', 'itensMochila',
         'itensEquipamento', 'armas', 'altura', 'sexo', 'etnia', 'corPele',
         'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc',
         'ultimaAuditoria'
@@ -93,6 +93,20 @@ service cloud.firestore {
           'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude'
         ])
         || (existsAfter(previa) && espelhoValido(getAfter(previa).data, request.resource.data));
+    }
+
+    function preservarRegistroDeReposicao(fichaId) {
+      let atual = resource.data.get('movimentoGasto', 0);
+      let novo = request.resource.data.get('movimentoGasto', 0);
+      let registroId = request.resource.data.get('movimentoReposicaoId', '_sem_reposicao_');
+      let caminho = /databases/$(database)/documents/movimentosMesa/$(registroId);
+      return novo is int && novo >= 0
+        && ((novo >= atual && registroId == resource.data.get('movimentoReposicaoId', '_sem_reposicao_'))
+          || (novo == 0 && registroId != '_sem_reposicao_'
+            && existsAfter(caminho)
+            && getAfter(caminho).data.fichaId == fichaId
+            && getAfter(caminho).data.autorUid == request.auth.uid
+            && getAfter(caminho).data.quando == request.time));
     }
 
     function podeAcessarFicha(fichaId) {
@@ -174,18 +188,37 @@ service cloud.firestore {
 
       allow update: if mestre()
         || (edicaoLiberada(fichaId) && preservarPrevia(fichaId)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha()));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha())
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['movimentoGasto', 'movimentoReposicaoId'])
+              || preservarRegistroDeReposicao(fichaId)));
 
       allow delete: if mestre();
 
       match /historicoEdicoes/{registroId} {
         allow read, delete: if mestre();
-        allow create: if logado() && edicaoLiberada(fichaId)
+        allow create: if logado() && (mestre() || edicaoLiberada(fichaId))
           && request.resource.data.keys().hasOnly(['autorUid', 'quando', 'campos', 'imagens'])
           && request.resource.data.autorUid == request.auth.uid
           && request.resource.data.quando == request.time
           && request.resource.data.campos is list
           && request.resource.data.imagens is list;
+      }
+
+      match /inspiracoes/{tipo} {
+        function envioValido() {
+          let dados = request.resource.data;
+          return tipo in ['tecnica', 'tatica']
+            && dados.keys().hasOnly(['origem', 'autorUid', 'criadoEm'])
+            && dados.origem is string && dados.origem != fichaId
+            && dados.autorUid == request.auth.uid
+            && dados.criadoEm == request.time
+            && (mestre() || edicaoLiberada(dados.origem))
+            && getAfter(caminhoFicha(dados.origem)).data.movimentoGasto
+              == get(caminhoFicha(dados.origem)).data.get('movimentoGasto', 0) + (tipo == 'tecnica' ? 2 : 3);
+        }
+        allow get: if logado();
+        allow create: if logado() && envioValido();
+        allow delete: if mestre() || edicaoLiberada(fichaId);
       }
 
       match /imagens/{imagemId} {
@@ -461,6 +494,43 @@ service cloud.firestore {
         && perfilDeDadosValido(request.resource.data.temaDados);
     }
 
+    function participanteDaMesa() {
+      let membro = /databases/$(database)/documents/participantesMesa/$(request.auth.uid);
+      return exists(membro) && participanteVinculado(request.auth.uid, get(membro).data.fichaId);
+    }
+
+    function participanteVinculado(uid, fichaId) {
+      return fichaId is string && existeFicha(fichaId)
+        && get(caminhoFicha(fichaId)).data.get('proprietarioUid', '') == uid
+        && get(caminhoFicha(fichaId)).data.get('tipo', 'jogador') != 'pdm';
+    }
+
+    match /participantesMesa/{uid} {
+      allow get: if mestre() || (logado() && request.auth.uid == uid);
+      allow list, delete: if mestre();
+      allow create, update: if mestre()
+        && request.resource.data.keys().hasOnly(['fichaId'])
+        && participanteVinculado(uid, request.resource.data.fichaId);
+    }
+
+    match /movimentosMesa/{registroId} {
+      function reposicaoValida() {
+        let dados = request.resource.data;
+        return dados.keys().hasOnly(['fichaId', 'personagem', 'fonte', 'autorUid', 'anterior', 'restaurado', 'quando'])
+          && dados.autorUid == request.auth.uid
+          && dados.fichaId is string && existeFicha(dados.fichaId)
+          && (mestre() && dados.fonte == 'Mestre' || edicaoLiberada(dados.fichaId) && dados.fonte == 'Jogador')
+          && dados.personagem is string && dados.personagem.size() <= 120
+          && dados.anterior is number && dados.anterior >= 0
+          && dados.restaurado is number && dados.restaurado >= dados.anterior
+          && dados.quando == request.time
+          && getAfter(caminhoFicha(dados.fichaId)).data.movimentoGasto == 0
+          && getAfter(caminhoFicha(dados.fichaId)).data.movimentoReposicaoId == registroId;
+      }
+      allow read: if mestre() || (logado() && participanteDaMesa());
+      allow create: if logado() && reposicaoValida();
+    }
+
     match /rolagens/{rolagemId} {
       function temaDaFichaValido() {
         let dados = request.resource.data;
@@ -490,7 +560,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'remetenteUid', 'remetenteNome', 'visibilidade', 'allowedUids',
           'dados', 'expressao', 'total', 'criadoEm', 'fechada', 'fechadaEm', 'fechadaPor',
-          'fichaId', 'temaDados'
+          'fichaId', 'temaDados', 'detalheCalculo'
         ])
         && request.resource.data.keys().hasAll([
           'remetenteUid', 'remetenteNome', 'visibilidade', 'allowedUids',
@@ -509,6 +579,8 @@ service cloud.firestore {
         && request.resource.data.expressao is string
         && request.resource.data.expressao.size() > 0
         && request.resource.data.expressao.size() <= 50
+        && request.resource.data.get('detalheCalculo', '') is string
+        && request.resource.data.get('detalheCalculo', '').size() <= 500
         && request.resource.data.total is int
         && request.resource.data.criadoEm is timestamp
         && request.resource.data.fechada == false

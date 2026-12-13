@@ -1,0 +1,917 @@
+{
+  "versao": "1.0",
+  "pontos_iniciais_adulto_nivel_1": 6,
+  "pontos_por_nivel": 2,
+  "total_talentos": 101,
+  "talentos": [
+    {
+      "id": 1,
+      "nome": "Pistolas e Revólveres",
+      "custo": 1,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com pistolas e revólveres (AÇÃO% de Destreza)",
+      "bonus": "Usa a AÇÃO% normal, sem a penalidade de -10% de quem não tem treinamento. Não altera dano, tiros nem custo de Movimentação.",
+      "pre_requisito": null
+    },
+    {
+      "id": 2,
+      "nome": "Submetralhadoras",
+      "custo": 1,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com submetralhadoras (AÇÃO% de Destreza)",
+      "bonus": "Usa a AÇÃO% normal, sem a penalidade de -10% sem treinamento. Para distribuir tiros entre alvos, precisa também de Rajada Fixa.",
+      "pre_requisito": null
+    },
+    {
+      "id": 3,
+      "nome": "Espingardas",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com espingardas semiautomáticas e automáticas (AÇÃO% de Destreza)",
+      "bonus": "Usa a AÇÃO% normal, sem a penalidade de -15% sem treinamento.",
+      "pre_requisito": null
+    },
+    {
+      "id": 4,
+      "nome": "Carabinas e Rifles de Caça",
+      "custo": 1,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com carabinas e rifles de caça (AÇÃO% de Destreza)",
+      "bonus": "Usa a AÇÃO% normal, sem a penalidade de -10% sem treinamento.",
+      "pre_requisito": null
+    },
+    {
+      "id": 5,
+      "nome": "Rifles de Precisão",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com rifles de precisão (AÇÃO% de Destreza)",
+      "bonus": "Usa a AÇÃO% normal, sem a penalidade de -20% sem treinamento.",
+      "pre_requisito": null
+    },
+    {
+      "id": 6,
+      "nome": "Fuzis",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com fuzis semiautomáticos e automáticos (AÇÃO% de Destreza)",
+      "bonus": "Usa a AÇÃO% normal, sem a penalidade de -15% sem treinamento.",
+      "pre_requisito": null
+    },
+    {
+      "id": 7,
+      "nome": "Metralhadoras",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com metralhadoras automáticas (AÇÃO% de Destreza)",
+      "bonus": "Usa a AÇÃO% normal, sem a penalidade de -20% sem treinamento. Para distribuir tiros entre alvos, precisa também de Rajada Fixa.",
+      "pre_requisito": null
+    },
+    {
+      "id": 8,
+      "nome": "Lança-Granadas",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com lança-granadas (AÇÃO% de Destreza)",
+      "bonus": "Usa a AÇÃO% normal, sem a penalidade de -20% sem treinamento.",
+      "pre_requisito": null
+    },
+    {
+      "id": 9,
+      "nome": "Lança-Mísseis",
+      "custo": 3,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com lança-mísseis (AÇÃO% de Destreza)",
+      "bonus": "Usa a AÇÃO% normal, sem a penalidade de -25% sem treinamento.",
+      "pre_requisito": null
+    },
+    {
+      "id": 10,
+      "nome": "Rajada Fixa",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Armas de rajada fixa, como submetralhadoras e metralhadoras",
+      "bonus": "Permite distribuir os tiros da rajada entre múltiplos alvos, respeitando o custo de Movimentação e as regras da arma.",
+      "pre_requisito": "Talento da categoria da arma"
+    },
+    {
+      "id": 11,
+      "nome": "Tiro de Cobertura",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Combate com arma de fogo, para proteger um aliado",
+      "bonus": "Gastando 2 Pontos de Movimentação, o próximo ataque do inimigo pressionado contra um aliado sofre -10% na AÇÃO%.",
+      "pre_requisito": "Talento em uma arma de fogo"
+    },
+    {
+      "id": 12,
+      "nome": "Combate em Ambiente Fechado",
+      "custo": 1,
+      "categoria": "Combate",
+      "onde_se_aplica": "Testes de Destreza em corredores, escadas, veículos e espaços apertados",
+      "bonus": "Reduz em 5 a Dificuldade para se mover, se posicionar e lutar em ambiente fechado.",
+      "pre_requisito": null
+    },
+    {
+      "id": 13,
+      "nome": "Arremesso",
+      "custo": 1,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com armas e objetos arremessados (AÇÃO%)",
+      "bonus": "Recebe +5% nos ataques de arremesso. Sem este talento, esses ataques sofrem -10%.",
+      "pre_requisito": null
+    },
+    {
+      "id": 14,
+      "nome": "Manuseio de Explosivos",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Testes de Inteligência com explosivos",
+      "bonus": "Reduz em 5 a Dificuldade para preparar, posicionar e desarmar explosivos com segurança.",
+      "pre_requisito": "Demolição"
+    },
+    {
+      "id": 15,
+      "nome": "Artes Marciais",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques desarmados, como boxe, muay thai, karatê ou capoeira",
+      "bonus": "Os ataques desarmados passam a causar 1d4 de dano.",
+      "pre_requisito": null
+    },
+    {
+      "id": 16,
+      "nome": "Esquiva Aprimorada",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Tentativas de esquiva em combate (teste em 1d100)",
+      "bonus": "Sem o talento, a chance de esquiva é a Destreza em %. Com o talento, é metade da AÇÃO% de Destreza (DES x 3 ÷ 2). Cada tentativa custa 2 Pontos de Movimentação, dê certo ou não.",
+      "pre_requisito": "Artes Marciais"
+    },
+    {
+      "id": 17,
+      "nome": "Treinamento de Combate Desarmado",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques desarmados (AÇÃO% de Força ou Destreza)",
+      "bonus": "Recebe +5% nos ataques desarmados. Sem este talento, ataques desarmados sofrem -10%.",
+      "pre_requisito": null
+    },
+    {
+      "id": 18,
+      "nome": "Treinamento com Armas Brancas",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Ataques com facas, machados, espadas e armas de contato (AÇÃO%)",
+      "bonus": "Recebe +5% nos ataques com armas brancas. Sem este talento, esses ataques sofrem -10%.",
+      "pre_requisito": null
+    },
+    {
+      "id": 19,
+      "nome": "Defesa Aprimorada",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Um item maior de proteção escolhido: Colete Leve, Colete Médio, Colete Pesado, Escudo Improvisado, Escudo Balístico, Roupa de Bombeiro, Macacão Químico ou Jaqueta Reforçada",
+      "bonus": "Remove 1 ponto de cada penalidade do item escolhido. Ex.: DES -1 e Movimento -1 ficam sem penalidade; DES -2 e Movimento -2 ficam DES -1 e Movimento -1. Cada item maior adicional na árvore custa +1 Ponto de Talento. Itens menores, como capacete, botas e luvas, não entram na árvore. Não aumenta a chance de Esquiva/Defesa.",
+      "pre_requisito": null
+    },
+    {
+      "id": 20,
+      "nome": "Acrobacia",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Destreza de saltos, rolamentos e aterrissagens",
+      "bonus": "Reduz em 5 a Dificuldade dos testes acrobáticos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 21,
+      "nome": "Alpinismo",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Força ou Destreza de escalada em montanhas, paredões e superfícies difíceis",
+      "bonus": "Reduz em 5 a Dificuldade dos testes de escalada.",
+      "pre_requisito": null
+    },
+    {
+      "id": 22,
+      "nome": "Atletismo",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Força ou Constituição de corrida, salto e natação",
+      "bonus": "Reduz em 5 a Dificuldade das atividades atléticas.",
+      "pre_requisito": null
+    },
+    {
+      "id": 23,
+      "nome": "Escalada Urbana",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Força ou Destreza para escalar muros e edifícios",
+      "bonus": "Reduz em 5 a Dificuldade de escalar construções urbanas.",
+      "pre_requisito": null
+    },
+    {
+      "id": 24,
+      "nome": "Furtividade",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Destreza para se mover sem ser percebido",
+      "bonus": "Reduz em 5 a Dificuldade de se deslocar silenciosamente.",
+      "pre_requisito": null
+    },
+    {
+      "id": 25,
+      "nome": "Camuflagem",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Destreza para se misturar ao ambiente e esconder equipamentos",
+      "bonus": "Reduz em 5 a Dificuldade de se camuflar ou ocultar equipamentos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 26,
+      "nome": "Esconderijo",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Inteligência ou Destreza para ocultar objetos e preparar esconderijos",
+      "bonus": "Reduz em 5 a Dificuldade de esconder suprimentos e preparar locais discretos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 27,
+      "nome": "Natação/Mergulho",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Constituição ou Destreza na água",
+      "bonus": "Reduz em 5 a Dificuldade de nadar, mergulhar e se movimentar debaixo d'água.",
+      "pre_requisito": null
+    },
+    {
+      "id": 28,
+      "nome": "Orientação",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Percepção para reconhecer direções e caminhos",
+      "bonus": "Reduz em 5 a Dificuldade de se orientar e evitar ficar perdido.",
+      "pre_requisito": null
+    },
+    {
+      "id": 29,
+      "nome": "Cartografia",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Inteligência ou Percepção com mapas e terreno",
+      "bonus": "Reduz em 5 a Dificuldade de interpretar mapas, traçar rotas e reconhecer o terreno.",
+      "pre_requisito": null
+    },
+    {
+      "id": 30,
+      "nome": "Observação Aprimorada",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Percepção para notar detalhes",
+      "bonus": "Reduz em 5 a Dificuldade de identificar movimentos, objetos escondidos e situações suspeitas.",
+      "pre_requisito": null
+    },
+    {
+      "id": 31,
+      "nome": "Vigilância",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Percepção durante guardas e vigias",
+      "bonus": "Reduz em 5 a Dificuldade de identificar invasores, movimentos suspeitos e sinais de perigo.",
+      "pre_requisito": null
+    },
+    {
+      "id": 32,
+      "nome": "Rastreamento",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Percepção para seguir rastros",
+      "bonus": "Reduz em 5 a Dificuldade de localizar e acompanhar rastros de pessoas ou animais.",
+      "pre_requisito": null
+    },
+    {
+      "id": 33,
+      "nome": "Investigação",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Inteligência ou Percepção em cenas e pistas",
+      "bonus": "Reduz em 5 a Dificuldade de analisar pistas, evidências e acontecimentos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 34,
+      "nome": "Resistência Física",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Constituição contra cansaço prolongado",
+      "bonus": "Reduz em 5 a Dificuldade de resistir ao esforço físico contínuo.",
+      "pre_requisito": null
+    },
+    {
+      "id": 35,
+      "nome": "Treinamento de Resgate",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Testes de Força, Destreza ou Percepção em busca e salvamento",
+      "bonus": "Reduz em 5 a Dificuldade das operações de resgate.",
+      "pre_requisito": null
+    },
+    {
+      "id": 36,
+      "nome": "Sobrevivência Selvagem",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes de Inteligência ou Percepção em ambientes naturais hostis",
+      "bonus": "Reduz em 5 a Dificuldade de encontrar água, alimento e abrigo e reconhecer riscos naturais.",
+      "pre_requisito": null
+    },
+    {
+      "id": 37,
+      "nome": "Sobrevivência Urbana",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes de Inteligência ou Percepção em cidades abandonadas",
+      "bonus": "Reduz em 5 a Dificuldade de localizar suprimentos, abrigos e reconhecer perigos urbanos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 38,
+      "nome": "Caça",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes de Percepção para localizar animais",
+      "bonus": "Reduz em 5 a Dificuldade de reconhecer rastros de caça e encontrar locais favoráveis.",
+      "pre_requisito": null
+    },
+    {
+      "id": 39,
+      "nome": "Pesca",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes relacionados à pesca e a recursos aquáticos",
+      "bonus": "Reduz em 5 a Dificuldade de pescar e localizar bons pontos de pesca.",
+      "pre_requisito": null
+    },
+    {
+      "id": 40,
+      "nome": "Agricultura",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes de cultivo de alimentos vegetais",
+      "bonus": "Reduz em 5 a Dificuldade de plantar, irrigar, conservar e aproveitar terrenos agrícolas.",
+      "pre_requisito": null
+    },
+    {
+      "id": 41,
+      "nome": "Cozinhar",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes para preparar comida com os ingredientes disponíveis",
+      "bonus": "Reduz em 5 a Dificuldade de cozinhar para poucas ou várias pessoas aproveitando o que houver.",
+      "pre_requisito": null
+    },
+    {
+      "id": 42,
+      "nome": "Fazer Fogo",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes para acender e manter fogo com materiais improvisados",
+      "bonus": "Reduz em 5 a Dificuldade, mesmo com vento ou umidade.",
+      "pre_requisito": null
+    },
+    {
+      "id": 43,
+      "nome": "Purificação de Água",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes de Inteligência para tornar água suspeita potável",
+      "bonus": "Reduz em 5 a Dificuldade usando fervura, filtros e produtos disponíveis.",
+      "pre_requisito": null
+    },
+    {
+      "id": 44,
+      "nome": "Conservação de Alimentos",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes para conservar comida por mais tempo",
+      "bonus": "Reduz em 5 a Dificuldade de salgar, defumar, secar e armazenar alimentos.",
+      "pre_requisito": "Cozinhar ou Agricultura"
+    },
+    {
+      "id": 45,
+      "nome": "Construção de Abrigo",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes para montar abrigo temporário",
+      "bonus": "Reduz em 5 a Dificuldade de construir abrigo contra chuva, vento e frio com materiais do local.",
+      "pre_requisito": null
+    },
+    {
+      "id": 46,
+      "nome": "Clima e Tempestades",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes de Percepção sobre o tempo",
+      "bonus": "Reduz em 5 a Dificuldade de prever tempestade, enchente, calor extremo e mudanças de tempo.",
+      "pre_requisito": null
+    },
+    {
+      "id": 47,
+      "nome": "Armadilhas de Caça",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes para montar armadilhas de captura e alarme",
+      "bonus": "Reduz em 5 a Dificuldade de preparar armadilhas em trilhas e acessos ao abrigo.",
+      "pre_requisito": "Caça"
+    },
+    {
+      "id": 48,
+      "nome": "Coleta de Sucata",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes de Percepção ou Inteligência em ruínas e veículos abandonados",
+      "bonus": "Reduz em 5 a Dificuldade de encontrar peças, ferramentas e materiais úteis.",
+      "pre_requisito": null
+    },
+    {
+      "id": 49,
+      "nome": "Mochila Organizada",
+      "custo": 1,
+      "categoria": "Sobrevivência",
+      "onde_se_aplica": "Testes para achar itens guardados e organizar carga",
+      "bonus": "Reduz em 5 a Dificuldade de encontrar rapidamente um item e distribuir peso e suprimentos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 50,
+      "nome": "Primeiros Socorros",
+      "custo": 1,
+      "categoria": "Saúde e Medicina",
+      "onde_se_aplica": "Testes de Inteligência de atendimento imediato",
+      "bonus": "Reduz em 5 a Dificuldade de curativos, imobilizações simples e estabilizar um ferido. Não substitui os Talentos de Medicina.",
+      "pre_requisito": null
+    },
+    {
+      "id": 51,
+      "nome": "Estudante de Medicina",
+      "custo": 2,
+      "categoria": "Saúde e Medicina",
+      "onde_se_aplica": "Testes de Medicina (Inteligência + 1d20) da tabela de procedimentos",
+      "bonus": "Usa a coluna Estudante de Medicina da tabela, com dificuldades menores que as de quem não tem talento.",
+      "pre_requisito": "Idade mínima de 24 anos"
+    },
+    {
+      "id": 52,
+      "nome": "Médico Formado",
+      "custo": 3,
+      "categoria": "Saúde e Medicina",
+      "onde_se_aplica": "Testes de Medicina (Inteligência + 1d20) da tabela de procedimentos",
+      "bonus": "Usa a coluna Médico Formado da tabela, as menores dificuldades, inclusive em cirurgias.",
+      "pre_requisito": "Estudante de Medicina e idade mínima de 30 anos"
+    },
+    {
+      "id": 53,
+      "nome": "Farmacologia",
+      "custo": 1,
+      "categoria": "Saúde e Medicina",
+      "onde_se_aplica": "Testes de Inteligência sobre medicamentos",
+      "bonus": "Reduz em 5 a Dificuldade de identificar remédios, efeitos e utilizações.",
+      "pre_requisito": null
+    },
+    {
+      "id": 54,
+      "nome": "Toxicologia",
+      "custo": 2,
+      "categoria": "Saúde e Medicina",
+      "onde_se_aplica": "Testes de Inteligência sobre venenos e contaminação",
+      "bonus": "Reduz em 5 a Dificuldade de identificar venenos e o tratamento de um personagem Envenenado.",
+      "pre_requisito": "Farmacologia ou Botânica"
+    },
+    {
+      "id": 55,
+      "nome": "Reabilitação",
+      "custo": 1,
+      "categoria": "Saúde e Medicina",
+      "onde_se_aplica": "Testes de recuperação de ferimentos e condições do corpo",
+      "bonus": "Reduz em 5 a Dificuldade de ajudar na recuperação de torções, ferimentos e limitações físicas.",
+      "pre_requisito": "Primeiros Socorros ou Estudante de Medicina"
+    },
+    {
+      "id": 56,
+      "nome": "Saúde Mental",
+      "custo": 1,
+      "categoria": "Saúde e Medicina",
+      "onde_se_aplica": "Testes de Carisma ou Vontade em crises emocionais",
+      "bonus": "Reduz em 5 a Dificuldade de acalmar pânico, luto e crises de sobreviventes.",
+      "pre_requisito": null
+    },
+    {
+      "id": 57,
+      "nome": "Mecânica",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência com motores, veículos e equipamentos mecânicos",
+      "bonus": "Reduz em 5 a Dificuldade de diagnosticar defeitos e fazer reparos mecânicos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 58,
+      "nome": "Eletricista",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência com instalações e equipamentos elétricos",
+      "bonus": "Reduz em 5 a Dificuldade de identificar defeitos e reparar circuitos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 59,
+      "nome": "Engenharia",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência com estruturas e sistemas técnicos",
+      "bonus": "Reduz em 5 a Dificuldade de avaliar, planejar e reparar estruturas e equipamentos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 60,
+      "nome": "Hidráulica",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência com tubulações, bombas e reservatórios",
+      "bonus": "Reduz em 5 a Dificuldade de reparar sistemas de água.",
+      "pre_requisito": null
+    },
+    {
+      "id": 61,
+      "nome": "Informática",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência com computadores e sistemas digitais",
+      "bonus": "Reduz em 5 a Dificuldade de operar, configurar e resolver problemas em computadores.",
+      "pre_requisito": null
+    },
+    {
+      "id": 62,
+      "nome": "Carpintaria",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência com madeira",
+      "bonus": "Reduz em 5 a Dificuldade de fabricar objetos, reparar móveis e construir estruturas simples.",
+      "pre_requisito": null
+    },
+    {
+      "id": 63,
+      "nome": "Ferraria",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência com metais",
+      "bonus": "Reduz em 5 a Dificuldade de fabricar e reparar ferramentas, peças e objetos de metal.",
+      "pre_requisito": null
+    },
+    {
+      "id": 64,
+      "nome": "Ferramentaria",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência ou Destreza com ferramentas manuais",
+      "bonus": "Reduz em 5 a Dificuldade de usar, conservar, reparar e fabricar ferramentas simples.",
+      "pre_requisito": null
+    },
+    {
+      "id": 65,
+      "nome": "Arrombamento",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Destreza com fechaduras e mecanismos de segurança",
+      "bonus": "Reduz em 5 a Dificuldade de abrir fechaduras, portas e travas.",
+      "pre_requisito": null
+    },
+    {
+      "id": 66,
+      "nome": "Demolição",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência sobre estruturas danificadas",
+      "bonus": "Reduz em 5 a Dificuldade de avaliar estabilidade, pontos de fragilidade e risco de desabamento. Não é o talento de usar explosivos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 67,
+      "nome": "Química",
+      "custo": 2,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência com substâncias químicas",
+      "bonus": "Reduz em 5 a Dificuldade de reconhecer, misturar e manipular substâncias, podendo criar remédios simples e produtos úteis.",
+      "pre_requisito": "Farmacologia"
+    },
+    {
+      "id": 68,
+      "nome": "Soldagem",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de soldagem e reparo metálico",
+      "bonus": "Reduz em 5 a Dificuldade de soldar, reforçar e reparar peças e estruturas de metal.",
+      "pre_requisito": "Ferraria ou Mecânica"
+    },
+    {
+      "id": 69,
+      "nome": "Costura e Reparos",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de reparo em tecido e couro",
+      "bonus": "Reduz em 5 a Dificuldade de consertar roupas, mochilas, barracas e equipamentos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 70,
+      "nome": "Reciclagem de Munição",
+      "custo": 2,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência ou Destreza para produzir munição artesanal",
+      "bonus": "Reduz em 5 a Dificuldade de reaproveitar estojos e fabricar munição. O Mestre define materiais, quantidade e qualidade.",
+      "pre_requisito": "Ferraria ou Química"
+    },
+    {
+      "id": 71,
+      "nome": "Energia Solar",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência com painéis solares e baterias",
+      "bonus": "Reduz em 5 a Dificuldade de instalar e manter sistemas simples de energia.",
+      "pre_requisito": "Eletricista"
+    },
+    {
+      "id": 72,
+      "nome": "Comunicações e Rádio",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes com rádios, antenas e códigos de comunicação",
+      "bonus": "Reduz em 5 a Dificuldade de operar, ajustar e reparar equipamentos de comunicação.",
+      "pre_requisito": null
+    },
+    {
+      "id": 73,
+      "nome": "Pilotagem de Drones",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Destreza ou Inteligência com drones",
+      "bonus": "Reduz em 5 a Dificuldade de pilotar drones de reconhecimento e interpretar suas câmeras.",
+      "pre_requisito": null
+    },
+    {
+      "id": 74,
+      "nome": "Zelador de Equipamentos",
+      "custo": 1,
+      "categoria": "Técnica e Criação",
+      "onde_se_aplica": "Testes de Inteligência de manutenção preventiva",
+      "bonus": "Reduz em 5 a Dificuldade de conservar equipamentos e identificar desgastes antes da quebra.",
+      "pre_requisito": null
+    },
+    {
+      "id": 75,
+      "nome": "Direção Defensiva",
+      "custo": 1,
+      "categoria": "Veículos e Condução",
+      "onde_se_aplica": "Testes de Destreza ao dirigir em condições difíceis",
+      "bonus": "Reduz em 5 a Dificuldade de manobras evasivas, derrapagens e controle do veículo.",
+      "pre_requisito": null
+    },
+    {
+      "id": 76,
+      "nome": "Navegação",
+      "custo": 1,
+      "categoria": "Veículos e Condução",
+      "onde_se_aplica": "Testes de orientação e condução de embarcações",
+      "bonus": "Reduz em 5 a Dificuldade de se orientar em rios e mares e conduzir embarcações.",
+      "pre_requisito": null
+    },
+    {
+      "id": 77,
+      "nome": "Pilotagem de Aeronaves",
+      "custo": 2,
+      "categoria": "Veículos e Condução",
+      "onde_se_aplica": "Testes de Destreza para pilotar aeronaves",
+      "bonus": "Reduz em 5 a Dificuldade de pilotagem. Sem este talento, o teste já nasce com Dificuldade 40 ou mais.",
+      "pre_requisito": null
+    },
+    {
+      "id": 78,
+      "nome": "Botânica",
+      "custo": 1,
+      "categoria": "Conhecimento",
+      "onde_se_aplica": "Testes de Inteligência sobre plantas",
+      "bonus": "Reduz em 5 a Dificuldade de identificar plantas comestíveis, medicinais ou venenosas.",
+      "pre_requisito": null
+    },
+    {
+      "id": 79,
+      "nome": "Geologia",
+      "custo": 1,
+      "categoria": "Conhecimento",
+      "onde_se_aplica": "Testes de Inteligência sobre rochas, minerais e solos",
+      "bonus": "Reduz em 5 a Dificuldade de avaliar terrenos e reconhecer riscos geológicos.",
+      "pre_requisito": null
+    },
+    {
+      "id": 80,
+      "nome": "Zoologia",
+      "custo": 1,
+      "categoria": "Conhecimento",
+      "onde_se_aplica": "Testes de Inteligência sobre espécies animais",
+      "bonus": "Reduz em 5 a Dificuldade de identificar animais, hábitos e características.",
+      "pre_requisito": null
+    },
+    {
+      "id": 81,
+      "nome": "Barganha",
+      "custo": 1,
+      "categoria": "Social",
+      "onde_se_aplica": "Testes de Carisma em trocas comerciais",
+      "bonus": "Reduz em 5 a Dificuldade de negociar preços, mercadorias e serviços.",
+      "pre_requisito": null
+    },
+    {
+      "id": 82,
+      "nome": "Diplomacia",
+      "custo": 1,
+      "categoria": "Social",
+      "onde_se_aplica": "Testes de Carisma em acordos e conflitos",
+      "bonus": "Reduz em 5 a Dificuldade de negociar acordos, evitar confrontos e conquistar confiança.",
+      "pre_requisito": null
+    },
+    {
+      "id": 83,
+      "nome": "Técnicas de Interrogatório",
+      "custo": 1,
+      "categoria": "Social",
+      "onde_se_aplica": "Testes de Carisma ou Percepção em conversas investigativas",
+      "bonus": "Reduz em 5 a Dificuldade de obter informações e identificar contradições.",
+      "pre_requisito": null
+    },
+    {
+      "id": 84,
+      "nome": "Liderança",
+      "custo": 2,
+      "categoria": "Social",
+      "onde_se_aplica": "Testes de Carisma para organizar um grupo sob pressão",
+      "bonus": "Reduz em 5 a Dificuldade de dividir tarefas, manter o grupo unido e agindo junto.",
+      "pre_requisito": null
+    },
+    {
+      "id": 85,
+      "nome": "Intimidação",
+      "custo": 1,
+      "categoria": "Social",
+      "onde_se_aplica": "Testes de Carisma ou Força para fazer alguém recuar",
+      "bonus": "Reduz em 5 a Dificuldade de assustar ou afastar uma ameaça sem lutar.",
+      "pre_requisito": null
+    },
+    {
+      "id": 86,
+      "nome": "Disfarce",
+      "custo": 1,
+      "categoria": "Social",
+      "onde_se_aplica": "Testes de Carisma ou Destreza para esconder a identidade",
+      "bonus": "Reduz em 5 a Dificuldade de se passar por outra pessoa.",
+      "pre_requisito": null
+    },
+    {
+      "id": 87,
+      "nome": "Leitura de Pessoas",
+      "custo": 1,
+      "categoria": "Social",
+      "onde_se_aplica": "Testes de Percepção sobre intenções e comportamento",
+      "bonus": "Reduz em 5 a Dificuldade de perceber mentiras, medo e intenções escondidas.",
+      "pre_requisito": null
+    },
+    {
+      "id": 88,
+      "nome": "Línguas",
+      "custo": 1,
+      "categoria": "Social",
+      "onde_se_aplica": "Comunicação em outro idioma ou linguagem de sinais",
+      "bonus": "Permite se comunicar no idioma escolhido com o Mestre. Pode ser adquirido de novo para outro idioma.",
+      "pre_requisito": null
+    },
+    {
+      "id": 89,
+      "nome": "Ensino e Mentoria",
+      "custo": 2,
+      "categoria": "Social",
+      "onde_se_aplica": "Ensinar a um aliado um talento que o personagem possui",
+      "bonus": "Reduz em 5 a Dificuldade dos testes envolvidos no aprendizado do aliado com mentor.",
+      "pre_requisito": "Possuir o talento que será ensinado"
+    },
+    {
+      "id": 90,
+      "nome": "Inspiração Técnica",
+      "custo": 2,
+      "categoria": "Social",
+      "onde_se_aplica": "Teste de perícia de um aliado próximo",
+      "bonus": "Gastando 2 Pontos de Movimentação, reduz em 5 a Dificuldade de um teste de perícia do aliado inspirado.",
+      "pre_requisito": null
+    },
+    {
+      "id": 91,
+      "nome": "Inspiração Tática",
+      "custo": 3,
+      "categoria": "Social",
+      "onde_se_aplica": "Ataque de um aliado próximo",
+      "bonus": "Gastando 3 Pontos de Movimentação, concede +5% na AÇÃO% de um ataque do aliado inspirado.",
+      "pre_requisito": null
+    },
+    {
+      "id": 92,
+      "nome": "Domesticação",
+      "custo": 1,
+      "categoria": "Animais e Natureza",
+      "onde_se_aplica": "Testes para domesticar e cuidar de animais",
+      "bonus": "Reduz em 5 a Dificuldade de adaptar animais à convivência humana e cuidar deles.",
+      "pre_requisito": null
+    },
+    {
+      "id": 93,
+      "nome": "Adestramento de Animais",
+      "custo": 2,
+      "categoria": "Animais e Natureza",
+      "onde_se_aplica": "Testes para treinar, acalmar e dar comandos a animais",
+      "bonus": "Soma +5 à redução de Dificuldade de Domesticação, totalizando -10 quando os dois talentos se aplicam.",
+      "pre_requisito": "Domesticação"
+    },
+    {
+      "id": 94,
+      "nome": "Veterinária",
+      "custo": 1,
+      "categoria": "Animais e Natureza",
+      "onde_se_aplica": "Testes de Inteligência sobre saúde animal",
+      "bonus": "Reduz em 5 a Dificuldade de diagnosticar e tratar doenças e ferimentos de animais.",
+      "pre_requisito": null
+    },
+    {
+      "id": 95,
+      "nome": "Montaria",
+      "custo": 1,
+      "categoria": "Animais e Natureza",
+      "onde_se_aplica": "Testes para montar e conduzir animais de montaria ou carga",
+      "bonus": "Reduz em 5 a Dificuldade de montar, conduzir e cuidar desses animais.",
+      "pre_requisito": "Domesticação"
+    },
+    {
+      "id": 96,
+      "nome": "Apicultura",
+      "custo": 1,
+      "categoria": "Animais e Natureza",
+      "onde_se_aplica": "Testes com colmeias, mel e cera",
+      "bonus": "Reduz em 5 a Dificuldade de cuidar de colmeias e coletar mel e cera sem destruir a colônia.",
+      "pre_requisito": null
+    },
+    {
+      "id": 97,
+      "nome": "Pecuária",
+      "custo": 1,
+      "categoria": "Animais e Natureza",
+      "onde_se_aplica": "Testes de criação de animais de pequeno porte",
+      "bonus": "Reduz em 5 a Dificuldade de controlar alimentação, reprodução e saúde do rebanho.",
+      "pre_requisito": "Domesticação"
+    },
+    {
+      "id": 98,
+      "nome": "Treinamento Militar",
+      "custo": 1,
+      "categoria": "Treinamento e Evolução",
+      "onde_se_aplica": "Testes de Inteligência ou Vontade de organização e disciplina militar",
+      "bonus": "Reduz em 5 a Dificuldade de organizar grupos e procedimentos de segurança. Não substitui talentos de armas de fogo.",
+      "pre_requisito": null
+    },
+    {
+      "id": 99,
+      "nome": "Atributo Extra",
+      "custo": 3,
+      "categoria": "Treinamento e Evolução",
+      "onde_se_aplica": "Um atributo à escolha do jogador",
+      "bonus": "Aumenta o atributo escolhido em +1 de forma permanente. Se for Força ou Destreza, a AÇÃO% também sobe (+3%). No máximo 1 compra a cada 2 níveis.",
+      "pre_requisito": null
+    },
+    {
+      "id": 100,
+      "nome": "Movimento Extra",
+      "custo": 3,
+      "categoria": "Treinamento e Evolução",
+      "onde_se_aplica": "Pontos de Movimentação por turno",
+      "bonus": "Concede +1 Ponto de Movimentação por turno. Pode ser adquirido no máximo 5 vezes, 1 compra a cada 2 níveis.",
+      "pre_requisito": null
+    },
+    {
+      "id": 101,
+      "nome": "Pontos de Vida Extra",
+      "custo": 3,
+      "categoria": "Treinamento e Evolução",
+      "onde_se_aplica": "Pontos de Vida máximos",
+      "bonus": "Quando o personagem passar de nível, joga +1d6 de Pontos de Vida extras. No máximo 1 compra a cada 2 níveis.",
+      "pre_requisito": null
+    }
+  ]
+}

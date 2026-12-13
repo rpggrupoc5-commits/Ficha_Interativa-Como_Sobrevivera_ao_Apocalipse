@@ -1,3 +1,9 @@
+import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, resolverTesteDefesa } from './regras-defesa.js?v=1';
+import { configurarPainelProtecoes } from './painel-protecoes.js?v=1';
+import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
+import { configurarPainelTalentos } from './painel-talentos.js?v=1';
+import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
+    configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=2';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
     getAuth,
@@ -436,7 +442,7 @@ window.addEventListener('click', evento => {
     const botao = evento.target.closest?.(seletorBotoesFicha);
     if (!botao?.closest(seletorPaineisFicha) || botao.matches(':disabled, [aria-disabled="true"]')) return;
     if (botao.matches('.slot-vazio, .foto-personagem') && !botao.onclick) return;
-    if (botao.matches('[data-trilha-liberar], #comm-jogador-reconectar')) return;
+    if (botao.matches('[data-trilha-liberar], #comm-jogador-reconectar, [data-protecao-testar]')) return;
 
     // Os handlers da ficha têm prioridade para tocar um som próprio.
     cliqueFichaEmCurso = { evento, somExistente: false };
@@ -1057,7 +1063,7 @@ window.abrirSeletor = function(callback, limiteArquivo = null, preservarResoluca
 
 const forca = document.getElementById('forca');
 const destreza = document.getElementById('destreza');
-const talentoEsquiva = document.getElementById('talento-esquiva');
+const indicadorTalentoEsquiva = document.getElementById('talento-esquiva');
 const forcaAcao = document.getElementById('forca-acao');
 const destrezaAcao = document.getElementById('destreza-acao');
 
@@ -1075,57 +1081,59 @@ const SAUDE_ATRIBUTOS = [
     ['movimentacao', 'Movimento']
 ];
 const SAUDE_ATRIBUTOS_IDS = SAUDE_ATRIBUTOS.map(([id]) => id);
-const SAUDE_BASE_IDS = SAUDE_ATRIBUTOS_IDS.filter(id => !['forca-acao', 'destreza-acao', 'esquiva'].includes(id));
-const SAUDE_ID_VENENO = '__estado_envenenado__';
-const SAUDE_ID_DOENTE = '__estado_doente__';
+const SAUDE_BASE_IDS = ATRIBUTOS_BASE;
 const ESTADOS_SAUDE = [
     { id: SAUDE_ID_VENENO, nome: 'Envenenado', campo: 'pv-envenenado' },
     { id: SAUDE_ID_DOENTE, nome: 'Doente', campo: 'pv-doente' }
 ];
 const TALENTO_ID_ESQUIVA = '__talento_esquiva__';
+const atributosTalentos = SAUDE_ATRIBUTOS.filter(([id]) => SAUDE_BASE_IDS.includes(id) && id !== 'movimentacao');
+let talentosAnteriores = [];
+let idadeInicialTalentos = null;
+let talentosAdquiridos = [];
+let talentosCatalogo = [];
+let protecoesCatalogo = [];
+let protecoesEquipadas = {};
+let movimentoGasto = 0;
+let encerrarHistoricoMovimento = null;
+let erroCatalogoRegras = false;
+
+function possuiEsquivaAprimorada(anteriores, adquiridos) {
+    return anteriores.includes(TALENTO_ID_ESQUIVA) || adquiridos.some(talento => talento.talentoId === 16);
+}
 let condicoesSaude = [];
 let valoresBaseSaude = Object.create(null);
 let atributoSaudeEmEdicao = null;
 let ajustesSaudeAtuais = {};
+let calculosSaudeAtuais = {};
 
 function estadoSaudeAtivo(condicoes, id) {
     return condicoes.some(condicao => condicao?.id === id && condicao.ativo !== false);
 }
 
-function atualizarEstadoSaude(condicoes, estado, ativo) {
-    const efeitos = condicoes.find(condicao => condicao?.id === estado.id)?.efeitos || [];
-    const outras = condicoes.filter(condicao => condicao?.id !== estado.id);
-    if (!ativo && !efeitos.length) return outras;
-    const dados = { id: estado.id, nome: estado.nome, efeitos };
-    return [...outras, ativo ? dados : { ...dados, ativo: false }];
+function calcularEstadoPontosVida(atual, maximo, condicoes = []) {
+    return { ...estadoPontosVida(atual, maximo),
+        envenenado: estadoSaudeAtivo(condicoes, SAUDE_ID_VENENO),
+        doente: estadoSaudeAtivo(condicoes, SAUDE_ID_DOENTE) };
 }
 
-function calcularEstadoPontosVida(atualValor, maximoValor, condicoes = []) {
-    const maximo = Number(maximoValor);
-    const atual = String(atualValor ?? '').trim() === '' ? NaN : Number(atualValor);
-    const maximoValido = Number.isFinite(maximo) && maximo > 0;
-    const proporcaoVida = maximoValido && Number.isFinite(atual)
-        ? Math.max(0, Math.min(atual, maximo)) / maximo : null;
-    const percentual = proporcaoVida === null ? null : Math.round(proporcaoVida * 100);
-    const envenenado = estadoSaudeAtivo(condicoes, SAUDE_ID_VENENO);
-    const doente = estadoSaudeAtivo(condicoes, SAUDE_ID_DOENTE);
-    const estado = { percentual, envenenado, doente, ferimentos: null };
-    if (proporcaoVida !== null && proporcaoVida <= .5) {
-        estado.ferimentos = proporcaoVida > .25
-            ? { nome: 'Cuidado', atributos: -1, movimento: -1 }
-            : { nome: 'Perigo', atributos: -3, movimento: -2 };
+function criarSeletorIntensidade(estado, aoAlterar) {
+    const rotulo = document.createElement('label');
+    rotulo.className = 'saude-intensidade';
+    const nome = document.createElement('span');
+    nome.textContent = estado.nome;
+    const seletor = document.createElement('select');
+    seletor.setAttribute('aria-label', 'Intensidade de ' + estado.nome);
+    seletor.append(new Option('Leve', 'leve'));
+    if (estado.id === SAUDE_ID_VENENO) {
+        seletor.append(new Option('Grave', 'grave'));
+    } else {
+        seletor.append(new Option('Grave · Inteligência −1', 'inteligencia'),
+            new Option('Grave · Vontade −1', 'vontade'));
     }
-    const detalhe = percentual === null ? 'Estado de saúde ativo' : percentual + '% dos PV';
-    if (envenenado && doente) return { ...estado, classe: 'pv-status-misto', rotulo: 'ENVEN E DOEN', detalhe: percentual === null ? 'Estados de saúde ativos' : detalhe };
-    if (envenenado) return { ...estado, classe: 'pv-status-envenenado', rotulo: 'ENVENENADO', detalhe };
-    if (doente) return { ...estado, classe: 'pv-status-doente', rotulo: 'DOENTE', detalhe };
-    if (proporcaoVida === null) {
-        return { ...estado, classe: 'pv-status-sem-dados', rotulo: 'PV NÃO DEFINIDO', detalhe: maximoValido ? 'Informe o PV atual' : 'Informe o PV máximo' };
-    }
-    if (proporcaoVida > .75) return { ...estado, classe: 'pv-status-bem', rotulo: 'BEM', detalhe };
-    if (proporcaoVida > .5) return { ...estado, classe: 'pv-status-atencao', rotulo: 'ATENÇÃO', detalhe };
-    if (proporcaoVida > .25) return { ...estado, classe: 'pv-status-cuidado', rotulo: 'CUIDADO', detalhe };
-    return { ...estado, classe: 'pv-status-perigo', rotulo: 'PERIGO', detalhe };
+    seletor.onchange = () => aoAlterar(seletor.value);
+    rotulo.append(nome, seletor);
+    return { rotulo, seletor };
 }
 
 function formatoAjusteSaude(valor) {
@@ -1148,34 +1156,6 @@ function atualizarResumoFerimentos(elemento, ferimentos) {
         : '';
 }
 
-function calcularAjustesSaude(ferimentos, condicoes, multiplicadorEsquiva) {
-    const ajustes = Object.fromEntries(SAUDE_ATRIBUTOS_IDS.map(id => [id, []]));
-    if (ferimentos) {
-        for (const id of SAUDE_BASE_IDS) {
-            const valor = id === 'movimentacao' ? ferimentos.movimento : ferimentos.atributos;
-            ajustes[id].push({ origem: 'Ferimentos (' + ferimentos.nome + ')', valor });
-        }
-    }
-    for (const condicao of condicoes) {
-        if (!condicao || condicao.ativo === false) continue;
-        const origem = ESTADOS_SAUDE.find(estado => estado.id === condicao.id)?.nome || condicao.nome || 'Condição de saúde';
-        for (const efeito of condicao.efeitos || []) {
-            const valor = Number(efeito.valor);
-            if (Object.hasOwn(ajustes, efeito.atributo) && Number.isFinite(valor) && valor !== 0) {
-                ajustes[efeito.atributo].push({ origem, valor });
-            }
-        }
-    }
-    for (const [destino, origem, fator] of [
-        ['forca-acao', 'forca', 3],
-        ['destreza-acao', 'destreza', 3],
-        ['esquiva', 'destreza', multiplicadorEsquiva]
-    ]) {
-        ajustes[destino].unshift(...ajustes[origem].map(efeito => ({ ...efeito, valor: efeito.valor * fator })));
-    }
-    return ajustes;
-}
-
 function atualizarIndicadorPontosVida() {
     const painel = document.getElementById('pv-status');
     const estado = calcularEstadoPontosVida(
@@ -1194,15 +1174,27 @@ for (const id of ['pv-atual', 'pv-maximo']) {
     campo.addEventListener('input', calcular);
     campo.addEventListener('change', salvarSaudeEmBreve);
 }
-for (const estado of ESTADOS_SAUDE) {
-    document.getElementById(estado.campo).addEventListener('change', () => {
-        atualizarCondicoesSaudeDaTela();
-        renderizarCondicoesSaude();
+const seletoresIntensidadeFicha = ESTADOS_SAUDE.map(estado => {
+    const campo = document.getElementById(estado.campo);
+    const controle = criarSeletorIntensidade(estado, configuracao => {
+        lerCondicoesSaudeDaTela();
+        condicoesSaude = ajustarEstadoSaude(condicoesSaude, estado, { configuracao });
+        aplicarModificadoresSaude();
+        salvarSaudeEmBreve();
     });
-}
+    document.getElementById('pv-intensidades').append(controle.rotulo);
+    controle.seletor.dataset.saudeIntensidade = estado.id;
+    campo.addEventListener('change', atualizarCondicoesSaudeDaTela);
+    return { estado, campo, ...controle };
+});
 
-function somarModificadoresSaude(id) {
-    return (ajustesSaudeAtuais[id] || []).reduce((total, efeito) => total + efeito.valor, 0);
+function renderizarIntensidadesFicha() {
+    for (const { estado, campo, rotulo, seletor } of seletoresIntensidadeFicha) {
+        rotulo.hidden = !campo.checked;
+        seletor.value = configuracaoEstadoSaude(condicoesSaude.find(condicao => condicao.id === estado.id));
+        seletor.disabled = campo.disabled;
+        seletor.inert = fichaBloqueada;
+    }
 }
 
 function obterValorBaseSaude(id) {
@@ -1215,40 +1207,81 @@ function configurarBasesSaude() {
 }
 
 function obterValorEfetivoSaude(id) {
-    const origem = id === 'forca-acao' ? 'forca' : ['destreza-acao', 'esquiva'].includes(id) ? 'destreza' : id;
-    const base = obterValorBaseSaude(origem);
-    if (base === '') return '';
-    const fator = id === 'esquiva' ? multiplicadorEsquivaSaude() : id === origem ? 1 : 3;
-    return String(Number(base) * fator + somarModificadoresSaude(id));
-}
-
-function multiplicadorEsquivaSaude() {
-    return talentoEsquiva?.checked ? 1.5 : 1;
+    return String(calculosSaudeAtuais[id]?.final ?? '');
 }
 
 const avisosSaudeAtributos = document.querySelectorAll('[data-ajustes-saude]');
 function renderizarAjustesSaude() {
     for (const aviso of avisosSaudeAtributos) {
         const partes = aviso.dataset.ajustesSaude.split(' ').flatMap(id => {
-            return ajustesSaudeAtuais[id].map(efeito => {
+            const calculo = calculosSaudeAtuais[id];
+            const efeitos = calculo.efeitos.map(efeito => {
                 const chip = document.createElement('span');
                 chip.className = efeito.valor < 0 ? 'ajuste-saude-negativo' : 'ajuste-saude-positivo';
                 chip.textContent = descreverAjusteSaude(id, efeito);
                 return chip;
             });
+            if (!efeitos.length || calculo.base === null) return efeitos;
+            const resumo = document.createElement('span');
+            resumo.className = 'ajuste-saude-resumo';
+            resumo.textContent = SAUDE_ATRIBUTOS.find(([chave]) => chave === id)[1] +
+                ': ' + formatarCalculoSaude(calculo);
+            return [resumo, ...efeitos];
         });
         aviso.replaceChildren(...partes);
         aviso.hidden = partes.length === 0;
     }
 }
 
+function formatarCalculoSaude({ base, ajuste, final }) {
+    const formato = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+    return 'Base ' + formato.format(base) + ' · Ajustes ' + formatoAjusteSaude(ajuste) + ' · Final ' + formato.format(final);
+}
+
+function auditarCalculoSaude(antes, depois, campos) {
+    if (!campos.some(campo => camposSaudeAoVivo.includes(campo) ||
+        SAUDE_BASE_IDS.includes(campo) || campo === 'talentos' || campo === 'talentosAdquiridos' || campo === 'protecoesEquipadas')) return [];
+    const calcularDados = dados => calcularSaudeFicha({
+        bases: dados, pvAtual: dados.pontosVidaAtual, pvMaximo: dados.pontosVidaMaximo,
+        condicoes: dados.condicoesSaude || [],
+        esquivaAprimorada: possuiEsquivaAprimorada(dados.talentos || [], dados.talentosAdquiridos || []),
+        efeitosTalentos: efeitosPermanentesTalentos(dados.talentosAdquiridos || []),
+        efeitosEquipados: efeitosDasProtecoes(dados.protecoesEquipadas || {}, protecoesCatalogo, dados.talentosAdquiridos || [])
+    });
+    const anterior = calcularDados(antes);
+    const atual = calcularDados(depois);
+    const mudancas = anterior.estado.rotulo === atual.estado.rotulo ? []
+        : ['Saúde: ' + anterior.estado.rotulo + ' → ' + atual.estado.rotulo];
+    for (const [id, nome] of SAUDE_ATRIBUTOS) {
+        const calculo = atual.atributos[id];
+        if (calculo.base !== null && !mesmaInformacao(calculo, anterior.atributos[id])) {
+            mudancas.push(nome + ': ' + formatarCalculoSaude(calculo));
+        }
+    }
+    return mudancas;
+}
+
 function aplicarModificadoresSaude() {
-    const estado = atualizarIndicadorPontosVida();
-    ajustesSaudeAtuais = calcularAjustesSaude(estado.ferimentos, condicoesSaude, multiplicadorEsquivaSaude());
+    atualizarIndicadorPontosVida();
+    calculosSaudeAtuais = calcularSaudeFicha({
+        bases: Object.fromEntries(SAUDE_BASE_IDS.map(id => [id, obterValorBaseSaude(id)])),
+        pvAtual: document.getElementById('pv-atual').value,
+        pvMaximo: document.getElementById('pv-maximo').value,
+        condicoes: condicoesSaude,
+        esquivaAprimorada: possuiEsquivaAprimorada(talentosAnteriores, talentosAdquiridos),
+        efeitosTalentos: efeitosPermanentesTalentos(talentosAdquiridos),
+        efeitosEquipados: efeitosDasProtecoes(protecoesEquipadas, protecoesCatalogo, talentosAdquiridos)
+    }).atributos;
+    ajustesSaudeAtuais = Object.fromEntries(Object.entries(calculosSaudeAtuais)
+        .map(([id, calculo]) => [id, calculo.efeitos]));
+    document.getElementById('movimento-zero').hidden = calculosSaudeAtuais.movimentacao.final !== 0;
+    renderizarIntensidadesFicha();
+    indicadorTalentoEsquiva.hidden = !possuiEsquivaAprimorada(talentosAnteriores, talentosAdquiridos);
     for (const id of SAUDE_ATRIBUTOS_IDS) {
         if (id !== atributoSaudeEmEdicao) document.getElementById(id).value = obterValorEfetivoSaude(id);
     }
     renderizarAjustesSaude();
+    renderizarMovimentoFicha();
     atualizarInstrucaoRolagemAtributo();
 }
 
@@ -1295,7 +1328,7 @@ function renderizarCondicoesSaude() {
     if (!lista) return;
     lista.innerHTML = '';
     condicoesSaude.forEach(condicao => {
-        const estado = ESTADOS_SAUDE.find(item => item.id === condicao.id);
+        if (ESTADOS_SAUDE.some(estado => estado.id === condicao.id)) return;
         const cartao = document.createElement('div');
         cartao.className = 'cartao-condicao-saude rounded border border-[#80613b] bg-[#ead8b8]/80 p-3';
         cartao.dataset.condicaoId = condicao.id;
@@ -1308,15 +1341,8 @@ function renderizarCondicoesSaude() {
             <button type="button" class="adicionar-efeito-saude btn-metal mt-3 rounded px-3 py-2 text-xs">+ EFEITO EM ATRIBUTO</button>`;
         const nome = cartao.querySelector('.nome-condicao-saude');
         const removerCondicao = cartao.querySelector('.remover-condicao-saude');
-        if (estado) {
-            const titulo = document.createElement('strong');
-            titulo.textContent = estado.nome + (condicao.ativo === false ? ' (inativo)' : '');
-            nome.replaceWith(titulo);
-            removerCondicao.remove();
-        } else {
-            nome.value = condicao.nome || '';
-            nome.addEventListener('input', atualizarCondicoesSaudeDaTela);
-        }
+        nome.value = condicao.nome || '';
+        nome.addEventListener('input', atualizarCondicoesSaudeDaTela);
         removerCondicao.addEventListener('click', () => {
             if (!confirm('Deseja realmente excluir esta condição de saúde?')) return;
             lerCondicoesSaudeDaTela();
@@ -1339,17 +1365,23 @@ function renderizarCondicoesSaude() {
 function lerCondicoesSaudeDaTela() {
     const lista = document.getElementById('condicoes-saude-lista');
     if (!lista) return condicoesSaude;
-    condicoesSaude = [...lista.querySelectorAll('.cartao-condicao-saude')].map(cartao => ({
+    const anteriores = new Map(condicoesSaude.map(condicao => [condicao.id, condicao]));
+    const personalizadas = [...lista.querySelectorAll('.cartao-condicao-saude')].map(cartao => ({
+        ...anteriores.get(cartao.dataset.condicaoId),
         id: cartao.dataset.condicaoId,
         nome: cartao.querySelector('.nome-condicao-saude')?.value.trim() || '',
         efeitos: [...cartao.querySelectorAll('.efeitos-condicao-saude > div')].map(linha => ({
             atributo: linha.querySelector('.efeito-saude-atributo')?.value || '',
             valor: Number(linha.querySelector('.efeito-saude-valor')?.value || 0)
-        })).filter(efeito => efeito.atributo && Number.isFinite(efeito.valor) && efeito.valor !== 0)
+        })).filter(efeito => SAUDE_ATRIBUTOS_IDS.includes(efeito.atributo) && Number.isFinite(efeito.valor) && efeito.valor !== 0)
     }));
-    for (const estado of ESTADOS_SAUDE) {
-        const marcado = document.getElementById(estado.campo).checked;
-        condicoesSaude = atualizarEstadoSaude(condicoesSaude, estado, marcado);
+    const porId = new Map(personalizadas.map(condicao => [condicao.id, condicao]));
+    condicoesSaude = condicoesSaude.map(condicao => porId.get(condicao.id) || condicao);
+    for (const { estado, campo } of seletoresIntensidadeFicha) {
+        const anterior = anteriores.get(estado.id);
+        if (campo.checked !== estadoSaudeAtivo(condicoesSaude, estado.id) || anterior?.intensidade) {
+            condicoesSaude = ajustarEstadoSaude(condicoesSaude, estado, { ativo: campo.checked });
+        }
     }
     return condicoesSaude;
 }
@@ -1366,6 +1398,7 @@ function carregarCondicoesSaude(condicoes = []) {
         document.getElementById(estado.campo).checked = estadoSaudeAtivo(dados, estado.id);
     }
     condicoesSaude = dados.map((condicao, indice) => ({
+        ...condicao,
         id: String(condicao.id || 'condicao-' + indice + '-' + Date.now()),
         nome: String(condicao.nome || ''),
         ...(condicao.ativo === false ? { ativo: false } : {}),
@@ -1388,10 +1421,6 @@ document.getElementById('adicionar-condicao-saude')?.addEventListener('click', (
 function calcular() {
     aplicarModificadoresSaude();
 }
-if (talentoEsquiva) talentoEsquiva.addEventListener('change', () => {
-    calcular();
-    agendarAutosave();
-});
 SAUDE_BASE_IDS.forEach(id => {
     const campo = document.getElementById(id);
     if (campo) {
@@ -1649,6 +1678,8 @@ onAuthStateChanged(auth, async (user) => {
         trilhaJogador?.atualizar(null);
         pararListenerLoot?.();
         pararListenerLoot = null;
+        encerrarHistoricoMovimento?.();
+        encerrarHistoricoMovimento = null;
         ultimasEntregasLoot = [];
         entregasLootVistas.clear();
         usuarioAtual = null;
@@ -2126,7 +2157,7 @@ async function solicitarAcesso() {
 
 function aplicarPermissoesNaTela() {
     const btnSalvar = document.getElementById('btn-salvar-ficha');
-    const inputsEditaveis = document.querySelectorAll('#area-ficha input, #area-ficha textarea, #condicoes-saude-painel select, #armas-lista select');
+    const inputsEditaveis = document.querySelectorAll('#area-ficha input, #area-ficha textarea, [data-saude-intensidade], #condicoes-saude-painel select, #armas-lista select');
     const slots = document.querySelectorAll('#area-ficha .slot-vazio, #area-ficha .foto-personagem');
 
     if (modoAcesso === "convidado-visualizar") {
@@ -2313,7 +2344,7 @@ function recalcularPesoGeral() {
     if (pesoCofreEl) pesoCofreEl.innerText = pesoCofre.toFixed(2);
     if (espacosCofreEl) espacosCofreEl.innerText = document.querySelectorAll('#cofre-grid .item-adicionado').length;
 
-    let pesoEquip = 0;
+    let pesoEquip = pesoDasProtecoes(protecoesEquipadas, protecoesCatalogo);
     document.querySelectorAll('.slot-vazio.item-adicionado').forEach(item => {
         if (item.id === 'foto-personagem') return;
         if (item.closest('#cofre-grid')) return;
@@ -3230,67 +3261,319 @@ slotsEquipamento.forEach(slot => {
     }
 });
 
-const listaT = document.getElementById('talentos');
-let colunasTalentos = [];
-if (listaT) {
-    colunasTalentos = [document.createElement('div'), document.createElement('div'), document.createElement('div')];
-    colunasTalentos[0].className = 'talentos-coluna';
-    colunasTalentos[1].className = 'talentos-coluna';
-    colunasTalentos[2].className = 'talentos-extras';
-    listaT.replaceChildren(...colunasTalentos);
-}
-function adicionarCampoTalento() {
-    if (!listaT) return null;
-    const indice = listaT.querySelectorAll('input').length + 1;
-    const linha = document.createElement('div');
-    linha.className = 'flex items-center gap-2 pb-1';
-    const numero = document.createElement('span');
-    numero.className = 'font-bold w-5 text-right text-[#111] text-sm';
-    numero.textContent = indice + '.';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.maxLength = 100;
-    input.setAttribute('aria-label', 'Talento ' + indice);
-    input.className = 'bg-transparent border-none outline-none font-semibold text-[#111] text-base w-full';
-    input.addEventListener('input', () => agendarAutosave());
-    linha.append(numero, input);
-    if (indice > 20) {
-        const remover = document.createElement('button');
-        remover.type = 'button';
-        remover.className = 'btn-metal px-2 py-1 rounded';
-        remover.textContent = '×';
-        remover.setAttribute('aria-label', 'Excluir espaço extra de talento');
-        remover.addEventListener('click', () => {
-            linha.remove();
-            listaT.querySelectorAll('input').forEach((campo, posicao) => {
-                const numeroAtual = campo.parentElement.querySelector('span');
-                if (numeroAtual) numeroAtual.textContent = (posicao + 1) + '.';
-                campo.setAttribute('aria-label', 'Talento ' + (posicao + 1));
-                campo.parentElement.dataset.talentoExtra = posicao >= 20 ? 'true' : 'false';
-                campo.parentElement.querySelector('button')?.classList.toggle('hidden', posicao < 20);
+async function atualizarTalentoFicha({ id, escolha, removerId }) {
+    if (modoAcesso === 'convidado-visualizar' || fichaBloqueada) throw new Error('A ficha está em modo de consulta.');
+    const autorUid = usuarioAtual?.uid;
+    if (!autorUid || !fichaAtualId) throw new Error('Abra a ficha para editar os talentos.');
+    const ref = doc(db, 'fichas', fichaAtualId);
+    const historico = doc(collection(ref, 'historicoEdicoes'));
+    const compraId = crypto.randomUUID();
+    await salvarFicha({ silencioso: true, semAlerta: true });
+    return runTransaction(db, async tx => {
+        const ficha = (await tx.get(ref)).data();
+        if (!ficha) throw new Error('Ficha indisponível.');
+        if (ficha.edicaoBloqueada && modoAcesso !== 'mestre') throw new Error('A edição desta ficha está bloqueada.');
+        const registros = ficha.talentosAdquiridos || [];
+        const idade = Number(ficha.idade);
+        const idadeInicial = Number(ficha.idadeInicialTalentos ?? ficha.idade);
+        const nivel = Number(ficha.nivel);
+        let atualizados, mensagem;
+        if (removerId) {
+            const registro = registros.find(item => item.id === removerId);
+            if (!registro) throw new Error('Este talento já foi removido.');
+            const erro = validarRemocaoTalento(registro, talentosCatalogo, registros, idade);
+            if (erro) throw new Error(erro);
+            atualizados = removerRegistroTalento(registro, registros);
+            const devolvidos = registros.reduce((total, item) => total + item.custo, 0)
+                - atualizados.reduce((total, item) => total + item.custo, 0);
+            mensagem = talentosCatalogo.find(item => item.id === registro.talentoId).nome + ' removido. Pontos devolvidos: ' + devolvidos + '.';
+        } else {
+            const talento = talentosCatalogo.find(item => item.id === id);
+            const erro = validarCompraTalento({
+                talento, catalogo: talentosCatalogo, registros, idade, idadeInicial, nivel, escolha,
+                atributos: atributosTalentos.map(([id]) => id), protecoes: protecoesCatalogo
             });
-            agendarAutosave();
-        });
-        linha.appendChild(remover);
-    }
-    const destinoTalento = indice <= 10 ? colunasTalentos[0] : indice <= 20 ? colunasTalentos[1] : colunasTalentos[2];
-    destinoTalento.appendChild(linha);
-    return input;
-}
-
-function garantirCamposTalentos(quantidade) {
-    if (!listaT) return;
-    while (listaT.querySelectorAll('input').length < quantidade) adicionarCampoTalento();
-}
-
-if (listaT) {
-    garantirCamposTalentos(20);
-    document.getElementById('adicionar-talento')?.addEventListener('click', () => {
-        const campo = adicionarCampoTalento();
-        campo?.focus();
-        agendarAutosave();
+            if (erro) throw new Error(erro);
+            const custo = custoTalento(talento, registros);
+            atualizados = [...registros, { id: compraId, talentoId: id, nivel, custo, escolha: escolha ?? '' }];
+            mensagem = talento.nome + ' adquirido. Pontos usados: ' + custo + '.';
+        }
+        const alteracoes = { talentosAdquiridos: atualizados };
+        if (!removerId && ficha.idadeInicialTalentos == null) alteracoes.idadeInicialTalentos = idadeInicial;
+        const campos = [mensagem, ...auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, ['talentosAdquiridos'])];
+        tx.update(ref, alteracoes);
+        tx.set(historico, { campos, imagens: [], autorUid, quando: serverTimestamp() });
+        return mensagem;
     });
 }
+
+const renderizarTalentosCatalogo = configurarPainelTalentos(document.getElementById('talentos'), {
+    obterDados: () => ({
+        catalogo: talentosCatalogo, protecoes: protecoesCatalogo, atributos: atributosTalentos,
+        anteriores: talentosAnteriores.filter(nome => typeof nome === 'string' && nome.trim() && nome !== TALENTO_ID_ESQUIVA),
+        registros: talentosAdquiridos, idade: Number(document.getElementById('idade').value),
+        idadeInicial: idadeInicialTalentos ?? Number(document.getElementById('idade').value),
+        nivel: Number(document.getElementById('nivel').value), erroCatalogo: erroCatalogoRegras,
+        editavel: !!fichaAtualId && modoAcesso !== 'convidado-visualizar' && !fichaBloqueada
+    }),
+    comprar: (id, escolha) => atualizarTalentoFicha({ id, escolha }),
+    remover: removerId => atualizarTalentoFicha({ removerId })
+});
+for (const id of ['idade', 'nivel']) document.getElementById(id).addEventListener('input', renderizarTalentosCatalogo);
+
+async function lerCatalogoRegras(arquivo) {
+    const resposta = await fetch(arquivo);
+    if (!resposta.ok) throw new Error('Catálogo indisponível');
+    return resposta.json();
+}
+Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
+    .then(([talentos, armaduras]) => {
+        talentosCatalogo = talentos.talentos;
+        protecoesCatalogo = armaduras.itens;
+    }).catch(erro => {
+        erroCatalogoRegras = true;
+        console.error('Catálogos da ficha:', erro);
+    }).finally(() => {
+        renderizarTalentosCatalogo();
+        if (!fichaAtualId || document.getElementById('area-ficha').classList.contains('hidden')) return;
+        calcular();
+        recalcularPesoGeral();
+    });
+
+function calcularRegrasDaFicha(ficha) {
+    const registros = ficha.talentosAdquiridos || [];
+    return calcularSaudeFicha({
+        bases: ficha, pvAtual: ficha.pontosVidaAtual, pvMaximo: ficha.pontosVidaMaximo,
+        condicoes: ficha.condicoesSaude || [], efeitosTalentos: efeitosPermanentesTalentos(registros),
+        efeitosEquipados: efeitosDasProtecoes(ficha.protecoesEquipadas || {}, protecoesCatalogo, registros),
+        esquivaAprimorada: possuiEsquivaAprimorada(ficha.talentos || [], registros)
+    }).atributos;
+}
+
+function fichaRegrasEditavel() {
+    return !!fichaAtualId && modoAcesso !== 'convidado-visualizar' && !fichaBloqueada;
+}
+
+function fichaPermiteAjusteEmJogo(ficha) {
+    if (!ficha) throw new Error('Ficha indisponível.');
+    if (ficha.edicaoBloqueada && !commEhMestre()) throw new Error('A edição desta ficha está bloqueada.');
+}
+
+function auditarRegraNaTransacao(tx, ref, campos) {
+    tx.set(doc(collection(ref, 'historicoEdicoes')), {
+        campos, imagens: [], autorUid: usuarioAtual.uid, quando: serverTimestamp()
+    });
+}
+
+async function reporMovimentoFicha(ref) {
+    if (!usuarioAtual || erroCatalogoRegras || !protecoesCatalogo.length) throw new Error('Aguarde o catálogo de proteção.');
+    const movimentoRef = doc(collection(db, 'movimentosMesa'));
+    return runTransaction(db, async tx => {
+        const ficha = (await tx.get(ref)).data();
+        fichaPermiteAjusteEmJogo(ficha);
+        const capacidade = calcularRegrasDaFicha(ficha).movimentacao;
+        if (capacidade.final === null) throw new Error('Preencha o Movimento da ficha.');
+        const anterior = pontosMovimentoRestantes(capacidade.final, ficha.movimentoGasto);
+        tx.update(ref, { movimentoGasto: 0, movimentoReposicaoId: movimentoRef.id });
+        tx.set(movimentoRef, {
+            fichaId: ref.id, personagem: String(ficha.nome || 'Personagem').slice(0, 120),
+            fonte: commEhMestre() ? 'Mestre' : 'Jogador',
+            autorUid: usuarioAtual.uid, anterior, restaurado: capacidade.final, quando: serverTimestamp()
+        });
+        auditarRegraNaTransacao(tx, ref, ['Novo turno · Movimentação ' + anterior + ' → ' + capacidade.final,
+            formatarCalculoSaude(capacidade)]);
+        return capacidade.final;
+    });
+}
+
+function iniciarHistoricoMovimento() {
+    encerrarHistoricoMovimento?.();
+    const usuario = usuarioAtual;
+    if (!usuario) return;
+    if (commEhMestre()) {
+        encerrarHistoricoMovimento = acompanharHistoricoMovimento();
+        return;
+    }
+    let pararHistorico;
+    const pararMembro = onSnapshot(doc(db, 'participantesMesa', usuario.uid), retrato => {
+        pararHistorico?.();
+        pararHistorico = retrato.exists() ? acompanharHistoricoMovimento() : null;
+        if (!pararHistorico) limparHistoricoMovimento();
+    }, limparHistoricoMovimento);
+    encerrarHistoricoMovimento = () => { pararMembro(); pararHistorico?.(); };
+}
+
+function limparHistoricoMovimento() {
+    document.querySelectorAll('[data-movimentos-mesa]').forEach(alvo => alvo.replaceChildren());
+}
+
+function acompanharHistoricoMovimento() {
+    const alvos = document.querySelectorAll('[data-movimentos-mesa]');
+    return onSnapshot(query(collection(db, 'movimentosMesa'), orderBy('quando', 'desc'), limit(12)), retrato => {
+        for (const alvo of alvos) {
+            alvo.replaceChildren(...retrato.docs.map(registro => {
+                const dados = registro.data();
+                const li = document.createElement('li');
+                const hora = dados.quando?.toDate().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) || 'Agora';
+                li.textContent = hora + ' · ' + dados.personagem + ' · ' + dados.fonte +
+                    ' repôs a Movimentação de ' + dados.anterior + ' para ' + dados.restaurado + '.';
+                return li;
+            }));
+        }
+    }, erro => {
+        console.warn('Histórico de movimentação:', erro);
+        for (const alvo of alvos) alvo.textContent = 'Histórico de reposições indisponível.';
+    });
+}
+
+const TIPOS_INSPIRACAO = new Map([
+    ['tecnica', { id: 90, nome: 'Inspiração Técnica', custo: 2 }],
+    ['tatica', { id: 91, nome: 'Inspiração Tática', custo: 3 }]
+]);
+
+const painelInspiracao = document.getElementById('inspiracao-ficha');
+const tiposInspiracao = document.getElementById('inspiracao-tipo');
+const alvoInspiracao = document.getElementById('inspiracao-alvo');
+const statusInspiracao = document.getElementById('inspiracao-status');
+painelInspiracao.addEventListener('toggle', async () => {
+    if (!painelInspiracao.open || !usuarioAtual || !fichaAtualId) return;
+    try {
+        const personagens = await getDocs(collection(db, 'personagensPublicos'));
+        const aliados = personagens.docs.filter(personagem => personagem.id !== fichaAtualId)
+            .sort((a, b) => a.data().nome.localeCompare(b.data().nome, 'pt-BR'));
+        alvoInspiracao.replaceChildren(new Option('Escolha um aliado', ''), ...aliados.map(aliado => new Option(aliado.data().nome, aliado.id)));
+    } catch (erro) {
+        statusInspiracao.textContent = 'Não foi possível listar os aliados.';
+    }
+});
+
+document.getElementById('inspiracao-enviar').addEventListener('click', async evento => {
+    if (!fichaRegrasEditavel() || !usuarioAtual || !tiposInspiracao.value || !alvoInspiracao.value) return;
+    const botao = evento.currentTarget;
+    const tipo = tiposInspiracao.value;
+    const regra = TIPOS_INSPIRACAO.get(tipo);
+    const nomeAlvo = alvoInspiracao.selectedOptions[0].text;
+    const origem = doc(db, 'fichas', fichaAtualId);
+    const destino = doc(db, 'fichas', alvoInspiracao.value, 'inspiracoes', tipo);
+    botao.disabled = true;
+    try {
+        await runTransaction(db, async tx => {
+            const ficha = (await tx.get(origem)).data();
+            const pendente = await tx.get(destino);
+            fichaPermiteAjusteEmJogo(ficha);
+            if (pendente.exists()) throw new Error('Este aliado já tem uma inspiração desse tipo para usar.');
+            if (!(ficha.talentosAdquiridos || []).some(item => item.talentoId === regra.id)) throw new Error('Adquira ' + regra.nome + ' primeiro.');
+            const calculo = calcularRegrasDaFicha(ficha);
+            const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto);
+            if (disponivel < regra.custo) throw new Error('Pontos de Movimentação insuficientes.');
+            const mensagem = regra.nome + ' para ' + nomeAlvo + ' · Movimento ' + disponivel + ' → ' + (disponivel - regra.custo);
+            tx.update(origem, { movimentoGasto: (ficha.movimentoGasto || 0) + regra.custo });
+            tx.set(destino, { origem: origem.id, autorUid: usuarioAtual.uid, criadoEm: serverTimestamp() });
+            auditarRegraNaTransacao(tx, origem, [mensagem]);
+        });
+        statusInspiracao.textContent = regra.nome + ' enviada para ' + nomeAlvo + '.';
+    } catch (erro) {
+        statusInspiracao.textContent = erro.message;
+    } finally {
+        botao.disabled = false;
+    }
+});
+
+async function alterarProtecaoFicha(acao, id, dano) {
+    if (!fichaRegrasEditavel() || !usuarioAtual || !protecoesCatalogo.length) throw new Error('Proteções indisponíveis para edição.');
+    const ref = doc(db, 'fichas', fichaAtualId);
+    const item = protecoesCatalogo.find(item => item.id === id);
+    if (!item) throw new Error('Escolha uma proteção.');
+    if (acao === 'reparar' && !commEhMestre()) throw new Error('Peça ao Mestre para reparar a proteção.');
+    await salvarFicha({ silencioso: true, semAlerta: true });
+    const dado = acao === 'defesa' ? 1 + Math.floor(Math.random() * 100) : null;
+    if (dado !== null) tocarSomDado();
+    return runTransaction(db, async tx => {
+        const ficha = (await tx.get(ref)).data();
+        fichaPermiteAjusteEmJogo(ficha);
+        const protecoes = { ...ficha.protecoesEquipadas };
+        const existente = protecoes[id];
+        const alteracoes = { protecoesEquipadas: protecoes };
+        let mensagem;
+        if (acao === 'equipar') {
+            const area = areaProtecao(id);
+            if (existente?.equipada) throw new Error('Esta proteção já está equipada.');
+            const outra = Object.values(protecoes).find(atual => atual.equipada && areaProtecao(atual.itemId) === area);
+            if (outra) throw new Error('Desequipe a proteção da área “' + area + '” primeiro.');
+            protecoes[id] = { itemId: id, pp: existente?.pp ?? item.pp_max, equipada: true };
+            mensagem = item.nome + ' equipado. PP ' + protecoes[id].pp + '/' + item.pp_max + '.';
+        } else if (acao === 'desequipar') {
+            if (!existente?.equipada) throw new Error('A proteção já está fora de uso.');
+            protecoes[id] = { ...existente, equipada: false };
+            mensagem = item.nome + ' desequipado. PP preservados.';
+        } else if (acao === 'reparar') {
+            if (!existente) throw new Error('A proteção não está registrada.');
+            protecoes[id] = { ...existente, pp: item.pp_max };
+            mensagem = item.nome + ' reparado. PP ' + existente.pp + ' → ' + item.pp_max + '.';
+        } else {
+            if (!existente?.equipada) throw new Error('Escolha uma proteção equipada.');
+            const calculo = calcularRegrasDaFicha(ficha);
+            const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto);
+            const pv = String(ficha.pontosVidaAtual ?? '').trim() ? Number(ficha.pontosVidaAtual) : NaN;
+            const resultado = resolverTesteDefesa({
+                chance: calculo.esquiva.final, dado, dano, pp: existente.pp, pv, movimento: disponivel
+            });
+            protecoes[id] = { ...existente, pp: resultado.ppFinal };
+            alteracoes.pontosVidaAtual = String(resultado.pvFinal);
+            alteracoes.movimentoGasto = (ficha.movimentoGasto || 0) + 2;
+            mensagem = 'Teste de Defesa · ' + item.nome + ' · ' + (resultado.sucesso ? 'Sucesso' : 'Falha') +
+                ' · D100 ' + dado + ' contra ' + calculo.esquiva.final + '% · Dano ' + dano +
+                ' · PP ' + existente.pp + ' → ' + resultado.ppFinal + ' · PV ' + pv + ' → ' +
+                resultado.pvFinal + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2) + '.';
+        }
+        const calculos = auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, Object.keys(alteracoes));
+        tx.update(ref, alteracoes);
+        if ('pontosVidaAtual' in alteracoes) monitorarPreviaEntrada(tx, ref.id, ficha, alteracoes);
+        auditarRegraNaTransacao(tx, ref, [mensagem, ...calculos]);
+        return mensagem;
+    });
+}
+
+const renderizarProtecoes = configurarPainelProtecoes(document.getElementById('painel-protecoes'), {
+    obterDados: () => ({
+        catalogo: protecoesCatalogo, protecoes: protecoesEquipadas,
+        editavel: fichaRegrasEditavel(), mestre: modoAcesso === 'mestre',
+        movimento: pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto)
+    }),
+    equipar: id => alterarProtecaoFicha('equipar', id),
+    desequipar: id => alterarProtecaoFicha('desequipar', id),
+    reparar: id => alterarProtecaoFicha('reparar', id),
+    defender: (id, dano) => alterarProtecaoFicha('defesa', id, dano)
+});
+
+function renderizarMovimentoFicha() {
+    const capacidade = calculosSaudeAtuais.movimentacao?.final;
+    const atual = pontosMovimentoRestantes(capacidade, movimentoGasto);
+    document.getElementById('pontos-movimento-restantes').textContent = capacidade == null ? '—' : atual + ' / ' + capacidade;
+    document.getElementById('btn-novo-turno-ficha').disabled = !fichaRegrasEditavel() || !protecoesCatalogo.length;
+    renderizarProtecoes();
+    const selecionado = tiposInspiracao.value;
+    const disponiveis = [...TIPOS_INSPIRACAO.entries()].filter(([, regra]) => talentosAdquiridos.some(item => item.talentoId === regra.id));
+    painelInspiracao.hidden = !fichaRegrasEditavel() || !disponiveis.length;
+    tiposInspiracao.replaceChildren(...disponiveis.map(([id, regra]) => new Option(regra.nome + ' · ' + regra.custo + ' Mov.', id)));
+    if (disponiveis.some(([id]) => id === selecionado)) tiposInspiracao.value = selecionado;
+}
+
+document.getElementById('btn-novo-turno-ficha').addEventListener('click', async evento => {
+    if (!fichaRegrasEditavel()) return;
+    const botao = evento.currentTarget;
+    const status = document.getElementById('novo-turno-ficha-status');
+    botao.disabled = true;
+    try {
+        await salvarFicha({ silencioso: true, semAlerta: true });
+        const disponivel = await reporMovimentoFicha(doc(db, 'fichas', fichaAtualId));
+        status.textContent = 'Novo turno registrado. Movimentação disponível: ' + disponivel + '.';
+    } catch (erro) {
+        status.textContent = erro.message;
+    } finally {
+        renderizarMovimentoFicha();
+    }
+});
 
 async function salvarImagemSeparada(idImagem, dadosImagem) {
     if (!dadosImagem) return;
@@ -3356,24 +3639,22 @@ async function salvarFicha(opcoes = {}) {
         exp: document.getElementById('exp').value,
         forca: obterValorBaseSaude('forca'),
         destreza: obterValorBaseSaude('destreza'),
-        forcaAcao: obterValorBaseSaude('forca') === '' ? '' : String(Number(obterValorBaseSaude('forca')) * 3),
-        destrezaAcao: obterValorBaseSaude('destreza') === '' ? '' : String(Number(obterValorBaseSaude('destreza')) * 3),
+        forcaAcao: obterValorBaseSaude('forca') === '' ? '' : String(Math.min(30, Number(obterValorBaseSaude('forca'))) * 3),
+        destrezaAcao: obterValorBaseSaude('destreza') === '' ? '' : String(Math.min(30, Number(obterValorBaseSaude('destreza'))) * 3),
         constituicao: obterValorBaseSaude('constituicao'),
         inteligencia: obterValorBaseSaude('inteligencia'),
         percepcao: obterValorBaseSaude('percepcao'),
         vontade: obterValorBaseSaude('vontade'),
         carisma: obterValorBaseSaude('carisma'),
-        esquiva: obterValorBaseSaude('destreza') === '' ? '' : String(Number(obterValorBaseSaude('destreza')) * multiplicadorEsquivaSaude()),
+        esquiva: obterValorBaseSaude('destreza') === '' ? '' : String(possuiEsquivaAprimorada(talentosAnteriores, talentosAdquiridos)
+            ? Math.min(30, Number(obterValorBaseSaude('destreza'))) * 1.5 : Number(obterValorBaseSaude('destreza'))),
         movimentacao: obterValorBaseSaude('movimentacao'),
         pontosVidaAtual: document.getElementById('pv-atual').value,
         pontosVidaMaximo: document.getElementById('pv-maximo').value,
         condicoesSaude: lerCondicoesSaudeDaTela(),
         diario: document.getElementById('diario').value,
         armas: armasFicha.map(arma => ({ ...arma })),
-        talentos: [
-            ...Array.from(document.querySelectorAll('#talentos input')).map(input => input.value),
-            ...(talentoEsquiva?.checked ? [TALENTO_ID_ESQUIVA] : [])
-        ],
+        talentos: talentosAnteriores,
         pesoPersonagem: pesoPersonagemInput ? pesoPersonagemInput.value : '',
         fotoPersonagem: "",
         fotoPersonagemNome: "",
@@ -3457,6 +3738,7 @@ async function salvarFicha(opcoes = {}) {
     }
 
     let fichaGravada = false;
+    const dadosDeEvolucao = [];
     try {
         const fichaRef = doc(db, 'fichas', fichaAtualId);
         let dadosAuditoria = null;
@@ -3469,21 +3751,53 @@ async function salvarFicha(opcoes = {}) {
             const remotos = remoto.itensEquipamento;
             const itensEquipamento = preservarEntregasDoCofre(dadosFicha.itensEquipamento, Array.isArray(remotos) ? remotos : [], vistasAoSalvar);
             const alteracoes = { ...dadosFicha, itensEquipamento };
+            let evolucaoPV = '';
+            const nivelAnterior = Number(remoto.nivel);
+            const novoNivel = Number(dadosFicha.nivel);
+            const comprasPV = (remoto.talentosAdquiridos || []).filter(talento => talento.talentoId === 101);
+            if (comprasPV.length && Number.isSafeInteger(nivelAnterior) && nivelAnterior >= 1 &&
+                Number.isSafeInteger(novoNivel) && novoNivel > nivelAnterior) {
+                const totalDados = comprasPV.reduce((total, compra) => total + Math.max(0, novoNivel - Math.max(nivelAnterior, compra.nivel)), 0);
+                if (totalDados > 100) throw new Error('Atualize o nível em etapas para registrar os dados de PV Extra.');
+                if (totalDados) {
+                    const maximoSemBonus = Number(mesmaInformacao(dadosFicha.pontosVidaMaximo, baseSaude.pontosVidaMaximo)
+                        ? remoto.pontosVidaMaximo : dadosFicha.pontosVidaMaximo);
+                    if (!Number.isFinite(maximoSemBonus) || maximoSemBonus <= 0) {
+                        throw new Error('Preencha o PV máximo antes de subir de nível.');
+                    }
+                    while (dadosDeEvolucao.length < totalDados) dadosDeEvolucao.push(Math.floor(Math.random() * 6) + 1);
+                    const valores = dadosDeEvolucao.slice(0, totalDados);
+                    const bonusPV = valores.reduce((total, valor) => total + valor, 0);
+                    alteracoes.pontosVidaMaximo = String(maximoSemBonus + bonusPV);
+                    evolucaoPV = 'Pontos de Vida Extra · nível ' + nivelAnterior + ' → ' + novoNivel + ' · ' +
+                        totalDados + 'd6 (' + valores.join(', ') + ') = +' + bonusPV + ' · PV máximo ' +
+                        maximoSemBonus + ' → ' + alteracoes.pontosVidaMaximo;
+                }
+            }
             for (const campo of camposSaudeAoVivo) {
                 if (mesmaInformacao(alteracoes[campo], baseSaude[campo])) delete alteracoes[campo];
             }
-            if (modoAcesso !== 'mestre' && snapshot.exists()) {
-                if (remoto.edicaoBloqueada) throw new Error('O Mestre bloqueou a edição desta ficha.');
+            dadosAuditoria = null;
+            if (snapshot.exists()) {
+                if (modoAcesso !== 'mestre' && remoto.edicaoBloqueada) throw new Error('O Mestre bloqueou a edição desta ficha.');
                 const campos = Object.keys(alteracoes).filter(campo => !mesmaInformacao(remoto[campo], alteracoes[campo]));
-                if (campos.length || imagensAlteradas.length) {
-                    dadosAuditoria = { campos, imagens: imagensAlteradas.map(([id]) => id), autorUid: usuarioAtual.uid };
+                const calculos = auditarCalculoSaude(remoto, { ...remoto, ...alteracoes }, campos);
+                if (modoAcesso === 'mestre' ? calculos.length || evolucaoPV : campos.length || imagensAlteradas.length) {
+                    dadosAuditoria = { campos: [...campos, ...calculos, ...(evolucaoPV ? [evolucaoPV] : [])],
+                        imagens: imagensAlteradas.map(([id]) => id), autorUid: usuarioAtual.uid };
                 }
             }
             tx.set(fichaRef, alteracoes, { merge: true });
             monitorarPreviaEntrada(tx, fichaAtualId, remoto, alteracoes);
-            return itensEquipamento;
+            return { itensEquipamento, maximoEvolucao: evolucaoPV ? alteracoes.pontosVidaMaximo : null };
         });
         fichaGravada = true;
+        if (equipamentosSalvos.maximoEvolucao !== null &&
+            document.getElementById('pv-maximo').value === dadosFicha.pontosVidaMaximo) {
+            document.getElementById('pv-maximo').value = equipamentosSalvos.maximoEvolucao;
+            dadosFicha.pontosVidaMaximo = equipamentosSalvos.maximoEvolucao;
+            calcular();
+        }
         for (const [id, imagem] of imagensAlteradas) {
             await setDoc(doc(fichaRef, 'imagens', id), { imagem });
             baseImagensFicha[id] = imagem;
@@ -3509,7 +3823,7 @@ async function salvarFicha(opcoes = {}) {
 
         if (modoAcesso === 'mestre') {
             const imagensAntigas = await getDocs(collection(db, "fichas", fichaAtualId, "imagens"));
-            const imagensPreservadas = new Set(equipamentosSalvos.map(item => item?.imagemId).filter(Boolean));
+            const imagensPreservadas = new Set(equipamentosSalvos.itensEquipamento.map(item => item?.imagemId).filter(Boolean));
             for (const documento of imagensAntigas.docs) {
                 if (documento.id.startsWith('loot_') && !imagensLootConhecidas.has(documento.id)) continue;
                 if (!imagensAtivas[documento.id] && !imagensPreservadas.has(documento.id)) {
@@ -3519,7 +3833,7 @@ async function salvarFicha(opcoes = {}) {
             }
         }
 
-        ultimoEstadoSalvo = assinatura;
+        ultimoEstadoSalvo = JSON.stringify([dadosFicha, imagensAtivas]);
         for (const campo of camposSaudeAoVivo) {
             if (!mesmaInformacao(dadosFicha[campo], baseSaude[campo])) baseSaudeSincronizada[campo] = dadosFicha[campo];
         }
@@ -3587,16 +3901,18 @@ async function carregarFicha(d) {
     document.getElementById('pv-maximo').value = d.pontosVidaMaximo ?? '';
     document.getElementById('diario').value = d.diario || '';
     carregarArmasDaFicha(d.armas || []);
-    if (talentoEsquiva) talentoEsquiva.checked = (d.talentos || []).includes(TALENTO_ID_ESQUIVA);
+    talentosAnteriores = Array.isArray(d.talentos) ? d.talentos : [];
+    idadeInicialTalentos = d.idadeInicialTalentos ?? null;
+    talentosAdquiridos = Array.isArray(d.talentosAdquiridos) ? d.talentosAdquiridos : [];
+    protecoesEquipadas = d.protecoesEquipadas || {};
+    movimentoGasto = d.movimentoGasto || 0;
+    iniciarHistoricoMovimento();
     configurarBasesSaude();
     carregarCondicoesSaude(d.condicoesSaude || []);
     calcular();
     if (pesoPersonagemInput) pesoPersonagemInput.value = d.pesoPersonagem || '';
 
-    const talentosVisiveis = (d.talentos || []).filter(talento => talento !== TALENTO_ID_ESQUIVA);
-    garantirCamposTalentos(talentosVisiveis.length);
-    const camposTalentos = document.querySelectorAll('#talentos input');
-    camposTalentos.forEach((input, indice) => { input.value = talentosVisiveis[indice] || ''; });
+    renderizarTalentosCatalogo();
 
     if (d.fotoPersonagem && d.fotoPersonagem.includes('img')) {
         let fotoHTML = d.fotoPersonagem;
@@ -3677,8 +3993,16 @@ async function carregarFicha(d) {
         area.classList.toggle('ficha-edicao-bloqueada', fichaBloqueada);
         const avisoBloqueio = document.getElementById('ficha-bloqueio-aviso');
         if (avisoBloqueio) avisoBloqueio.hidden = !fichaBloqueada;
+        talentosAdquiridos = Array.isArray(dados.talentosAdquiridos) ? dados.talentosAdquiridos : [];
+        idadeInicialTalentos = dados.idadeInicialTalentos ?? null;
+        const mudouProtecao = !mesmaInformacao(protecoesEquipadas, dados.protecoesEquipadas || {});
+        protecoesEquipadas = dados.protecoesEquipadas || {};
+        talentosAnteriores = Array.isArray(dados.talentos) ? dados.talentos : talentosAnteriores;
+        movimentoGasto = dados.movimentoGasto || 0;
         aplicarSaudeRemota(dados);
-        area.querySelectorAll('input, textarea, #btn-salvar-ficha, .slot-vazio, .foto-personagem, #condicoes-saude-painel button, #condicoes-saude-painel select, #adicionar-arma-ficha, #armas-lista button').forEach(elemento => {
+        if (mudouProtecao) recalcularPesoGeral();
+        renderizarTalentosCatalogo();
+        area.querySelectorAll('input, textarea, #btn-salvar-ficha, .slot-vazio, .foto-personagem, #condicoes-saude-painel button, [data-saude-intensidade], #condicoes-saude-painel select, #adicionar-arma-ficha, #armas-lista button').forEach(elemento => {
             elemento.inert = fichaBloqueada;
         });
         const itens = dados.itensEquipamento;
@@ -3888,13 +4212,23 @@ function criarEditorSaudeMestre(idFicha) {
                 <summary><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>Histórico de edições</span></summary>
                 <div class="gm-ficha-controle-corpo"><ol></ol><button type="button" data-apagar-historico>Excluir histórico</button></div>
             </details>
+            <button class="gm-ficha-permissao" type="button" data-novo-turno>Novo turno</button>
             <button class="gm-ficha-permissao" type="button" data-bloquear disabled><i class="fa-solid fa-lock" aria-hidden="true"></i><span>Carregando permissão…</span></button>
             <p class="gm-ficha-controle-status" data-retorno role="status"></p>
         </div>`;
     const selecionar = seletor => painel.querySelector(seletor);
     const retorno = selecionar('[data-retorno]');
-    const veneno = selecionar('[data-veneno]');
-    const doente = selecionar('[data-doente]');
+    const intensidades = document.createElement('div');
+    intensidades.className = 'saude-intensidades';
+    selecionar('.gm-saude-estados').after(intensidades);
+    const controles = ESTADOS_SAUDE.map((estado, indice) => {
+        const campo = selecionar(indice === 0 ? '[data-veneno]' : '[data-doente]');
+        const controle = criarSeletorIntensidade(estado, configuracao => {
+            void alterarCondicoes(lista => ajustarEstadoSaude(lista, estado, { configuracao }));
+        });
+        intensidades.append(controle.rotulo);
+        return { estado, campo, ...controle };
+    });
     const bloquear = selecionar('[data-bloquear]');
     const condicoes = selecionar('[data-condicoes]');
     const historico = selecionar('[data-historico]');
@@ -3908,18 +4242,34 @@ function criarEditorSaudeMestre(idFicha) {
             retorno.textContent = mensagemSucesso;
         } catch (erro) {
             console.error('Controle da ficha:', erro);
-            retorno.textContent = 'Não foi possível concluir. Confira a conexão e tente novamente.';
+            retorno.textContent = erro.message === 'Alteração salva, mas o histórico falhou.'
+                ? erro.message : 'Não foi possível concluir. Confira a conexão e tente novamente.';
         }
     }
 
+    function alterarSaude(obterAlteracoes, mensagemSucesso) {
+        return executar(async () => {
+            const campos = await runTransaction(db, async tx => {
+                const atual = (await tx.get(ref)).data();
+                if (!atual) throw new Error('Ficha indisponível');
+                const alteracoes = obterAlteracoes(atual);
+                tx.update(ref, alteracoes);
+                monitorarPreviaEntrada(tx, idFicha, atual, alteracoes);
+                const chaves = Object.keys(alteracoes).filter(chave => !mesmaInformacao(atual[chave], alteracoes[chave]));
+                return [...chaves, ...auditarCalculoSaude(atual, { ...atual, ...alteracoes }, chaves)];
+            });
+            if (!campos.length) return;
+            try {
+                await addDoc(historicoRef, { campos, imagens: [], autorUid: usuarioAtual.uid, quando: serverTimestamp() });
+            } catch (erro) {
+                console.error('Histórico de saúde:', erro);
+                throw new Error('Alteração salva, mas o histórico falhou.');
+            }
+        }, mensagemSucesso);
+    }
+
     function alterarCondicoes(alterar, mensagemSucesso) {
-        return executar(() => runTransaction(db, async tx => {
-            const atual = (await tx.get(ref)).data();
-            if (!atual) throw new Error('Ficha indisponível');
-            const alteracoes = { condicoesSaude: alterar(atual.condicoesSaude || []) };
-            tx.update(ref, alteracoes);
-            monitorarPreviaEntrada(tx, idFicha, atual, alteracoes);
-        }), mensagemSucesso);
+        return alterarSaude(atual => ({ condicoesSaude: alterar(atual.condicoesSaude || []) }), mensagemSucesso);
     }
 
     function editarCondicao(id, alterar, mensagemSucesso) {
@@ -3931,15 +4281,22 @@ function criarEditorSaudeMestre(idFicha) {
 
     for (const campo of painel.querySelectorAll('[data-pv]')) {
         campo.addEventListener('change', () => {
-            if (campo.reportValidity()) void executar(() => alterarFichaComPrevia(ref, { [campo.dataset.pv]: campo.value }));
+            if (!campo.reportValidity()) return;
+            const valor = campo.value;
+            void alterarSaude(() => ({ [campo.dataset.pv]: valor }));
         });
     }
-    for (const [campo, estado] of [[veneno, ESTADOS_SAUDE[0]], [doente, ESTADOS_SAUDE[1]]]) {
+    for (const { campo, estado } of controles) {
         campo.addEventListener('change', () => {
             const marcado = campo.checked;
-            void alterarCondicoes(lista => atualizarEstadoSaude(lista, estado, marcado));
+            void alterarCondicoes(lista => ajustarEstadoSaude(lista, estado, { ativo: marcado }));
         });
     }
+    selecionar('[data-novo-turno]').onclick = evento => {
+        const botao = evento.currentTarget;
+        botao.disabled = true;
+        void executar(() => reporMovimentoFicha(ref), 'Novo turno registrado.').finally(() => { botao.disabled = false; });
+    };
     selecionar('[data-adicionar-condicao]').onclick = () => {
         const id = crypto.randomUUID();
         void alterarCondicoes(lista => [...lista, { id, nome: 'Nova condição', efeitos: [] }]);
@@ -3963,7 +4320,7 @@ function criarEditorSaudeMestre(idFicha) {
         anteriores = lista;
         condicoes.replaceChildren();
         for (const condicao of lista.filter(Boolean)) {
-            const estado = ESTADOS_SAUDE.find(item => item.id === condicao.id);
+            if (ESTADOS_SAUDE.some(estado => estado.id === condicao.id)) continue;
             const caixa = document.createElement('div');
             const nome = document.createElement('input');
             nome.value = condicao.nome || '';
@@ -3973,13 +4330,7 @@ function criarEditorSaudeMestre(idFicha) {
                 const valor = nome.value.trim();
                 void editarCondicao(condicao.id, item => ({ ...item, nome: valor }));
             };
-            if (estado) {
-                const titulo = document.createElement('strong');
-                titulo.textContent = estado.nome + (condicao.ativo === false ? ' (inativo)' : '');
-                caixa.append(titulo);
-            } else {
-                caixa.append(nome);
-            }
+            caixa.append(nome);
             for (const [indice, efeito] of (condicao.efeitos || []).entries()) {
                 const linha = document.createElement('div');
                 linha.className = 'gm-saude-efeito';
@@ -4031,7 +4382,7 @@ function criarEditorSaudeMestre(idFicha) {
             caixa.append(botao('+ Efeito', () => void editarCondicao(condicao.id, item => ({
                 ...item, efeitos: [...(item.efeitos || []), { atributo: '', valor: 0 }]
             }))));
-            if (!estado) caixa.append(botao('Excluir condição', () => {
+            caixa.append(botao('Excluir condição', () => {
                 if (confirm('Excluir esta condição?')) void alterarCondicoes(itens => itens.filter(item => item.id !== condicao.id));
             }));
             condicoes.append(caixa);
@@ -4073,8 +4424,11 @@ function criarEditorSaudeMestre(idFicha) {
         }
         atualizarIndicadorPontosVidaCard(painel, dados);
         const lista = dados.condicoesSaude || [];
-        veneno.checked = estadoSaudeAtivo(lista, SAUDE_ID_VENENO);
-        doente.checked = estadoSaudeAtivo(lista, SAUDE_ID_DOENTE);
+        for (const { estado, campo, rotulo, seletor } of controles) {
+            campo.checked = estadoSaudeAtivo(lista, estado.id);
+            rotulo.hidden = !campo.checked;
+            seletor.value = configuracaoEstadoSaude(lista.find(condicao => condicao?.id === estado.id));
+        }
         bloquear.disabled = false;
         bloquear.querySelector('span').textContent = dados.edicaoBloqueada ? 'Desbloquear edição' : 'Bloquear edição';
         renderizarCondicoes(lista);
@@ -4545,6 +4899,7 @@ function configurarAparenciaCentral() {
 configurarAparenciaCentral();
 
 async function carregarDashboardMestre() {
+    iniciarHistoricoMovimento();
     for (const encerrar of encerrarCartoesSaude) encerrar();
     encerrarCartoesSaude.clear();
     const lista = document.getElementById('cards-mestre');
@@ -4574,6 +4929,26 @@ async function carregarDashboardMestre() {
         lista.innerHTML = `<p class="text-red-800 col-span-full font-bold text-lg">Erro ao carregar fichas (${e.code || 'erro'}): ${e.message}</p>`;
     }
 }
+
+document.getElementById('btn-gm-novo-turno').addEventListener('click', async evento => {
+    if (!commEhMestre() || !confirm('Repor a Movimentação de todas as fichas, incluindo PDMs?')) return;
+    const botao = evento.currentTarget;
+    const status = document.getElementById('gm-novo-turno-status');
+    botao.disabled = true;
+    try {
+        const fichas = await getDocsFromServer(collection(db, 'fichas'));
+        let concluidas = 0;
+        for (let i = 0; i < fichas.docs.length; i += 10) {
+            const resultados = await Promise.allSettled(fichas.docs.slice(i, i + 10).map(ficha => reporMovimentoFicha(ficha.ref)));
+            concluidas += resultados.filter(resultado => resultado.status === 'fulfilled').length;
+        }
+        status.textContent = 'Movimentação reposta em ' + concluidas + ' de ' + fichas.size + ' fichas.';
+    } catch (erro) {
+        status.textContent = 'Falha ao repor: ' + erro.message;
+    } finally {
+        botao.disabled = false;
+    }
+});
 
 async function atualizarPainelMestre() { return carregarDashboardMestre(); }
 
@@ -5126,6 +5501,7 @@ async function vincularJogador(idFicha, ficha) {
             tipo: 'jogador'
         });
 
+        await setDoc(doc(db, 'participantesMesa', uidLimpo), { fichaId: idFicha });
         await atualizarPainelMestre();
         alert('Jogador vinculado com sucesso!');
     } catch (e) {
@@ -5139,6 +5515,9 @@ async function desvincularJogador(idFicha, ficha) {
     if (!confirm(`Desvincular o jogador desta ficha (${ficha.nome || 'Sem nome'})?`)) return;
     try {
         await alterarFichaComPrevia(doc(db, 'fichas', idFicha), { proprietarioUid: null, proprietarioNome: '', proprietarioEmail: '', tipo: 'pdm' });
+        const restantes = await getDocs(query(collection(db, 'fichas'), where('proprietarioUid', '==', ficha.proprietarioUid)));
+        const outra = restantes.docs.find(item => item.data().tipo !== 'pdm');
+        if (outra) await setDoc(doc(db, 'participantesMesa', ficha.proprietarioUid), { fichaId: outra.id });
         await atualizarPainelMestre(); alert('Jogador desvinculado. A ficha agora é um PDM.');
     } catch (e) { console.error(e); alert(`Erro ao desvincular: ${e.message}`); }
 }
@@ -5289,7 +5668,7 @@ function commRenderizarHistoricoJogador() {
             const titulo = document.createElement('strong');
             titulo.textContent = '🎲 ' + (rolagem.remetenteNome || 'Jogador');
             const formula = document.createElement('div');
-            formula.textContent = 'Fórmula: ' + String(rolagem.expressao || '');
+            formula.textContent = 'Fórmula: ' + String(rolagem.expressao || '') + (rolagem.detalheCalculo ? ' · ' + rolagem.detalheCalculo : '');
             card.append(titulo, formula);
             const agrupada = rolagemAdicionarResultados(card, rolagem);
             const total = document.createElement('strong');
@@ -6342,7 +6721,7 @@ function rolagemAdicionarResultados(alvo, rolagem) {
     const { expressao, dados, total } = rolagem;
     if (!Array.isArray(dados) || !dados.length) return false;
 
-    const texto = String(expressao || '').replace(/^[^:]+:\s*/, '');
+    const texto = String(expressao || '').replace(/^[^:]+:\s*/, '').replace(/\s+(SUCESSO|FALHA)$/i, '');
     const ajuste = /\[([+-]\d{1,4})\]$/.exec(texto);
     const formula = ajuste ? texto.slice(0, ajuste.index) : texto;
     let resultado;
@@ -6677,7 +7056,7 @@ function rolagemRenderizarNoHistorico(alvo, lista = [...rolagensRecebidas.values
         remetente.textContent = `🎲 ${rolagem.remetenteNome || 'Jogador'}`;
 
         const formula = document.createElement('div');
-        formula.textContent = `Fórmula: ${rolagem.expressao}`;
+        formula.textContent = `Fórmula: ${rolagem.expressao}` + (rolagem.detalheCalculo ? ' · ' + rolagem.detalheCalculo : '');
 
         const resultadoTeste = String(rolagem.expressao || '').match(/\b(SUCESSO|FALHA)\b/i)?.[1]?.toUpperCase();
         let destaqueStatus = null;
@@ -6941,7 +7320,7 @@ function rolagemIniciarListener() {
     rolagemUnsubscribers.push(unsubscribePublica, unsubscribePrivada);
 }
 
-async function gravarRolagem(registro, fichaId, destinatarios = []) {
+async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = null) {
     const colecao = collection(db, 'rolagens');
     const dadosRef = fichaId ? doc(db, 'fichas', fichaId) : commEhMestre() ? dadosMestreRef : null;
     if (destinatarios.length > 499) throw new Error('Selecione até 499 jogadores por rolagem.');
@@ -6952,12 +7331,12 @@ async function gravarRolagem(registro, fichaId, destinatarios = []) {
 
     const ref = doc(colecao);
     const horario = Date.now();
-    const gravar = async (lote, temaDados = TEMA_DADOS_PADRAO) => {
-        lote.set(ref, temaDados === TEMA_DADOS_PADRAO ? registro : { ...registro, fichaId, temaDados });
+    const gravar = async (lote, temaDados = TEMA_DADOS_PADRAO, resultado = registro) => {
+        lote.set(ref, temaDados === TEMA_DADOS_PADRAO ? resultado : { ...resultado, fichaId, temaDados });
         if (destinatarios.length) {
             const grupo = `rolagem_${ref.id}`;
             const tema = temaDados === TEMA_DADOS_PADRAO ? '' : `\nTema: ${temaDados}`;
-            const texto = `🎲 Rolagem privada: ${registro.expressao}\nDados: ${registro.dados.join(', ')}\nTotal: ${registro.total}${tema}`;
+            const texto = `🎲 Rolagem privada: ${resultado.expressao}\nDados: ${resultado.dados.join(', ')}\nTotal: ${resultado.total}${tema}`;
             for (const [ind, destinatario] of destinatarios.entries()) {
                 const idMensagem = destinatarios.length === 1 ? grupo : `${grupo}_${ind}`;
                 await commEnviarPara(destinatario.uid, destinatario.nome || destinatario.email,
@@ -6970,7 +7349,49 @@ async function gravarRolagem(registro, fichaId, destinatarios = []) {
         // Registra o perfil selecionado no momento da jogada.
         await runTransaction(db, async transacao => {
             const preferencias = await transacao.get(dadosRef);
-            await gravar(transacao, normalizarPerfilDados(preferencias.data()?.temaDados));
+            const ficha = preferencias.data();
+            const resultado = { ...registro };
+            const tipoInspiracao = contexto?.ataque ? 'tatica' : contexto?.tipo === 'atributo' ? 'tecnica' : '';
+            if (tipoInspiracao && fichaId && modoAcesso !== 'convidado-visualizar' && !fichaBloqueada) {
+                const refInspiracao = doc(dadosRef, 'inspiracoes', tipoInspiracao);
+                if ((await transacao.get(refInspiracao)).exists() && (!ficha?.edicaoBloqueada || commEhMestre())) {
+                    const dado = resultado.dados[0];
+                    if (tipoInspiracao === 'tecnica') {
+                        const reducao = Math.max(5, contexto.reducao);
+                        const alvo = contexto.dificuldade - reducao;
+                        const sucesso = dado !== 1 && resultado.total >= alvo ? 'SUCESSO' : 'FALHA';
+                        resultado.expressao = resultado.expressao.replace(/(SUCESSO|FALHA)$/, sucesso);
+                        resultado.detalheCalculo += ' · Inspiração Técnica usada · Dificuldade final ' + alvo;
+                    } else {
+                        const bonus = contexto.bonus + 5 - Math.max(0, contexto.bonusArma);
+                        const chance = Math.max(0, Math.min(100, Math.floor(contexto.calculo.final) + bonus));
+                        const sucesso = dado <= chance ? 'SUCESSO' : 'FALHA';
+                        const base = contexto.calculo.final.toLocaleString('pt-BR', { useGrouping: false });
+                        const extra = bonus ? (bonus > 0 ? '+' : '') + bonus : '';
+                        resultado.expressao = `${contexto.nome} ${base}%${extra}=${chance} ${sucesso} 1d100`;
+                        resultado.detalheCalculo += ' · Inspiração Tática usada · Chance final ' + chance + '%';
+                    }
+                    transacao.delete(refInspiracao);
+                    auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo]);
+                }
+            }
+            if (contexto?.atributoId === 'esquiva') {
+                fichaPermiteAjusteEmJogo(ficha);
+                const calculo = calcularRegrasDaFicha(ficha);
+                const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto);
+                if (disponivel < 2) throw new Error('A Esquiva custa 2 Pontos de Movimentação.');
+                if (calculo.esquiva.final === null) throw new Error('Preencha a Destreza antes de esquivar.');
+                const chance = Math.max(0, Math.min(100, Math.floor(calculo.esquiva.final) + contexto.bonus));
+                const sucesso = resultado.dados[0] <= chance ? 'SUCESSO' : 'FALHA';
+                const base = calculo.esquiva.final.toLocaleString('pt-BR', { useGrouping: false });
+                const extra = contexto.bonus ? (contexto.bonus > 0 ? '+' : '') + contexto.bonus : '';
+                resultado.expressao = `ESQ ${base}%${extra}=${chance} ${sucesso} 1d100`;
+                resultado.detalheCalculo = formatarCalculoSaude(calculo.esquiva) + ' · Chance ' + chance + '% · D100 ' +
+                    resultado.dados[0] + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2);
+                transacao.update(dadosRef, { movimentoGasto: (ficha.movimentoGasto || 0) + 2 });
+                auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo]);
+            }
+            await gravar(transacao, normalizarPerfilDados(ficha?.temaDados), resultado);
         });
     } else {
         const lote = writeBatch(db);
@@ -7073,8 +7494,9 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
 
     formulaParaUsar = resultado.formula;
     let expressaoRegistrada = formulaParaUsar;
+    let detalheCalculo = '';
     if (contextoAtributo?.tipo === 'percentual') {
-        const base = Number(contextoAtributo.base);
+        const base = contextoAtributo.calculo.final;
         const baseTeste = Math.floor(base);
         const bonus = Number(contextoAtributo.bonus) || 0;
         const alvo = Math.max(0, Math.min(100, baseTeste + bonus));
@@ -7082,8 +7504,20 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         const baseTexto = Number.isInteger(base) ? String(base) : String(base).replace('.', ',');
         const bonusTexto = bonus === 0 ? '' : `${bonus > 0 ? '+' : ''}${bonus}`;
         expressaoRegistrada = `${contextoAtributo.nome} ${baseTexto}%${bonusTexto}=${alvo} ${sucesso ? 'SUCESSO' : 'FALHA'} ${formulaParaUsar}`;
-    } else if (contextoAtributo?.nome) {
-        expressaoRegistrada = `${contextoAtributo.nome}: ${formulaParaUsar}`;
+        detalheCalculo = formatarCalculoSaude(contextoAtributo.calculo) + ' · Ajuste extra ' +
+            formatoAjusteSaude(bonus - contextoAtributo.bonusArma) +
+            (contextoAtributo.ataque ? ' · Treinamento ' + formatoAjusteSaude(contextoAtributo.bonusArma) : '') +
+            ' · Chance ' + alvo + '% · D100 ' + resultado.dados[0];
+    } else if (contextoAtributo?.tipo === 'atributo') {
+        const { nome, calculo, bonus, dificuldade, reducao, talento } = contextoAtributo;
+        const alvo = dificuldade - reducao;
+        const falhaNatural = resultado.dados[0] === 1;
+        const sucesso = !falhaNatural && resultado.total >= alvo;
+        expressaoRegistrada = `${nome}: ${formulaParaUsar} ${sucesso ? 'SUCESSO' : 'FALHA'}`;
+        detalheCalculo = formatarCalculoSaude(calculo) + ' · Bônus ' + formatoAjusteSaude(bonus) +
+            ' · D20 ' + resultado.dados[0] + ' · Total ' + resultado.total + ' · Dificuldade ' + dificuldade +
+            (talento ? ' − ' + reducao + ' (' + talento + ') = ' + alvo : '') +
+            (falhaNatural ? ' · Falha automática (1 natural)' : '');
     }
 
     const nomeRemetente = ehMestre
@@ -7105,6 +7539,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
             allowedUids,
             dados: resultado.dados,
             expressao: expressaoRegistrada,
+            ...(detalheCalculo ? { detalheCalculo } : {}),
             total: resultado.total,
             criadoEm: serverTimestamp(),
             fechada: false,
@@ -7115,7 +7550,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         const areaFichaVisivel = !document.getElementById('area-ficha').classList.contains('hidden');
         const fichaId = areaFichaVisivel && ['dono', 'mestre', 'convidado-editar', 'convidado-visualizar'].includes(modoAcesso)
             ? fichaAtualId : null;
-        await gravarRolagem(registro, fichaId, destinatarios);
+        await gravarRolagem(registro, fichaId, destinatarios, contextoAtributo);
 
         if (formulaSobrescrita === null) {
             campoFormula.value = '';
@@ -7133,24 +7568,29 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
     }
 }
 
-function lerAjustesRolagemAtributo(pendente) {
-    const valor = obterValorEfetivoSaude(pendente.atributoId);
-    return { valor: valor === '' ? NaN : Number(valor), bonusSaude: somarModificadoresSaude(pendente.atributoId) };
-}
-
 function atualizarInstrucaoRolagemAtributo() {
     const pendente = rolagemAtributoPendente;
     if (!pendente) return;
-    const { valor, bonusSaude } = lerAjustesRolagemAtributo(pendente);
-    const efeitos = (ajustesSaudeAtuais[pendente.atributoId] || []).map(efeito =>
-        descreverAjusteSaude(pendente.atributoId, efeito)
-    );
-    const efetivo = Number.isFinite(valor) ? valor.toLocaleString('pt-BR') + (pendente.percentual ? '%' : '') : 'não preenchido';
-    const instrucao = pendente.percentual
-        ? 'Limite atual do d100: ' + efetivo + '. O ajuste extra altera esse limite.'
-        : 'Valor atual: ' + efetivo + '. Ajuste de saúde no d20: ' + formatoAjusteSaude(bonusSaude) + '.';
-    document.getElementById('rolagem-atributo-instrucao').textContent =
-        efeitos.length ? instrucao + ' Efeitos: ' + efeitos.join(' · ') + '.' : instrucao;
+    const calculo = calculosSaudeAtuais[pendente.atributoId];
+    const instrucao = pendente.atributoId === 'esquiva' ? 'Role igual ou abaixo da chance ajustada. Custa 2 Pontos de Movimentação.'
+        : pendente.percentual ? 'Role igual ou abaixo da chance ajustada.'
+        : 'Atributo ajustado + 1d20 deve alcançar a Dificuldade. Um 1 natural é falha.';
+    document.getElementById('rolagem-atributo-instrucao').textContent = (calculo.base === null
+        ? 'Preencha o atributo na ficha. ' : formatarCalculoSaude(calculo) + '. ') + instrucao;
+}
+
+function opcoesTesteTalento(pendente) {
+    const admitidos = new Set(talentosAdquiridos.map(item => item.talentoId));
+    const atributos = atributosTalentos.map(([, nome]) => nome);
+    const nomeAtributo = atributosTalentos.find(([id]) => id === pendente.atributoId)?.[1];
+    const opcoes = talentosCatalogo.filter(talento => {
+        if (!admitidos.has(talento.id)) return false;
+        if (![93].includes(talento.id) && !/reduz em 5 a dificuldade/i.test(talento.bonus)) return false;
+        if (talento.id === 90) return false; // Inspiração é aplicada ao teste de um aliado.
+        const mencionados = atributos.filter(nome => talento.onde_se_aplica.includes(nome));
+        return !mencionados.length || mencionados.includes(nomeAtributo);
+    });
+    return opcoes.map(talento => new Option(talento.nome + (talento.id === 93 ? ' + Domesticação (−10)' : ' (−5)'), talento.id));
 }
 
 function rolagemAbrirModalAtributo(evento) {
@@ -7171,6 +7611,24 @@ function rolagemAbrirModalAtributo(evento) {
         'ROLAR ' + rolagemAtributoPendente.rotulo.toUpperCase() + ' · D' + rolagemAtributoPendente.lados;
     atualizarInstrucaoRolagemAtributo();
     campoBonus.value = '';
+    const dificuldade = document.getElementById('rolagem-atributo-dificuldade');
+    const talento = document.getElementById('rolagem-atributo-talento');
+    dificuldade.value = '';
+    dificuldade.parentElement.hidden = rolagemAtributoPendente.percentual;
+    talento.parentElement.hidden = rolagemAtributoPendente.percentual;
+    talento.replaceChildren(new Option('Nenhum', ''), ...opcoesTesteTalento(rolagemAtributoPendente));
+    const arma = document.getElementById('rolagem-atributo-arma');
+    const rajada = document.getElementById('rolagem-atributo-rajada');
+    arma.parentElement.hidden = !rolagemAtributoPendente.atributoId.endsWith('-acao');
+    const categorias = rolagemAtributoPendente.atributoId === 'destreza-acao' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 17, 18] : [13, 17, 18];
+    arma.replaceChildren(new Option('Teste sem categoria de ataque', ''), ...talentosCatalogo.filter(talento => categorias.includes(talento.id))
+        .map(talento => new Option(({ 13: 'Arremesso', 17: 'Desarmado', 18: 'Arma branca' })[talento.id] || talento.nome, talento.id)));
+    rajada.checked = false;
+    rajada.parentElement.hidden = true;
+    arma.onchange = () => {
+        rajada.checked = false;
+        rajada.parentElement.hidden = ![2, 7].includes(Number(arma.value));
+    };
     modal.classList.remove('hidden');
     campoBonus.focus();
 }
@@ -7193,24 +7651,45 @@ async function rolagemConfirmarModalAtributo() {
         campoBonus.focus();
         return;
     }
-    const { valor, bonusSaude } = lerAjustesRolagemAtributo(pendente);
-    const bonus = bonusDigitado + (pendente.percentual ? 0 : bonusSaude);
-    if (!Number.isInteger(bonus) || bonus < -999 || bonus > 999) {
-        alert('A soma dos bônus ultrapassa o limite permitido.');
-        campoBonus.focus();
+    const calculo = calculosSaudeAtuais[pendente.atributoId];
+    if (calculo.final === null) {
+        alert('Preencha o atributo na ficha antes de rolar.');
         return;
     }
-    if (pendente.percentual && !Number.isFinite(valor)) {
-        alert('Preencha o valor do atributo antes de rolar o d100.');
+    let dificuldade;
+    let reducao = 0;
+    let talento;
+    if (!pendente.percentual) {
+        const campoDificuldade = document.getElementById('rolagem-atributo-dificuldade');
+        if (!campoDificuldade.reportValidity()) return;
+        dificuldade = Number(campoDificuldade.value);
+        if (!Number.isSafeInteger(dificuldade)) return;
+        const talentoId = Number(document.getElementById('rolagem-atributo-talento').value);
+        talento = talentosCatalogo.find(item => item.id === talentoId && talentosAdquiridos.some(compra => compra.talentoId === talentoId));
+        reducao = talento ? (talento.id === 93 ? 10 : 5) : 0;
+    }
+    const modificador = calculo.final + bonusDigitado;
+    if (!pendente.percentual && (!Number.isInteger(modificador) || Math.abs(modificador) > 9999)) {
+        alert('Use um atributo e um bônus que resultem em um modificador inteiro de até quatro algarismos.');
         return;
     }
-
-    const formula = pendente.percentual || bonus === 0
-        ? `1d${pendente.lados}`
-        : `1d${pendente.lados}${bonus > 0 ? '+' : ''}${bonus}`;
-    const contexto = pendente.percentual
-        ? { tipo: 'percentual', nome: pendente.nome, base: valor, bonus }
-        : { tipo: 'atributo', nome: pendente.nome };
+    const formula = pendente.percentual || modificador === 0 ? `1d${pendente.lados}`
+        : `1d${pendente.lados}${modificador > 0 ? '+' : ''}${modificador}`;
+    const categoria = Number(document.getElementById('rolagem-atributo-arma').value);
+    const ataque = pendente.atributoId.endsWith('-acao') && categoria > 0;
+    const categoriasRajada = [2, 7];
+    const treinado = id => talentosAdquiridos.some(registro => registro.talentoId === id);
+    if (ataque && categoriasRajada.includes(categoria) && document.getElementById('rolagem-atributo-rajada').checked &&
+        (!treinado(10) || !treinado(categoria))) {
+        alert('Para dividir os tiros, é preciso ter Rajada Fixa e o talento da categoria escolhida.');
+        return;
+    }
+    const penalidadesSemTreino = { 1: 10, 2: 10, 3: 15, 4: 10, 5: 20, 6: 15, 7: 20, 8: 20, 9: 25, 13: 10, 17: 10, 18: 10 };
+    const bonusArma = !ataque ? 0 : treinado(categoria)
+        ? ([13, 17, 18].includes(categoria) ? 5 : 0) : -(penalidadesSemTreino[categoria] || 0);
+    const contexto = { tipo: pendente.percentual ? 'percentual' : 'atributo', nome: pendente.nome,
+        atributoId: pendente.atributoId, calculo, bonus: bonusDigitado + bonusArma, bonusArma, ataque,
+        dificuldade, reducao, talento: talento?.nome };
 
     botao.disabled = true;
     botao.textContent = 'ROLANDO...';
