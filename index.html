@@ -1061,7 +1061,8 @@
             background: #fbf1db; border: 1px solid #997f59; border-radius: .3rem; padding: .35rem .55rem;
             color-scheme: light;
         }
-        #area-ficha .abrigo-main #talentos .talentos-linha > span { color: #594029; }
+        #area-ficha .abrigo-main #area-ficha .abrigo-main #talentos .talentos-linha[hidden] { display: none; }
+        #talentos .talentos-linha > span { color: #594029; }
         #area-ficha .abrigo-main #talentos .talentos-linha > input { color: #302014; }
         #area-ficha .abrigo-main #talentos.talentos-tabela {
             display: grid; gap: .55rem 1rem; list-style: none; padding: 0; margin: 0;
@@ -3419,7 +3420,7 @@
                                     <section class="talentos-bloco" aria-labelledby="titulo-tabela-talentos">
                                         <h4 id="titulo-tabela-talentos">Tabela de talentos</h4>
                                         <ol class="talentos-tabela" id="talentos" role="list" aria-labelledby="titulo-tabela-talentos"></ol>
-                                        <button type="button" id="adicionar-talento" class="btn-metal px-4 py-2 rounded">+ Adicionar talento manual</button>
+                                        <button type="button" id="adicionar-talento" class="btn-metal px-4 py-2 rounded">+Adicionar tabela</button>
                                     </section>
                                     <section class="talentos-bloco talentos-catalogo" id="talentos-catalogo" aria-labelledby="titulo-talentos-catalogo">
                                         <h4 id="titulo-talentos-catalogo">Catálogo de talentos</h4>
@@ -3657,7 +3658,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=tabela-talentos"
+    <script type="module" src="script.js?v=espacos-talentos"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

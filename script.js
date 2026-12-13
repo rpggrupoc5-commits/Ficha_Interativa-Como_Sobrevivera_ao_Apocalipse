@@ -1,7 +1,7 @@
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, preservarProtecoesNoInventario, planejarPosicaoProtecao } from './regras-defesa.js?v=rolar-defesa';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=rolar-defesa';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
-import { configurarPainelTalentos, configurarTabelaTalentos } from './painel-talentos.js?v=tabela-talentos';
+import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos } from './painel-talentos.js?v=espacos-talentos';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=2';
@@ -3321,6 +3321,8 @@ async function atualizarTalentoFicha({ id, escolha, removerId }) {
                 atributos: atributosTalentos.map(([id]) => id), protecoes: protecoesCatalogo
             });
             if (erro) throw new Error(erro);
+            const { total, ocupados } = ocupacaoTabelaTalentos(talentosManuaisDaFicha(ficha.talentos || []), registros.length);
+            if (ocupados >= total) throw new Error('A tabela está cheia. Clique em +Adicionar tabela para abrir espaço.');
             const custo = custoTalento(talento, registros);
             atualizados = [...registros, { id: compraId, talentoId: id, nivel, custo, escolha: escolha ?? '' }];
             mensagem = talento.nome + ' adquirido. Pontos usados: ' + custo + '.';
@@ -3345,9 +3347,16 @@ const editorTalentosManuais = configurarTabelaTalentos(
 );
 editorTalentosManuais.carregar([]);
 
+function talentosManuaisDaFicha(registros) {
+    const manuais = registros.filter(nome => typeof nome === 'string' && nome !== TALENTO_ID_ESQUIVA);
+    if (manuais.length <= 20) {
+        while (manuais.length && manuais.at(-1) === '') manuais.pop();
+    }
+    return manuais;
+}
+
 function carregarTalentosManuais(registros, aoAbrir = false) {
-    const editaveis = registros.filter(nome => typeof nome === 'string' && nome !== TALENTO_ID_ESQUIVA);
-    while (editaveis.length && editaveis.at(-1) === '') editaveis.pop();
+    const editaveis = talentosManuaisDaFicha(registros);
     if (aoAbrir || !mesmaInformacao(editorTalentosManuais.ler(), editaveis)) editorTalentosManuais.carregar(editaveis);
     baseTalentosManuais = editaveis;
     editorTalentosManuais.permitir(fichaRegrasEditavel());
