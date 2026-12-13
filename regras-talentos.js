@@ -3,7 +3,7 @@ const ARMAS_FOGO = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const LIMITES_COMPRA = new Map([[100, 5]]);
 
 export function totalPontosTalento(idade, nivel) {
-    if (!Number.isInteger(idade) || idade < 13 || !Number.isInteger(nivel) || nivel < 1) return null;
+    if (!Number.isInteger(idade) || idade < 1 || !Number.isInteger(nivel) || nivel < 1) return null;
     const iniciais = idade < 19 ? 4 : idade < 50 ? 6 : 8;
     return iniciais + (nivel - 1) * 2;
 }
@@ -76,7 +76,8 @@ export function removerRegistroTalento(registro, registros) {
 }
 
 export function efeitosPermanentesTalentos(registros) {
-    return registros.flatMap(({ talentoId, escolha }) => {
+    return registros.flatMap(({ talentoId, escolha, nome, efeitos }) => {
+        if (talentoId === 0 && Array.isArray(efeitos)) return efeitos.map(efeito => ({ ...efeito, origem: nome }));
         if (talentoId === 99) return [{ origem: 'Atributo Extra', atributo: escolha, valor: 1 }];
         if (talentoId === 100) return [{ origem: 'Movimento Extra', atributo: 'movimentacao', valor: 1 }];
         return [];
