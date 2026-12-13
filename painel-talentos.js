@@ -74,12 +74,6 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover 
         campo('saldo').textContent = saldo === null ? 'Preencha idade e nível para ver o saldo.'
             : `${saldo} de ${totalPontosTalento(dados.idadeInicial, dados.nivel)} pontos disponíveis`;
         if (dados.erroCatalogo) campo('saldo').textContent += ' Catálogo indisponível. Recarregue para tentar novamente.';
-        campo('anteriores').parentElement.hidden = !dados.anteriores.length;
-        campo('anteriores').replaceChildren(...dados.anteriores.map(nome => {
-            const li = document.createElement('li');
-            li.textContent = nome;
-            return li;
-        }));
         campo('adquiridos').replaceChildren(...dados.registros.map(registro => {
             const li = document.createElement('li');
             const descricao = document.createElement('span');
@@ -109,4 +103,72 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover 
         void executar(() => comprar(id, opcao));
     };
     return renderizar;
+}
+
+export function configurarTalentosManuais(lista, adicionar, aoEditar) {
+    const colunas = ['talentos-coluna', 'talentos-coluna', 'talentos-extras'].map(classe => {
+        const coluna = document.createElement('div');
+        coluna.className = classe;
+        return coluna;
+    });
+    lista.replaceChildren(...colunas);
+
+    function atualizarNumeracao() {
+        lista.querySelectorAll('input').forEach((campo, indice) => {
+            const linha = campo.parentElement;
+            linha.querySelector('span').textContent = (indice + 1) + '.';
+            campo.setAttribute('aria-label', 'Talento manual ' + (indice + 1));
+            linha.querySelector('button')?.setAttribute('aria-label', 'Remover talento manual ' + (indice + 1));
+        });
+    }
+
+    function adicionarCampo(indice, valor = '') {
+        const linha = document.createElement('div');
+        linha.className = 'talentos-linha';
+        const numero = document.createElement('span');
+        numero.textContent = (indice + 1) + '.';
+        numero.setAttribute('aria-hidden', 'true');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'input-campo';
+        input.maxLength = 100;
+        input.value = valor;
+        input.disabled = adicionar.disabled;
+        input.setAttribute('aria-label', 'Talento manual ' + (indice + 1));
+        input.addEventListener('input', aoEditar);
+        linha.append(numero, input);
+        if (indice >= 20) {
+            const remover = document.createElement('button');
+            remover.type = 'button';
+            remover.className = 'btn-metal';
+            remover.textContent = '×';
+            remover.disabled = adicionar.disabled;
+            remover.setAttribute('aria-label', 'Remover talento manual ' + (indice + 1));
+            remover.onclick = () => {
+                linha.remove();
+                atualizarNumeracao();
+                aoEditar();
+            };
+            linha.append(remover);
+        }
+        colunas[indice < 10 ? 0 : indice < 20 ? 1 : 2].append(linha);
+        return input;
+    }
+
+    adicionar.onclick = () => adicionarCampo(lista.querySelectorAll('input').length).focus();
+    return {
+        carregar(valores) {
+            colunas.forEach(coluna => coluna.replaceChildren());
+            for (let indice = 0; indice < Math.max(20, valores.length); indice++) adicionarCampo(indice, valores[indice]);
+        },
+        ler() {
+            const valores = [...lista.querySelectorAll('input')].map(campo => campo.value);
+            while (valores.length && valores.at(-1) === '') valores.pop();
+            return valores;
+        },
+        permitir(podeEditar) {
+            adicionar.disabled = !podeEditar;
+            lista.querySelectorAll('input, button').forEach(controle => { controle.disabled = !podeEditar; });
+        }
+    };
 }
