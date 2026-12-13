@@ -1070,6 +1070,7 @@
         #adicionar-talento { margin-top: .85rem; min-height: 2.6rem; }
         #talentos-catalogo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; }
         #talentos-catalogo [data-talentos-saldo] { font-weight: 700; }
+        #talentos-catalogo [data-talentos-esquiva-status] { margin-block: .45rem; font-weight: 700; }
         #talentos-catalogo [data-talentos-status]:empty { display: none; }
         .painel-medicina { grid-column: 1 / -1; min-width: 0; border: 1px solid #827052; border-radius: .45rem; background: #1c1c16; color: #f4ead2; font: normal 1rem Oswald, sans-serif; }
         .painel-medicina > summary { display: flex; align-items: center; gap: .45rem; cursor: pointer; padding: .65rem; color: #ffdf9c; list-style: none; }
@@ -1155,7 +1156,7 @@
         .rolagem-overlay.hidden { display: none; }
         .rolagem-palco {
             width: min(900px, 100%); max-height: min(92vh, 900px); overflow-y: auto; min-height: 300px;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
             gap: 22px; padding: 28px; box-sizing: border-box;
             border: 2px solid #9a7444; border-radius: 16px;
             background: radial-gradient(ellipse at center, #303b2b 0%, #111811 65%, #080b08 100%);
@@ -1284,6 +1285,25 @@
             .dado-animado { width: clamp(122px, 12vw, 158px); }
             .dado-duplo .dado-animado { width: clamp(90px, 9vw, 124px); }
             .dado-percentil-total { font-size: 14px; }
+        }
+        .rolagem-palco:has(.rolagem-teste-tipo) {
+            min-height: 0; max-height: calc(100dvh - 32px);
+            gap: clamp(.6rem, 2vh, 1rem); padding: clamp(.75rem, 3vh, 1.5rem);
+        }
+        .rolagem-palco:has(.rolagem-teste-tipo) > * { min-width: 0; }
+        .rolagem-palco:has(.rolagem-teste-tipo) > .rolagem-dados-animacao { min-height: min(140px, 30dvh); }
+        @media (min-width: 820px) {
+            .rolagem-palco:has(.rolagem-teste-tipo) {
+                display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+                grid-template-rows: auto 1fr auto auto; align-items: center;
+                column-gap: clamp(1rem, 2.5vw, 2rem);
+            }
+            .rolagem-palco:has(.rolagem-teste-tipo) > :is(#rolagem-titulo, .rolagem-palco-hint) { grid-column: 1 / -1; }
+            .rolagem-palco:has(.rolagem-teste-tipo) > .rolagem-dados-animacao {
+                grid-area: 2 / 1 / 4 / 2; min-height: 0; height: min(320px, 48dvh);
+            }
+            .rolagem-palco:has(.rolagem-teste-tipo) > #rolagem-resultado-animacao { grid-area: 2 / 2; text-align: start; }
+            .rolagem-palco:has(.rolagem-teste-tipo) > #rolagem-status-animacao { grid-area: 3 / 2; justify-self: start; }
         }
         @media (prefers-reduced-motion: reduce) {
             .dado-animado { animation-duration: .01ms; animation-iteration-count: 1; }
@@ -3404,6 +3424,8 @@
                                             <p><strong>Aplicação</strong> <span data-talentos-aplicacao></span></p>
                                             <p><strong>Benefício</strong> <span data-talentos-beneficio></span></p>
                                             <p><strong>Pré-requisito</strong> <span data-talentos-requisito></span></p>
+                                            <p data-talentos-esquiva-status hidden></p>
+                                            <button type="button" class="btn-metal rounded px-3 py-2" data-talentos-ver-artes hidden>Ver Artes Marciais</button>
                                         </div>
                                         <label hidden>Escolha<select data-talentos-escolha></select></label>
                                         <label hidden>Idioma<input type="text" maxlength="80" data-talentos-idioma></label>
@@ -3631,7 +3653,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=esquiva-ajuda-defesa"
+    <script type="module" src="script.js?v=resultado-lateral-esquiva"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

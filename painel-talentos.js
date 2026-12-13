@@ -1,4 +1,4 @@
-import { custoTalento, saldoPontosTalento, totalPontosTalento } from './regras-talentos.js';
+import { custoTalento, saldoPontosTalento, totalPontosTalento, validarCompraTalento } from './regras-talentos.js';
 
 export function configurarPainelTalentos(painel, { obterDados, comprar, remover }) {
     const campo = nome => painel.querySelector(`[data-talentos-${nome}]`);
@@ -7,6 +7,8 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover 
     const idioma = campo('idioma');
     const btnComprar = campo('comprar');
     const retorno = campo('status');
+    const estadoEsquiva = campo('esquiva-status');
+    const verArtes = campo('ver-artes');
     let catalogoAnterior;
     let ocupado = false;
 
@@ -51,7 +53,14 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover 
             campo('beneficio').textContent = talento.bonus;
             campo('requisito').textContent = talento.pre_requisito || 'Nenhum';
         }
-        btnComprar.disabled = !talento || !dados.editavel || ocupado;
+        const mostrandoEsquiva = talento?.id === 16;
+        const adquirida = mostrandoEsquiva && dados.registros.some(registro => registro.talentoId === 16);
+        const motivo = mostrandoEsquiva && !adquirida ? validarCompraTalento({ ...dados, talento }) : '';
+        estadoEsquiva.hidden = !mostrandoEsquiva;
+        estadoEsquiva.textContent = adquirida ? 'Ativa. O bônus já aparece na Esquiva da ficha.'
+            : motivo || 'Ao adquirir este talento, a ficha recalcula a Esquiva automaticamente.';
+        verArtes.hidden = !mostrandoEsquiva || adquirida || dados.registros.some(registro => registro.talentoId === 15);
+        btnComprar.disabled = !talento || !dados.editavel || ocupado || adquirida || Boolean(motivo);
     }
 
     function renderizar() {
@@ -96,7 +105,15 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover 
         renderizarDetalhes(dados);
     }
 
-    selecionar.onchange = () => renderizarDetalhes();
+    selecionar.onchange = () => {
+        retorno.textContent = '';
+        renderizarDetalhes();
+    };
+    verArtes.onclick = () => {
+        selecionar.value = '15';
+        selecionar.onchange();
+        selecionar.focus();
+    };
     btnComprar.onclick = () => {
         const id = Number(selecionar.value);
         const opcao = id === 19 ? Number(escolha.value) : id === 88 ? idioma.value.trim() : escolha.value;
