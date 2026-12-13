@@ -1,0 +1,78 @@
+{
+  "tabela": "Procedimentos Médicos",
+  "teste": "INT + 1d20 >= Dificuldade",
+  "colunas": [
+    "Sem Talento",
+    "Estudante de Medicina",
+    "Médico Formado"
+  ],
+  "procedimentos": [
+    {
+      "nome": "Limpar um ferimento",
+      "sem_talento": 12,
+      "estudante_de_medicina": 11,
+      "medico_formado": 10
+    },
+    {
+      "nome": "Fazer um curativo simples",
+      "sem_talento": 16,
+      "estudante_de_medicina": 12,
+      "medico_formado": 10
+    },
+    {
+      "nome": "Estancar um sangramento leve",
+      "sem_talento": 18,
+      "estudante_de_medicina": 13,
+      "medico_formado": 10
+    },
+    {
+      "nome": "Identificar sintomas comuns",
+      "sem_talento": 20,
+      "estudante_de_medicina": 15,
+      "medico_formado": 10
+    },
+    {
+      "nome": "Imobilizar uma fratura",
+      "sem_talento": 23,
+      "estudante_de_medicina": 18,
+      "medico_formado": 13
+    },
+    {
+      "nome": "Fazer uma sutura simples",
+      "sem_talento": 30,
+      "estudante_de_medicina": 20,
+      "medico_formado": 15
+    },
+    {
+      "nome": "Tratar um ferimento profundo",
+      "sem_talento": 30,
+      "estudante_de_medicina": 25,
+      "medico_formado": 20
+    },
+    {
+      "nome": "Identificar uma doença rara",
+      "sem_talento": 35,
+      "estudante_de_medicina": 25,
+      "medico_formado": 20
+    },
+    {
+      "nome": "Realizar uma cirurgia simples",
+      "sem_talento": 40,
+      "estudante_de_medicina": 35,
+      "medico_formado": 25
+    },
+    {
+      "nome": "Realizar uma cirurgia complexa",
+      "sem_talento": 45,
+      "estudante_de_medicina": 40,
+      "medico_formado": 30
+    },
+    {
+      "nome": "Realizar uma cirurgia extremamente delicada",
+      "sem_talento": 50,
+      "estudante_de_medicina": 45,
+      "medico_formado": 35
+    }
+  ],
+  "fonte": "Livro Como Sobreviver ao Apocalipse, Capítulo 9, página 84 (restaurada do original do Canva, p. 79)"
+}
