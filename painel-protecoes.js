@@ -1,4 +1,4 @@
-import { areaProtecao } from './regras-defesa.js?v=inventario-protecao';
+import { areaProtecao } from './regras-defesa.js?v=rolar-defesa';
 
 const GRADE_REFERENCIA = 4;
 let carregarArte;
@@ -89,14 +89,12 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         }
     }
 
-    function motivoDefesa(dados) {
+    function motivoDefesa(dados, id) {
         if (!dados.editavel) return 'A ficha está em modo de consulta.';
-        if (!alvoDefesa.value) return 'Escolha uma proteção equipada e com PP disponíveis.';
+        const protecao = dados.protecoes[id];
+        if (!protecao?.equipada || protecao.pp <= 0) return 'Escolha uma proteção equipada e com PP disponíveis.';
         if (dados.movimento < 2) return 'Você precisa de 2 Pontos de Movimentação para rolar a Defesa.';
         if (!Number.isFinite(dados.chance)) return 'Preencha a Destreza na ficha para calcular a chance de Defesa.';
-        if (!String(dados.pvAtual ?? '').trim() || !Number.isFinite(Number(dados.pvAtual)) || Number(dados.pvAtual) < 0) {
-            return 'Preencha os PV atuais na ficha antes de rolar a Defesa.';
-        }
         return '';
     }
 
@@ -112,7 +110,8 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         aplicarDano.disabled = !dados.editavel || !alvo.value || ocupado;
         testar.disabled = danoDiretoDefesa.disabled = !dados.editavel || !alvoDefesa.value || ocupado;
         orientacao.textContent = 'O desconto vai até 0 PP, sem gastar Movimentação.';
-        campoDefesa('orientacao').textContent = motivoDefesa(dados);
+        campoDefesa('orientacao').textContent = motivoDefesa(dados, Number(alvoDefesa.value))
+            || 'Deixe o dano em branco para rolar apenas o D100.';
     }
 
     function criarCartao(item, dados) {
@@ -140,6 +139,12 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         const acoes = document.createElement('div');
         acoes.className = 'protecao-acoes';
         if (dados.editavel && protecao.equipada) {
+            const rolar = botao('Rolar Defesa', () => void rolarDefesa(item.id, retorno));
+            rolar.className = 'btn-verde rounded px-3 py-2';
+            rolar.setAttribute('aria-label', 'Rolar Defesa com ' + item.nome);
+            rolar.title = 'Rola o D100 sem aplicar dano.';
+            rolar.disabled = ocupado || protecao.pp <= 0;
+            acoes.append(rolar);
             const remover = botao('Desequipar', () => void executar(() => desequipar(item.id)));
             remover.disabled = ocupado;
             acoes.append(remover);
@@ -213,27 +218,33 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         renderizarDetalhes(dados);
     }
 
-    async function registrarDano(rolar, naFicha = rolar) {
+    async function rolarDefesa(id, status, entrada) {
         if (ocupado) return;
-        const status = naFicha ? retornoDefesa : retorno;
-        if (rolar) {
-            const motivo = motivoDefesa(obterDados());
-            if (motivo) {
-                status.textContent = motivo;
-                return;
-            }
+        const motivo = motivoDefesa(obterDados(), id);
+        if (motivo) {
+            status.textContent = motivo;
+            return;
         }
-        const id = Number((naFicha ? alvoDefesa : alvo).value);
-        const entrada = naFicha ? danoDefesa : dano;
+        const digitado = entrada?.value ?? '';
+        const valor = Math.abs(Number(digitado));
+        if (entrada?.validity.badInput || !Number.isSafeInteger(valor)) {
+            status.textContent = 'Informe o dano em pontos inteiros ou deixe o campo em branco.';
+            entrada?.focus();
+            return;
+        }
+        if (await executar(() => defender(id, valor), status) && entrada?.value === digitado) entrada.value = '';
+    }
+
+    async function aplicarDanoDireto(seletor, entrada, status) {
+        if (ocupado) return;
         const digitado = entrada.value;
         const valor = Math.abs(Number(digitado));
-        if (!digitado || !Number.isSafeInteger(valor) || valor === 0) {
+        if (!Number.isSafeInteger(valor) || valor === 0) {
             status.textContent = 'Informe o dano em pontos inteiros. Exemplo: 5.';
             entrada.focus();
             return;
         }
-        const acao = rolar ? defender : descontar;
-        if (await executar(() => acao(id, valor), status) && entrada.value === digitado) entrada.value = '';
+        if (await executar(() => descontar(Number(seletor.value), valor), status) && entrada.value === digitado) entrada.value = '';
     }
 
     catalogo.onchange = alvo.onchange = alvoDefesa.onchange = () => renderizarDetalhes();
@@ -244,9 +255,9 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
             renderizarDetalhes();
         }
     };
-    testar.onclick = () => void registrarDano(true);
-    aplicarDano.onclick = () => void registrarDano(false);
-    danoDiretoDefesa.onclick = () => void registrarDano(false, true);
+    testar.onclick = () => void rolarDefesa(Number(alvoDefesa.value), retornoDefesa, danoDefesa);
+    aplicarDano.onclick = () => void aplicarDanoDireto(alvo, dano, retorno);
+    danoDiretoDefesa.onclick = () => void aplicarDanoDireto(alvoDefesa, danoDefesa, retornoDefesa);
     for (const [entrada, naFicha] of [[dano, false], [danoDefesa, true]]) {
         entrada.addEventListener('keydown', evento => {
             if (evento.key !== 'Enter') return;

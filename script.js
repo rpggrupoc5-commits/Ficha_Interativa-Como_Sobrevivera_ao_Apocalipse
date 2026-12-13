@@ -1,5 +1,5 @@
-import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, preservarProtecoesNoInventario, planejarPosicaoProtecao } from './regras-defesa.js?v=inventario-protecao';
-import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=inventario-protecao';
+import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, preservarProtecoesNoInventario, planejarPosicaoProtecao } from './regras-defesa.js?v=rolar-defesa';
+import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=rolar-defesa';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
 import { configurarPainelTalentos, configurarTalentosManuais } from './painel-talentos.js?v=medicina-talentos-contraste';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=1';
@@ -3562,11 +3562,12 @@ async function alterarProtecaoFicha(acao, id, dano) {
     const ref = doc(db, 'fichas', fichaAtualId);
     const item = protecoesCatalogo.find(item => item.id === id);
     if (!item) throw new Error('Escolha uma proteção.');
-    await salvarFicha({ silencioso: true, semAlerta: true });
-    const dado = acao === 'defesa' ? 1 + Math.floor(Math.random() * 100) : null;
-    const rolagemRef = dado === null ? null : doc(collection(db, 'rolagens'));
     const autor = usuarioAtual;
     const mestre = modoAcesso === 'mestre';
+    await salvarFicha({ silencioso: true, semAlerta: true });
+    if (fichaAtualId !== ref.id || usuarioAtual !== autor) throw new Error('A ficha ativa mudou. Abra a ficha novamente.');
+    const dado = acao === 'defesa' ? 1 + Math.floor(Math.random() * 100) : null;
+    const rolagemRef = dado === null ? null : doc(collection(db, 'rolagens'));
     const { mensagem, rolagem, protecao } = await runTransaction(db, async tx => {
         const ficha = (await tx.get(ref)).data();
         fichaPermiteAjusteEmJogo(ficha);
@@ -3606,17 +3607,22 @@ async function alterarProtecaoFicha(acao, id, dano) {
             if (!existente?.equipada) throw new Error('Escolha uma proteção equipada.');
             const calculo = calcularRegrasDaFicha(ficha);
             const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto);
-            const pv = String(ficha.pontosVidaAtual ?? '').trim() ? Number(ficha.pontosVidaAtual) : NaN;
+            const pv = String(ficha.pontosVidaAtual ?? '').trim() ? Number(ficha.pontosVidaAtual) : null;
             const resultado = resolverTesteDefesa({
                 chance: calculo.esquiva.final, dado, dano, pp: existente.pp, pv, movimento: disponivel
             });
-            protecoes[id] = { ...existente, pp: resultado.ppFinal };
-            alteracoes.pontosVidaAtual = String(resultado.pvFinal);
+            if (dano > 0) {
+                protecoes[id] = { ...existente, pp: resultado.ppFinal };
+                alteracoes.pontosVidaAtual = String(resultado.pvFinal);
+            } else {
+                delete alteracoes.protecoesEquipadas;
+            }
             alteracoes.movimentoGasto = (ficha.movimentoGasto || 0) + 2;
+            const impacto = dano > 0 ? 'Dano ' + dano + ' · PP ' + existente.pp + ' → ' + resultado.ppFinal +
+                ' · PV ' + pv + ' → ' + resultado.pvFinal : 'Sem aplicação de dano';
             mensagem = 'Teste de Defesa · ' + item.nome + ' · ' + (resultado.sucesso ? 'Sucesso' : 'Falha') +
-                ' · D100 ' + dado + ' contra ' + calculo.esquiva.final + '% · Dano ' + dano +
-                ' · PP ' + existente.pp + ' → ' + resultado.ppFinal + ' · PV ' + pv + ' → ' +
-                resultado.pvFinal + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2) + '.';
+                ' · D100 ' + dado + ' contra ' + calculo.esquiva.final.toLocaleString('pt-BR') + '% · ' +
+                impacto + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2) + '.';
             const chance = Math.min(100, Math.max(0, Math.floor(calculo.esquiva.final)));
             const temaDados = normalizarPerfilDados(ficha.temaDados);
             rolagem = {
@@ -3658,8 +3664,7 @@ const renderizarProtecoes = configurarPainelProtecoes(
         catalogo: protecoesCatalogo, protecoes: protecoesEquipadas,
         editavel: fichaRegrasEditavel(), mestre: modoAcesso === 'mestre',
         movimento: pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto),
-        chance: calculosSaudeAtuais.esquiva?.final ?? null,
-        pvAtual: document.getElementById('pv-atual').value
+        chance: calculosSaudeAtuais.esquiva?.final ?? null
     }),
     equipar: id => alterarProtecaoFicha('equipar', id),
     desequipar: id => alterarProtecaoFicha('desequipar', id),

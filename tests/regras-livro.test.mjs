@@ -94,3 +94,13 @@ test('teste de Defesa desconta PP antes dos PV somente no sucesso', () => {
     assert.throws(() => resolverTesteDefesa({ ...entrada, dado: 1, movimento: 1 }), /2 Pontos/);
     assert.equal(pontosMovimentoRestantes(3, 4), 0);
 });
+
+test('teste de Defesa sem dano rola mesmo sem PV preenchidos e mantém PP e PV', () => {
+    const entrada = { chance: 22.5, dano: 0, pp: 12, pv: null, movimento: 5 };
+    assert.deepEqual(resolverTesteDefesa({ ...entrada, dado: 22 }),
+        { sucesso: true, absorvido: 0, danoDireto: 0, ppFinal: 12, pvFinal: null });
+    assert.deepEqual(resolverTesteDefesa({ ...entrada, dado: 23, pv: 30 }),
+        { sucesso: false, absorvido: 0, danoDireto: 0, ppFinal: 12, pvFinal: 30 });
+    assert.throws(() => resolverTesteDefesa({ ...entrada, dado: 1, dano: 5 }), /pontos de vida/);
+    assert.throws(() => resolverTesteDefesa({ ...entrada, dado: 1, pp: 0 }), /proteção utilizável/);
+});
