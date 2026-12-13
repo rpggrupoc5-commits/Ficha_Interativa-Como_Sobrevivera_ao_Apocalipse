@@ -1,9 +1,39 @@
 import { areaProtecao } from './regras-defesa.js?v=controle-pp';
 
+const GRADE_REFERENCIA = 4;
+let carregarArte;
+
+function posicaoReferencia(id) {
+    const indice = Math.min(id, GRADE_REFERENCIA ** 2) - 1;
+    return [indice % GRADE_REFERENCIA, Math.floor(indice / GRADE_REFERENCIA)];
+}
+
+export async function obterImagemReferenciaProtecao(id) {
+    if (!Number.isInteger(id) || id < 1 || id > 17) throw new Error('Escolha uma proteção do catálogo.');
+    if (!carregarArte) {
+        const arte = new Image();
+        arte.src = './marca/armaduras-referencia.jpg';
+        carregarArte = arte.decode().then(() => arte).catch(erro => {
+            carregarArte = null;
+            throw erro;
+        });
+    }
+    const arte = await carregarArte;
+    const largura = arte.naturalWidth / GRADE_REFERENCIA;
+    const altura = arte.naturalHeight / GRADE_REFERENCIA;
+    const [coluna, linha] = posicaoReferencia(id);
+    const tela = document.createElement('canvas');
+    tela.width = largura;
+    tela.height = altura;
+    tela.getContext('2d').drawImage(arte, coluna * largura, linha * altura, largura, altura, 0, 0, largura, altura);
+    return tela.toDataURL('image/jpeg', .92);
+}
+
 function prepararFoto(foto, item) {
-    const indice = Math.min(item.id, 16) - 1;
-    foto.style.setProperty('--foto-x', (indice % 4) * 100 / 3 + '%');
-    foto.style.setProperty('--foto-y', Math.floor(indice / 4) * 100 / 3 + '%');
+    const [coluna, linha] = posicaoReferencia(item.id);
+    const passo = 100 / (GRADE_REFERENCIA - 1);
+    foto.style.setProperty('--foto-x', coluna * passo + '%');
+    foto.style.setProperty('--foto-y', linha * passo + '%');
     foto.setAttribute('aria-label', 'Imagem de referência: ' + item.nome);
 }
 

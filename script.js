@@ -1,5 +1,5 @@
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa } from './regras-defesa.js?v=controle-pp';
-import { configurarPainelProtecoes } from './painel-protecoes.js?v=defesa-esquiva';
+import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=imagem-equipamento';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
 import { configurarPainelTalentos } from './painel-talentos.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
@@ -2408,6 +2408,13 @@ const modalHTML = `
                             <button id="btn-ampliar-imagem-item" type="button" class="btn-metal p-2 rounded font-bold" hidden><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i> Ver imagem grande</button>
                         </div>
                     </div>
+                    <details id="item-referencia-protecao" hidden>
+                        <summary><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Imagens de referência</summary>
+                        <label for="item-referencia-escolha">Proteção do catálogo</label>
+                        <select id="item-referencia-escolha" class="input-campo"></select>
+                        <button type="button" id="item-referencia-usar" class="btn-metal p-2 rounded font-bold" disabled>Usar imagem de referência</button>
+                        <p id="item-referencia-status" role="status"></p>
+                    </details>
                     <section class="ai-image-generator ai-modal-generator" aria-labelledby="ai-item-title">
                             <h4 id="ai-item-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Ou gerar por IA</h4>
                             <label for="ai-item-prompt">Descrição da imagem <small>(opcional)</small></label>
@@ -2512,6 +2519,70 @@ const linhaTransferenciaJogador = document.getElementById('transferencia-jogador
 const inputTransferenciaDestino = document.getElementById('transferencia-jogador-destino');
 const btnSolicitarTransferencia = document.getElementById('btn-solicitar-transferencia');
 const btnUpload = document.getElementById('btn-upload');
+const referenciaEquipamento = document.getElementById('item-referencia-protecao');
+const escolhaReferencia = document.getElementById('item-referencia-escolha');
+const usarReferencia = document.getElementById('item-referencia-usar');
+const statusReferencia = document.getElementById('item-referencia-status');
+
+const AREAS_REFERENCIA = {
+    'CABEÇA': ['cabeça'], 'FACE': ['face'], 'COLETE': ['colete'],
+    'ROUPA': ['roupa', 'pernas', 'articulações'], 'BOTAS': ['pés'],
+    'MÃO PRINCIPAL': ['escudo', 'mãos'], 'MÃO SECUNDÁRIA': ['escudo', 'mãos']
+};
+
+function prepararReferenciaEquipamento(quadrado) {
+    const equipamento = quadrado?.parentElement?.classList.contains('equip-grid');
+    referenciaEquipamento.hidden = !equipamento || !protecoesCatalogo.length;
+    referenciaEquipamento.open = false;
+    statusReferencia.textContent = '';
+    escolhaReferencia.replaceChildren(new Option('Escolha uma proteção', ''));
+    usarReferencia.disabled = true;
+    if (referenciaEquipamento.hidden) return;
+
+    const areas = AREAS_REFERENCIA[quadrado.dataset.abrigoSlot] || [];
+    const sugestoes = document.createElement('optgroup');
+    sugestoes.label = 'Para este espaço';
+    const demais = document.createElement('optgroup');
+    demais.label = 'Outras proteções';
+    for (const item of protecoesCatalogo) {
+        const grupo = areas.includes(areaProtecao(item.id)) ? sugestoes : demais;
+        grupo.append(new Option(item.nome, item.id));
+    }
+    for (const grupo of [sugestoes, demais]) {
+        if (grupo.childElementCount) escolhaReferencia.append(grupo);
+    }
+}
+
+escolhaReferencia.onchange = () => {
+    usarReferencia.disabled = !escolhaReferencia.value || !!sessaoEditorItem?.carregandoReferencia;
+};
+usarReferencia.onclick = async () => {
+    const sessao = sessaoEditorItem;
+    const escolha = escolhaReferencia.value;
+    if (!sessao || !escolha || sessao.carregandoReferencia || fichaBloqueada) return;
+    const anterior = imagemAtualBase64;
+    sessao.carregandoReferencia = true;
+    usarReferencia.disabled = true;
+    statusReferencia.textContent = 'Carregando a imagem…';
+    try {
+        const imagem = await obterImagemReferenciaProtecao(Number(escolha));
+        if (sessao !== sessaoEditorItem) return;
+        if (escolha === escolhaReferencia.value && imagemAtualBase64 === anterior && !fichaBloqueada) {
+            imagemAtualBase64 = imagem;
+            arquivoOriginalItem = null;
+            atualizarPreviewModal();
+            statusReferencia.textContent = 'Imagem aplicada. Clique em Salvar para guardar a alteração.';
+        } else {
+            statusReferencia.textContent = 'Selecione uma imagem e clique em Usar imagem de referência.';
+        }
+    } catch (erro) {
+        if (sessao === sessaoEditorItem) statusReferencia.textContent = 'Não foi possível carregar a imagem. Tente novamente.';
+        console.error('Imagem de referência:', erro);
+    } finally {
+        sessao.carregandoReferencia = false;
+        if (sessao === sessaoEditorItem) usarReferencia.disabled = !escolhaReferencia.value;
+    }
+};
 
 const modalPesoTotalEl = document.getElementById('modal-peso-total');
 const promptImagemItem = document.getElementById('ai-item-prompt');
@@ -2804,6 +2875,7 @@ function abrirModal(q, dados = null) {
     arquivoOriginalItem = null;
     promptImagemItem.value = '';
     sessaoEditorItem = { inicial: dadosEditorItem() };
+    prepararReferenciaEquipamento(q);
     adicionarEstadoEditorItem();
     window.addEventListener('beforeunload', protegerSaidaEditorItem);
     atualizarPesoTotalModal();
@@ -3330,6 +3402,7 @@ Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json'), lerCatalogoR
     .then(([talentos, armaduras]) => {
         talentosCatalogo = talentos.talentos;
         protecoesCatalogo = armaduras.itens;
+        if (sessaoEditorItem) prepararReferenciaEquipamento(quadradoAtual);
     }).catch(erro => {
         erroCatalogoRegras = true;
         console.error('Catálogos da ficha:', erro);

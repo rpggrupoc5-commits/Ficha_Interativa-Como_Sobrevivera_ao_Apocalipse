@@ -297,8 +297,9 @@
                 grid-row: 1;
             }
             #area-ficha .equip-grid .equipamento-imagem > img {
-                object-fit: cover !important;
-                padding: 0 !important;
+                object-fit: contain !important;
+                object-position: center !important;
+                padding: 4px !important;
                 filter: none !important;
             }
             #area-ficha .equip-grid .equipamento-imagem:has(> img) + .equipamento-legenda {
@@ -1005,6 +1006,12 @@
         .movimento-turno { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
         .movimento-turno[hidden] { display: none; }
         .movimento-turno details, .movimento-turno p:not(:empty) { flex: 0 0 100%; }
+        #item-referencia-protecao { min-width: 0; margin-block: .55rem; padding: .65rem; border: 1px solid #806746; border-radius: .4rem; background: #f8edd7; color: #251b12; }
+        #item-referencia-protecao[hidden] { display: none; }
+        #item-referencia-protecao summary { cursor: pointer; font-weight: 700; }
+        #item-referencia-protecao label { margin-top: .55rem; }
+        #item-referencia-protecao :is(select, button) { width: 100%; min-height: 2.65rem; margin-top: .25rem; }
+        #item-referencia-protecao p:not(:empty) { margin-top: .35rem; }
         #teste-defesa-ficha { grid-column: 1 / -1; min-width: 0; border: 1px solid #827052; border-radius: .45rem; background: #1c1c16; color: #f4ead2; font: normal 1rem Oswald, sans-serif; }
         #teste-defesa-ficha > summary { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .6rem .75rem; cursor: pointer; font-size: 1.08rem; color: #ffdf9c; list-style: none; }
         #teste-defesa-ficha > summary::-webkit-details-marker { display: none; }
@@ -3546,7 +3553,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=defesa-esquiva"
+    <script type="module" src="script.js?v=referencias-equipamento"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
