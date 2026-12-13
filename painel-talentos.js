@@ -130,7 +130,6 @@ export function configurarTalentosManuais(lista, adicionar, aoEditar) {
         numero.setAttribute('aria-hidden', 'true');
         const input = document.createElement('input');
         input.type = 'text';
-        input.className = 'input-campo';
         input.maxLength = 100;
         input.value = valor;
         input.disabled = adicionar.disabled;

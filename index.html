@@ -1061,7 +1061,7 @@
         #area-ficha .abrigo-main #talentos .talentos-linha { display: flex; align-items: center; gap: .4rem; padding: 0; margin: 0; border: 0; }
         #talentos .talentos-linha > span { flex: 0 0 2ch; text-align: right; font-variant-numeric: tabular-nums; }
         #talentos .talentos-linha button { min-width: 2.1rem; min-height: 2.5rem; }
-        #adicionar-talento { margin-top: .85rem; }
+        #adicionar-talento { margin-top: .85rem; min-height: 2.6rem; }
         #talentos-catalogo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; }
         #talentos-catalogo [data-talentos-saldo] { font-weight: 700; }
         #talentos-catalogo [data-talentos-status]:empty { display: none; }
@@ -3368,15 +3368,15 @@
                                     <section class="talentos-bloco talentos-catalogo" id="talentos-catalogo" aria-labelledby="titulo-talentos-catalogo">
                                         <h4 id="titulo-talentos-catalogo">Catálogo de talentos</h4>
                                         <p data-talentos-saldo></p>
-                                        <label>Catálogo<select data-talentos-catalogo class="input-campo"></select></label>
+                                        <label>Catálogo<select data-talentos-catalogo></select></label>
                                         <div data-talentos-detalhes hidden>
                                             <p><strong>Custo</strong> <span data-talentos-custo></span></p>
                                             <p><strong>Aplicação</strong> <span data-talentos-aplicacao></span></p>
                                             <p><strong>Benefício</strong> <span data-talentos-beneficio></span></p>
                                             <p><strong>Pré-requisito</strong> <span data-talentos-requisito></span></p>
                                         </div>
-                                        <label hidden>Escolha<select data-talentos-escolha class="input-campo"></select></label>
-                                        <label hidden>Idioma<input type="text" maxlength="80" data-talentos-idioma class="input-campo"></label>
+                                        <label hidden>Escolha<select data-talentos-escolha></select></label>
+                                        <label hidden>Idioma<input type="text" maxlength="80" data-talentos-idioma></label>
                                         <button type="button" class="btn-metal rounded px-3 py-2" data-talentos-comprar disabled>Adquirir talento</button>
                                         <p data-talentos-status role="status"></p>
                                         <h4>Talentos adquiridos</h4>
@@ -3601,7 +3601,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=medicina-talentos-manuais"
+    <script type="module" src="script.js?v=medicina-talentos-contraste"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
