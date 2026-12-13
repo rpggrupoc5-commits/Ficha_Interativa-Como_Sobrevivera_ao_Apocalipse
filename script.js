@@ -1,7 +1,7 @@
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, preservarProtecoesNoInventario, planejarPosicaoProtecao } from './regras-defesa.js?v=rolar-defesa';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=rolar-defesa';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
-import { configurarPainelTalentos, configurarTalentosManuais } from './painel-talentos.js?v=resultado-lateral-esquiva';
+import { configurarPainelTalentos, configurarTabelaTalentos } from './painel-talentos.js?v=tabela-talentos';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=2';
@@ -3340,7 +3340,7 @@ async function atualizarTalentoFicha({ id, escolha, removerId }) {
     return mensagem;
 }
 
-const editorTalentosManuais = configurarTalentosManuais(
+const editorTalentosManuais = configurarTabelaTalentos(
     document.getElementById('talentos'), document.getElementById('adicionar-talento'), () => agendarAutosave()
 );
 editorTalentosManuais.carregar([]);
@@ -3362,7 +3362,8 @@ const renderizarTalentosCatalogo = configurarPainelTalentos(document.getElementB
         editavel: !!fichaAtualId && modoAcesso !== 'convidado-visualizar' && !fichaBloqueada
     }),
     comprar: (id, escolha) => atualizarTalentoFicha({ id, escolha }),
-    remover: removerId => atualizarTalentoFicha({ removerId })
+    remover: removerId => atualizarTalentoFicha({ removerId }),
+    exibirAdquiridos: editorTalentosManuais.exibirAdquiridos
 });
 for (const id of ['idade', 'nivel']) document.getElementById(id).addEventListener('input', renderizarTalentosCatalogo);
 
@@ -3797,7 +3798,7 @@ function removerRepresentacoesProtecao(item) {
 function renderizarMovimentoFicha() {
     const capacidade = calculosSaudeAtuais.movimentacao?.final;
     const atual = pontosMovimentoRestantes(capacidade, movimentoGasto);
-    document.getElementById('pontos-movimento-restantes').textContent = capacidade == null ? '—' : atual + ' / ' + capacidade;
+    document.getElementById('pontos-movimento-restantes').textContent = capacidade == null ? '—' : atual + ' de ' + capacidade;
     document.getElementById('btn-novo-turno-ficha').disabled = !fichaRegrasEditavel() || !protecoesCatalogo.length;
     renderizarProtecoes();
     for (const legenda of document.querySelectorAll('[data-item-pp]')) {
