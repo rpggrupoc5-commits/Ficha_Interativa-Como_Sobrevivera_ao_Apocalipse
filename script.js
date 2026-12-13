@@ -1,5 +1,5 @@
-import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao } from './regras-defesa.js?v=repor-pp';
-import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=repor-pp';
+import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, preservarProtecoesNoInventario, planejarPosicaoProtecao } from './regras-defesa.js?v=inventario-protecao';
+import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=inventario-protecao';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
 import { configurarPainelTalentos } from './painel-talentos.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
@@ -2344,7 +2344,13 @@ function recalcularPesoGeral() {
     if (pesoCofreEl) pesoCofreEl.innerText = pesoCofre.toFixed(2);
     if (espacosCofreEl) espacosCofreEl.innerText = document.querySelectorAll('#cofre-grid .item-adicionado').length;
 
-    let pesoEquip = pesoDasProtecoes(protecoesEquipadas, protecoesCatalogo);
+    const registradas = new Set([...document.querySelectorAll('.slot-vazio.item-adicionado[data-item-data]')]
+        .map(slot => JSON.parse(slot.dataset.itemData))
+        .filter(dados => dados.protecaoInventario)
+        .map(dados => dados.protecaoCatalogoId));
+    const protecoesSemEspaco = Object.fromEntries(Object.entries(protecoesEquipadas)
+        .filter(([, protecao]) => !registradas.has(protecao.itemId)));
+    let pesoEquip = pesoDasProtecoes(protecoesSemEspaco, protecoesCatalogo);
     document.querySelectorAll('.slot-vazio.item-adicionado').forEach(item => {
         if (item.id === 'foto-personagem') return;
         if (item.closest('#cofre-grid')) return;
@@ -2408,13 +2414,6 @@ const modalHTML = `
                             <button id="btn-ampliar-imagem-item" type="button" class="btn-metal p-2 rounded font-bold" hidden><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i> Ver imagem grande</button>
                         </div>
                     </div>
-                    <details id="item-referencia-protecao" hidden>
-                        <summary><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Imagens de referência</summary>
-                        <label for="item-referencia-escolha">Proteção do catálogo</label>
-                        <select id="item-referencia-escolha" class="input-campo"></select>
-                        <button type="button" id="item-referencia-usar" class="btn-metal p-2 rounded font-bold" disabled>Usar imagem de referência</button>
-                        <p id="item-referencia-status" role="status"></p>
-                    </details>
                     <section class="ai-image-generator ai-modal-generator" aria-labelledby="ai-item-title">
                             <h4 id="ai-item-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Ou gerar por IA</h4>
                             <label for="ai-item-prompt">Descrição da imagem <small>(opcional)</small></label>
@@ -2519,71 +2518,6 @@ const linhaTransferenciaJogador = document.getElementById('transferencia-jogador
 const inputTransferenciaDestino = document.getElementById('transferencia-jogador-destino');
 const btnSolicitarTransferencia = document.getElementById('btn-solicitar-transferencia');
 const btnUpload = document.getElementById('btn-upload');
-const referenciaEquipamento = document.getElementById('item-referencia-protecao');
-const escolhaReferencia = document.getElementById('item-referencia-escolha');
-const usarReferencia = document.getElementById('item-referencia-usar');
-const statusReferencia = document.getElementById('item-referencia-status');
-
-const AREAS_REFERENCIA = {
-    'CABEÇA': ['cabeça'], 'FACE': ['face'], 'COLETE': ['colete'],
-    'ROUPA': ['roupa', 'pernas', 'articulações'], 'BOTAS': ['pés'],
-    'MÃO PRINCIPAL': ['escudo', 'mãos'], 'MÃO SECUNDÁRIA': ['escudo', 'mãos']
-};
-
-function prepararReferenciaEquipamento(quadrado) {
-    const equipamento = quadrado?.parentElement?.classList.contains('equip-grid');
-    referenciaEquipamento.hidden = !equipamento || !protecoesCatalogo.length;
-    referenciaEquipamento.open = false;
-    statusReferencia.textContent = '';
-    escolhaReferencia.replaceChildren(new Option('Escolha uma proteção', ''));
-    usarReferencia.disabled = true;
-    if (referenciaEquipamento.hidden) return;
-
-    const areas = AREAS_REFERENCIA[quadrado.dataset.abrigoSlot] || [];
-    const sugestoes = document.createElement('optgroup');
-    sugestoes.label = 'Para este espaço';
-    const demais = document.createElement('optgroup');
-    demais.label = 'Outras proteções';
-    for (const item of protecoesCatalogo) {
-        const grupo = areas.includes(areaProtecao(item.id)) ? sugestoes : demais;
-        grupo.append(new Option(item.nome, item.id));
-    }
-    for (const grupo of [sugestoes, demais]) {
-        if (grupo.childElementCount) escolhaReferencia.append(grupo);
-    }
-}
-
-escolhaReferencia.onchange = () => {
-    usarReferencia.disabled = !escolhaReferencia.value || !!sessaoEditorItem?.carregandoReferencia;
-};
-usarReferencia.onclick = async () => {
-    const sessao = sessaoEditorItem;
-    const escolha = escolhaReferencia.value;
-    if (!sessao || !escolha || sessao.carregandoReferencia || fichaBloqueada) return;
-    const anterior = imagemAtualBase64;
-    sessao.carregandoReferencia = true;
-    usarReferencia.disabled = true;
-    statusReferencia.textContent = 'Carregando a imagem…';
-    try {
-        const imagem = await obterImagemReferenciaProtecao(Number(escolha));
-        if (sessao !== sessaoEditorItem) return;
-        if (escolha === escolhaReferencia.value && imagemAtualBase64 === anterior && !fichaBloqueada) {
-            imagemAtualBase64 = imagem;
-            arquivoOriginalItem = null;
-            atualizarPreviewModal();
-            statusReferencia.textContent = 'Imagem aplicada. Clique em Salvar para guardar a alteração.';
-        } else {
-            statusReferencia.textContent = 'Selecione uma imagem e clique em Usar imagem de referência.';
-        }
-    } catch (erro) {
-        if (sessao === sessaoEditorItem) statusReferencia.textContent = 'Não foi possível carregar a imagem. Tente novamente.';
-        console.error('Imagem de referência:', erro);
-    } finally {
-        sessao.carregandoReferencia = false;
-        if (sessao === sessaoEditorItem) usarReferencia.disabled = !escolhaReferencia.value;
-    }
-};
-
 const modalPesoTotalEl = document.getElementById('modal-peso-total');
 const promptImagemItem = document.getElementById('ai-item-prompt');
 const seletorCapacidadeItem = document.getElementById('modal-mochila-capacidade');
@@ -2831,6 +2765,15 @@ if (inputPeso) inputPeso.addEventListener('input', atualizarPesoTotalModal);
 function abrirModal(q, dados = null) {
     if (modoAcesso === "convidado-visualizar" || fichaBloqueada || sessaoEditorItem || voltandoDoEditorItem) return;
     tocarSom(audioClique);
+    if (dados?.protecaoInventario) {
+        document.querySelector('[data-abrigo-tab="equipamento"]').click();
+        const painel = document.getElementById('painel-protecoes');
+        painel.open = true;
+        const cartao = painel.querySelector('[data-protecao-item="' + Number(dados.protecaoCatalogoId) + '"]');
+        (cartao || painel).scrollIntoView({ block: 'nearest' });
+        cartao?.querySelector('select, button')?.focus({ preventScroll: true });
+        return;
+    }
     quadradoAtual = q;
 
     const isCofreItem = Boolean(q.closest('#cofre-grid'));
@@ -2875,7 +2818,6 @@ function abrirModal(q, dados = null) {
     arquivoOriginalItem = null;
     promptImagemItem.value = '';
     sessaoEditorItem = { inicial: dadosEditorItem() };
-    prepararReferenciaEquipamento(q);
     adicionarEstadoEditorItem();
     window.addEventListener('beforeunload', protegerSaidaEditorItem);
     atualizarPesoTotalModal();
@@ -2926,19 +2868,19 @@ function ehItemMochila(dados) {
 }
 
 function destinosInternos(origem, dados) {
-    if (!origem || !dados) return [];
+    if (!dados) return [];
     const espacoLivre = slot => !slot.classList.contains('item-adicionado') && !slot.classList.contains('slot-bloqueado');
-    const mochilaEquipada = origem === encontrarMochilaEquipada();
+    const mochilaEquipada = Boolean(origem && origem === encontrarMochilaEquipada());
     const mochilaComItens = mochilaEquipada && Boolean(gridInv?.querySelector('.item-adicionado'));
     const destinos = [];
 
-    if (!origem.closest('#cofre-grid')) {
+    if (!origem?.closest('#cofre-grid')) {
         const slot = [...document.querySelectorAll('#cofre-grid .slot-vazio')].find(espacoLivre);
         destinos.push({ id: 'cofre', nome: 'Cofre', slot, motivo: mochilaComItens
             ? 'esvazie a mochila antes de movê-la'
             : slot ? '' : 'sem espaços livres' });
     }
-    if (!origem.closest('#inventario') && !ehItemMochila(dados) && !mochilaEquipada) {
+    if (!origem?.closest('#inventario') && !ehItemMochila(dados) && !mochilaEquipada) {
         const slot = [...document.querySelectorAll('#inventario .slot-vazio')].find(espacoLivre);
         destinos.push({ id: 'mochila', nome: 'Minha Mochila', slot, motivo: slot
             ? '' : mochilaStatus ? 'sem espaços livres' : 'equipe e ative uma mochila' });
@@ -3244,30 +3186,34 @@ function renderizarItem(q, dados) {
     const pesoTotal = (qtd * pesoUnit).toFixed(2);
 
     const imagem = dados.img ? `<img src="${escaparTextoItem(dados.img)}" alt="" style="width:100%;height:100%;object-fit:contain;position:absolute;top:0;left:0;padding:4px;z-index:1;">` : '';
+    const protecao = dados.protecaoInventario ? protecoesEquipadas[dados.protecaoCatalogoId] : null;
+    const referencia = protecoesCatalogo.find(item => item.id === dados.protecaoCatalogoId);
+    const pp = dados.protecaoInventario ? `<span data-item-pp="${Number(dados.protecaoCatalogoId)}">${protecao && referencia
+        ? protecao.pp + '/' + referencia.pp_max + ' PP' : ''}</span>` : '';
 
     q.innerHTML = `
         ${isEquipamento ? `<div class="equipamento-imagem">${imagem}</div>` : imagem}
         ${isEquipamento
             ? `<div class="equipamento-legenda">
                 <span class="equipamento-legenda-nome" title="${escaparTextoItem(dados.nome)}">${escaparTextoItem(dados.nome)}</span>
-                <span class="equipamento-legenda-detalhes"><span>Qtd: ${escaparTextoItem(dados.qtd)}</span><span>${pesoTotal} kg</span></span>
+                <span class="equipamento-legenda-detalhes"><span>Qtd: ${escaparTextoItem(dados.qtd)}</span><span>${pesoTotal} kg</span>${pp}</span>
             </div>`
             : isCofre
             ? `<div class="text-[10px] font-bold bg-black/40 text-white px-1 rounded leading-tight w-full absolute bottom-0 left-0 z-10 text-center opacity-100">
                 ${escaparTextoItem(dados.nome)} <br>
                 <span class="text-gray-300">Qtd: ${escaparTextoItem(dados.qtd)}</span> |
-                <span class="text-gray-300">${pesoTotal}kg</span>
+                <span class="text-gray-300">${pesoTotal}kg</span> ${pp}
             </div>`
             : `<div class="item-legenda opacity-100">
                 <span class="item-legenda-nome">${escaparTextoItem(dados.nome)}</span>
                 <span class="item-legenda-detalhes">
                     <span>Qtd: ${escaparTextoItem(dados.qtd)}</span>
                     <span aria-hidden="true">•</span>
-                    <span>${pesoTotal} kg</span>
+                    <span>${pesoTotal} kg</span>${pp}
                 </span>
             </div>`}
         ${isEquipamento ? '' : `<div class="absolute inset-0 bg-black/80 text-white text-[10px] p-1 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-center items-center pointer-events-none z-20">
-            <span class="font-bold mb-1">EDITAR</span>
+            <span class="font-bold mb-1">${dados.protecaoInventario ? 'VER PROTEÇÃO' : 'EDITAR'}</span>
             ${dados.desc ? `<span class="italic text-gray-300 truncate w-full text-center">"${escaparTextoItem(dados.desc)}"</span>` : ''}
         </div>`}
     `;
@@ -3405,7 +3351,6 @@ Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json'), lerCatalogoR
     .then(([talentos, armaduras]) => {
         talentosCatalogo = talentos.talentos;
         protecoesCatalogo = armaduras.itens;
-        if (sessaoEditorItem) prepararReferenciaEquipamento(quadradoAtual);
     }).catch(erro => {
         erroCatalogoRegras = true;
         console.error('Catálogos da ficha:', erro);
@@ -3662,9 +3607,116 @@ const renderizarProtecoes = configurarPainelProtecoes(
     equipar: id => alterarProtecaoFicha('equipar', id),
     desequipar: id => alterarProtecaoFicha('desequipar', id),
     reparar: id => alterarProtecaoFicha('reparar', id),
+    localDaProtecao, destinosDaProtecao, mover: moverProtecaoFicha,
     descontar: (id, dano) => alterarProtecaoFicha('dano-pp', id, dano),
     defender: (id, dano) => alterarProtecaoFicha('defesa', id, dano)
 });
+
+const ESPACOS_DE_PROTECAO = {
+    cabeça: ['CABEÇA'], face: ['FACE'], colete: ['COLETE'], roupa: ['ROUPA'], pernas: ['ROUPA'],
+    articulações: ['ROUPA'], pés: ['BOTAS'], mãos: ['MÃO PRINCIPAL', 'MÃO SECUNDÁRIA'],
+    escudo: ['MÃO PRINCIPAL', 'MÃO SECUNDÁRIA']
+};
+
+function slotsDoInventario() {
+    return [...document.querySelectorAll('.equip-grid > .slot-vazio, #inventario > .slot-vazio, #cofre-grid > .slot-vazio')];
+}
+
+function chaveDoSlot(slot) {
+    if (slot.closest('#inventario')) return { campo: 'itensMochila', posicao: slot.id };
+    return { campo: 'itensEquipamento', posicao: slot.dataset.original };
+}
+
+function localDaProtecao(item) {
+    const encontrados = slotsDoInventario().filter(slot => slot.dataset.itemData &&
+        itemCorrespondeAProtecao(JSON.parse(slot.dataset.itemData), item));
+    const slot = encontrados.find(entrada => JSON.parse(entrada.dataset.itemData).protecaoInventario) || encontrados[0];
+    if (!slot) return { slot: null, nome: 'Sem destino no inventário' };
+    if (slot.closest('#cofre-grid')) return { slot, nome: 'Cofre' };
+    if (slot.closest('#inventario')) return { slot, nome: 'Mochila' };
+    return { slot, nome: 'Equipamento · ' + slot.dataset.abrigoSlot };
+}
+
+function destinosDaProtecao(item) {
+    const { slot, nome } = localDaProtecao(item);
+    const espacos = ESPACOS_DE_PROTECAO[areaProtecao(item.id)] || [];
+    const destinos = destinosInternos(slot, item).filter(destino =>
+        !destino.id.startsWith('equipar:') || espacos.includes(destino.id.slice('equipar:'.length)));
+    if (slot && !JSON.parse(slot.dataset.itemData).protecaoInventario && !slot.classList.contains('slot-bloqueado')) {
+        const equipamento = slot.dataset.abrigoSlot;
+        if (!equipamento || espacos.includes(equipamento)) {
+            destinos.unshift({ id: 'vincular', nome: nome + ' · Vincular item existente', slot });
+        }
+    }
+    return destinos;
+}
+
+function sincronizarProtecoesNoInventario(ficha) {
+    const remotas = new Map();
+    for (const campo of CAMPOS_INVENTARIO_PROTECAO) {
+        for (const entrada of ficha[campo] || []) {
+            if (entradaProtecaoGerenciada(entrada)) remotas.set(campo + ':' + entrada.posicao, entrada.dados);
+        }
+    }
+    let mudou = false;
+    for (const slot of slotsDoInventario()) {
+        const { campo, posicao } = chaveDoSlot(slot);
+        const remota = remotas.get(campo + ':' + posicao);
+        const local = JSON.parse(slot.dataset.itemData || 'null');
+        if (remota && !mesmaInformacao(local, remota)) {
+            if (slot === quadradoAtual && sessaoEditorItem) fecharEditorItem();
+            if (local?.entregaLootId) entregasLootVistas.add(local.entregaLootId);
+            renderizarItem(slot, remota);
+            mudou = true;
+        } else if (!remota && local?.protecaoInventario) {
+            esvaziarSlotItem(slot);
+            mudou = true;
+        } else if (!remota && local) {
+            const adotada = [...remotas.values()].some(dados => {
+                const item = protecoesCatalogo.find(opcao => opcao.id === dados.protecaoCatalogoId);
+                return itemCorrespondeAProtecao(local, item) &&
+                    !(ficha[campo] || []).some(entrada => entrada.posicao === posicao);
+            });
+            if (adotada) {
+                esvaziarSlotItem(slot);
+                mudou = true;
+            }
+        }
+    }
+    return mudou;
+}
+
+async function moverProtecaoFicha(id, destinoId) {
+    if (!fichaRegrasEditavel() || !usuarioAtual) throw new Error('A ficha está em modo de consulta.');
+    const fichaId = fichaAtualId;
+    const autor = usuarioAtual;
+    const item = protecoesCatalogo.find(opcao => opcao.id === id);
+    if (!item) throw new Error('Escolha uma proteção do catálogo.');
+    const destino = destinosDaProtecao(item).find(opcao => opcao.id === destinoId);
+    if (!destino?.slot || destino.motivo) throw new Error(destino?.motivo || 'Escolha um espaço livre.');
+    const chave = chaveDoSlot(destino.slot);
+    const imagem = await obterImagemReferenciaProtecao(id);
+    if (fichaId !== fichaAtualId || usuarioAtual !== autor) throw new Error('A ficha ativa mudou. Abra a ficha novamente.');
+    await salvarFicha({ silencioso: true, semAlerta: true });
+    if (fichaId !== fichaAtualId || usuarioAtual !== autor) throw new Error('A ficha ativa mudou. Abra a ficha novamente.');
+
+    const ref = doc(db, 'fichas', fichaId);
+    const mensagem = item.nome + ' colocado em ' + destino.nome + '.';
+    const inventario = await runTransaction(db, async tx => {
+        const ficha = (await tx.get(ref)).data();
+        fichaPermiteAjusteEmJogo(ficha);
+        if (!ficha.protecoesEquipadas?.[id]?.equipada) throw new Error('Equipe a proteção antes de escolher o destino.');
+        const alteracoes = planejarPosicaoProtecao(ficha, item, chave, imagem);
+        tx.update(ref, alteracoes);
+        auditarRegraNaTransacao(tx, ref, [mensagem]);
+        return alteracoes;
+    });
+    if (fichaId === fichaAtualId && usuarioAtual === autor) {
+        sincronizarProtecoesNoInventario(inventario);
+        recalcularPesoGeral();
+    }
+    return mensagem;
+}
 
 function removerRepresentacoesProtecao(item) {
     for (const slot of document.querySelectorAll('.slot-vazio.item-adicionado[data-item-data]')) {
@@ -3678,6 +3730,12 @@ function renderizarMovimentoFicha() {
     document.getElementById('pontos-movimento-restantes').textContent = capacidade == null ? '—' : atual + ' / ' + capacidade;
     document.getElementById('btn-novo-turno-ficha').disabled = !fichaRegrasEditavel() || !protecoesCatalogo.length;
     renderizarProtecoes();
+    for (const legenda of document.querySelectorAll('[data-item-pp]')) {
+        const id = Number(legenda.dataset.itemPp);
+        const item = protecoesCatalogo.find(opcao => opcao.id === id);
+        const protecao = protecoesEquipadas[id];
+        legenda.textContent = protecao && item ? protecao.pp + '/' + item.pp_max + ' PP' : '';
+    }
     const selecionado = tiposInspiracao.value;
     const disponiveis = [...TIPOS_INSPIRACAO.entries()].filter(([, regra]) => talentosAdquiridos.some(item => item.talentoId === regra.id));
     painelInspiracao.hidden = !fichaRegrasEditavel() || !disponiveis.length;
@@ -3807,6 +3865,7 @@ async function salvarFicha(opcoes = {}) {
     for (const el of itensMochila) {
         const dados = JSON.parse(el.dataset.itemData);
         const imagemId = `mochila_${el.id}`;
+        if (dados.protecaoInventario) continue;
         if (dados.img) imagensAtivas[imagemId] = dados.img;
         dadosFicha.itensMochila.push({
             dados: { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: "",
@@ -3823,6 +3882,7 @@ async function salvarFicha(opcoes = {}) {
     for (const el of itensEquipamento) {
         if (el.id === 'foto-personagem') continue;
         const dados = JSON.parse(el.dataset.itemData);
+        if (dados.protecaoInventario) continue;
         const indice = todosSlots.indexOf(el);
         const entregaLootId = el.closest('#cofre-grid') ? dados.entregaLootId : '';
         const imagemLootId = entregaLootId ? 'loot_' + entregaLootId : '';
@@ -3876,9 +3936,13 @@ async function salvarFicha(opcoes = {}) {
         const equipamentosSalvos = await runTransaction(db, async tx => {
             const snapshot = await tx.get(fichaRef);
             const remoto = snapshot.data() || {};
-            const remotos = remoto.itensEquipamento;
-            const itensEquipamento = preservarEntregasDoCofre(dadosFicha.itensEquipamento, Array.isArray(remotos) ? remotos : [], vistasAoSalvar);
-            const alteracoes = { ...dadosFicha, itensEquipamento };
+            const remotos = Array.isArray(remoto.itensEquipamento) ? remoto.itensEquipamento : [];
+            const alteracoes = {
+                ...dadosFicha,
+                itensEquipamento: preservarEntregasDoCofre(
+                    preservarProtecoesNoInventario(dadosFicha.itensEquipamento, remotos), remotos, vistasAoSalvar),
+                itensMochila: preservarProtecoesNoInventario(dadosFicha.itensMochila, remoto.itensMochila)
+            };
             const removidasDuranteEdicao = protecoesCatalogo.filter(item =>
                 protecoesEquipadas[item.id]?.equipada && remoto.protecoesEquipadas?.[item.id]?.equipada === false
             );
@@ -4133,6 +4197,7 @@ async function carregarFicha(d) {
         talentosAdquiridos = Array.isArray(dados.talentosAdquiridos) ? dados.talentosAdquiridos : [];
         idadeInicialTalentos = dados.idadeInicialTalentos ?? null;
         const protecoesRemotas = dados.protecoesEquipadas || {};
+        const mudouInventarioProtecoes = sincronizarProtecoesNoInventario(dados);
         const mudouProtecao = !mesmaInformacao(protecoesEquipadas, protecoesRemotas);
         if (mudouProtecao) {
             for (const item of protecoesCatalogo) {
@@ -4145,7 +4210,7 @@ async function carregarFicha(d) {
         talentosAnteriores = Array.isArray(dados.talentos) ? dados.talentos : talentosAnteriores;
         movimentoGasto = dados.movimentoGasto || 0;
         aplicarSaudeRemota(dados);
-        if (mudouProtecao) recalcularPesoGeral();
+        if (mudouProtecao || mudouInventarioProtecoes) recalcularPesoGeral();
         renderizarTalentosCatalogo();
         area.querySelectorAll('input, textarea, #btn-salvar-ficha, .slot-vazio, .foto-personagem, #condicoes-saude-painel button, [data-saude-intensidade], #condicoes-saude-painel select, #adicionar-arma-ficha, #armas-lista button').forEach(elemento => {
             elemento.inert = fichaBloqueada;

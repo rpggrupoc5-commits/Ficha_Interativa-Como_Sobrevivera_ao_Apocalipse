@@ -1,4 +1,4 @@
-import { areaProtecao } from './regras-defesa.js?v=repor-pp';
+import { areaProtecao } from './regras-defesa.js?v=inventario-protecao';
 
 const GRADE_REFERENCIA = 4;
 let carregarArte;
@@ -37,7 +37,7 @@ function prepararFoto(foto, item) {
     foto.setAttribute('aria-label', 'Imagem de referência: ' + item.nome);
 }
 
-export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, equipar, desequipar, reparar, descontar, defender }) {
+export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, equipar, desequipar, reparar, descontar, defender, localDaProtecao, destinosDaProtecao, mover }) {
     const campo = nome => painel.querySelector(`[data-protecao-${nome}]`);
     const campoDefesa = nome => painelDefesa.querySelector(`[data-defesa-${nome}]`);
     const catalogo = campo('catalogo');
@@ -58,6 +58,7 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
     const orientacao = campo('orientacao');
     let catalogoAnterior;
     let ocupado = false;
+    const destinosSelecionados = new Map();
 
     function botao(texto, callback) {
         const controle = document.createElement('button');
@@ -117,6 +118,7 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
     function criarCartao(item, dados) {
         const protecao = dados.protecoes[item.id];
         const li = document.createElement('li');
+        li.dataset.protecaoItem = String(item.id);
         const foto = document.createElement('span');
         foto.className = 'protecao-foto';
         foto.setAttribute('aria-hidden', 'true');
@@ -129,7 +131,10 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         const pontos = document.createElement('span');
         pontos.textContent = protecao.pp + '/' + item.pp_max + ' PP · ' +
             (protecao.pp === 0 ? 'Inutilizável' : protecao.equipada ? 'Equipada' : 'Desequipada');
-        info.append(nome, pontos);
+        const local = document.createElement('span');
+        local.className = 'protecao-dica';
+        local.textContent = localDaProtecao(item).nome;
+        info.append(nome, pontos, local);
         li.append(foto, info);
 
         const acoes = document.createElement('div');
@@ -145,6 +150,36 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
             acoes.append(consertar);
         }
         if (acoes.childElementCount) li.append(acoes);
+        if (dados.editavel) {
+            const grupo = document.createElement('div');
+            grupo.className = 'protecao-destino';
+            const rotulo = document.createElement('label');
+            rotulo.textContent = 'Destino do item';
+            const seletor = document.createElement('select');
+            seletor.append(new Option('Escolha o destino', ''));
+            const destinos = destinosDaProtecao(item);
+            for (const destino of destinos) {
+                const opcao = new Option(destino.motivo ? destino.nome + ' · ' + destino.motivo : destino.nome, destino.id);
+                opcao.disabled = Boolean(destino.motivo);
+                seletor.append(opcao);
+            }
+            seletor.disabled = ocupado || !destinos.some(destino => !destino.motivo);
+            const anterior = destinosSelecionados.get(item.id);
+            if (destinos.some(destino => destino.id === anterior && !destino.motivo)) seletor.value = anterior;
+            const colocar = botao('Colocar item', () => {
+                const escolhido = seletor.value;
+                if (!escolhido) return;
+                void executar(() => mover(item.id, escolhido));
+            });
+            colocar.disabled = seletor.disabled || !seletor.value;
+            seletor.onchange = () => {
+                destinosSelecionados.set(item.id, seletor.value);
+                colocar.disabled = !seletor.value;
+            };
+            rotulo.append(seletor);
+            grupo.append(rotulo, colocar);
+            li.append(grupo);
+        }
         return li;
     }
 
