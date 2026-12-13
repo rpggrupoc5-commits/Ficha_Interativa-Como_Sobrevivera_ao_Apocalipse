@@ -1,5 +1,5 @@
-import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa } from './regras-defesa.js?v=controle-pp';
-import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=imagem-equipamento';
+import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao } from './regras-defesa.js?v=repor-pp';
+import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=repor-pp';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
 import { configurarPainelTalentos } from './painel-talentos.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
@@ -3210,8 +3210,11 @@ btnSalvarItem.onclick = () => {
 
     tocarSom(audioEntrarPainel);
     const dados = { img: imagemAtualBase64, nome, qtd, peso: pesoString, desc: inputDesc.value };
-    const entregaLootId = JSON.parse(quadradoAtual?.dataset.itemData || '{}').entregaLootId;
-    if (entregaLootId) dados.entregaLootId = entregaLootId;
+    const anterior = JSON.parse(quadradoAtual?.dataset.itemData || '{}');
+    if (anterior.entregaLootId) dados.entregaLootId = anterior.entregaLootId;
+    const candidata = protecoesCatalogo.find(item =>
+        item.id === anterior.protecaoCatalogoId || (protecoesEquipadas[item.id]?.equipada && itemCorrespondeAProtecao(dados, item)));
+    if (candidata) dados.protecaoCatalogoId = candidata.id;
 
     if (camposMochilaVisiveis) {
         dados.tipo = 'mochila';
@@ -3557,13 +3560,12 @@ async function alterarProtecaoFicha(acao, id, dano) {
     const ref = doc(db, 'fichas', fichaAtualId);
     const item = protecoesCatalogo.find(item => item.id === id);
     if (!item) throw new Error('Escolha uma proteção.');
-    if (acao === 'reparar' && !commEhMestre()) throw new Error('Peça ao Mestre para reparar a proteção.');
     await salvarFicha({ silencioso: true, semAlerta: true });
     const dado = acao === 'defesa' ? 1 + Math.floor(Math.random() * 100) : null;
     const rolagemRef = dado === null ? null : doc(collection(db, 'rolagens'));
     const autor = usuarioAtual;
     const mestre = modoAcesso === 'mestre';
-    const { mensagem, rolagem } = await runTransaction(db, async tx => {
+    const { mensagem, rolagem, protecao } = await runTransaction(db, async tx => {
         const ficha = (await tx.get(ref)).data();
         fichaPermiteAjusteEmJogo(ficha);
         const protecoes = { ...ficha.protecoesEquipadas };
@@ -3581,9 +3583,14 @@ async function alterarProtecaoFicha(acao, id, dano) {
         } else if (acao === 'desequipar') {
             if (!existente?.equipada) throw new Error('A proteção já está fora de uso.');
             protecoes[id] = { ...existente, equipada: false };
-            mensagem = item.nome + ' desequipado. PP preservados.';
+            for (const campo of ['itensEquipamento', 'itensMochila']) {
+                if (Array.isArray(ficha[campo])) {
+                    alteracoes[campo] = ficha[campo].filter(entrada => !itemCorrespondeAProtecao(entrada?.dados, item));
+                }
+            }
+            mensagem = item.nome + ' removido. Escolha-o no catálogo para equipar novamente.';
         } else if (acao === 'reparar') {
-            if (!existente) throw new Error('A proteção não está registrada.');
+            if (!existente?.equipada) throw new Error('Equipe a proteção para restaurar seus PP.');
             protecoes[id] = { ...existente, pp: item.pp_max };
             mensagem = item.nome + ' reparado. PP ' + existente.pp + ' → ' + item.pp_max + '.';
         } else if (acao === 'dano-pp') {
@@ -3631,8 +3638,14 @@ async function alterarProtecaoFicha(acao, id, dano) {
         tx.update(ref, alteracoes);
         if ('pontosVidaAtual' in alteracoes) monitorarPreviaEntrada(tx, ref.id, ficha, alteracoes);
         auditarRegraNaTransacao(tx, ref, [mensagem, ...calculos]);
-        return { mensagem, rolagem };
+        return { mensagem, rolagem, protecao: protecoes[id] };
     });
+    if (fichaAtualId === ref.id && usuarioAtual?.uid === autor.uid) {
+        protecoesEquipadas = { ...protecoesEquipadas, [id]: protecao };
+        if (acao === 'desequipar') removerRepresentacoesProtecao(item);
+        aplicarModificadoresSaude();
+        recalcularPesoGeral();
+    }
     if (rolagem && usuarioAtual?.uid === autor.uid) rolagemMostrarAnimacao({ id: rolagemRef.id, ...rolagem });
     return mensagem;
 }
@@ -3652,6 +3665,12 @@ const renderizarProtecoes = configurarPainelProtecoes(
     descontar: (id, dano) => alterarProtecaoFicha('dano-pp', id, dano),
     defender: (id, dano) => alterarProtecaoFicha('defesa', id, dano)
 });
+
+function removerRepresentacoesProtecao(item) {
+    for (const slot of document.querySelectorAll('.slot-vazio.item-adicionado[data-item-data]')) {
+        if (itemCorrespondeAProtecao(JSON.parse(slot.dataset.itemData), item)) esvaziarSlotItem(slot);
+    }
+}
 
 function renderizarMovimentoFicha() {
     const capacidade = calculosSaudeAtuais.movimentacao?.final;
@@ -3790,7 +3809,8 @@ async function salvarFicha(opcoes = {}) {
         const imagemId = `mochila_${el.id}`;
         if (dados.img) imagensAtivas[imagemId] = dados.img;
         dadosFicha.itensMochila.push({
-            dados: { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: "" },
+            dados: { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: "",
+                ...(dados.protecaoCatalogoId ? { protecaoCatalogoId: dados.protecaoCatalogoId } : {}) },
             imagemId, posicao: el.id
         });
     }
@@ -3811,6 +3831,7 @@ async function salvarFicha(opcoes = {}) {
         if (!imagemEmbutida && dados.img) imagensAtivas[imagemId] = dados.img;
 
         const dadosSalvar = { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemEmbutida ? dados.img : "" };
+        if (dados.protecaoCatalogoId) dadosSalvar.protecaoCatalogoId = dados.protecaoCatalogoId;
         if (dados.tipo === 'mochila') {
             dadosSalvar.tipo = 'mochila';
             dadosSalvar.mochilaCapacidade = dados.mochilaCapacidade;
@@ -3858,6 +3879,15 @@ async function salvarFicha(opcoes = {}) {
             const remotos = remoto.itensEquipamento;
             const itensEquipamento = preservarEntregasDoCofre(dadosFicha.itensEquipamento, Array.isArray(remotos) ? remotos : [], vistasAoSalvar);
             const alteracoes = { ...dadosFicha, itensEquipamento };
+            const removidasDuranteEdicao = protecoesCatalogo.filter(item =>
+                protecoesEquipadas[item.id]?.equipada && remoto.protecoesEquipadas?.[item.id]?.equipada === false
+            );
+            if (removidasDuranteEdicao.length) {
+                for (const campo of ['itensEquipamento', 'itensMochila']) {
+                    alteracoes[campo] = alteracoes[campo].filter(entrada =>
+                        !removidasDuranteEdicao.some(item => itemCorrespondeAProtecao(entrada.dados, item)));
+                }
+            }
             let evolucaoPV = '';
             const nivelAnterior = Number(remoto.nivel);
             const novoNivel = Number(dadosFicha.nivel);
@@ -3896,7 +3926,7 @@ async function salvarFicha(opcoes = {}) {
             }
             tx.set(fichaRef, alteracoes, { merge: true });
             monitorarPreviaEntrada(tx, fichaAtualId, remoto, alteracoes);
-            return { itensEquipamento, maximoEvolucao: evolucaoPV ? alteracoes.pontosVidaMaximo : null };
+            return { itensEquipamento: alteracoes.itensEquipamento, maximoEvolucao: evolucaoPV ? alteracoes.pontosVidaMaximo : null };
         });
         fichaGravada = true;
         if (equipamentosSalvos.maximoEvolucao !== null &&
@@ -4102,8 +4132,16 @@ async function carregarFicha(d) {
         if (avisoBloqueio) avisoBloqueio.hidden = !fichaBloqueada;
         talentosAdquiridos = Array.isArray(dados.talentosAdquiridos) ? dados.talentosAdquiridos : [];
         idadeInicialTalentos = dados.idadeInicialTalentos ?? null;
-        const mudouProtecao = !mesmaInformacao(protecoesEquipadas, dados.protecoesEquipadas || {});
-        protecoesEquipadas = dados.protecoesEquipadas || {};
+        const protecoesRemotas = dados.protecoesEquipadas || {};
+        const mudouProtecao = !mesmaInformacao(protecoesEquipadas, protecoesRemotas);
+        if (mudouProtecao) {
+            for (const item of protecoesCatalogo) {
+                if (protecoesEquipadas[item.id]?.equipada && protecoesRemotas[item.id]?.equipada === false) {
+                    removerRepresentacoesProtecao(item);
+                }
+            }
+        }
+        protecoesEquipadas = protecoesRemotas;
         talentosAnteriores = Array.isArray(dados.talentos) ? dados.talentos : talentosAnteriores;
         movimentoGasto = dados.movimentoGasto || 0;
         aplicarSaudeRemota(dados);

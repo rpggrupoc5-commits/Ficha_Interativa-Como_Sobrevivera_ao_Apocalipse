@@ -50,3 +50,11 @@ export function calcularPPDepoisDoDano(pp, dano) {
     if (!Number.isSafeInteger(dano) || dano <= 0) throw new Error('Informe um valor inteiro de dano maior que zero.');
     return Math.max(0, pp - dano);
 }
+
+export function itemCorrespondeAProtecao(dados, protecao) {
+    if (!dados || !protecao) return false;
+    if (dados.protecaoCatalogoId !== undefined) return dados.protecaoCatalogoId === protecao.id;
+    const normalizar = nome => String(nome || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+    return normalizar(dados.nome) === normalizar(protecao.nome) && Number(dados.qtd) === 1 &&
+        Number(String(dados.peso ?? '').replace(',', '.')) === protecao.peso_kg;
+}
