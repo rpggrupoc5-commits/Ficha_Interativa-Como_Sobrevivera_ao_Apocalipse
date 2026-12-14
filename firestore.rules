@@ -438,7 +438,7 @@ service cloud.firestore {
         && request.resource.data.item is map
         && request.resource.data.item.keys().hasAll(['nome', 'qtd', 'peso'])
         && request.resource.data.item.keys().hasOnly([
-          'nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva'
+          'nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva', 'tipoMunicao'
         ])
         && request.resource.data.item.nome is string
         && request.resource.data.item.nome.size() > 0
@@ -520,6 +520,61 @@ service cloud.firestore {
         && request.resource.data.limpoEm == request.time;
     }
 
+    match /configuracoes/combateArsenal {
+      allow get: if logado();
+      allow create, update: if mestre()
+        && request.resource.data.keys().hasOnly(['id', 'ativo'])
+        && request.resource.data.id is string
+        && request.resource.data.ativo is bool;
+    }
+
+    match /combatesArsenal/{combateId} {
+      allow get: if mestre() || (logado() && participanteDaMesa());
+      allow create: if mestre()
+        && request.resource.data.keys().hasOnly(['elenco'])
+        && request.resource.data.elenco is list;
+      match /coberturas/{alvo} {
+        function combateEmAndamento() {
+          let ref = /databases/$(database)/documents/configuracoes/combateArsenal;
+          return exists(ref) && get(ref).data.ativo && get(ref).data.id == combateId;
+        }
+        function coberturaValida() {
+          let dados = request.resource.data;
+          let origem = dados.fonteNova;
+          return combateEmAndamento()
+            && dados.keys().hasOnly(['combateId', 'inimigo', 'fichaAlvo', 'fontes', 'aliados', 'fonteNova', 'encerrada'])
+            && dados.combateId == combateId
+            && dados.inimigo is string && dados.inimigo.size() > 0 && dados.inimigo.size() <= 100
+            && dados.fichaAlvo is string && (dados.fichaAlvo == '' || dados.fichaAlvo == alvo)
+            && dados.aliados is list && dados.aliados.size() > 0
+            && dados.fontes is list && dados.fontes.size() >= 1 && dados.fontes.size() <= 2
+            && origem is string && origem in dados.fontes
+            && dados.encerrada == false
+            && edicaoLiberada(origem)
+            && getAfter(caminhoFicha(origem)).data.movimentoGasto == get(caminhoFicha(origem)).data.get('movimentoGasto', 0) + 2;
+        }
+        allow get: if mestre() || (logado() && (participanteDaMesa() || donoFicha(alvo)));
+        allow list: if mestre() || (logado() && participanteDaMesa());
+        allow create: if mestre() || (logado() && coberturaValida() && request.resource.data.fontes.size() == 1);
+        allow update: if mestre() || (logado() && (
+          (coberturaValida() && (
+            (resource.data.encerrada && request.resource.data.fontes.size() == 1)
+            || (!resource.data.encerrada
+              && !(request.resource.data.fonteNova in resource.data.fontes)
+              && request.resource.data.fichaAlvo == resource.data.fichaAlvo
+              && request.resource.data.aliados.hasAll(resource.data.aliados)
+              && request.resource.data.fontes.hasAll(resource.data.fontes)
+              && request.resource.data.fontes.size() == resource.data.fontes.size() + 1)))
+          || (combateEmAndamento() && !resource.data.encerrada && resource.data.fichaAlvo == alvo
+            && edicaoLiberada(alvo)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['encerrada', 'motivo', 'rolagemId'])
+            && request.resource.data.encerrada == true && request.resource.data.motivo == 'ataque'
+            && request.resource.data.rolagemId is string
+            && getAfter(/databases/$(database)/documents/rolagens/$(request.resource.data.rolagemId)).data.remetenteUid == request.auth.uid)
+        ));
+      }
+    }
+
     match /movimentosMesa/{registroId} {
       function reposicaoValida() {
         let dados = request.resource.data;
@@ -581,7 +636,11 @@ service cloud.firestore {
         && request.resource.data.visibilidade in ['publica', 'privada']
         && listaDestinatariosRolagemValida()
         && request.resource.data.dados is list
-        && request.resource.data.dados.size() >= 1
+        && (request.resource.data.dados.size() >= 1
+          || (request.resource.data.expressao is string
+            && request.resource.data.expressao.matches('^[0-9]{1,4}$')
+            && request.resource.data.total == int(request.resource.data.expressao)
+            && request.resource.data.get('detalheCalculo', '').matches('^Dano do Arsenal.*')))
         && request.resource.data.dados.size() <= 30
         && request.resource.data.expressao is string
         && request.resource.data.expressao.size() > 0

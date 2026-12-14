@@ -2276,7 +2276,7 @@
         #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c !important; text-shadow: 0 0 .45rem #ffc83d !important; }
         .radio-vivo-estrela:focus-visible { outline: 2px solid #ffd65c; outline-offset: -2px; }
     </style>
-    <link rel="stylesheet" href="ataque-arsenal.css?v=2">
+    <link rel="stylesheet" href="ataque-arsenal.css?v=revisao-combate">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
     <link rel="stylesheet" href="central-mestre.css?v=atalhos-quatro-colunas">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
@@ -2768,6 +2768,17 @@
                     <p id="edicao-fichas-lote-status" class="mt-2 text-sm" role="status"></p>
                 </section>
                 <p id="gm-novo-turno-status" role="status"></p>
+                <details class="reposicoes-mesa" id="gm-combate-arsenal">
+                    <summary><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Combate da mesa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
+                    <div class="reposicoes-corpo">
+                        <p id="gm-combate-estado" role="status"></p>
+                        <div class="reposicoes-acoes">
+                            <button id="gm-combate-iniciar" type="button" class="btn-verde">Iniciar combate</button>
+                            <button id="gm-combate-encerrar" type="button" class="btn-perigo" disabled>Encerrar combate</button>
+                        </div>
+                        <ul class="reposicoes-lista" id="gm-coberturas-ativas"></ul>
+                    </div>
+                </details>
                 <details class="reposicoes-mesa" id="reposicoes-mestre" hidden>
                     <summary><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i><span>Reposições de movimento da mesa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
                     <div class="reposicoes-corpo">
@@ -3453,7 +3464,12 @@
                             </section>
                         </section>
                         <section id="abrigo-arsenal" class="abrigo-vista" data-abrigo-panel aria-label="Arsenal">
-                            <section class="armas-diario-subpanel arsenal-subpanel"><div class="flex items-center justify-between gap-2 border-b border-[#80613d]/50 pb-1 mb-2"><h4 class="fonte-titulo text-xl text-[#3a2517]">ARSENAL</h4><button id="adicionar-arma-ficha" type="button" class="btn-metal rounded px-3 py-2 text-sm font-bold">+ ARMA</button></div><p class="text-sm text-[#3a2517]/80 mb-2">Role ataques e acompanhe a munição de cada arma.</p><p id="arsenal-ataque-status" class="arma-ataque-aviso" role="status"></p><div id="armas-lista" class="armas-lista flex flex-col gap-2" aria-live="polite"></div></section>
+                            <section class="armas-diario-subpanel arsenal-subpanel">
+                                <div class="flex items-center justify-between gap-2 border-b border-[#80613d]/50 pb-1 mb-2"><h4 class="fonte-titulo text-xl text-[#3a2517]">ARSENAL</h4><button id="adicionar-arma-ficha" type="button" class="btn-metal rounded px-3 py-2 text-sm font-bold">+ ARMA</button></div>
+                                <div class="arsenal-estado"><strong id="arsenal-movimento">Movimentação —</strong><span id="arsenal-combate"></span></div>
+                                <p id="arsenal-talento-manual" class="arma-ataque-aviso" role="status"></p>
+                                <p id="arsenal-ataque-status" class="arma-ataque-aviso" role="status"></p><div id="armas-lista" class="armas-lista flex flex-col gap-2" aria-live="polite"></div>
+                            </section>
                         </section>
                         <section id="abrigo-talentos" class="abrigo-vista" data-abrigo-panel aria-label="Talentos">
                             <details data-abrigo-open class="painel-papel painel-talentos ficha-recolhivel">
@@ -3535,10 +3551,13 @@
                         <label>Tipo de arma<select id="arma-modal-tipo"><option value="fogo">Arma de fogo</option><option value="branca">Arma branca</option></select></label>
                         <label>Detalhes da categoria<input id="arma-modal-categoria" type="text" maxlength="40" placeholder="Ex.: Semiautomática"></label>
                         <label>Família para o ataque<select id="arma-modal-familia"></select></label>
+                        <label>Modelo da tabela<select id="arma-modal-modelo"></select></label>
                         <label hidden>Atributo do ataque<select id="arma-modal-atributo"><option value="forca">Força</option><option value="destreza">Destreza</option></select></label>
                         <label>Dano<input id="arma-modal-dano" type="text" maxlength="30" placeholder="Ex.: 1d6"></label>
                         <label>Movimentos gastos por ataque<input id="arma-modal-movimentos-gastos" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 1"></label>
-                        <label>Quantidade de Ataques<input id="arma-modal-movimentos-ataque" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 2"></label>
+                        <label>Limite de tiros ou ataques por turno<input id="arma-modal-movimentos-ataque" type="number" min="0" step="1" inputmode="numeric" placeholder="Sem limite configurado"></label>
+                        <label>Área <input id="arma-modal-area" maxlength="20" placeholder="Sem área na tabela"></label>
+                        <p id="arma-modal-tabela" class="sm:col-span-2" role="status"></p>
                     </div>
                     <label class="mt-4 flex items-center gap-3 rounded-lg border border-[#80613d]/50 bg-[#fff8ea]/65 p-3 text-base font-bold text-[#3a2517]">
                         <input id="arma-modal-usa-municao" type="checkbox" class="h-5 w-5 accent-amber-800">
@@ -3550,7 +3569,8 @@
                             <label>Munição atual
                                 <div class="arma-municao-controle"><button id="arma-modal-municao-menos" type="button" aria-label="Diminuir munição">−</button><input id="arma-modal-municao" type="number" min="0" step="1" inputmode="numeric" value="0"><button id="arma-modal-municao-mais" type="button" aria-label="Adicionar munição">+</button></div>
                             </label>
-                            <label>Capacidade do pente<input id="arma-modal-capacidade" type="number" min="0" step="1" inputmode="numeric" placeholder="Opcional"></label>
+                            <label>Capacidade do pente<input id="arma-modal-capacidade" type="number" min="1" step="1" inputmode="numeric"></label>
+                            <label class="sm:col-span-2">Tipo de munição<input id="arma-modal-tipo-municao" maxlength="40" placeholder="Use o mesmo tipo do item na Mochila"></label>
                         </div>
                         <p class="mt-2 text-xs text-[#5a432b]">Use + e − para ajustar rapidamente. A capacidade é opcional.</p>
                     </div>
@@ -3708,9 +3728,7 @@
             <label class="flex flex-col gap-2 text-sm" hidden>Categoria do ataque
                 <select id="rolagem-atributo-arma" class="rolagem-atributo-bonus"></select>
             </label>
-            <label class="flex items-center gap-2 text-sm" hidden>
-                <input id="rolagem-atributo-rajada" type="checkbox"> Dividir tiros entre alvos
-            </label>
+            <p id="rolagem-atributo-arma-aviso" hidden>Teste de chance. Para gastar Movimentação e munição ou usar Rajada Fixa, role na aba Arsenal.</p>
             <label class="flex flex-col gap-2 text-sm"><span>Bônus ou penalidade extra</span>
                 <input id="rolagem-atributo-bonus" class="rolagem-atributo-bonus" type="number" step="1" inputmode="numeric">
             </label>
@@ -3732,9 +3750,16 @@
             <fieldset data-campos-ataque>
                 <label>Ajuste da jogada <input name="ajuste" type="number" min="-100" max="100" step="1" inputmode="numeric" placeholder="0"></label>
                 <label>Quem vê a rolagem <select name="visibilidade"><option value="publica">Mesa</option><option value="privada">Você e o Mestre</option></select></label>
+                <label data-alvo-pressionado hidden>Alvo deste ataque <select name="alvoPressionado" disabled></select></label>
             </fieldset>
             <fieldset data-campos-cobertura hidden disabled>
-                <label>Inimigo pressionado <input name="inimigo" maxlength="60" required></label>
+                <label>Inimigo pressionado <select name="inimigoFicha" required></select></label>
+                <label data-inimigo-externo hidden>Nome do inimigo fora do sistema <input name="inimigo" maxlength="60" disabled></label>
+                <fieldset id="aliados-cobertura"><legend>Aliados protegidos</legend></fieldset>
+            </fieldset>
+            <fieldset data-campos-explosao hidden disabled>
+                <legend>Fichas atingidas na área</legend>
+                <div id="alvos-explosao"></div>
             </fieldset>
             <fieldset data-campos-rajada hidden disabled>
                 <legend>Distribuição de tiros</legend>
@@ -3780,7 +3805,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=rajada-e-cobertura"
+    <script type="module" src="script.js?v=revisao-arsenal"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

@@ -90,7 +90,7 @@
       "nome": "Rajada Fixa",
       "custo": 2,
       "categoria": "Combate",
-      "onde_se_aplica": "Armas de rajada fixa, como submetralhadoras e metralhadoras",
+      "onde_se_aplica": "Submetralhadoras, espingardas automáticas, fuzis automáticos e metralhadoras",
       "bonus": "Permite distribuir os tiros da rajada entre múltiplos alvos, respeitando o custo de Movimentação e as regras da arma.",
       "pre_requisito": "Talento da categoria da arma"
     },
@@ -100,7 +100,7 @@
       "custo": 2,
       "categoria": "Combate",
       "onde_se_aplica": "Combate com arma de fogo, para proteger um aliado",
-      "bonus": "Gastando 2 Pontos de Movimentação, o próximo ataque do inimigo pressionado contra um aliado sofre -10% na AÇÃO%.",
+      "bonus": "Gaste 2 Pontos de Movimentação e 1 munição com uma arma carregada cuja família você domina. O próximo ataque do inimigo pressionado contra um aliado sofre -10% na AÇÃO%. Coberturas de personagens diferentes acumulam até -20% e expiram após esse ataque ou ao fim do combate.",
       "pre_requisito": "Talento em uma arma de fogo"
     },
     {
