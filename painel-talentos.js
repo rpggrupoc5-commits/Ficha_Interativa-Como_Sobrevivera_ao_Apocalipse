@@ -10,6 +10,7 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
     const estadoEsquiva = campo('esquiva-status');
     const verArtes = campo('ver-artes');
     let catalogoAnterior;
+    const opcoesDoCatalogo = new Map();
     let ocupado = false;
 
     function rotulo(talentoId, valor, dados) {
@@ -34,6 +35,11 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
         }
     }
 
+    function formatarCusto(talento, registros) {
+        const custo = custoTalento(talento, registros);
+        return `${custo} ${custo === 1 ? 'ponto' : 'pontos'}`;
+    }
+
     function renderizarDetalhes(dados = obterDados()) {
         const talento = dados.catalogo.find(item => item.id === Number(selecionar.value));
         const detalhes = campo('detalhes');
@@ -47,8 +53,7 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
         idioma.parentElement.hidden = talento?.id !== 88;
         detalhes.hidden = !talento;
         if (talento) {
-            const custo = custoTalento(talento, dados.registros);
-            campo('custo').textContent = `${custo} ${custo === 1 ? 'ponto' : 'pontos'}`;
+            campo('custo').textContent = formatarCusto(talento, dados.registros);
             campo('aplicacao').textContent = talento.onde_se_aplica;
             campo('beneficio').textContent = talento.bonus;
             campo('requisito').textContent = talento.pre_requisito || 'Nenhum';
@@ -67,6 +72,7 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
         const dados = obterDados();
         if (dados.catalogo !== catalogoAnterior) {
             catalogoAnterior = dados.catalogo;
+            opcoesDoCatalogo.clear();
             selecionar.replaceChildren(new Option('Escolha um talento', ''));
             const categorias = new Map();
             for (const talento of dados.catalogo) {
@@ -76,8 +82,15 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
                     categorias.set(grupo.label, grupo);
                     selecionar.append(grupo);
                 }
-                categorias.get(talento.categoria).append(new Option(talento.nome, talento.id));
+                const opcao = new Option('', talento.id);
+                opcoesDoCatalogo.set(talento.id, opcao);
+                categorias.get(talento.categoria).append(opcao);
             }
+        }
+        for (const talento of dados.catalogo) {
+            const opcao = opcoesDoCatalogo.get(talento.id);
+            const rotulo = `${talento.nome} · ${formatarCusto(talento, dados.registros)}`;
+            if (opcao.text !== rotulo) opcao.text = rotulo;
         }
         const saldo = saldoPontosTalento(dados.idade, dados.nivel, dados.registros);
         campo('saldo').textContent = saldo === null ? 'Preencha idade e nível para ver o saldo.'

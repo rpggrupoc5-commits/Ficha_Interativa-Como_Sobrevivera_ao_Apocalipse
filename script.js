@@ -2,7 +2,7 @@ import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=rolar-defesa';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=rolar-defesa';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento } from './regras-talentos.js?v=talento-personalizado';
-import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=idade-atual';
+import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=custo-no-catalogo';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=2';
