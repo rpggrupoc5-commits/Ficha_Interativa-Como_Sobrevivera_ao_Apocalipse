@@ -1,4 +1,4 @@
-import { FAMILIAS_ARSENAL, ajusteTreinamentoAtaque, calcularAtaqueArsenal, validarRecursosAtaque } from './regras-ataque-arsenal.js?v=1';
+import { FAMILIAS_ARSENAL, ajusteTreinamentoAtaque, calcularAtaqueArsenal, validarRecursosAtaque, modosEspeciaisArsenal, perfilJogadaArsenal, distribuirRajada } from './regras-ataque-arsenal.js?v=2';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=rolar-defesa';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=rolar-defesa';
@@ -129,6 +129,7 @@ function normalizarArmaFicha(arma = {}) {
         familiaAtaque: Number(arma.familiaAtaque) || 0,
         atributoAtaque: arma.atributoAtaque === 'destreza' ? 'destreza' : 'forca',
         ultimoAtaque: arma.ultimoAtaque || null,
+        ultimaCobertura: arma.ultimaCobertura || null,
         municao: Math.max(0, Math.floor(Number(arma.municao) || 0)),
         capacidade: Math.max(0, Math.floor(Number(arma.capacidade) || 0)),
         usaMunicao: typeof arma.usaMunicao === 'boolean' ? arma.usaMunicao : (arma.tipo !== 'branca' || Number(arma.municao) > 0 || Number(arma.capacidade) > 0),
@@ -149,7 +150,7 @@ function mesclarEdicaoArmasArsenal(locais, remotas, base) {
             throw new Error('A munição foi atualizada em outro aparelho. Confira a arma antes de salvar.');
         }
         const alteracoes = Object.fromEntries(Object.entries(local).filter(([campo, valor]) =>
-            campo !== 'ultimoAtaque' && !mesmaInformacao(valor, anterior[campo])));
+            !['ultimoAtaque', 'ultimaCobertura'].includes(campo) && !mesmaInformacao(valor, anterior[campo])));
         const atualizada = { ...remota, ...alteracoes };
         if (atualizada.capacidade > 0) atualizada.municao = Math.min(atualizada.capacidade, atualizada.municao);
         return atualizada;
@@ -7880,7 +7881,7 @@ function rolagemIniciarListener() {
 
 async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, autorUid, registro) {
     fichaPermiteAjusteEmJogo(ficha);
-    const { arma: esperada, extra = 0, dado, dano } = contexto;
+    const { arma: esperada, extra = 0, dado, dano, modo = 'normal' } = contexto;
     const armas = [...(ficha.armas || [])];
     const indice = armas.findIndex(item => String(item.id) === esperada.id);
     if (indice < 0) throw new Error('Salve a arma antes de rolar.');
@@ -7891,13 +7892,22 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
     const nome = (arma.nome || 'Arma').slice(0, 60);
     if (dano) {
         const pendente = arma.ultimoAtaque?.danoPendente;
-        if (!arma.ultimoAtaque?.sucesso || !pendente) throw new Error('Não há dano pendente desse ataque.');
+        const rajada = arma.ultimoAtaque?.rajada;
+        if (!arma.ultimoAtaque?.sucesso || (!pendente && !rajada)) throw new Error('Não há dano pendente desse ataque.');
+        const plano = rajada ? distribuirRajada(rajada, contexto.alvos) : null;
         const resultado = contexto.dadosDano;
-        arma.ultimoAtaque = { ...arma.ultimoAtaque, danoPendente: '', danoTotal: resultado.total };
+        if (plano && resultado.formula !== plano.formula) throw new Error('Confira a distribuição da rajada.');
+        arma.ultimoAtaque = { ...arma.ultimoAtaque, danoPendente: '', rajada: null, danoTotal: resultado.total };
         armas[indice] = arma;
         tx.update(fichaRef, { armas });
+        const detalhe = plano
+            ? plano.grupos.map((alvo, i) => alvo.nome + ' ' + resultado.subtotais[i].total + ' (' + alvo.tiros + ' tiro' + (alvo.tiros === 1 ? ')' : 's)')).join(' · ')
+            : String(resultado.total);
+        const detalheCalculo = 'Dano do Arsenal · ' + nome + ' · ' + detalhe +
+            (plano?.semDestino ? ' · ' + plano.semDestino + ' sem alvo' : '');
+        if (plano) auditarRegraNaTransacao(tx, fichaRef, [detalheCalculo], autorUid);
         return { ...registro, visibilidade: arma.ultimoAtaque.visibilidade, dados: resultado.dados, total: resultado.total,
-            expressao: resultado.formula, detalheCalculo: 'Dano do Arsenal · ' + nome + ' · ' + resultado.total };
+            expressao: resultado.formula, detalheCalculo };
     }
 
     if (!protecoesCatalogo.length || erroCatalogoRegras) throw new Error('Aguarde o carregamento das regras da ficha.');
@@ -7906,30 +7916,47 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
     }
     const atributos = calcularRegrasDaFicha(ficha);
     const inspiracaoRef = doc(fichaRef, 'inspiracoes', 'tatica');
-    const inspirado = (await tx.get(inspiracaoRef)).exists();
-    const perfil = calcularAtaqueArsenal(arma, atributos, ficha.talentosAdquiridos, extra, inspirado);
+    const inspirado = modo !== 'cobertura' && (await tx.get(inspiracaoRef)).exists();
+    const perfil = perfilJogadaArsenal(arma, atributos, ficha.talentosAdquiridos, modo, extra, inspirado);
+    if (!perfil) throw new Error('Esta arma ou os talentos atuais não permitem esta ação.');
     const movimentoAntes = pontosMovimentoRestantes(atributos.movimentacao.final, ficha.movimentoGasto);
     const erro = validarRecursosAtaque(perfil, movimentoAntes, arma.municao);
     if (erro) throw new Error(erro);
+    const movimentoDepois = (ficha.movimentoGasto || 0) + perfil.movimento;
+    if (modo === 'cobertura') {
+        if (arma.ultimaCobertura?.id !== esperada.ultimaCobertura?.id) throw new Error('Já foi registrada uma cobertura com esta arma. Confira a ficha.');
+        const inimigo = String(contexto.inimigo || '').trim().slice(0, 60);
+        if (!inimigo) throw new Error('Informe o inimigo pressionado.');
+        arma.ultimaCobertura = { id: idRolagem, inimigo };
+        armas[indice] = arma;
+        tx.update(fichaRef, { armas, movimentoGasto: movimentoDepois });
+        auditarRegraNaTransacao(tx, fichaRef, [
+            'Tiro de Cobertura · ' + nome + ' · ' + inimigo + ' sofre −10% na AÇÃO% no próximo ataque contra um aliado.',
+            'Mov. ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento)
+        ], autorUid);
+        return null;
+    }
     const acerto = dado <= perfil.chance;
     let danoPendente = '';
-    if (acerto && arma.dano) {
+    if (acerto && modo === 'normal' && arma.dano) {
         try { danoPendente = rolagemInterpretarFormula(arma.dano, 0, () => 1).formula; }
         catch { /* Uma ficha antiga pode guardar o dano como texto. */ }
     }
+    const rajada = acerto && modo === 'rajada' ? { municao: perfil.municao, lados: perfil.lados } : null;
     arma.ultimoAtaque = { id: idRolagem, sucesso: acerto, dado, chance: perfil.chance,
-        danoPendente, visibilidade: registro.visibilidade };
+        danoPendente, visibilidade: registro.visibilidade, modo, rajada };
     arma.municao -= perfil.municao;
     armas[indice] = arma;
     if (inspirado) tx.delete(inspiracaoRef);
-    tx.update(fichaRef, { armas, movimentoGasto: (ficha.movimentoGasto || 0) + perfil.movimento });
+    tx.update(fichaRef, { armas, movimentoGasto: movimentoDepois });
     const detalheCalculo = [
         nome + ' · ' + perfil.familia.nome,
+        modo === 'rajada' ? 'Rajada Fixa · ' + perfil.municao + ' tiros · área ' + perfil.area : '',
         (perfil.atributo === 'forca' ? 'Força' : 'Destreza') + ' ' + numeroPercentualArsenal.format(perfil.base) + '%',
         textoTreinamentoArsenal(perfil), extra ? 'Ajuste ' + formatoAjusteSaude(extra) + '%' : '',
         inspirado ? 'Inspiração Tática usada' : '', 'Mov. ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento),
-        perfil.municao ? 'Munição ' + (arma.municao + 1) + ' → ' + arma.municao : '',
-        acerto && !danoPendente ? 'Sem fórmula de dano para rolar' : ''
+        perfil.municao ? 'Munição ' + (arma.municao + perfil.municao) + ' → ' + arma.municao : '',
+        acerto && !danoPendente && !rajada ? 'Sem fórmula de dano para rolar' : ''
     ].filter(Boolean).join(' · ');
     const expressao = 'ATQ ' + perfil.chance + '%=' + perfil.chance + (acerto ? ' SUCESSO' : ' FALHA') + ' 1d100';
     auditarRegraNaTransacao(tx, fichaRef, [expressao, detalheCalculo], autorUid);
@@ -7971,7 +7998,7 @@ async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = n
             if (contexto?.arsenal) {
                 if (usuarioAtual?.uid !== registro.remetenteUid || fichaAtualId !== fichaId) throw new Error('A ficha ativa mudou.');
                 const jogada = await registrarJogadaArsenal(transacao, dadosRef, ficha, contexto.arsenal, ref.id, registro.remetenteUid, registro);
-                return gravar(transacao, normalizarPerfilDados(ficha.temaDados), jogada);
+                return jogada ? gravar(transacao, normalizarPerfilDados(ficha.temaDados), jogada) : null;
             }
             const resultado = { ...registro };
             const tipoInspiracao = contexto?.ataque ? 'tatica' : contexto?.tipo === 'atributo' ? 'tecnica' : '';
@@ -8345,15 +8372,24 @@ function criarAreaAtaqueArsenal(arma) {
         </div>
         <p data-ataque-custos></p>
         <p data-ataque-ultimo></p>
+        <p data-ataque-cobertura-info></p>
         <p class="arma-ataque-aviso" data-ataque-aviso></p>
         <div class="arma-ataque-acoes">
             <button type="button" class="btn-verde" data-ataque-rolar><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> Rolar ataque</button>
             <button type="button" class="btn-metal" data-ataque-configurar>Configurar ataque</button>
+            <button type="button" class="btn-metal" data-ataque-rajada></button>
+            <button type="button" class="btn-metal" data-ataque-cobertura></button>
             <button type="button" class="btn-metal" data-ataque-dano>Rolar dano</button>
         </div>`;
     painel.querySelector('[data-ataque-configurar]').onclick = () => abrirModalArmaFicha(arma.id, true);
     painel.querySelector('[data-ataque-rolar]').onclick = evento => abrirAtaqueArsenal(arma.id, evento.currentTarget);
-    painel.querySelector('[data-ataque-dano]').onclick = evento => executarAtaqueArsenal(arma.id, { dano: true }, evento.currentTarget);
+    painel.querySelector('[data-ataque-rajada]').onclick = evento => abrirAtaqueArsenal(arma.id, evento.currentTarget, 'rajada');
+    painel.querySelector('[data-ataque-cobertura]').onclick = evento => abrirAtaqueArsenal(arma.id, evento.currentTarget, 'cobertura');
+    painel.querySelector('[data-ataque-dano]').onclick = evento => {
+        if (armasFicha.find(item => item.id === arma.id)?.ultimoAtaque?.rajada) {
+            abrirAtaqueArsenal(arma.id, evento.currentTarget, 'dano-rajada');
+        } else void executarAtaqueArsenal(arma.id, { dano: true }, evento.currentTarget);
+    };
     atualizarAreaAtaqueArsenal(arma, painel);
     return painel;
 }
@@ -8373,14 +8409,32 @@ function atualizarAreaAtaqueArsenal(arma, painel) {
         ? 'Custo por ataque · ' + perfil.movimento + ' Mov.' + (perfil.municao ? ' · 1 munição' : '') : '';
     campo('aviso').textContent = aviso;
     const ultimo = arma.ultimoAtaque;
-    campo('ultimo').textContent = ultimo ? 'Último ataque · ' + (ultimo.sucesso ? 'Acerto' : 'Falha') +
+    campo('ultimo').textContent = ultimo ? (ultimo.modo === 'rajada' ? 'Última rajada · ' : 'Último ataque · ') +
+        (ultimo.sucesso ? 'Acerto' : 'Falha') +
         ' · D100 ' + ultimo.dado + ' / ' + ultimo.chance + '%' +
         (Number.isInteger(ultimo.danoTotal) ? ' · Dano ' + ultimo.danoTotal : '') : '';
     campo('configurar').hidden = Boolean(configurada);
     campo('configurar').disabled = !fichaRegrasEditavel();
     campo('rolar').hidden = !configurada;
     campo('rolar').disabled = !fichaRegrasEditavel() || Boolean(aviso) || executandoAtaqueArsenal;
-    campo('dano').hidden = !ultimo?.danoPendente;
+    const especiais = modosEspeciaisArsenal(arma, talentosAdquiridos);
+    for (const [modo, rotulo] of [['rajada', 'Rajada Fixa'], ['cobertura', 'Tiro de Cobertura']]) {
+        const custo = especiais[modo];
+        const botao = campo(modo);
+        botao.hidden = !custo;
+        if (!custo) continue;
+        botao.textContent = rotulo + ' · ' + textoCustoArsenal(custo);
+        const motivo = movimento < custo.movimento ? 'Movimentação insuficiente.'
+            : arma.municao < custo.municao ? 'Munição insuficiente.'
+            : !custo.semTeste && perfil.chance === null ? 'Preencha a Destreza.' : '';
+        botao.disabled = Boolean(motivo) || !fichaRegrasEditavel() || executandoAtaqueArsenal;
+        botao.title = motivo;
+    }
+    campo('cobertura-info').textContent = arma.ultimaCobertura
+        ? 'Última cobertura · ' + arma.ultimaCobertura.inimigo + ' · −10% no próximo ataque contra um aliado.'
+        : '';
+    campo('dano').hidden = !ultimo?.danoPendente && !ultimo?.rajada;
+    campo('dano').textContent = ultimo?.rajada ? 'Distribuir tiros e rolar dano' : 'Rolar dano';
     campo('dano').disabled = !fichaRegrasEditavel() || executandoAtaqueArsenal;
 }
 
@@ -8394,32 +8448,101 @@ function atualizarBotoesAtaqueArsenal() {
     }
 }
 
-function atualizarResumoAtaqueArsenal() {
-    if (!ataqueArsenalPendente) return;
-    const arma = armasFicha.find(item => item.id === ataqueArsenalPendente.armaId);
-    if (!arma) return;
-    const extra = Number(formAtaqueArsenal.elements.ajuste.value);
-    const perfil = calcularAtaqueArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, extra, ataqueArsenalPendente.inspirado);
-    document.getElementById('ataque-arsenal-chance').textContent = perfil.chance === null ? '—' : perfil.chance + '%';
-    document.getElementById('ataque-arsenal-custos').textContent =
-        perfil.movimento + ' Mov.' + (perfil.municao ? ' · 1 munição' : '') +
-        (perfil.inspiracao ? ' · Inspiração Tática' : '');
+function textoCustoArsenal(perfil) {
+    return perfil.movimento + ' Mov.' + (perfil.municao ? ' · ' + perfil.municao +
+        (perfil.municao === 1 ? ' munição' : ' munições') : '');
 }
 
-function abrirAtaqueArsenal(armaId, botao) {
+function lerAlvosRajada() {
+    return [...document.querySelectorAll('#alvos-rajada .rajada-alvo')].map(linha => ({
+        nome: linha.querySelector('[data-rajada-nome]').value,
+        tiros: Number(linha.querySelector('[data-rajada-tiros]').value),
+        estrutura: linha.querySelector('[data-rajada-estrutura]').checked
+    }));
+}
+
+function adicionarAlvoRajada() {
+    const lista = document.getElementById('alvos-rajada');
+    const arma = armasFicha.find(item => item.id === ataqueArsenalPendente?.armaId);
+    const rajada = arma?.ultimoAtaque?.rajada;
+    if (!rajada || lista.children.length >= rajada.municao) return;
+    const linha = document.createElement('div');
+    linha.className = 'rajada-alvo';
+    linha.innerHTML = `
+        <label>Alvo <input data-rajada-nome maxlength="24" required></label>
+        <label>Tiros <input data-rajada-tiros type="number" value="1" min="1" max="3" step="1" inputmode="numeric" required></label>
+        <label class="rajada-estrutura"><input type="checkbox" data-rajada-estrutura> Estrutura</label>
+        <button type="button" class="btn-metal" data-rajada-remover>Remover alvo</button>`;
+    linha.querySelector('[data-rajada-estrutura]').onchange = evento => {
+        linha.querySelector('[data-rajada-tiros]').max = evento.currentTarget.checked ? rajada.municao : 3;
+    };
+    linha.querySelector('[data-rajada-remover]').onclick = () => {
+        linha.remove();
+        atualizarResumoAtaqueArsenal();
+    };
+    lista.append(linha);
+    atualizarResumoAtaqueArsenal();
+    if (dialogoAtaqueArsenal.open) linha.querySelector('[data-rajada-nome]').focus();
+}
+
+function atualizarResumoAtaqueArsenal() {
+    if (!ataqueArsenalPendente) return;
+    const { armaId, modo, inspirado } = ataqueArsenalPendente;
+    const arma = armasFicha.find(item => item.id === armaId);
+    if (!arma) return;
+    const instrucao = document.getElementById('ataque-arsenal-instrucao');
+    if (modo === 'dano-rajada') {
+        const total = arma.ultimoAtaque?.rajada?.municao || 0;
+        const usados = lerAlvosRajada().reduce((soma, alvo) => soma + alvo.tiros, 0);
+        document.getElementById('rajada-adicionar-alvo').disabled = usados >= total || document.getElementById('alvos-rajada').children.length >= total;
+        instrucao.textContent = usados + ' de ' + total + ' tiros atribuídos. Até 3 por criatura. Estruturas podem receber mais.';
+        return;
+    }
+    const extra = Number(formAtaqueArsenal.elements.ajuste.value);
+    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, modo, extra, inspirado);
+    if (!perfil) return;
+    document.getElementById('ataque-arsenal-chance').textContent = perfil.chance === null ? '—' : perfil.chance + '%';
+    document.getElementById('ataque-arsenal-custos').textContent = textoCustoArsenal(perfil) +
+        (perfil.inspiracao ? ' · Inspiração Tática' : '');
+    instrucao.textContent = modo === 'rajada' ? 'Área de ' + perfil.area + '. Distribua os tiros depois de acertar.'
+        : modo === 'cobertura' ? 'O Mestre aplica −10% na AÇÃO% do inimigo no próximo ataque contra um aliado.' : '';
+}
+
+function abrirAtaqueArsenal(armaId, botao, modo = 'normal') {
     const arma = armasFicha.find(arma => arma.id === armaId);
     const autoria = usuarioAtual;
     const fichaId = fichaAtualId;
     if (!arma || !autoria || !fichaRegrasEditavel() || executandoAtaqueArsenal) return;
-    ataqueArsenalPendente = { armaId, fichaId, autoria, botao };
+    ataqueArsenalPendente = { armaId, fichaId, autoria, botao, modo };
     const pendente = ataqueArsenalPendente;
+    const cobertura = modo === 'cobertura';
+    const dano = modo === 'dano-rajada';
     formAtaqueArsenal.reset();
+    for (const [seletor, ativo] of [
+        ['[data-campos-ataque]', !cobertura && !dano],
+        ['[data-campos-cobertura]', cobertura],
+        ['[data-campos-rajada]', dano]
+    ]) {
+        const campos = formAtaqueArsenal.querySelector(seletor);
+        campos.hidden = campos.disabled = !ativo;
+    }
+    formAtaqueArsenal.querySelector('[data-previa-ataque]').hidden = dano;
+    formAtaqueArsenal.querySelector('[data-chance-ataque]').hidden = cobertura;
+    document.getElementById('alvos-rajada').replaceChildren();
+    if (dano) adicionarAlvoRajada();
+    const rotulos = { normal: 'Ataque do Arsenal · D100', rajada: 'Rajada Fixa · D100',
+        cobertura: 'Tiro de Cobertura', 'dano-rajada': 'Dano da Rajada Fixa' };
+    document.getElementById('ataque-arsenal-modo').textContent = rotulos[modo];
+    formAtaqueArsenal.querySelector('[type="submit"]').textContent = cobertura ? 'Registrar cobertura'
+        : dano ? 'Rolar dano por alvo' : modo === 'rajada' ? 'Confirmar rajada · D100' : 'Confirmar ataque · D100';
     document.getElementById('ataque-arsenal-titulo').textContent = arma.nome || 'Ataque do Arsenal';
     document.getElementById('ataque-arsenal-retorno').textContent = '';
-    document.getElementById('ataque-arsenal-pendente').textContent = arma.ultimoAtaque?.danoPendente
-        ? 'O novo ataque substitui o dano pendente desta arma.' : '';
+    document.getElementById('ataque-arsenal-pendente').textContent =
+        !cobertura && !dano && (arma.ultimoAtaque?.danoPendente || arma.ultimoAtaque?.rajada)
+            ? 'O novo ataque substitui o dano pendente desta arma.' : '';
     atualizarResumoAtaqueArsenal();
     dialogoAtaqueArsenal.showModal();
+    if (cobertura || dano) return;
     getDoc(doc(db, 'fichas', fichaId, 'inspiracoes', 'tatica')).then(retrato => {
         if (ataqueArsenalPendente !== pendente || !dialogoAtaqueArsenal.open) return;
         pendente.inspirado = retrato.exists();
@@ -8433,7 +8556,9 @@ async function executarAtaqueArsenal(id, opcoes, botaoOrigem) {
     const autor = usuarioAtual;
     const fichaId = fichaAtualId;
     const ehMestre = modoAcesso === 'mestre';
-    const retorno = document.getElementById(opcoes.dano ? 'arsenal-ataque-status' : 'ataque-arsenal-retorno');
+    const statusArsenal = document.getElementById('arsenal-ataque-status');
+    const retorno = dialogoAtaqueArsenal.open ? document.getElementById('ataque-arsenal-retorno') : statusArsenal;
+    statusArsenal.textContent = '';
     const confirmar = formAtaqueArsenal.querySelector('[type="submit"]');
     retorno.textContent = '';
     if (cliqueFichaEmCurso) cliqueFichaEmCurso.somExistente = true;
@@ -8450,12 +8575,15 @@ async function executarAtaqueArsenal(id, opcoes, botaoOrigem) {
             allowedUids: [autor.uid],
             criadoEm: serverTimestamp(), fechada: false, fechadaEm: null, fechadaPor: null
         };
-        const dado = 1 + Math.floor(Math.random() * 100);
-        const dadosDano = opcoes.dano ? rolagemInterpretarFormula(arma.ultimoAtaque?.danoPendente) : null;
+        const dado = opcoes.dano || opcoes.modo === 'cobertura' ? null : 1 + Math.floor(Math.random() * 100);
+        const formulaDano = opcoes.dano && arma.ultimoAtaque?.rajada
+            ? distribuirRajada(arma.ultimoAtaque.rajada, opcoes.alvos).formula : arma.ultimoAtaque?.danoPendente;
+        const dadosDano = opcoes.dano ? rolagemInterpretarFormula(formulaDano) : null;
         const rolagem = await gravarRolagem(registro, fichaId, [], { arsenal: { arma, dado, dadosDano, ...opcoes } });
         if (usuarioAtual !== autor || fichaAtualId !== fichaId) return;
         if (dialogoAtaqueArsenal.open) dialogoAtaqueArsenal.close();
-        rolagemMostrarAnimacao(rolagem);
+        if (rolagem) rolagemMostrarAnimacao(rolagem);
+        else statusArsenal.textContent = 'Tiro de Cobertura registrado no histórico da ficha.';
     } catch (erro) {
         retorno.textContent = erro.message || 'Não foi possível rolar os dados.';
         if (opcoes.dano) botaoOrigem?.focus();
@@ -8466,6 +8594,8 @@ async function executarAtaqueArsenal(id, opcoes, botaoOrigem) {
 }
 
 formAtaqueArsenal.elements.ajuste.addEventListener('input', atualizarResumoAtaqueArsenal);
+document.getElementById('alvos-rajada').addEventListener('input', atualizarResumoAtaqueArsenal);
+document.getElementById('rajada-adicionar-alvo').addEventListener('click', adicionarAlvoRajada);
 formAtaqueArsenal.querySelector('[data-ataque-cancelar]').onclick = () => {
     if (!executandoAtaqueArsenal) dialogoAtaqueArsenal.close();
 };
@@ -8479,12 +8609,16 @@ dialogoAtaqueArsenal.addEventListener('close', () => {
 formAtaqueArsenal.addEventListener('submit', evento => {
     evento.preventDefault();
     if (!ataqueArsenalPendente || !formAtaqueArsenal.reportValidity()) return;
-    const { armaId, fichaId, autoria, botao } = ataqueArsenalPendente;
+    const { armaId, fichaId, autoria, botao, modo } = ataqueArsenalPendente;
     if (fichaId !== fichaAtualId || autoria !== usuarioAtual) {
         dialogoAtaqueArsenal.close();
         return;
     }
     void executarAtaqueArsenal(armaId, {
+        modo,
+        dano: modo === 'dano-rajada',
+        alvos: modo === 'dano-rajada' ? lerAlvosRajada() : [],
+        inimigo: formAtaqueArsenal.elements.inimigo.value,
         extra: Number(formAtaqueArsenal.elements.ajuste.value),
         visibilidade: formAtaqueArsenal.elements.visibilidade.value
     }, botao);

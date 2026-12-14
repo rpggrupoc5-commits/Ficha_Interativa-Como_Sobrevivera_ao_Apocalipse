@@ -78,3 +78,26 @@
     color: #fff2dc;
     font-size: 1rem;
 }
+
+#ataque-arsenal-dialogo fieldset {
+    display: grid;
+    min-width: 0;
+    gap: .55rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+#ataque-arsenal-dialogo [hidden] { display: none; }
+#ataque-arsenal-dialogo legend { color: #efd59b; font-weight: 700; margin-bottom: .35rem; }
+#alvos-rajada { display: grid; gap: .4rem; }
+.rajada-alvo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(4rem, 5rem);
+    gap: .45rem;
+    padding: .5rem;
+    border: 1px solid #74694d;
+    border-radius: .35rem;
+}
+#ataque-arsenal-dialogo .rajada-estrutura { display: flex; flex-wrap: wrap; align-items: center; }
+#ataque-arsenal-dialogo .rajada-estrutura input { width: auto; }
+#ataque-arsenal-dialogo :is([data-rajada-remover], #rajada-adicionar-alvo) { min-height: 36px; padding: .25rem .4rem; border-radius: .35rem; }
