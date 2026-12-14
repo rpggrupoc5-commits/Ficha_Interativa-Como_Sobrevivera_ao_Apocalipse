@@ -1,0 +1,73 @@
+.reposicoes-mesa {
+    width: 100%;
+    min-width: 0;
+    margin-block: .5rem;
+    border: 1px solid #8a7756;
+    border-radius: .6rem;
+    background: #171a13;
+    color: #f2e8d2;
+}
+
+.reposicoes-mesa[hidden], .reposicoes-confirmacao[hidden] { display: none; }
+
+.reposicoes-mesa > summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .65rem;
+    padding: .7rem .8rem;
+    color: #ffdf9a;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+    cursor: pointer;
+    list-style: none;
+}
+
+.reposicoes-mesa > summary::-webkit-details-marker { display: none; }
+.reposicoes-mesa[open] > summary { border-bottom: 1px solid #67583f; }
+.reposicoes-mesa[open] .reposicoes-seta { transform: rotate(180deg); }
+
+.reposicoes-corpo { padding: .65rem; }
+.reposicoes-mesa .reposicoes-estado { margin: .25rem 0; color: #ded3ba; }
+.reposicoes-mesa .reposicoes-estado:empty { display: none; }
+
+.reposicoes-lista {
+    display: grid;
+    gap: .4rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.reposicoes-lista > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .2rem .5rem;
+    padding: .45rem .55rem;
+    border: 1px solid #60553d;
+    border-radius: .4rem;
+    background: #22261c;
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+.reposicoes-personagem { overflow-wrap: anywhere; }
+.reposicoes-meta { color: #cfc5ad; font-size: .9em; }
+.reposicoes-valores {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    padding: .2rem .45rem;
+    border: 1px solid #718357;
+    border-radius: .3rem;
+    background: #273520;
+    color: #e5f2cf;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.reposicoes-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-bottom: .5rem; }
+.reposicoes-acoes button { padding: .45rem .65rem; border-radius: .35rem; }
+.reposicoes-confirmacao { padding: .55rem; margin-bottom: .5rem; border: 1px solid #8a7756; border-radius: .4rem; }
+.reposicoes-confirmacao p { margin: 0 0 .5rem; }

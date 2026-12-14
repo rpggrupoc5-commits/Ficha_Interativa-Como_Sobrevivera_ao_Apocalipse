@@ -3532,27 +3532,111 @@ function iniciarHistoricoMovimento() {
     encerrarHistoricoMovimento = () => { pararMembro(); pararHistorico?.(); };
 }
 
+const painelHistoricoMestre = document.getElementById('reposicoes-mestre');
+const botaoLimparReposicoes = document.getElementById('reposicoes-limpar');
+const confirmarLimpezaReposicoes = document.getElementById('reposicoes-confirmacao');
+const botaoConfirmarReposicoes = document.getElementById('reposicoes-confirmar');
+const retornoLimpezaReposicoes = document.getElementById('reposicoes-retorno');
+const corteHistoricoMovimento = () => doc(db, 'configuracoes', 'historicoMovimento');
+const formatoReposicao = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+});
+
+function mostrarConfirmacaoReposicoes(mostrar) {
+    confirmarLimpezaReposicoes.hidden = !mostrar;
+    botaoLimparReposicoes.setAttribute('aria-expanded', String(mostrar));
+}
+
+botaoLimparReposicoes.addEventListener('click', () => {
+    retornoLimpezaReposicoes.textContent = '';
+    mostrarConfirmacaoReposicoes(true);
+    document.getElementById('reposicoes-cancelar').focus();
+});
+
+document.getElementById('reposicoes-cancelar').addEventListener('click', () => {
+    mostrarConfirmacaoReposicoes(false);
+    botaoLimparReposicoes.focus();
+});
+
+botaoConfirmarReposicoes.addEventListener('click', async () => {
+    if (!usuarioAtual || !commEhMestre()) return;
+    botaoConfirmarReposicoes.disabled = true;
+    try {
+        await setDoc(corteHistoricoMovimento(), { limpoEm: serverTimestamp() });
+        mostrarConfirmacaoReposicoes(false);
+        painelHistoricoMestre.querySelector('summary').focus();
+        retornoLimpezaReposicoes.textContent = 'Histórico limpo para toda a mesa.';
+    } catch (erro) {
+        console.warn('Limpeza das reposições:', erro);
+        retornoLimpezaReposicoes.textContent = 'Não foi possível limpar o histórico. Tente novamente.';
+    } finally {
+        botaoConfirmarReposicoes.disabled = false;
+    }
+});
+
 function limparHistoricoMovimento() {
-    document.querySelectorAll('[data-movimentos-mesa]').forEach(alvo => alvo.replaceChildren());
+    document.querySelectorAll('.reposicoes-mesa').forEach(painel => {
+        painel.hidden = true;
+        painel.open = false;
+        painel.querySelector('[data-movimentos-mesa]').replaceChildren();
+        painel.querySelector('[data-reposicoes-estado]').textContent = '';
+    });
+    botaoLimparReposicoes.disabled = true;
+    mostrarConfirmacaoReposicoes(false);
+    retornoLimpezaReposicoes.textContent = '';
+}
+
+function criarLinhaReposicao(dados) {
+    const linha = document.createElement('li');
+    const personagem = document.createElement('strong');
+    personagem.className = 'reposicoes-personagem';
+    personagem.textContent = dados.personagem;
+    const meta = document.createElement('span');
+    meta.className = 'reposicoes-meta';
+    const quando = dados.quando?.toDate();
+    meta.textContent = dados.fonte + ' · ' + (quando ? formatoReposicao.format(quando) : 'Agora');
+    const valores = document.createElement('strong');
+    valores.className = 'reposicoes-valores';
+    valores.textContent = dados.anterior + ' → ' + dados.restaurado;
+    valores.setAttribute('aria-label', 'Movimentação de ' + dados.anterior + ' para ' + dados.restaurado);
+    linha.append(personagem, meta, valores);
+    return linha;
 }
 
 function acompanharHistoricoMovimento() {
-    const alvos = document.querySelectorAll('[data-movimentos-mesa]');
-    return onSnapshot(query(collection(db, 'movimentosMesa'), orderBy('quando', 'desc'), limit(12)), retrato => {
-        for (const alvo of alvos) {
-            alvo.replaceChildren(...retrato.docs.map(registro => {
-                const dados = registro.data();
-                const li = document.createElement('li');
-                const hora = dados.quando?.toDate().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) || 'Agora';
-                li.textContent = hora + ' · ' + dados.personagem + ' · ' + dados.fonte +
-                    ' repôs a Movimentação de ' + dados.anterior + ' para ' + dados.restaurado + '.';
-                return li;
-            }));
+    const mestre = commEhMestre();
+    const paineis = [...document.querySelectorAll('.reposicoes-mesa')].filter(painel =>
+        painel !== painelHistoricoMestre || mestre
+    );
+    function exibir(registros, estado) {
+        for (const painel of paineis) {
+            painel.hidden = false;
+            painel.querySelector('[data-reposicoes-estado]').textContent = estado;
+            painel.querySelector('[data-movimentos-mesa]').replaceChildren(...registros.map(criarLinhaReposicao));
         }
-    }, erro => {
+        botaoLimparReposicoes.disabled = !mestre || registros.length === 0;
+    }
+    function indisponivel(erro) {
         console.warn('Histórico de movimentação:', erro);
-        for (const alvo of alvos) alvo.textContent = 'Histórico de reposições indisponível.';
+        exibir([], 'Histórico de reposições indisponível.');
+    }
+    exibir([], 'Carregando reposições…');
+    let pararRegistros;
+    const pararCorte = onSnapshot(corteHistoricoMovimento(), corte => {
+        if (corte.metadata.hasPendingWrites) return;
+        pararRegistros?.();
+        const limpoEm = corte.data()?.limpoEm;
+        const filtros = limpoEm ? [where('quando', '>', limpoEm)] : [];
+        pararRegistros = onSnapshot(
+            query(collection(db, 'movimentosMesa'), ...filtros, orderBy('quando', 'desc'), limit(12)),
+            retrato => exibir(retrato.docs.map(registro => registro.data()), retrato.empty ? 'Nenhuma reposição registrada.' : ''),
+            indisponivel
+        );
+    }, erro => {
+        pararRegistros?.();
+        indisponivel(erro);
     });
+    return () => { pararCorte(); pararRegistros?.(); limparHistoricoMovimento(); };
 }
 
 const TIPOS_INSPIRACAO = new Map([

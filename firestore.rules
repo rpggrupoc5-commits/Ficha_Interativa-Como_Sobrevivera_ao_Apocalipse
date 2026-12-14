@@ -513,6 +513,13 @@ service cloud.firestore {
         && participanteVinculado(uid, request.resource.data.fichaId);
     }
 
+    match /configuracoes/historicoMovimento {
+      allow get: if mestre() || (logado() && participanteDaMesa());
+      allow create, update: if mestre()
+        && request.resource.data.keys().hasOnly(['limpoEm'])
+        && request.resource.data.limpoEm == request.time;
+    }
+
     match /movimentosMesa/{registroId} {
       function reposicaoValida() {
         let dados = request.resource.data;
