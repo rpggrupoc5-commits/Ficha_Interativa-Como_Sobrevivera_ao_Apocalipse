@@ -2276,6 +2276,7 @@
         #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c !important; text-shadow: 0 0 .45rem #ffc83d !important; }
         .radio-vivo-estrela:focus-visible { outline: 2px solid #ffd65c; outline-offset: -2px; }
     </style>
+    <link rel="stylesheet" href="ataque-arsenal.css?v=1">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
     <link rel="stylesheet" href="central-mestre.css?v=atalhos-quatro-colunas">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
@@ -3452,7 +3453,7 @@
                             </section>
                         </section>
                         <section id="abrigo-arsenal" class="abrigo-vista" data-abrigo-panel aria-label="Arsenal">
-                            <section class="armas-diario-subpanel arsenal-subpanel"><div class="flex items-center justify-between gap-2 border-b border-[#80613d]/50 pb-1 mb-2"><h4 class="fonte-titulo text-xl text-[#3a2517]">ARSENAL</h4><button id="adicionar-arma-ficha" type="button" class="btn-metal rounded px-3 py-2 text-sm font-bold">+ ARMA</button></div><p class="text-sm text-[#3a2517]/80 mb-2">Registre suas armas e acompanhe a munição.</p><div id="armas-lista" class="armas-lista flex flex-col gap-2" aria-live="polite"></div></section>
+                            <section class="armas-diario-subpanel arsenal-subpanel"><div class="flex items-center justify-between gap-2 border-b border-[#80613d]/50 pb-1 mb-2"><h4 class="fonte-titulo text-xl text-[#3a2517]">ARSENAL</h4><button id="adicionar-arma-ficha" type="button" class="btn-metal rounded px-3 py-2 text-sm font-bold">+ ARMA</button></div><p class="text-sm text-[#3a2517]/80 mb-2">Role ataques e acompanhe a munição de cada arma.</p><p id="arsenal-ataque-status" class="arma-ataque-aviso" role="status"></p><div id="armas-lista" class="armas-lista flex flex-col gap-2" aria-live="polite"></div></section>
                         </section>
                         <section id="abrigo-talentos" class="abrigo-vista" data-abrigo-panel aria-label="Talentos">
                             <details data-abrigo-open class="painel-papel painel-talentos ficha-recolhivel">
@@ -3532,7 +3533,9 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label class="sm:col-span-2">Nome da arma<input id="arma-modal-nome" type="text" maxlength="60" placeholder="Ex.: Pistola 9 mm"></label>
                         <label>Tipo de arma<select id="arma-modal-tipo"><option value="fogo">Arma de fogo</option><option value="branca">Arma branca</option></select></label>
-                        <label>Categoria<input id="arma-modal-categoria" type="text" maxlength="40" placeholder="Ex.: Semiautomática"></label>
+                        <label>Detalhes da categoria<input id="arma-modal-categoria" type="text" maxlength="40" placeholder="Ex.: Semiautomática"></label>
+                        <label>Família para o ataque<select id="arma-modal-familia"></select></label>
+                        <label hidden>Atributo do ataque<select id="arma-modal-atributo"><option value="forca">Força</option><option value="destreza">Destreza</option></select></label>
                         <label>Dano<input id="arma-modal-dano" type="text" maxlength="30" placeholder="Ex.: 1d6"></label>
                         <label>Movimentos gastos por ataque<input id="arma-modal-movimentos-gastos" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 1"></label>
                         <label>Quantidade de Ataques<input id="arma-modal-movimentos-ataque" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 2"></label>
@@ -3718,6 +3721,25 @@
         </div>
     </div>
 
+    <dialog id="ataque-arsenal-dialogo" aria-labelledby="ataque-arsenal-titulo">
+        <form>
+            <p class="ataque-arsenal-legenda"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> Ataque do Arsenal · D100</p>
+            <h2 id="ataque-arsenal-titulo" class="fonte-titulo"></h2>
+            <div class="ataque-arsenal-previa">
+                <div>Chance de acerto <strong id="ataque-arsenal-chance"></strong></div>
+                <div>Custo por ataque <strong id="ataque-arsenal-custos"></strong></div>
+            </div>
+            <label>Ajuste da jogada <input name="ajuste" type="number" min="-100" max="100" step="1" inputmode="numeric" placeholder="0"></label>
+            <label>Quem vê a rolagem <select name="visibilidade"><option value="publica">Mesa</option><option value="privada">Você e o Mestre</option></select></label>
+            <p id="ataque-arsenal-pendente" class="arma-ataque-aviso"></p>
+            <p id="ataque-arsenal-retorno" class="arma-ataque-aviso" role="status"></p>
+            <div class="arma-ataque-acoes">
+                <button type="button" class="btn-metal" data-ataque-cancelar>Cancelar</button>
+                <button type="submit" class="btn-verde">Confirmar ataque · D100</button>
+            </div>
+        </form>
+    </dialog>
+
     <!-- PALCO GLOBAL DAS ROLAGENS -->
     <div id="rolagem-overlay" class="rolagem-overlay hidden" role="dialog" aria-modal="true" aria-label="Rolagem de dados">
         <div id="rolagem-palco" class="rolagem-palco" title="Clique para dispensar a animação">
@@ -3747,7 +3769,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=alinhamento-novo-turno"
+    <script type="module" src="script.js?v=ataque-arsenal"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
