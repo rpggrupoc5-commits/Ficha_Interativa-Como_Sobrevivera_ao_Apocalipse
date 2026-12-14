@@ -79,9 +79,9 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
                 categorias.get(talento.categoria).append(new Option(talento.nome, talento.id));
             }
         }
-        const saldo = saldoPontosTalento(dados.idadeInicial, dados.nivel, dados.registros);
+        const saldo = saldoPontosTalento(dados.idade, dados.nivel, dados.registros);
         campo('saldo').textContent = saldo === null ? 'Preencha idade e nível para ver o saldo.'
-            : `${saldo} de ${totalPontosTalento(dados.idadeInicial, dados.nivel)} pontos disponíveis`;
+            : `${saldo} de ${totalPontosTalento(dados.idade, dados.nivel)} pontos disponíveis`;
         if (dados.erroCatalogo) campo('saldo').textContent += ' Catálogo indisponível. Recarregue para tentar novamente.';
         exibirAdquiridos(dados.registros.map(registro => {
             const talento = dados.catalogo.find(item => item.id === registro.talentoId);
