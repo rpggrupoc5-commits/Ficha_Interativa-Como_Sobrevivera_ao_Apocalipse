@@ -4714,7 +4714,7 @@ function criarEditorSaudeMestre(idFicha) {
                 <summary><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>Histórico de edições</span></summary>
                 <div class="gm-ficha-controle-corpo"><ol></ol><button type="button" data-apagar-historico>Excluir histórico</button></div>
             </details>
-            <button class="gm-ficha-permissao" type="button" data-novo-turno>Novo turno</button>
+            <button class="gm-ficha-permissao" type="button" data-novo-turno><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i><span>Novo turno</span></button>
             <button class="gm-ficha-permissao" type="button" data-bloquear disabled><i class="fa-solid fa-lock" aria-hidden="true"></i><span>Carregando permissão…</span></button>
             <p class="gm-ficha-controle-status" data-retorno role="status"></p>
         </div>`;
