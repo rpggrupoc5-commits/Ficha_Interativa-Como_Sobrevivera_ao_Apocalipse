@@ -2276,6 +2276,7 @@
         #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c !important; text-shadow: 0 0 .45rem #ffc83d !important; }
         .radio-vivo-estrela:focus-visible { outline: 2px solid #ffd65c; outline-offset: -2px; }
     </style>
+    <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
     <link rel="stylesheet" href="central-mestre.css?v=atalhos-quatro-colunas">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
     <style>
@@ -2766,7 +2767,24 @@
                     <p id="edicao-fichas-lote-status" class="mt-2 text-sm" role="status"></p>
                 </section>
                 <p id="gm-novo-turno-status" role="status"></p>
-                <details class="gm-ficha-controle"><summary>Reposições de movimento da mesa</summary><ul class="gm-ficha-controle-corpo" data-movimentos-mesa></ul></details>
+                <details class="reposicoes-mesa" id="reposicoes-mestre" hidden>
+                    <summary><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i><span>Reposições de movimento da mesa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
+                    <div class="reposicoes-corpo">
+                        <p class="reposicoes-estado" data-reposicoes-estado role="status"></p>
+                        <div class="reposicoes-acoes">
+                            <button type="button" class="btn-perigo" id="reposicoes-limpar" aria-controls="reposicoes-confirmacao" aria-expanded="false" disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Limpar histórico</button>
+                        </div>
+                        <div class="reposicoes-confirmacao" id="reposicoes-confirmacao" hidden>
+                            <p>Limpar os registros exibidos para toda a mesa? Os pontos de movimentação permanecem iguais.</p>
+                            <div class="reposicoes-acoes">
+                                <button type="button" class="btn-metal" id="reposicoes-cancelar">Cancelar</button>
+                                <button type="button" class="btn-perigo" id="reposicoes-confirmar">Confirmar limpeza</button>
+                            </div>
+                        </div>
+                        <p class="reposicoes-estado" id="reposicoes-retorno" role="status"></p>
+                        <ul class="reposicoes-lista" data-movimentos-mesa></ul>
+                    </div>
+                </details>
                 <div id="cards-mestre" class="gm-dashboard-cards"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando fichas...</p></div>
                 <section class="gm-dashboard-card gm-dashboard-accounts mb-8 rounded-lg border-2 border-[#3a2517] bg-black/5 p-3 md:p-4">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-[#3a2517] pb-2">
@@ -3313,7 +3331,13 @@
                                         <span>Movimentação restante <strong id="pontos-movimento-restantes">—</strong></span>
                                         <button type="button" id="btn-novo-turno-ficha" class="btn-verde rounded px-3 py-2">Novo turno</button>
                                         <p id="novo-turno-ficha-status" role="status"></p>
-                                        <details><summary>Reposições de movimento da mesa</summary><ul data-movimentos-mesa></ul></details>
+                                        <details class="reposicoes-mesa" hidden>
+                    <summary><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i><span>Reposições de movimento da mesa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
+                    <div class="reposicoes-corpo">
+                        <p class="reposicoes-estado" data-reposicoes-estado role="status"></p>
+                        <ul class="reposicoes-lista" data-movimentos-mesa></ul>
+                    </div>
+                </details>
                                     </div>
                                     <details id="inspiracao-ficha" class="movimento-turno" hidden>
                                         <summary>Inspirar aliado</summary>
@@ -3723,7 +3747,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=ficha-sincronizada"
+    <script type="module" src="script.js?v=historico-movimento"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
