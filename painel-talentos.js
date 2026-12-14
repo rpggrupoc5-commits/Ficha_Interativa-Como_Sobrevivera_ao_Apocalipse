@@ -1,4 +1,4 @@
-import { custoTalento, saldoPontosTalento, totalPontosTalento, validarCompraTalento } from './regras-talentos.js';
+import { custoTalento, saldoPontosTalento, totalPontosTalento, validarCompraTalento } from './regras-talentos.js?v=talento-personalizado';
 
 export function configurarPainelTalentos(painel, { obterDados, comprar, remover, exibirAdquiridos }) {
     const campo = nome => painel.querySelector(`[data-talentos-${nome}]`);
@@ -88,9 +88,10 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
             const complemento = rotulo(registro.talentoId, registro.escolha, dados);
             return {
                 id: registro.id,
-                nome: [talento?.nome || 'Talento ' + registro.talentoId, complemento].filter(Boolean).join(' · '),
+                manual: registro.talentoId === 0 ? registro : null,
+                nome: [registro.nome || talento?.nome || 'Talento ' + registro.talentoId, complemento].filter(Boolean).join(' · '),
                 detalhes: `${registro.custo} pt · nível ${registro.nivel}`,
-                podeRemover: dados.editavel && !ocupado && Boolean(talento)
+                podeRemover: dados.editavel && !ocupado && (Boolean(talento) || registro.talentoId === 0)
             };
         }), (id, nome) => {
             if (confirm('Remover ' + nome + ' e devolver os pontos?')) void executar(() => remover(id));
@@ -122,7 +123,7 @@ export function ocupacaoTabelaTalentos(manuais, adquiridos) {
     return { ocupados, total: Math.max(LINHAS_INICIAIS, manuais.length, ocupados) };
 }
 
-export function configurarTabelaTalentos(lista, adicionar, aoEditar) {
+export function configurarTabelaTalentos(lista, adicionar, aoEditar, editarManual) {
     let catalogoAnterior = '';
     let adquiridos = 0;
     let capacidade = LINHAS_INICIAIS;
@@ -181,7 +182,13 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar) {
             atualizarLinhas();
             aoEditar();
         };
-        linha.append(input, remover);
+        const configurar = document.createElement('button');
+        configurar.type = 'button';
+        configurar.className = 'btn-metal rounded px-2';
+        configurar.textContent = 'Configurar';
+        configurar.disabled = adicionar.disabled;
+        configurar.onclick = () => editarManual({ nome: input.value, rascunho: input.value, indice: Array.from(camposManuais()).indexOf(input) });
+        linha.append(input, configurar, remover);
         lista.append(linha);
         return input;
     }
@@ -206,7 +213,7 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar) {
             catalogoAnterior = assinatura;
             adquiridos = registros.length;
             lista.querySelectorAll('.talentos-linha-catalogo').forEach(linha => linha.remove());
-            lista.prepend(...registros.map(({ id, nome, detalhes, podeRemover }) => {
+            lista.prepend(...registros.map(({ id, nome, detalhes, podeRemover, manual }) => {
                 const linha = criarLinha('talentos-linha-catalogo');
                 const registro = document.createElement('div');
                 registro.className = 'talentos-registro';
@@ -223,7 +230,17 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar) {
                 remover.disabled = !podeRemover;
                 remover.setAttribute('aria-label', 'Remover ' + nome);
                 remover.onclick = () => removerRegistro(id, nome);
-                registro.append(descricao, remover);
+                registro.append(descricao);
+                if (manual) {
+                    const editar = document.createElement('button');
+                    editar.type = 'button';
+                    editar.textContent = 'Editar';
+                    editar.className = remover.className;
+                    editar.disabled = !podeRemover;
+                    editar.onclick = () => editarManual(manual);
+                    registro.append(editar);
+                }
+                registro.append(remover);
                 linha.append(registro);
                 return linha;
             }));
@@ -242,5 +259,77 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar) {
                 controle.disabled = !podeEditar;
             });
         }
+    };
+}
+
+export function configurarEditorTalentoManual(dialogo, atributos, salvar) {
+    const form = dialogo.querySelector('form');
+    const lista = form.querySelector('[data-efeitos]');
+    const status = form.querySelector('[role="status"]');
+    const campos = form.elements;
+    let registro;
+    let salvando = false;
+
+    function adicionarEfeito(atributo = '', valor = '') {
+        const linha = document.createElement('div');
+        linha.className = 'talento-efeito';
+        const seletor = document.createElement('select');
+        seletor.required = true;
+        seletor.setAttribute('aria-label', 'Atributo afetado');
+        seletor.append(new Option('Escolha o atributo', ''), ...atributos.map(([id, nome]) => new Option(nome, id)));
+        seletor.value = atributo;
+        const pontos = document.createElement('input');
+        pontos.type = 'number';
+        pontos.step = '1';
+        pontos.required = true;
+        pontos.value = valor;
+        pontos.setAttribute('aria-label', 'Bônus ou penalidade');
+        const remover = document.createElement('button');
+        remover.type = 'button';
+        remover.className = 'btn-metal';
+        remover.textContent = '×';
+        remover.setAttribute('aria-label', 'Remover efeito');
+        remover.onclick = () => linha.remove();
+        linha.append(seletor, pontos, remover);
+        lista.append(linha);
+    }
+
+    form.querySelector('[data-adicionar-efeito]').onclick = () => adicionarEfeito();
+    campos.outrosAtivo.onchange = () => { campos.outros.parentElement.hidden = !campos.outrosAtivo.checked; };
+    form.querySelector('[data-cancelar]').onclick = () => { if (!salvando) dialogo.close(); };
+    dialogo.addEventListener('cancel', evento => { if (salvando) evento.preventDefault(); });
+    form.onsubmit = async evento => {
+        evento.preventDefault();
+        if (salvando) return;
+        salvando = true;
+        campos.salvar.disabled = true;
+        status.textContent = 'Salvando…';
+        try {
+            const efeitos = Array.from(lista.children, linha => ({
+                atributo: linha.querySelector('select').value, valor: Number(linha.querySelector('input').value)
+            }));
+            await salvar({ ...registro, nome: campos.nome.value, custo: campos.custo.value, efeitos,
+                outros: campos.outrosAtivo.checked ? campos.outros.value : '' });
+            dialogo.close();
+        } catch (erro) {
+            status.textContent = erro.message || 'Não foi possível salvar o talento.';
+        } finally {
+            salvando = false;
+            campos.salvar.disabled = false;
+        }
+    };
+
+    return dados => {
+        registro = dados;
+        form.reset();
+        lista.replaceChildren();
+        status.textContent = '';
+        campos.nome.value = dados.nome || '';
+        campos.custo.value = dados.custo ?? '';
+        campos.outros.value = dados.outros || '';
+        campos.outrosAtivo.checked = Boolean(dados.outros);
+        campos.outrosAtivo.onchange();
+        dados.efeitos?.forEach(({ atributo, valor }) => adicionarEfeito(atributo, valor));
+        dialogo.showModal();
     };
 }

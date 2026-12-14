@@ -1,7 +1,7 @@
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, preservarProtecoesNoInventario, planejarPosicaoProtecao } from './regras-defesa.js?v=rolar-defesa';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=rolar-defesa';
-import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos } from './regras-talentos.js?v=1';
-import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos } from './painel-talentos.js?v=espacos-talentos';
+import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento } from './regras-talentos.js?v=talento-personalizado';
+import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=talento-personalizado';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=1';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=2';
@@ -1574,6 +1574,7 @@ document.getElementById('btn-cadastrar').onclick = () => {
 };
 
 document.getElementById('btn-sair').onclick = () => {
+    if (fichaSolicitada() && window.opener && !window.opener.closed) return voltarAoPainel();
     if (sessaoEditorItem && !solicitarFechamentoEditorItem()) return;
     tocarSom(audioSairFicha);
     signOut(auth).then(() => window.location.reload());
@@ -3286,7 +3287,7 @@ slotsEquipamento.forEach(slot => {
     }
 });
 
-async function atualizarTalentoFicha({ id, escolha, removerId }) {
+async function atualizarTalentoFicha({ id, escolha, removerId, manual }) {
     if (modoAcesso === 'convidado-visualizar' || fichaBloqueada) throw new Error('A ficha está em modo de consulta.');
     const autorUid = usuarioAtual?.uid;
     if (!autorUid || !fichaAtualId) throw new Error('Abra a ficha para editar os talentos.');
@@ -3296,7 +3297,7 @@ async function atualizarTalentoFicha({ id, escolha, removerId }) {
     const registrosNaTela = talentosAdquiridos;
     await salvarFicha({ silencioso: true, semAlerta: true });
     if (fichaAtualId !== ref.id || usuarioAtual?.uid !== autorUid) throw new Error('A ficha ativa mudou. Abra a ficha novamente.');
-    const { mensagem, atualizados, idadeInicialSalva } = await runTransaction(db, async tx => {
+    const { mensagem, atualizados, idadeInicialSalva, talentosRestantes } = await runTransaction(db, async tx => {
         const ficha = (await tx.get(ref)).data();
         if (!ficha) throw new Error('Ficha indisponível.');
         if (ficha.edicaoBloqueada && modoAcesso !== 'mestre') throw new Error('A edição desta ficha está bloqueada.');
@@ -3304,7 +3305,7 @@ async function atualizarTalentoFicha({ id, escolha, removerId }) {
         const idade = Number(ficha.idade);
         const idadeInicial = Number(ficha.idadeInicialTalentos ?? ficha.idade);
         const nivel = Number(ficha.nivel);
-        let atualizados, mensagem;
+        let atualizados, mensagem, talentosRestantes;
         if (removerId) {
             const registro = registros.find(item => item.id === removerId);
             if (!registro) throw new Error('Este talento já foi removido.');
@@ -3313,7 +3314,34 @@ async function atualizarTalentoFicha({ id, escolha, removerId }) {
             atualizados = removerRegistroTalento(registro, registros);
             const devolvidos = registros.reduce((total, item) => total + item.custo, 0)
                 - atualizados.reduce((total, item) => total + item.custo, 0);
-            mensagem = talentosCatalogo.find(item => item.id === registro.talentoId).nome + ' removido. Pontos devolvidos: ' + devolvidos + '.';
+            mensagem = (registro.nome || talentosCatalogo.find(item => item.id === registro.talentoId)?.nome || 'Talento') + ' removido. Pontos devolvidos: ' + devolvidos + '.';
+        } else if (manual) {
+            const nome = manual.nome.trim();
+            const custo = Number(manual.custo);
+            if (!nome || nome.length > 100 || !Number.isSafeInteger(custo) || custo < 1) throw new Error('Informe um nome e um custo inteiro de pelo menos 1 ponto.');
+            const efeitos = manual.efeitos;
+            if (efeitos.some(({ atributo, valor }) => !SAUDE_ATRIBUTOS_IDS.includes(atributo) || !Number.isSafeInteger(valor) || valor === 0)) {
+                throw new Error('Escolha um atributo e informe um modificador inteiro diferente de zero.');
+            }
+            const anterior = manual.id ? registros.find(item => item.id === manual.id && item.talentoId === 0) : null;
+            if (manual.id && !anterior) throw new Error('O talento manual não está mais disponível.');
+            const saldo = saldoPontosTalento(idadeInicial, nivel, registros);
+            if (saldo === null) throw new Error('Preencha idade e nível da ficha para calcular os pontos.');
+            if (saldo + (anterior?.custo || 0) < custo) throw new Error('Pontos de Talento insuficientes.');
+            const novo = { id: anterior?.id || compraId, talentoId: 0, nome, custo, nivel: anterior?.nivel ?? nivel, efeitos, outros: manual.outros.trim() };
+            if (anterior) {
+                atualizados = registros.map(item => item.id === anterior.id ? novo : item);
+                mensagem = nome + ' atualizado. Custo total: ' + custo + ' pontos.';
+            } else {
+                talentosRestantes = talentosManuaisDaFicha(ficha.talentos || []);
+                if ((talentosRestantes[manual.indice] || '') !== manual.rascunho) throw new Error('A linha mudou. Reabra o talento para continuar.');
+                const { total, ocupados } = ocupacaoTabelaTalentos(talentosRestantes, registros.length);
+                if (!manual.rascunho && ocupados >= total) throw new Error('A tabela está cheia. Clique em +Adicionar tabela para abrir espaço.');
+                if (manual.indice < talentosRestantes.length) talentosRestantes[manual.indice] = '';
+                if (ficha.talentos?.includes(TALENTO_ID_ESQUIVA)) talentosRestantes.push(TALENTO_ID_ESQUIVA);
+                atualizados = [...registros, novo];
+                mensagem = nome + ' adquirido. Pontos usados: ' + custo + '.';
+            }
         } else {
             const talento = talentosCatalogo.find(item => item.id === id);
             const erro = validarCompraTalento({
@@ -3328,22 +3356,36 @@ async function atualizarTalentoFicha({ id, escolha, removerId }) {
             mensagem = talento.nome + ' adquirido. Pontos usados: ' + custo + '.';
         }
         const alteracoes = { talentosAdquiridos: atualizados };
+        if (talentosRestantes) alteracoes.talentos = talentosRestantes;
         if (!removerId && ficha.idadeInicialTalentos == null) alteracoes.idadeInicialTalentos = idadeInicial;
-        const campos = [mensagem, ...auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, ['talentosAdquiridos'])];
+        const campos = [mensagem, ...auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, Object.keys(alteracoes))];
         tx.update(ref, alteracoes);
         tx.set(historico, { campos, imagens: [], autorUid, quando: serverTimestamp() });
-        return { mensagem, atualizados, idadeInicialSalva: alteracoes.idadeInicialTalentos ?? ficha.idadeInicialTalentos ?? null };
+        return { mensagem, atualizados, talentosRestantes, idadeInicialSalva: alteracoes.idadeInicialTalentos ?? ficha.idadeInicialTalentos ?? null };
     });
     if (fichaAtualId === ref.id && usuarioAtual?.uid === autorUid && talentosAdquiridos === registrosNaTela) {
         talentosAdquiridos = atualizados;
         idadeInicialTalentos = idadeInicialSalva;
         aplicarModificadoresSaude();
     }
+    if (talentosRestantes && fichaAtualId === ref.id && usuarioAtual?.uid === autorUid) {
+        const locais = editorTalentosManuais.ler();
+        if (locais[manual.indice] === manual.rascunho) {
+            locais[manual.indice] = '';
+            editorTalentosManuais.carregar(talentosManuaisDaFicha(locais));
+        }
+        baseTalentosManuais = talentosManuaisDaFicha(talentosRestantes);
+    }
+    if (manual && fichaAtualId === ref.id && usuarioAtual?.uid === autorUid) renderizarTalentosCatalogo();
     return mensagem;
 }
 
+const abrirEditorTalentoManual = configurarEditorTalentoManual(
+    document.getElementById('editor-talento-manual'), SAUDE_ATRIBUTOS,
+    manual => atualizarTalentoFicha({ manual })
+);
 const editorTalentosManuais = configurarTabelaTalentos(
-    document.getElementById('talentos'), document.getElementById('adicionar-talento'), () => agendarAutosave()
+    document.getElementById('talentos'), document.getElementById('adicionar-talento'), () => agendarAutosave(), abrirEditorTalentoManual
 );
 editorTalentosManuais.carregar([]);
 
@@ -4830,7 +4872,7 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
     const linkFicha = document.createElement('a');
     linkFicha.href = `${window.location.pathname}?ficha=${idFicha}`;
     linkFicha.target = '_blank';
-    linkFicha.rel = 'noopener';
+    linkFicha.rel = 'opener';
     linkFicha.textContent = modoMestre ? 'ABRIR / EDITAR' : 'ABRIR FICHA';
     linkFicha.className = 'px-4 py-3 rounded text-sm md:text-base font-bold text-white tracking-wide shadow-md hover:brightness-110 active:scale-[.98] transition inline-block text-center cursor-pointer';
     linkFicha.classList.add(modoMestre ? 'btn-perigo' : 'btn-verde');

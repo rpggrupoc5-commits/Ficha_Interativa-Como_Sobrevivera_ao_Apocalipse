@@ -1073,6 +1073,16 @@
             min-height: 2.5rem; border: 1px solid #ac8d5d; border-radius: .3rem; background: #f3e6cb;
         }
         #talentos .talentos-registro > div { min-width: 0; overflow-wrap: anywhere; }
+        #editor-talento-manual { width: min(34rem, calc(100vw - 2rem)); max-height: 90dvh; padding: 1rem; border: 1px solid #80613b; border-radius: .5rem; color: #322316; }
+        #editor-talento-manual::backdrop { background: #000a; }
+        #editor-talento-manual form, #editor-talento-manual [data-efeitos] { display: grid; gap: .7rem; }
+        #editor-talento-manual label { display: grid; gap: .25rem; }
+        #editor-talento-manual label[hidden] { display: none; }
+        #editor-talento-manual .talento-outros { display: flex; align-items: center; gap: .45rem; }
+        #editor-talento-manual :is(input:not([type=checkbox]), select, textarea) { width: 100%; min-width: 0; padding: .45rem; background: #fbf1db; color: #322316; border: 1px solid #997f59; border-radius: .3rem; }
+        #editor-talento-manual .talento-efeito { display: grid; grid-template-columns: minmax(0,1fr) 5rem 2.25rem; gap: .4rem; }
+        #editor-talento-manual .talento-editor-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+        #editor-talento-manual button { padding: .5rem; border-radius: .3rem; }
         #talentos .talentos-registro small { display: block; color: #594029; }
         #area-ficha .abrigo-main #talentos .talentos-linha { display: flex; align-items: center; gap: .4rem; padding: 0; margin: 0; border: 0; }
         #talentos .talentos-linha > span { flex: 0 0 2ch; text-align: right; font-variant-numeric: tabular-nums; }
@@ -3436,7 +3446,7 @@
                                                     <dt>Pontos iniciais pela idade</dt>
                                                     <dd>
                                                         <ul>
-                                                            <li>De 13 a 18 anos, 4 pontos.</li>
+                                                            <li>De 1 a 18 anos, 4 pontos.</li>
                                                             <li>De 19 a 49 anos, 6 pontos.</li>
                                                             <li>A partir de 50 anos, 8 pontos.</li>
                                                         </ul>
@@ -3457,7 +3467,7 @@
                                                 </div>
                                                 <div>
                                                     <dt>Talentos manuais e remoção</dt>
-                                                    <dd>Escrever em uma linha em branco serve para anotar um talento e não gasta pontos do catálogo. Para retirar um talento adquirido, clique em <strong>Remover</strong> na linha dele. A ficha recalcula o saldo e avisa se outro talento depende daquele que você tentou retirar.</dd>
+                                                    <dd>Na tabela, escreva o nome e clique em Configurar para informar o custo e os efeitos. Ao salvar, a ficha desconta os pontos e aplica os modificadores escolhidos. Use Outros para descrever um benefício que precisa ser aplicado manualmente. Para retirar um talento adquirido, clique em <strong>Remover</strong> na linha dele. A ficha recalcula o saldo e avisa se outro talento depende daquele que você tentou retirar.</dd>
                                                 </div>
                                             </dl>
                                         </details>
@@ -3695,7 +3705,23 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <script type="module" src="ficha-abrigo.js?v=restaurar-aba"></script>
-    <script type="module" src="script.js?v=espacos-talentos"
+    <dialog id="editor-talento-manual" class="painel-papel" aria-labelledby="editor-talento-titulo">
+        <form>
+            <h3 id="editor-talento-titulo">Configurar talento manual</h3>
+            <label>Nome<input name="nome" required maxlength="100"></label>
+            <label>Custo em Pontos de Talento<input type="number" name="custo" required min="1" step="1"></label>
+            <div data-efeitos></div>
+            <button type="button" class="btn-metal" data-adicionar-efeito>+ Adicionar modificador</button>
+            <label class="talento-outros"><input type="checkbox" name="outrosAtivo"> Outros</label>
+            <label hidden>Benefício para aplicar manualmente<textarea name="outros" maxlength="500" rows="3"></textarea></label>
+            <p role="status"></p>
+            <div class="talento-editor-acoes">
+                <button type="button" class="btn-metal" data-cancelar>Cancelar</button>
+                <button type="submit" name="salvar" class="btn-verde">Salvar talento</button>
+            </div>
+        </form>
+    </dialog>
+    <script type="module" src="script.js?v=talento-personalizado"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
