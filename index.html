@@ -1001,8 +1001,6 @@
         .saude-intensidade select { width: 100%; min-width: 0; padding: .35rem; border: 1px solid #827354; border-radius: .35rem; background: #181d16; color: #f4ead2; }
         .ajustes-saude-atributo .ajuste-saude-resumo { flex: 0 0 100%; border: 0; padding-inline: 0; font-weight: 700; }
         .movimento-zero { grid-column: 1 / -1; color: #ffbaad; font-weight: 700; }
-        .rolagens-atributo-duplas { display: grid; gap: .25rem; min-width: 0; }
-        .rolagens-atributo-duplas .rolagem-atributo-trigger { min-height: 2rem; }
         .movimento-turno { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
         .movimento-turno[hidden] { display: none; }
         .movimento-turno details, .movimento-turno p:not(:empty) { flex: 0 0 100%; }
@@ -1133,17 +1131,14 @@
         .painel-atributos { container-type: inline-size; container-name: atributos; }
         @media (min-width: 641px) {
             @container atributos (min-width: 460px) {
-                .linha-atributos, .linha-esquiva { grid-template-columns: minmax(0,1fr) 50px 76px 64px !important; }
+                .linha-esquiva { grid-template-columns: minmax(0,1fr) 50px 76px 64px !important; }
                 .acao-percentual .input-campo, #esquiva.input-campo { width:3rem !important; flex:0 0 3rem !important; }
                 .acao-percentual, .esquiva-percentual { gap:3px; }
             }
             @container atributos (max-width: 459px) {
-                .linha-atributos, .linha-esquiva { grid-template-columns: minmax(0,1fr) 50px 68px 56px !important; }
+                .linha-esquiva { grid-template-columns: minmax(0,1fr) 50px 68px 56px !important; }
                 .acao-percentual .input-campo, #esquiva.input-campo { width:2.6rem !important; flex:0 0 2.6rem !important; }
-                .acao-percentual, .esquiva-percentual { gap:3px; }
-                .linha-atributos > span:first-child { min-width:0; font-size:.78rem; }
-                .linha-atributos > span:first-child .icone-atributo { width:28px; height:28px; margin-right:6px; font-size:1rem; }
-            }
+                .acao-percentual, .esquiva-percentual { gap:3px; }            }
         }
         .rolagem-atributo-trigger { width:56px; min-height:50px; padding:5px 3px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #704b28; border-radius:8px; background:linear-gradient(180deg,#80603d,#332316); color:#fff1d1; font:700 12px 'Oswald',sans-serif; letter-spacing:0; white-space:nowrap; box-shadow:inset 0 1px #ffffff33,0 2px 4px #0008; }
         .rolagem-atributo-trigger:hover { background:linear-gradient(180deg,#a27b4e,#55361f); transform:translateY(-2px); }
@@ -2348,7 +2343,7 @@
             #modal-item .item-editor-mover { grid-template-columns: minmax(0, 1fr); }
         }
     </style>
-    <link rel="stylesheet" href="ficha-abrigo.css?v=dados-3d-atributos">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=atributos-rolagens-maiores">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -3255,40 +3250,40 @@
                             <section class="painel-papel painel-atributos flex flex-col">
                                 <h3 class="titulo-painel">ATRIBUTOS</h3>
                                 <div class="p-3 md:p-4 flex-1 flex flex-col gap-2 fonte-papel font-bold text-[#1a110a]">
-                                    <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>VALOR</span><span>AÇÃO%</span><span class="rolagem-atributo-jogue">JOGUE</span></div>
+                                    <div class="linha-atributos grid text-center text-xs md:text-sm mb-1 border-b-2 border-[#3a2517] pb-1"><span></span><span>VALOR</span><span>AÇÃO%</span><span class="rolagem-atributo-jogue">JOGUE</span></div>
 
-                                    <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
-                                        <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-hand-fist"></i></div> FORÇA</span>
+                                    <div class="linha-atributos grid items-center border-b border-[#3a2517]/30 pb-1">
+                                        <span class="atributo-nome"><span class="icone-atributo" aria-hidden="true"><i class="fa-solid fa-hand-fist"></i></span><span>FORÇA</span></span>
                                         <input type="number" id="forca" aria-describedby="ajustes-saude-forca" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="forca-acao" aria-describedby="ajustes-saude-forca" class="input-campo text-center" readonly><span>%</span></span><span class="rolagens-atributo-duplas"><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força AÇÃO%" data-dado="100" data-valor-id="forca-acao" data-percentual="true" aria-label="Rolar d100 de Força AÇÃO%"><img src="dado-percentual-3d.png" alt="" width="24" height="23"><span>D100</span></button><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="FOR" data-rotulo="Força" data-dado="20" data-valor-id="forca" aria-label="Rolar d20 de Força"><img src="dado-d20-3d.png" alt="" width="24" height="23"><span>D20</span></button></span>
                                         <details class="ajustes-saude-atributo" data-ajustes-saude="forca forca-acao" hidden><summary>Bônus e penalidades</summary><div id="ajustes-saude-forca" class="ajustes-saude-conteudo"></div></details>
                                     </div>
-                                    <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
-                                        <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-crosshairs"></i></div> DESTREZA</span>
+                                    <div class="linha-atributos grid items-center border-b border-[#3a2517]/30 pb-1">
+                                        <span class="atributo-nome"><span class="icone-atributo" aria-hidden="true"><i class="fa-solid fa-crosshairs"></i></span><span>DESTREZA</span></span>
                                         <input type="number" id="destreza" aria-describedby="ajustes-saude-destreza" class="input-campo text-center w-full"><span class="acao-percentual"><input type="number" id="destreza-acao" aria-describedby="ajustes-saude-destreza" class="input-campo text-center" readonly><span>%</span></span><span class="rolagens-atributo-duplas"><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza AÇÃO%" data-dado="100" data-valor-id="destreza-acao" data-percentual="true" aria-label="Rolar d100 de Destreza AÇÃO%"><img src="dado-percentual-3d.png" alt="" width="24" height="23"><span>D100</span></button><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="DES" data-rotulo="Destreza" data-dado="20" data-valor-id="destreza" aria-label="Rolar d20 de Destreza"><img src="dado-d20-3d.png" alt="" width="24" height="23"><span>D20</span></button></span>
                                         <details class="ajustes-saude-atributo" data-ajustes-saude="destreza destreza-acao" hidden><summary>Bônus e penalidades</summary><div id="ajustes-saude-destreza" class="ajustes-saude-conteudo"></div></details>
                                     </div>
-                                    <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
-                                        <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-heart-pulse"></i></div> CONSTITUIÇÃO</span>
+                                    <div class="linha-atributos grid items-center border-b border-[#3a2517]/30 pb-1">
+                                        <span class="atributo-nome"><span class="icone-atributo" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span><span>CONSTITUIÇÃO</span></span>
                                         <input type="number" id="constituicao" aria-describedby="ajustes-saude-constituicao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CON" data-rotulo="Constituição" data-dado="20" data-valor-id="constituicao" data-percentual="false" aria-label="Rolar d20 de Constituição"><img src="dado-d20-3d.png" alt="" width="24" height="23"><span>D20</span></button>
                                         <details class="ajustes-saude-atributo" data-ajustes-saude="constituicao" hidden><summary>Bônus e penalidades</summary><div id="ajustes-saude-constituicao" class="ajustes-saude-conteudo"></div></details>
                                     </div>
-                                    <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
-                                        <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-brain"></i></div> INTELIGÊNCIA</span>
+                                    <div class="linha-atributos grid items-center border-b border-[#3a2517]/30 pb-1">
+                                        <span class="atributo-nome"><span class="icone-atributo" aria-hidden="true"><i class="fa-solid fa-brain"></i></span><span>INTELIGÊNCIA</span></span>
                                         <input type="number" id="inteligencia" aria-describedby="ajustes-saude-inteligencia" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="INT" data-rotulo="Inteligência" data-dado="20" data-valor-id="inteligencia" data-percentual="false" aria-label="Rolar d20 de Inteligência"><img src="dado-d20-3d.png" alt="" width="24" height="23"><span>D20</span></button>
                                         <details class="ajustes-saude-atributo" data-ajustes-saude="inteligencia" hidden><summary>Bônus e penalidades</summary><div id="ajustes-saude-inteligencia" class="ajustes-saude-conteudo"></div></details>
                                     </div>
-                                    <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
-                                        <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-eye"></i></div> PERCEPÇÃO</span>
+                                    <div class="linha-atributos grid items-center border-b border-[#3a2517]/30 pb-1">
+                                        <span class="atributo-nome"><span class="icone-atributo" aria-hidden="true"><i class="fa-solid fa-eye"></i></span><span>PERCEPÇÃO</span></span>
                                         <input type="number" id="percepcao" aria-describedby="ajustes-saude-percepcao" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="PER" data-rotulo="Percepção" data-dado="20" data-valor-id="percepcao" data-percentual="false" aria-label="Rolar d20 de Percepção"><img src="dado-d20-3d.png" alt="" width="24" height="23"><span>D20</span></button>
                                         <details class="ajustes-saude-atributo" data-ajustes-saude="percepcao" hidden><summary>Bônus e penalidades</summary><div id="ajustes-saude-percepcao" class="ajustes-saude-conteudo"></div></details>
                                     </div>
-                                    <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center border-b border-[#3a2517]/30 pb-1">
-                                        <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-shield-halved"></i></div> VONTADE</span>
+                                    <div class="linha-atributos grid items-center border-b border-[#3a2517]/30 pb-1">
+                                        <span class="atributo-nome"><span class="icone-atributo" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span><span>VONTADE</span></span>
                                         <input type="number" id="vontade" aria-describedby="ajustes-saude-vontade" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="VON" data-rotulo="Vontade" data-dado="20" data-valor-id="vontade" data-percentual="false" aria-label="Rolar d20 de Vontade"><img src="dado-d20-3d.png" alt="" width="24" height="23"><span>D20</span></button>
                                         <details class="ajustes-saude-atributo" data-ajustes-saude="vontade" hidden><summary>Bônus e penalidades</summary><div id="ajustes-saude-vontade" class="ajustes-saude-conteudo"></div></details>
                                     </div>
-                                    <div class="linha-atributos grid grid-cols-[minmax(0,1fr)_40px_50px_56px] md:grid-cols-[minmax(0,1fr)_50px_60px_64px] gap-2 items-center pb-1">
-                                        <span class="flex items-center text-xs md:text-sm"><div class="icone-atributo scale-75 md:scale-100"><i class="fa-solid fa-users"></i></div> CARISMA</span>
+                                    <div class="linha-atributos grid items-center pb-1">
+                                        <span class="atributo-nome"><span class="icone-atributo" aria-hidden="true"><i class="fa-solid fa-users"></i></span><span>CARISMA</span></span>
                                         <input type="number" id="carisma" aria-describedby="ajustes-saude-carisma" class="input-campo text-center w-full"><span class="text-center opacity-40">-</span><button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="CAR" data-rotulo="Carisma" data-dado="20" data-valor-id="carisma" data-percentual="false" aria-label="Rolar d20 de Carisma"><img src="dado-d20-3d.png" alt="" width="24" height="23"><span>D20</span></button>
                                         <details class="ajustes-saude-atributo" data-ajustes-saude="carisma" hidden><summary>Bônus e penalidades</summary><div id="ajustes-saude-carisma" class="ajustes-saude-conteudo"></div></details>
                                     </div>
