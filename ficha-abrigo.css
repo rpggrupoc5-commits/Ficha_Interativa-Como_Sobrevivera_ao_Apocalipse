@@ -756,7 +756,9 @@
 
 .linha-atributos {
     --rolagem-largura: 4.35rem;
-    grid-template-columns: minmax(0, 1fr) 2.65rem 3.5rem var(--rolagem-largura);
+    --rolagem-espaco: .35rem;
+    --rolagem-dupla-largura: calc(2 * var(--rolagem-largura) + var(--rolagem-espaco));
+    grid-template-columns: minmax(0, 1fr) 2.65rem 3.5rem var(--rolagem-dupla-largura);
     gap: .45rem;
 }
 .atributo-nome {
@@ -777,11 +779,10 @@
     font-size: 1.3rem;
 }
 .rolagens-atributo-duplas {
-    grid-column: 2 / -1;
-    justify-self: end;
+    grid-column: 4;
     display: grid;
-    grid-template-columns: repeat(2, var(--rolagem-largura));
-    gap: .35rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--rolagem-espaco);
 }
 #area-ficha .rolagem-atributo-trigger:has(img) {
     min-height: 46px;
@@ -804,15 +805,23 @@
 }
 @container atributos (min-width: 460px) {
     .linha-atributos {
-        grid-template-columns: minmax(0, 1fr) 3.1rem 4.75rem calc(2 * var(--rolagem-largura) + .35rem);
+        grid-template-columns: minmax(0, 1fr) 3.1rem 4.75rem var(--rolagem-dupla-largura);
     }
-    .rolagens-atributo-duplas { grid-column: 4; }
 }
-@container atributos (max-width: 340px) {
+@container atributos (max-width: 420px) {
     .linha-atributos {
-        --rolagem-largura: 4rem;
-        grid-template-columns: minmax(0, 1fr) 2rem 2.75rem var(--rolagem-largura);
-        gap: .3rem;
+        --rolagem-largura: 3.8rem;
+        --rolagem-espaco: .3rem;
+        gap: .35rem;
+    }
+    .linha-atributos .rolagem-atributo-trigger img { width: 1.7rem; }
+}
+@container atributos (max-width: 350px) {
+    .linha-atributos {
+        --rolagem-largura: 2.8rem;
+        --rolagem-espaco: .25rem;
+        grid-template-columns: minmax(0, 1fr) 2rem 2.75rem var(--rolagem-dupla-largura);
+        gap: .25rem;
     }
     .atributo-nome { font-size: 1.06rem; gap: .3rem; }
     .atributo-nome .icone-atributo {
@@ -820,6 +829,16 @@
         height: 1.85rem;
         flex-basis: 1.85rem;
         font-size: 1.05rem;
+    }
+    #area-ficha .linha-atributos .rolagem-atributo-trigger {
+        flex-direction: column;
+        min-height: 48px;
+        padding-block: 2px;
+        line-height: 1;
+    }
+    #area-ficha .linha-atributos .acao-percentual .input-campo {
+        width: 1.75rem !important;
+        flex-basis: 1.75rem !important;
     }
 }
 
