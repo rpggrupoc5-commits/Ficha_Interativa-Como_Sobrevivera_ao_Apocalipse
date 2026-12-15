@@ -3696,7 +3696,7 @@ botaoConfirmarReposicoes.addEventListener('click', async () => {
 });
 
 function limparHistoricoMovimento() {
-    document.querySelectorAll('.reposicoes-mesa').forEach(painel => {
+    document.querySelectorAll('.reposicoes-mesa:has([data-movimentos-mesa])').forEach(painel => {
         painel.hidden = true;
         painel.open = false;
         painel.querySelector('[data-movimentos-mesa]').replaceChildren();
@@ -3726,7 +3726,7 @@ function criarLinhaReposicao(dados) {
 
 function acompanharHistoricoMovimento() {
     const mestre = commEhMestre();
-    const paineis = [...document.querySelectorAll('.reposicoes-mesa')].filter(painel =>
+    const paineis = [...document.querySelectorAll('.reposicoes-mesa:has([data-movimentos-mesa])')].filter(painel =>
         painel !== painelHistoricoMestre || mestre
     );
     function exibir(registros, estado) {
