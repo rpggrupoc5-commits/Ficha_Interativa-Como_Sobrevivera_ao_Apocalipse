@@ -142,7 +142,7 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
             const rolar = botao('Rolar Defesa', () => void rolarDefesa(item.id, retorno), 'btn-verde');
             const dado = document.createElement('img');
             dado.className = 'arma-dado-percentual';
-            dado.src = 'dado-percentual-3d.png';
+            dado.src = 'dado-percentual-3d.png?v=branco-neve';
             dado.alt = '';
             dado.width = 26;
             dado.height = 25;

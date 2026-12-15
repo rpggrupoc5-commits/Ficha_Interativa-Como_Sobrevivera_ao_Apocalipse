@@ -1,10 +1,10 @@
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=revisao';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=rolar-defesa';
-import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=dado-na-defesa';
+import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=dados-branco-neve';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento } from './regras-talentos.js?v=revisao-arsenal';
 import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=cores-acoes';
-import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=cores-acoes';
+import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=dados-branco-neve';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=2';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -8694,7 +8694,7 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
     painel.className = 'arma-ataque';
     painel.innerHTML = `
         <div class="arma-ataque-acoes">
-            <button type="button" class="btn-verde" data-ataque-rolar><img class="arma-dado-percentual" src="dado-percentual-3d.png" alt="D100" width="26" height="25"> Rolar ataque</button>
+            <button type="button" class="btn-verde" data-ataque-rolar><img class="arma-dado-percentual" src="dado-percentual-3d.png?v=branco-neve" alt="D100" width="26" height="25"> Rolar ataque</button>
             <button type="button" class="btn-metal" data-ataque-configurar>Configurar ataque</button>
             <button type="button" class="btn-metal" data-ataque-rajada></button>
             <button type="button" class="btn-metal" data-ataque-cobertura></button>
