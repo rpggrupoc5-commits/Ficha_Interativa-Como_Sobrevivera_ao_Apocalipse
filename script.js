@@ -3612,34 +3612,42 @@ function auditarRegraNaTransacao(tx, ref, campos, autorUid = usuarioAtual.uid) {
     });
 }
 
-async function rolarMedicina(ref, tabela, indice, autor, comoMestre = false) {
+async function rolarMedicina(ref, tabela, indice, autor, comoMestre = false, salvarAntes = false) {
     if (!autor || autor !== usuarioAtual) throw new Error('Abra a ficha novamente antes de rolar.');
     const refRolagem = doc(collection(db, 'rolagens'));
     const dado = Math.floor(Math.random() * 20) + 1;
-    const { registro, mensagem } = await runTransaction(db, async tx => {
-        const ficha = (await tx.get(ref)).data();
-        fichaPermiteAjusteEmJogo(ficha);
-        const inteligencia = calcularRegrasDaFicha(ficha).inteligencia.final;
-        const teste = resolverTesteMedicina(tabela, indice, ficha.talentosAdquiridos || [], inteligencia, dado);
-        const resultado = teste.sucesso ? 'SUCESSO' : 'FALHA';
-        const mensagem = `Medicina · ${teste.procedimento} · ${teste.coluna} · INT ${teste.inteligencia} + d20 ${dado} = ${teste.total} · Dificuldade ${teste.dificuldade} · ${resultado}`;
-        const temaDados = normalizarPerfilDados(ficha.temaDados);
-        const registros = [autor.uid];
-        if (comoMestre && ficha.proprietarioUid && ficha.proprietarioUid !== autor.uid) registros.push(ficha.proprietarioUid);
-        const registro = {
-            remetenteUid: autor.uid,
-            remetenteNome: (comoMestre ? 'Mestre' : autor.displayName || autor.email?.split('@')[0] || 'Jogador').slice(0, 80),
-            visibilidade: 'privada', allowedUids: registros, dados: [dado],
-            expressao: `Medicina: 1d20${teste.inteligencia < 0 ? '' : '+'}${teste.inteligencia} ${resultado}`,
-            detalheCalculo: mensagem, total: teste.total, criadoEm: serverTimestamp(),
-            fechada: false, fechadaEm: null, fechadaPor: null,
-            ...(temaDados === TEMA_DADOS_PADRAO ? {} : { fichaId: ref.id, temaDados })
-        };
-        tx.set(refRolagem, registro);
-        auditarRegraNaTransacao(tx, ref, [mensagem], autor.uid);
-        return { registro, mensagem };
-    });
-    if (usuarioAtual === autor) rolagemMostrarAnimacao({ id: refRolagem.id, ...registro });
+    const animacao = rolagemIniciarLocal(refRolagem, {
+        remetenteUid: autor.uid, remetenteNome: comoMestre ? 'Mestre' : autor.displayName || 'Jogador',
+        expressao: '1d20', dados: [dado]
+    }, ref.id);
+    const registrar = async () => {
+        if (salvarAntes) await salvarFicha({ silencioso: true, semAlerta: true });
+        if (usuarioAtual !== autor || (salvarAntes && fichaAtualId !== ref.id)) throw new Error('A ficha ativa mudou.');
+        return runTransaction(db, async tx => {
+            const ficha = (await tx.get(ref)).data();
+            fichaPermiteAjusteEmJogo(ficha);
+            const inteligencia = calcularRegrasDaFicha(ficha).inteligencia.final;
+            const teste = resolverTesteMedicina(tabela, indice, ficha.talentosAdquiridos || [], inteligencia, dado);
+            const resultado = teste.sucesso ? 'SUCESSO' : 'FALHA';
+            const mensagem = `Medicina · ${teste.procedimento} · ${teste.coluna} · INT ${teste.inteligencia} + d20 ${dado} = ${teste.total} · Dificuldade ${teste.dificuldade} · ${resultado}`;
+            const temaDados = normalizarPerfilDados(ficha.temaDados);
+            const registros = [autor.uid];
+            if (comoMestre && ficha.proprietarioUid && ficha.proprietarioUid !== autor.uid) registros.push(ficha.proprietarioUid);
+            const registro = {
+                remetenteUid: autor.uid,
+                remetenteNome: (comoMestre ? 'Mestre' : autor.displayName || autor.email?.split('@')[0] || 'Jogador').slice(0, 80),
+                visibilidade: 'privada', allowedUids: registros, dados: [dado],
+                expressao: `Medicina: 1d20${teste.inteligencia < 0 ? '' : '+'}${teste.inteligencia} ${resultado}`,
+                detalheCalculo: mensagem, total: teste.total, criadoEm: serverTimestamp(),
+                fechada: false, fechadaEm: null, fechadaPor: null,
+                ...(temaDados === TEMA_DADOS_PADRAO ? {} : { fichaId: ref.id, temaDados })
+            };
+            tx.set(refRolagem, registro);
+            auditarRegraNaTransacao(tx, ref, [mensagem], autor.uid);
+            return { registro, mensagem };
+        });
+    };
+    const { mensagem } = await rolagemConfirmarNoServidor(animacao, registrar, resultado => resultado.registro);
     return mensagem;
 }
 
@@ -3647,9 +3655,7 @@ medicinaFicha = criarPainelMedicina(async (tabela, indice) => {
     if (!fichaRegrasEditavel()) throw new Error('A ficha está em modo de consulta.');
     const autor = usuarioAtual;
     const id = fichaAtualId;
-    await salvarFicha({ silencioso: true, semAlerta: true });
-    if (id !== fichaAtualId) throw new Error('A ficha ativa mudou. Abra a ficha novamente.');
-    return rolarMedicina(doc(db, 'fichas', id), tabela, indice, autor, commEhMestre());
+    return rolarMedicina(doc(db, 'fichas', id), tabela, indice, autor, commEhMestre(), true);
 });
 document.getElementById('medicina-ficha').append(medicinaFicha.painel);
 
@@ -3858,97 +3864,104 @@ async function alterarProtecaoFicha(acao, id, dano) {
     if (!item) throw new Error('Escolha uma proteção.');
     const autor = usuarioAtual;
     const mestre = modoAcesso === 'mestre';
-    await salvarFicha({ silencioso: true, semAlerta: true });
-    if (fichaAtualId !== ref.id || usuarioAtual !== autor) throw new Error('A ficha ativa mudou. Abra a ficha novamente.');
     const dado = acao === 'defesa' ? 1 + Math.floor(Math.random() * 100) : null;
     const rolagemRef = dado === null ? null : doc(collection(db, 'rolagens'));
-    const { mensagem, rolagem, protecao } = await runTransaction(db, async tx => {
-        const ficha = (await tx.get(ref)).data();
-        fichaPermiteAjusteEmJogo(ficha);
-        const protecoes = { ...ficha.protecoesEquipadas };
-        const existente = protecoes[id];
-        const alteracoes = { protecoesEquipadas: protecoes };
-        let mensagem;
-        let rolagem = null;
-        if (acao === 'equipar') {
-            const area = areaProtecao(id);
-            if (existente?.equipada) throw new Error('Esta proteção já está equipada.');
-            const outra = Object.values(protecoes).find(atual => atual.equipada && areaProtecao(atual.itemId) === area);
-            if (outra) throw new Error('Desequipe a proteção da área “' + area + '” primeiro.');
-            protecoes[id] = { itemId: id, pp: existente?.pp ?? item.pp_max, equipada: true };
-            mensagem = item.nome + ' equipado. PP ' + protecoes[id].pp + '/' + item.pp_max + '.';
-        } else if (acao === 'desequipar') {
-            if (!existente?.equipada) throw new Error('A proteção já está fora de uso.');
-            protecoes[id] = { ...existente, equipada: false };
-            for (const campo of ['itensEquipamento', 'itensMochila']) {
-                if (Array.isArray(ficha[campo])) {
-                    alteracoes[campo] = ficha[campo].filter(entrada => !itemCorrespondeAProtecao(entrada?.dados, item));
+    const animacao = rolagemRef && rolagemIniciarLocal(rolagemRef, {
+        remetenteUid: autor.uid, remetenteNome: mestre ? 'Mestre' : autor.displayName || 'Jogador',
+        expressao: '1d100', dados: [dado]
+    }, ref.id);
+    const registrar = async () => {
+        await salvarFicha({ silencioso: true, semAlerta: true });
+        if (fichaAtualId !== ref.id || usuarioAtual !== autor) throw new Error('A ficha ativa mudou. Abra a ficha novamente.');
+        return runTransaction(db, async tx => {
+            const ficha = (await tx.get(ref)).data();
+            fichaPermiteAjusteEmJogo(ficha);
+            const protecoes = { ...ficha.protecoesEquipadas };
+            const existente = protecoes[id];
+            const alteracoes = { protecoesEquipadas: protecoes };
+            let mensagem;
+            let rolagem = null;
+            if (acao === 'equipar') {
+                const area = areaProtecao(id);
+                if (existente?.equipada) throw new Error('Esta proteção já está equipada.');
+                const outra = Object.values(protecoes).find(atual => atual.equipada && areaProtecao(atual.itemId) === area);
+                if (outra) throw new Error('Desequipe a proteção da área “' + area + '” primeiro.');
+                protecoes[id] = { itemId: id, pp: existente?.pp ?? item.pp_max, equipada: true };
+                mensagem = item.nome + ' equipado. PP ' + protecoes[id].pp + '/' + item.pp_max + '.';
+            } else if (acao === 'desequipar') {
+                if (!existente?.equipada) throw new Error('A proteção já está fora de uso.');
+                protecoes[id] = { ...existente, equipada: false };
+                for (const campo of ['itensEquipamento', 'itensMochila']) {
+                    if (Array.isArray(ficha[campo])) {
+                        alteracoes[campo] = ficha[campo].filter(entrada => !itemCorrespondeAProtecao(entrada?.dados, item));
+                    }
                 }
-            }
-            mensagem = item.nome + ' removido. Escolha-o no catálogo para equipar novamente.';
-        } else if (acao === 'reparar') {
-            if (!existente?.equipada) throw new Error('Equipe a proteção para restaurar seus PP.');
-            protecoes[id] = { ...existente, pp: item.pp_max };
-            mensagem = item.nome + ' reparado. PP ' + existente.pp + ' → ' + item.pp_max + '.';
-        } else if (acao === 'dano-pp') {
-            if (!existente?.equipada) throw new Error('Escolha uma proteção equipada.');
-            const ppFinal = calcularPPDepoisDoDano(existente.pp, dano);
-            protecoes[id] = { ...existente, pp: ppFinal };
-            mensagem = item.nome + ' · Dano direto aos PP: ' + (existente.pp - ppFinal) +
-                ' · PP ' + existente.pp + ' → ' + ppFinal + '.' +
-                (ppFinal === 0 ? ' Proteção inutilizável.' : '');
-        } else {
-            if (!existente?.equipada) throw new Error('Escolha uma proteção equipada.');
-            const calculo = calcularRegrasDaFicha(ficha);
-            const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto);
-            const pv = String(ficha.pontosVidaAtual ?? '').trim() ? Number(ficha.pontosVidaAtual) : null;
-            const resultado = resolverTesteDefesa({
-                chance: calculo.esquiva.final, dado, dano, pp: existente.pp, pv, movimento: disponivel
-            });
-            if (dano > 0) {
-                protecoes[id] = { ...existente, pp: resultado.ppFinal };
-                alteracoes.pontosVidaAtual = String(resultado.pvFinal);
+                mensagem = item.nome + ' removido. Escolha-o no catálogo para equipar novamente.';
+            } else if (acao === 'reparar') {
+                if (!existente?.equipada) throw new Error('Equipe a proteção para restaurar seus PP.');
+                protecoes[id] = { ...existente, pp: item.pp_max };
+                mensagem = item.nome + ' reparado. PP ' + existente.pp + ' → ' + item.pp_max + '.';
+            } else if (acao === 'dano-pp') {
+                if (!existente?.equipada) throw new Error('Escolha uma proteção equipada.');
+                const ppFinal = calcularPPDepoisDoDano(existente.pp, dano);
+                protecoes[id] = { ...existente, pp: ppFinal };
+                mensagem = item.nome + ' · Dano direto aos PP: ' + (existente.pp - ppFinal) +
+                    ' · PP ' + existente.pp + ' → ' + ppFinal + '.' +
+                    (ppFinal === 0 ? ' Proteção inutilizável.' : '');
             } else {
-                delete alteracoes.protecoesEquipadas;
+                if (!existente?.equipada) throw new Error('Escolha uma proteção equipada.');
+                const calculo = calcularRegrasDaFicha(ficha);
+                const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto);
+                const pv = String(ficha.pontosVidaAtual ?? '').trim() ? Number(ficha.pontosVidaAtual) : null;
+                const resultado = resolverTesteDefesa({
+                    chance: calculo.esquiva.final, dado, dano, pp: existente.pp, pv, movimento: disponivel
+                });
+                if (dano > 0) {
+                    protecoes[id] = { ...existente, pp: resultado.ppFinal };
+                    alteracoes.pontosVidaAtual = String(resultado.pvFinal);
+                } else {
+                    delete alteracoes.protecoesEquipadas;
+                }
+                alteracoes.movimentoGasto = (ficha.movimentoGasto || 0) + 2;
+                const impacto = dano > 0 ? 'Dano ' + dano + ' · PP ' + existente.pp + ' → ' + resultado.ppFinal +
+                    ' · PV ' + pv + ' → ' + resultado.pvFinal : 'Sem aplicação de dano';
+                mensagem = 'Teste de Defesa · ' + item.nome + ' · ' + (resultado.sucesso ? 'Sucesso' : 'Falha') +
+                    ' · D100 ' + dado + ' contra ' + calculo.esquiva.final.toLocaleString('pt-BR') + '% · ' +
+                    impacto + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2) + '.';
+                const chance = Math.min(100, Math.max(0, Math.floor(calculo.esquiva.final)));
+                const temaDados = normalizarPerfilDados(ficha.temaDados);
+                rolagem = {
+                    remetenteUid: autor.uid,
+                    remetenteNome: (mestre ? 'Mestre' : autor.displayName || autor.email?.split('@')[0] || 'Jogador').slice(0, 80),
+                    visibilidade: 'privada',
+                    allowedUids: [autor.uid],
+                    dados: [dado],
+                    expressao: `DEF ${chance}%=${chance} ${resultado.sucesso ? 'SUCESSO' : 'FALHA'} 1d100`,
+                    detalheCalculo: mensagem,
+                    total: dado,
+                    criadoEm: serverTimestamp(),
+                    fechada: false,
+                    fechadaEm: null,
+                    fechadaPor: null,
+                    ...(temaDados === TEMA_DADOS_PADRAO ? {} : { fichaId: ref.id, temaDados })
+                };
+                tx.set(rolagemRef, rolagem);
             }
-            alteracoes.movimentoGasto = (ficha.movimentoGasto || 0) + 2;
-            const impacto = dano > 0 ? 'Dano ' + dano + ' · PP ' + existente.pp + ' → ' + resultado.ppFinal +
-                ' · PV ' + pv + ' → ' + resultado.pvFinal : 'Sem aplicação de dano';
-            mensagem = 'Teste de Defesa · ' + item.nome + ' · ' + (resultado.sucesso ? 'Sucesso' : 'Falha') +
-                ' · D100 ' + dado + ' contra ' + calculo.esquiva.final.toLocaleString('pt-BR') + '% · ' +
-                impacto + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2) + '.';
-            const chance = Math.min(100, Math.max(0, Math.floor(calculo.esquiva.final)));
-            const temaDados = normalizarPerfilDados(ficha.temaDados);
-            rolagem = {
-                remetenteUid: autor.uid,
-                remetenteNome: (mestre ? 'Mestre' : autor.displayName || autor.email?.split('@')[0] || 'Jogador').slice(0, 80),
-                visibilidade: 'privada',
-                allowedUids: [autor.uid],
-                dados: [dado],
-                expressao: `DEF ${chance}%=${chance} ${resultado.sucesso ? 'SUCESSO' : 'FALHA'} 1d100`,
-                detalheCalculo: mensagem,
-                total: dado,
-                criadoEm: serverTimestamp(),
-                fechada: false,
-                fechadaEm: null,
-                fechadaPor: null,
-                ...(temaDados === TEMA_DADOS_PADRAO ? {} : { fichaId: ref.id, temaDados })
-            };
-            tx.set(rolagemRef, rolagem);
-        }
-        const calculos = auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, Object.keys(alteracoes));
-        tx.update(ref, alteracoes);
-        if ('pontosVidaAtual' in alteracoes) monitorarPreviaEntrada(tx, ref.id, ficha, alteracoes);
-        auditarRegraNaTransacao(tx, ref, [mensagem, ...calculos]);
-        return { mensagem, rolagem, protecao: protecoes[id] };
-    });
+            const calculos = auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, Object.keys(alteracoes));
+            tx.update(ref, alteracoes);
+            if ('pontosVidaAtual' in alteracoes) monitorarPreviaEntrada(tx, ref.id, ficha, alteracoes);
+            auditarRegraNaTransacao(tx, ref, [mensagem, ...calculos]);
+            return { mensagem, rolagem, protecao: protecoes[id] };
+        });
+    };
+    const { mensagem, protecao } = await (animacao
+        ? rolagemConfirmarNoServidor(animacao, registrar, resultado => resultado.rolagem) : registrar());
     if (fichaAtualId === ref.id && usuarioAtual?.uid === autor.uid) {
         protecoesEquipadas = { ...protecoesEquipadas, [id]: protecao };
         if (acao === 'desequipar') removerRepresentacoesProtecao(item);
         aplicarModificadoresSaude();
         recalcularPesoGeral();
     }
-    if (rolagem && usuarioAtual?.uid === autor.uid) rolagemMostrarAnimacao({ id: rolagemRef.id, ...rolagem });
     return mensagem;
 }
 
@@ -7544,18 +7557,12 @@ function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
         import('./dados-3d.js?v=rolagem-3d-restaurada'),
-        import('./mesa-dados-3d.js?v=rolagem-3d-restaurada')
+        import('./mesa-dados-3d.js?v=rolagem-imediata')
     ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
     });
     return rolagemThreePromise;
-}
-
-function rolagemMarcarPreparo(alvo, preparando) {
-    alvo.classList.toggle('rolagem-preparando-3d', preparando);
-    if (preparando) alvo.setAttribute('aria-busy', 'true');
-    else alvo.removeAttribute('aria-busy');
 }
 
 async function rolagemAtivarDados3D(alvo, animacao) {
@@ -7570,10 +7577,13 @@ async function rolagemAtivarDados3D(alvo, animacao) {
 
     try {
         const limite = new Promise(resolve => {
-            limiteDeEspera = setTimeout(resolve, 2200, null);
+            limiteDeEspera = setTimeout(resolve, 700, null);
         });
         const modulos = await Promise.race([rolagemCarregarModulos3D(), limite]);
         if (rolagemAnimacaoAtual !== animacao || !modulos) return;
+        // Deixa o navegador pintar a animação inicial antes de montar a mesa WebGL.
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        if (rolagemAnimacaoAtual !== animacao) return;
         const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = modulos;
 
         const dados = [...alvo.querySelectorAll('.dado-animado')];
@@ -7585,14 +7595,13 @@ async function rolagemAtivarDados3D(alvo, animacao) {
         }
 
         mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D);
-        rolagemThreeAtivo = { limpar };
+        rolagemThreeAtivo = { limpar, atualizar: mesa.atualizar };
     } catch (erro) {
         if (rolagemAnimacaoAtual !== animacao) return;
         limpar();
         console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
     } finally {
         clearTimeout(limiteDeEspera);
-        if (rolagemAnimacaoAtual === animacao) rolagemMarcarPreparo(alvo, false);
     }
 }
 
@@ -7601,12 +7610,11 @@ function rolagemLimparDados3D() {
     rolagemThreeAtivo = null;
 }
 
-function rolagemMostrarAnimacao(rolagem) {
+function rolagemMostrarAnimacao(rolagem, pendente = false) {
     const overlay = document.getElementById('rolagem-overlay');
     const titulo = document.getElementById('rolagem-titulo');
     const palco = document.getElementById('rolagem-dados-animacao');
     const resultado = document.getElementById('rolagem-resultado-animacao');
-    const destaqueStatus = document.getElementById('rolagem-status-animacao');
 
     if (!overlay || !palco || !resultado) return;
     if (rolagem.fechada || rolagensAnimadas.has(rolagem.id)) return;
@@ -7616,7 +7624,9 @@ function rolagemMostrarAnimacao(rolagem) {
     rolagemLimparDados3D();
     const animacao = Symbol(rolagem.id);
     rolagemAnimacaoAtual = animacao;
-    rolagemMarcarPreparo(palco, true);
+    palco.classList.toggle('rolagem-aguardando-confirmacao', pendente);
+    if (pendente) palco.setAttribute('aria-hidden', 'true');
+    else palco.removeAttribute('aria-hidden');
 
     titulo.textContent = `${rolagem.remetenteNome || 'Jogador'} está rolando os dados`;
 
@@ -7625,6 +7635,22 @@ function rolagemMostrarAnimacao(rolagem) {
 
     rolagemMostrarDadosVisuais(palco, rolagem);
 
+    if (pendente) {
+        resultado.textContent = 'Confirmando a rolagem…';
+        const status = document.getElementById('rolagem-status-animacao');
+        status.textContent = '';
+        status.className = 'rolagem-status-animacao hidden';
+    } else {
+        rolagemMostrarResultado(rolagem, palco, resultado);
+    }
+    overlay.classList.remove('hidden');
+    tocarSomDado();
+    void rolagemAtivarDados3D(palco, animacao);
+    return animacao;
+}
+
+function rolagemMostrarResultado(rolagem, palco, resultado) {
+    const destaqueStatus = document.getElementById('rolagem-status-animacao');
     resultado.replaceChildren();
     const total = document.createElement('strong');
     const teste = /^([A-Z]+) (\d+(?:,\d+)?)%([+-]\d+)?=(\d+) (SUCESSO|FALHA) 1d100$/i.exec(rolagem.expressao || '');
@@ -7684,9 +7710,38 @@ function rolagemMostrarAnimacao(rolagem) {
         }
     }
 
-    overlay.classList.remove('hidden');
-    void rolagemAtivarDados3D(palco, animacao);
-    tocarSomDado();
+}
+
+function rolagemIniciarLocal(ref, dados, fichaId) {
+    const temaDados = (fichaId && fichaId === fichaAtualId ? fichaRemotaAoVivo?.temaDados : undefined)
+        ?? fichasParaPersonalizar.get(fichaId || ID_DADOS_MESTRE);
+    const animacao = rolagemMostrarAnimacao({ ...dados, id: ref.id, temaDados }, true);
+    return {
+        confirmar(rolagem) {
+            if (!animacao || rolagemAnimacaoAtual !== animacao) return;
+            const palco = document.getElementById('rolagem-dados-animacao');
+            const resultado = document.getElementById('rolagem-resultado-animacao');
+            palco.classList.remove('rolagem-aguardando-confirmacao');
+            palco.removeAttribute('aria-hidden');
+            rolagemMostrarResultado(rolagem, palco, resultado);
+            rolagemThreeAtivo?.atualizar();
+        },
+        cancelar() {
+            if (animacao && rolagemAnimacaoAtual === animacao) rolagemOcultarAnimacao();
+        }
+    };
+}
+
+async function rolagemConfirmarNoServidor(animacao, registrar, obterRolagem = registrado => registrado) {
+    let registrado;
+    try {
+        registrado = await registrar();
+    } catch (erro) {
+        animacao.cancelar();
+        throw erro;
+    }
+    animacao.confirmar(obterRolagem(registrado));
+    return registrado;
 }
 
 function rolagemOcultarAnimacao() {
@@ -7697,7 +7752,8 @@ function rolagemOcultarAnimacao() {
     rolagemLimparDados3D();
     rolagemAnimacaoAtual = null;
     const palco = document.getElementById('rolagem-dados-animacao');
-    if (palco) rolagemMarcarPreparo(palco, false);
+    palco?.classList.remove('rolagem-aguardando-confirmacao');
+    palco?.removeAttribute('aria-hidden');
 }
 
 function rolagemFecharAnimacao() {
@@ -8316,16 +8372,13 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
     return { ...registro, dados: [dado], total: dado, expressao, detalheCalculo };
 }
 
-async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = null) {
-    const colecao = collection(db, 'rolagens');
+async function gravarRolagem(ref, registro, fichaId, destinatarios = [], contexto = null) {
     const dadosRef = fichaId ? doc(db, 'fichas', fichaId) : commEhMestre() ? dadosMestreRef : null;
     if (destinatarios.length > 499) throw new Error('Selecione até 499 jogadores por rolagem.');
     if (!dadosRef && !destinatarios.length) {
-        const refCriada = await addDoc(colecao, registro);
-        return { id: refCriada.id, ...registro };
+        await setDoc(ref, registro);
+        return { id: ref.id, ...registro };
     }
-
-    const ref = doc(colecao);
     const horario = Date.now();
     const gravar = async (lote, temaDados = TEMA_DADOS_PADRAO, resultado = registro) => {
         const dados = temaDados === TEMA_DADOS_PADRAO ? resultado : { ...resultado, fichaId, temaDados };
@@ -8555,8 +8608,10 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         const areaFichaVisivel = !document.getElementById('area-ficha').classList.contains('hidden');
         const fichaId = areaFichaVisivel && ['dono', 'mestre', 'convidado-editar', 'convidado-visualizar'].includes(modoAcesso)
             ? fichaAtualId : null;
-        const rolagem = await gravarRolagem(registro, fichaId, destinatarios, contextoAtributo);
-        if (usuarioAtual?.uid === registro.remetenteUid) rolagemMostrarAnimacao(rolagem);
+        const ref = doc(collection(db, 'rolagens'));
+        const animacao = rolagemIniciarLocal(ref, registro, fichaId);
+        await rolagemConfirmarNoServidor(animacao,
+            () => gravarRolagem(ref, registro, fichaId, destinatarios, contextoAtributo));
 
         if (formulaSobrescrita === null) {
             campoFormula.value = '';
@@ -9059,10 +9114,9 @@ async function executarAtaqueArsenal(id, opcoes, botaoOrigem) {
     if (cliqueFichaEmCurso) cliqueFichaEmCurso.somExistente = true;
     executandoAtaqueArsenal = confirmar.disabled = true;
     atualizarBotoesAtaqueArsenal();
+    let apresentouAnimacao = false;
     try {
         if (salvandoEmProgresso) throw new Error('Aguarde a ficha terminar de salvar e tente de novo.');
-        await salvarFicha({ silencioso: true, semAlerta: true });
-        if (fichaId !== fichaAtualId || usuarioAtual !== autor) throw new Error('A ficha ativa mudou.');
         const registro = {
             remetenteUid: autor.uid,
             remetenteNome: (ehMestre ? 'Mestre' : autor.displayName || autor.email?.split('@')[0] || 'Jogador').slice(0, 80),
@@ -9075,14 +9129,31 @@ async function executarAtaqueArsenal(id, opcoes, botaoOrigem) {
             ? distribuirRajada(arma.ultimoAtaque.rajada, opcoes.alvos).formula
             : arma.ultimoAtaque?.explosao?.formula || arma.ultimoAtaque?.danoPendente;
         const dadosDano = opcoes.dano ? interpretarDanoArsenal(formulaDano) : null;
-        const rolagem = await gravarRolagem(registro, fichaId, [], { arsenal: { arma, dado, dadosDano, ...opcoes } });
-        if (usuarioAtual !== autor || fichaAtualId !== fichaId) return;
-        if (dialogoAtaqueArsenal.open) dialogoAtaqueArsenal.close();
-        if (rolagem) rolagemMostrarAnimacao(rolagem);
-        else statusArsenal.textContent = 'Tiro de Cobertura registrado no histórico da ficha.';
+        const ref = doc(collection(db, 'rolagens'));
+        const registrar = async () => {
+            await salvarFicha({ silencioso: true, semAlerta: true });
+            if (fichaId !== fichaAtualId || usuarioAtual !== autor) throw new Error('A ficha ativa mudou.');
+            return gravarRolagem(ref, registro, fichaId, [], { arsenal: { arma, dado, dadosDano, ...opcoes } });
+        };
+        if (dado !== null || dadosDano) {
+            apresentouAnimacao = dialogoAtaqueArsenal.open;
+            if (apresentouAnimacao) dialogoAtaqueArsenal.close();
+            const animacao = rolagemIniciarLocal(ref, { ...registro,
+                expressao: dadosDano?.formula || '1d100', dados: dadosDano?.dados || [dado]
+            }, fichaId);
+            await rolagemConfirmarNoServidor(animacao, registrar);
+            if (apresentouAnimacao) ataqueArsenalPendente = null;
+        } else {
+            await registrar();
+            if (usuarioAtual !== autor || fichaAtualId !== fichaId) return;
+            if (dialogoAtaqueArsenal.open) dialogoAtaqueArsenal.close();
+            statusArsenal.textContent = 'Tiro de Cobertura registrado no histórico da ficha.';
+        }
     } catch (erro) {
+        if (usuarioAtual !== autor || fichaAtualId !== fichaId) return;
+        if (apresentouAnimacao && ataqueArsenalPendente && !dialogoAtaqueArsenal.open) dialogoAtaqueArsenal.showModal();
         retorno.textContent = erro.message || 'Não foi possível rolar os dados.';
-        if (opcoes.dano) botaoOrigem?.focus();
+        if (opcoes.dano && !dialogoAtaqueArsenal.open) botaoOrigem?.focus();
     } finally {
         executandoAtaqueArsenal = confirmar.disabled = false;
         atualizarBotoesAtaqueArsenal();
@@ -9112,6 +9183,7 @@ dialogoAtaqueArsenal.addEventListener('cancel', evento => {
     if (executandoAtaqueArsenal) evento.preventDefault();
 });
 dialogoAtaqueArsenal.addEventListener('close', () => {
+    if (dialogoAtaqueArsenal.open || (executandoAtaqueArsenal && ataqueArsenalPendente?.modo !== 'cobertura')) return;
     ataqueArsenalPendente?.botao.focus();
     ataqueArsenalPendente = null;
 });
