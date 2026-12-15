@@ -163,7 +163,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             dado.sombra.scale.setScalar(dado.escala * (1 + alturaRelativa * 0.26));
             dado.sombra.material.opacity = 0.68 / (1 + alturaRelativa * 1.3);
             dado.numeros.visible = !parou;
-            dado.resultado.visible = parou;
+            dado.resultado.visible = parou && !alvo.classList.contains('rolagem-aguardando-confirmacao');
         }
         renderer.render(cena, camara);
         alvo.classList.toggle('rolagem-em-movimento', emMovimento);
@@ -208,7 +208,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         alvo.addEventListener('scroll', rolarMesa, { passive: true });
         window.addEventListener('resize', redimensionar);
         canvas.addEventListener('webglcontextlost', contextoPerdido);
-        return { liberar };
+        return { liberar, atualizar: desenhar };
     } catch (erro) {
         liberar();
         throw erro;
