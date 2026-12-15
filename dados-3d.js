@@ -158,28 +158,21 @@ function geometriaDoCorpo(THREE, faces, cores, texturizado) {
     return geometria;
 }
 
-let atlasDosNumeros;
-
 function criarTexturaDosNumeros(THREE) {
-    if (atlasDosNumeros) return atlasDosNumeros;
     const numeros = [...Array.from({ length: 21 }, (_, i) => String(i)),
         '00', '20', '30', '40', '50', '60', '70', '80', '90'];
     const tamanho = 128;
     const atlas = document.createElement('canvas');
-    const colunas = 8;
-    const linhas = 4;
-    const resolucao = 2;
-    atlas.width = colunas * tamanho * resolucao;
-    atlas.height = linhas * tamanho * resolucao;
+    atlas.width = 8 * tamanho;
+    atlas.height = 4 * tamanho;
     const pincel = atlas.getContext('2d');
-    pincel.scale(resolucao, resolucao);
     pincel.font = '800 100px Arial, sans-serif';
     pincel.fillStyle = '#ffffff';
 
     const coordenadas = new Map();
     for (const [indice, numero] of numeros.entries()) {
-        const x = (indice % colunas) * tamanho;
-        const y = Math.floor(indice / colunas) * tamanho;
+        const x = (indice % 8) * tamanho;
+        const y = Math.floor(indice / 8) * tamanho;
         const medidas = pincel.measureText(numero);
         const largura = medidas.actualBoundingBoxLeft + medidas.actualBoundingBoxRight;
         const altura = medidas.actualBoundingBoxAscent + medidas.actualBoundingBoxDescent;
@@ -192,13 +185,12 @@ function criarTexturaDosNumeros(THREE) {
             linhaBase - (marcado ? 6 : 0));
         pincel.restore();
         if (marcado) pincel.fillRect(x + 28, y + 116, 72, 6);
-        coordenadas.set(numero, [x / (colunas * tamanho), 1 - (y + tamanho) / (linhas * tamanho)]);
+        coordenadas.set(numero, [x / atlas.width, 1 - (y + tamanho) / atlas.height]);
     }
 
     const textura = new THREE.CanvasTexture(atlas);
     textura.colorSpace = THREE.SRGBColorSpace;
-    atlasDosNumeros = { textura, coordenadas };
-    return atlasDosNumeros;
+    return { textura, coordenadas };
 }
 
 function marcasDoDado(faces, lados) {
@@ -338,10 +330,6 @@ function pontosDeApoio(THREE, geometria) {
     return [...pontos.values()];
 }
 
-export function prepararNumeros3D(THREE) {
-    criarTexturaDosNumeros(THREE);
-}
-
 export function montarDados3D(THREE, elementos, temaId) {
     const { textura, coordenadas } = criarTexturaDosNumeros(THREE);
     const estilos = new Map();
@@ -431,6 +419,7 @@ export function montarDados3D(THREE, elementos, temaId) {
                 estilo.pinturaDasOutrasFaces.dispose();
                 estilo.pintura.dispose();
             }
+            textura.dispose();
         }
     };
 }

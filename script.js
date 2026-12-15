@@ -7230,10 +7230,8 @@ let rolagensPrivadas = new Map();
 let rolagensDoRadio = new Map();
 let rolagemUnsubscribers = [];
 let rolagemAnimacaoAtual = null;
-let rolagemHistoricoPendente = false;
 const rolagensAnimadas = new Set();
 let rolagemThreePromise = null;
-let rolagemModulos3D = null;
 let rolagemThreeAtivo = null;
 let rolagemAtributoPendente = null;
 
@@ -7528,69 +7526,56 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
 function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
-        import('./dados-3d.js?v=mesa-responsiva'),
-        import('./mesa-dados-3d.js?v=mesa-responsiva')
-    ]).then(modulos => (rolagemModulos3D = modulos)).catch(erro => {
+        import('./dados-3d.js?v=rolagem-3d-restaurada'),
+        import('./mesa-dados-3d.js?v=rolagem-3d-restaurada')
+    ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
     });
     return rolagemThreePromise;
 }
 
-function rolagemAquecerDados3D() {
-    void rolagemCarregarModulos3D().then(([THREE, modelos, mesa]) => {
-        window.requestIdleCallback?.(() => {
-            if (rolagemAnimacaoAtual) return;
-            try {
-                mesa.prepararRendererDaMesa(THREE);
-                modelos.prepararNumeros3D(THREE);
-            } catch {
-                // Se WebGL não estiver disponível, a rolagem usa os dados visuais leves.
-            }
-        });
-    }).catch(() => {});
+function rolagemMarcarPreparo(alvo, preparando) {
+    alvo.classList.toggle('rolagem-preparando-3d', preparando);
+    if (preparando) alvo.setAttribute('aria-busy', 'true');
+    else alvo.removeAttribute('aria-busy');
 }
 
-if (window.requestIdleCallback) window.requestIdleCallback(rolagemAquecerDados3D);
-else window.addEventListener('load', rolagemAquecerDados3D, { once: true });
-
-function rolagemAtivarDados3D(alvo, animacao) {
-    const iniciar = () => {
-        if (rolagemAnimacaoAtual !== animacao) return;
-        let modelos;
-        let mesa;
-        const limpar = () => {
-            mesa?.liberar();
-            modelos?.liberar();
-            alvo.classList.remove('rolagem-com-3d', 'rolagem-em-movimento');
-        };
-
-        try {
-            const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = rolagemModulos3D;
-            const dados = [...alvo.querySelectorAll('.dado-animado')];
-            if (!dados.length) return;
-            modelos = montarDados3D(THREE, dados);
-            if (modelos.objetos.length !== dados.length) {
-                limpar();
-                return;
-            }
-            mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D);
-            rolagemThreeAtivo = { limpar };
-        } catch (erro) {
-            limpar();
-            console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
-        }
+async function rolagemAtivarDados3D(alvo, animacao) {
+    let modelos;
+    let mesa;
+    let limiteDeEspera;
+    const limpar = () => {
+        mesa?.liberar();
+        modelos?.liberar();
+        alvo.classList.remove('rolagem-com-3d', 'rolagem-em-movimento');
     };
 
-    // Deixe o navegador pintar a mesa antes de montar a cena.
-    const depoisDeMostrarAMesa = () => requestAnimationFrame(() => requestAnimationFrame(iniciar));
-    if (rolagemModulos3D) depoisDeMostrarAMesa();
-    else {
-        const abertura = performance.now();
-        void rolagemCarregarModulos3D().then(() => {
-            // Depois que a animação leve já começou, deixe-a terminar.
-            if (performance.now() - abertura < 180) depoisDeMostrarAMesa();
-        }).catch(() => {});
+    try {
+        const limite = new Promise(resolve => {
+            limiteDeEspera = setTimeout(resolve, 2200, null);
+        });
+        const modulos = await Promise.race([rolagemCarregarModulos3D(), limite]);
+        if (rolagemAnimacaoAtual !== animacao || !modulos) return;
+        const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = modulos;
+
+        const dados = [...alvo.querySelectorAll('.dado-animado')];
+        if (!dados.length) return;
+        modelos = montarDados3D(THREE, dados);
+        if (modelos.objetos.length !== dados.length) {
+            limpar();
+            return;
+        }
+
+        mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D);
+        rolagemThreeAtivo = { limpar };
+    } catch (erro) {
+        if (rolagemAnimacaoAtual !== animacao) return;
+        limpar();
+        console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
+    } finally {
+        clearTimeout(limiteDeEspera);
+        if (rolagemAnimacaoAtual === animacao) rolagemMarcarPreparo(alvo, false);
     }
 }
 
@@ -7614,6 +7599,7 @@ function rolagemMostrarAnimacao(rolagem) {
     rolagemLimparDados3D();
     const animacao = Symbol(rolagem.id);
     rolagemAnimacaoAtual = animacao;
+    rolagemMarcarPreparo(palco, true);
 
     titulo.textContent = `${rolagem.remetenteNome || 'Jogador'} está rolando os dados`;
 
@@ -7682,7 +7668,7 @@ function rolagemMostrarAnimacao(rolagem) {
     }
 
     overlay.classList.remove('hidden');
-    rolagemAtivarDados3D(palco, animacao);
+    void rolagemAtivarDados3D(palco, animacao);
     tocarSomDado();
 }
 
@@ -7693,7 +7679,8 @@ function rolagemOcultarAnimacao() {
 
     rolagemLimparDados3D();
     rolagemAnimacaoAtual = null;
-    if (rolagemHistoricoPendente) rolagemRenderizarHistoricos();
+    const palco = document.getElementById('rolagem-dados-animacao');
+    if (palco) rolagemMarcarPreparo(palco, false);
 }
 
 function rolagemFecharAnimacao() {
@@ -7708,15 +7695,6 @@ function rolagemAtualizarLista() {
         ...rolagensPrivadas
     ]);
 
-    if (rolagemAnimacaoAtual) {
-        rolagemHistoricoPendente = true;
-        return;
-    }
-    rolagemRenderizarHistoricos();
-}
-
-function rolagemRenderizarHistoricos() {
-    rolagemHistoricoPendente = false;
     const lista = [...rolagensRecebidas.values()].sort((a, b) => {
         const dataA = a.criadoEm?.toMillis?.() || a.criadoEmMs || 0;
         const dataB = b.criadoEm?.toMillis?.() || b.criadoEmMs || 0;
@@ -7925,19 +7903,28 @@ function rolagemIniciarListener() {
         const unsubscribe = onSnapshot(
             collection(db, 'rolagens'),
             snapshot => {
-                for (const mudanca of snapshot.docChanges()) {
-                    const id = mudanca.doc.id;
-                    if (mudanca.type === 'removed') {
-                        rolagensPublicas.delete(id);
-                        continue;
-                    }
-                    const rolagem = { id, ...mudanca.doc.data() };
-                    rolagensPublicas.set(id, rolagem);
-                    if (!primeiraLeitura && mudanca.type === 'added' && !rolagem.fechada) {
-                        rolagemMostrarAnimacao(rolagem);
-                    }
+                snapshot.forEach(documento => {
+                    const rolagem = { id: documento.id, ...documento.data() };
+                    rolagensPublicas.set(documento.id, rolagem);
+                });
+
+                if (primeiraLeitura) {
+                    primeiraLeitura = false;
+                } else {
+                    snapshot.docChanges().forEach(mudanca => {
+                        const rolagem = {
+                            id: mudanca.doc.id,
+                            ...mudanca.doc.data()
+                        };
+
+                        if (mudanca.type === 'added' && !rolagem.fechada) {
+                            rolagemMostrarAnimacao(rolagem);
+                        }
+
+
+                    });
                 }
-                primeiraLeitura = false;
+
                 rolagemAtualizarLista();
             },
             erro => console.error('Erro ao receber rolagens:', erro)
@@ -8312,23 +8299,17 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
     return { ...registro, dados: [dado], total: dado, expressao, detalheCalculo };
 }
 
-async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = null, aoIniciar) {
+async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = null) {
     const colecao = collection(db, 'rolagens');
     const dadosRef = fichaId ? doc(db, 'fichas', fichaId) : commEhMestre() ? dadosMestreRef : null;
     if (destinatarios.length > 499) throw new Error('Selecione até 499 jogadores por rolagem.');
-    const ref = doc(colecao);
-    const horario = Date.now();
-    if (!contexto && aoIniciar) {
-        const perfil = fichaId ? fichaRemotaAoVivo?.temaDados
-            : dadosRef ? fichasParaPersonalizar.get(ID_DADOS_MESTRE) : null;
-        const temaDados = normalizarPerfilDados(perfil);
-        aoIniciar({ ...registro, id: ref.id, criadoEmMs: horario, temaDados });
+    if (!dadosRef && !destinatarios.length) {
+        const refCriada = await addDoc(colecao, registro);
+        return { id: refCriada.id, ...registro };
     }
 
-    if (!dadosRef && !destinatarios.length) {
-        await setDoc(ref, registro);
-        return { id: ref.id, ...registro };
-    }
+    const ref = doc(colecao);
+    const horario = Date.now();
     const gravar = async (lote, temaDados = TEMA_DADOS_PADRAO, resultado = registro) => {
         const dados = temaDados === TEMA_DADOS_PADRAO ? resultado : { ...resultado, fichaId, temaDados };
         lote.set(ref, dados);
@@ -8348,13 +8329,7 @@ async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = n
     if (dadosRef) {
         // Registra o perfil selecionado no momento da jogada.
         return runTransaction(db, async transacao => {
-            const tipoInspiracao = contexto?.ataque ? 'tatica' : contexto?.tipo === 'atributo' ? 'tecnica' : '';
-            const refInspiracao = !contexto?.arsenal && tipoInspiracao && fichaId &&
-                modoAcesso !== 'convidado-visualizar' && !fichaBloqueada
-                ? doc(dadosRef, 'inspiracoes', tipoInspiracao) : null;
-            const [preferencias, inspiracao] = await Promise.all([
-                transacao.get(dadosRef), refInspiracao && transacao.get(refInspiracao)
-            ]);
+            const preferencias = await transacao.get(dadosRef);
             const ficha = preferencias.data();
             if (contexto?.arsenal) {
                 if (usuarioAtual?.uid !== registro.remetenteUid || fichaAtualId !== fichaId) throw new Error('A ficha ativa mudou.');
@@ -8362,26 +8337,30 @@ async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = n
                 return jogada ? gravar(transacao, normalizarPerfilDados(ficha.temaDados), jogada) : null;
             }
             const resultado = { ...registro };
-            if (inspiracao?.exists() && (!ficha?.edicaoBloqueada || commEhMestre())) {
-                const dado = resultado.dados[0];
-                if (tipoInspiracao === 'tecnica') {
-                    const reducao = Math.max(5, contexto.reducao);
-                    const alvo = contexto.dificuldade - reducao;
-                    const sucesso = dado !== 1 && resultado.total >= alvo ? 'SUCESSO' : 'FALHA';
-                    resultado.expressao = resultado.expressao.replace(/(SUCESSO|FALHA)$/, sucesso);
-                    resultado.detalheCalculo += ' · Inspiração Técnica usada · Dificuldade final ' + alvo;
-                } else {
-                    const bonus = contexto.bonus + 5;
-                    const chance = Math.max(0, Math.min(100, Math.floor(contexto.calculo.final) + bonus));
-                    const sucesso = dado <= chance ? 'SUCESSO' : 'FALHA';
-                    const base = contexto.calculo.final.toLocaleString('pt-BR', { useGrouping: false });
-                    const extra = bonus ? (bonus > 0 ? '+' : '') + bonus : '';
-                    resultado.expressao = `${contexto.nome} ${base}%${extra}=${chance} ${sucesso} 1d100`;
-                    resultado.detalheCalculo += ' · Inspiração Tática na estimativa · Chance final ' + chance + '%';
-                }
-                if (tipoInspiracao === 'tecnica') {
-                    transacao.delete(refInspiracao);
-                    auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo]);
+            const tipoInspiracao = contexto?.ataque ? 'tatica' : contexto?.tipo === 'atributo' ? 'tecnica' : '';
+            if (tipoInspiracao && fichaId && modoAcesso !== 'convidado-visualizar' && !fichaBloqueada) {
+                const refInspiracao = doc(dadosRef, 'inspiracoes', tipoInspiracao);
+                if ((await transacao.get(refInspiracao)).exists() && (!ficha?.edicaoBloqueada || commEhMestre())) {
+                    const dado = resultado.dados[0];
+                    if (tipoInspiracao === 'tecnica') {
+                        const reducao = Math.max(5, contexto.reducao);
+                        const alvo = contexto.dificuldade - reducao;
+                        const sucesso = dado !== 1 && resultado.total >= alvo ? 'SUCESSO' : 'FALHA';
+                        resultado.expressao = resultado.expressao.replace(/(SUCESSO|FALHA)$/, sucesso);
+                        resultado.detalheCalculo += ' · Inspiração Técnica usada · Dificuldade final ' + alvo;
+                    } else {
+                        const bonus = contexto.bonus + 5;
+                        const chance = Math.max(0, Math.min(100, Math.floor(contexto.calculo.final) + bonus));
+                        const sucesso = dado <= chance ? 'SUCESSO' : 'FALHA';
+                        const base = contexto.calculo.final.toLocaleString('pt-BR', { useGrouping: false });
+                        const extra = bonus ? (bonus > 0 ? '+' : '') + bonus : '';
+                        resultado.expressao = `${contexto.nome} ${base}%${extra}=${chance} ${sucesso} 1d100`;
+                        resultado.detalheCalculo += ' · Inspiração Tática na estimativa · Chance final ' + chance + '%';
+                    }
+                    if (tipoInspiracao === 'tecnica') {
+                        transacao.delete(refInspiracao);
+                        auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo]);
+                    }
                 }
             }
             if (contexto?.atributoId === 'esquiva') {
@@ -8538,7 +8517,6 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
     botao.disabled = true;
     botao.textContent = 'ROLANDO...';
 
-    let idEmExibicao;
     try {
         if (cliqueFichaEmCurso) cliqueFichaEmCurso.somExistente = true;
 
@@ -8560,10 +8538,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         const areaFichaVisivel = !document.getElementById('area-ficha').classList.contains('hidden');
         const fichaId = areaFichaVisivel && ['dono', 'mestre', 'convidado-editar', 'convidado-visualizar'].includes(modoAcesso)
             ? fichaAtualId : null;
-        const rolagem = await gravarRolagem(registro, fichaId, destinatarios, contextoAtributo, previa => {
-            idEmExibicao = previa.id;
-            rolagemMostrarAnimacao(previa);
-        });
+        const rolagem = await gravarRolagem(registro, fichaId, destinatarios, contextoAtributo);
         if (usuarioAtual?.uid === registro.remetenteUid) rolagemMostrarAnimacao(rolagem);
 
         if (formulaSobrescrita === null) {
@@ -8573,9 +8548,8 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         return true;
 
     } catch (erro) {
-        if (idEmExibicao && rolagemAnimacaoAtual?.description === idEmExibicao) rolagemOcultarAnimacao();
         console.error('Erro ao executar rolagem:', erro);
-        alert(`Não foi possível registrar a rolagem: ${erro.message}`);
+        alert(`Não foi possível realizar a rolagem: ${erro.message}`);
         return false;
     } finally {
         botao.disabled = false;
