@@ -8693,7 +8693,7 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
     painel.className = 'arma-ataque';
     painel.innerHTML = `
         <div class="arma-ataque-acoes">
-            <button type="button" class="btn-verde" data-ataque-rolar><span class="arma-dado-percentual">D100</span> Rolar ataque</button>
+            <button type="button" class="btn-verde" data-ataque-rolar><img class="arma-dado-percentual" src="dado-percentual-3d.png" alt="D100" width="26" height="25"> Rolar ataque</button>
             <button type="button" class="btn-metal" data-ataque-configurar>Configurar ataque</button>
             <button type="button" class="btn-metal" data-ataque-rajada></button>
             <button type="button" class="btn-metal" data-ataque-cobertura></button>
