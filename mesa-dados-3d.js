@@ -4,7 +4,7 @@ import { prepararLancamento, avancarLancamento } from './fisica-dados.js?v=mesa-
 const TEMPO_DE_LANCAMENTO = 1320;
 let rendererDaMesa;
 
-function obterRenderer(THREE) {
+export function prepararRendererDaMesa(THREE) {
     if (!rendererDaMesa || rendererDaMesa.getContext().isContextLost()) {
         rendererDaMesa?.dispose();
         rendererDaMesa = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -29,7 +29,7 @@ function texturaDaSombra(THREE) {
 
 export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     const mesaAmpla = getComputedStyle(alvo).getPropertyValue('--mesa-ampla').trim() === '1';
-    const renderer = obterRenderer(THREE);
+    const renderer = prepararRendererDaMesa(THREE);
     const densidade = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1));
     const limitePixels = mesaAmpla ? 3_600_000 : 2_300_000;
     const gl = renderer.getContext();

@@ -338,6 +338,10 @@ function pontosDeApoio(THREE, geometria) {
     return [...pontos.values()];
 }
 
+export function prepararNumeros3D(THREE) {
+    criarTexturaDosNumeros(THREE);
+}
+
 export function montarDados3D(THREE, elementos, temaId) {
     const { textura, coordenadas } = criarTexturaDosNumeros(THREE);
     const estilos = new Map();

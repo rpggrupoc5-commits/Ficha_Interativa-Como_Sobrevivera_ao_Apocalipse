@@ -7538,7 +7538,17 @@ function rolagemCarregarModulos3D() {
 }
 
 function rolagemAquecerDados3D() {
-    void rolagemCarregarModulos3D().catch(() => {});
+    void rolagemCarregarModulos3D().then(([THREE, modelos, mesa]) => {
+        window.requestIdleCallback?.(() => {
+            if (rolagemAnimacaoAtual) return;
+            try {
+                mesa.prepararRendererDaMesa(THREE);
+                modelos.prepararNumeros3D(THREE);
+            } catch {
+                // Se WebGL não estiver disponível, a rolagem usa os dados visuais leves.
+            }
+        });
+    }).catch(() => {});
 }
 
 if (window.requestIdleCallback) window.requestIdleCallback(rolagemAquecerDados3D);
@@ -7572,12 +7582,14 @@ function rolagemAtivarDados3D(alvo, animacao) {
         }
     };
 
-    if (rolagemModulos3D) requestAnimationFrame(iniciar);
+    // Deixe o navegador pintar a mesa antes de montar a cena.
+    const depoisDeMostrarAMesa = () => requestAnimationFrame(() => requestAnimationFrame(iniciar));
+    if (rolagemModulos3D) depoisDeMostrarAMesa();
     else {
         const abertura = performance.now();
         void rolagemCarregarModulos3D().then(() => {
             // Depois que a animação leve já começou, deixe-a terminar.
-            if (performance.now() - abertura < 180) requestAnimationFrame(iniciar);
+            if (performance.now() - abertura < 180) depoisDeMostrarAMesa();
         }).catch(() => {});
     }
 }
