@@ -30,10 +30,9 @@
     outline: 2px solid #7c2c21;
     outline-offset: 2px;
 }
-.arma-ficha-detalhes > .arma-ataque { margin-top: .35rem; }
-
-.arma-ataque {
-    margin-top: .65rem;
+.arma-ataque { margin-top: .55rem; }
+.arma-ataque-informacoes {
+    margin-top: .35rem;
     padding: .75rem;
     border: 1px solid #74694d;
     border-radius: .5rem;
@@ -63,7 +62,7 @@
 .arma-ataque p { margin: .35rem 0 0; }
 .arma-ataque p:empty, .arma-ataque small:empty, .arma-ataque-aviso:empty { display: none; }
 .arma-ataque-aviso { color: #ffdb9c; }
-.arma-ataque-acoes { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .55rem; }
+.arma-ataque-acoes { display: flex; flex-wrap: wrap; gap: .45rem; }
 .arma-ataque-acoes button {
     min-height: 42px;
     flex: 1 1 9rem;

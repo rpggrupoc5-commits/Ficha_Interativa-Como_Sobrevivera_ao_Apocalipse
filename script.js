@@ -256,14 +256,7 @@ function renderizarArmasFicha() {
             card.appendChild(faixaMunicao);
         }
 
-        const areaDetalhes = document.createElement('details');
-        areaDetalhes.className = 'arma-ficha-detalhes';
-        areaDetalhes.open = detalhesAbertos.has(arma.id);
-        const acionador = document.createElement('summary');
-        acionador.textContent = 'Detalhes e ações';
-        acionador.setAttribute('aria-label', 'Detalhes e ações de ' + (arma.nome || 'arma sem nome'));
-        areaDetalhes.append(acionador, criarAreaAtaqueArsenal(arma));
-        card.appendChild(areaDetalhes);
+        card.appendChild(criarAreaAtaqueArsenal(arma, detalhesAbertos.has(arma.id)));
         lista.appendChild(card);
     });
     atualizarBotoesAtaqueArsenal();
@@ -8695,21 +8688,10 @@ function textoTreinamentoArsenal(perfil) {
     return 'Treinado' + (perfil.ajuste ? ' (+' + perfil.ajuste + '%)' : '');
 }
 
-function criarAreaAtaqueArsenal(arma) {
+function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
     const painel = document.createElement('section');
     painel.className = 'arma-ataque';
     painel.innerHTML = `
-        <div class="arma-ataque-resumo">
-            <strong data-ataque-chance></strong>
-            <div><b data-ataque-familia></b><small data-ataque-calculo></small></div>
-        </div>
-        <p data-ataque-formula></p>
-        <p data-ataque-custos></p>
-        <p data-ataque-turno></p>
-        <p data-ataque-reserva></p>
-        <p data-ataque-ultimo></p>
-        <p data-ataque-cobertura-info></p>
-        <p class="arma-ataque-aviso" data-ataque-aviso></p>
         <div class="arma-ataque-acoes">
             <button type="button" class="btn-verde" data-ataque-rolar><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> Rolar ataque</button>
             <button type="button" class="btn-metal" data-ataque-configurar>Configurar ataque</button>
@@ -8717,7 +8699,26 @@ function criarAreaAtaqueArsenal(arma) {
             <button type="button" class="btn-metal" data-ataque-cobertura></button>
             <button type="button" class="btn-verde" data-ataque-recarregar>Recarregar</button>
             <button type="button" class="btn-metal" data-ataque-dano>Rolar dano</button>
-        </div>`;
+        </div>
+        <details class="arma-ficha-detalhes">
+            <summary>Detalhes da arma</summary>
+            <div class="arma-ataque-informacoes">
+                <div class="arma-ataque-resumo">
+                    <strong data-ataque-chance></strong>
+                    <div><b data-ataque-familia></b><small data-ataque-calculo></small></div>
+                </div>
+                <p data-ataque-formula></p>
+                <p data-ataque-custos></p>
+                <p data-ataque-turno></p>
+                <p data-ataque-reserva></p>
+                <p data-ataque-ultimo></p>
+                <p data-ataque-cobertura-info></p>
+                <p class="arma-ataque-aviso" data-ataque-aviso></p>
+            </div>
+        </details>`;
+    const detalhes = painel.querySelector('.arma-ficha-detalhes');
+    detalhes.open = detalhesAbertos;
+    detalhes.querySelector('summary').setAttribute('aria-label', 'Detalhes de ' + (arma.nome || 'arma sem nome'));
     painel.querySelector('[data-ataque-formula]').textContent = arma.dano ? 'Dano · ' + arma.dano : '';
     painel.querySelector('[data-ataque-configurar]').onclick = () => abrirModalArmaFicha(arma.id, true);
     painel.querySelector('[data-ataque-rolar]').onclick = evento => abrirAtaqueArsenal(arma.id, evento.currentTarget);
