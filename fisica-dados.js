@@ -1,5 +1,6 @@
 const PASSO_MS = 8;
 const PASSO_S = PASSO_MS / 1000;
+const REBOTES = [[0.25, 0.48, 0.32], [0.48, 0.63, 0.12], [0.63, 0.73, 0.04]];
 
 export function progressoDoDado(dado, tempo) {
     return Math.min(1, Math.max(0, (tempo - dado.atraso) / dado.duracao));
@@ -11,7 +12,7 @@ function alturaDoSalto(progresso) {
         return (1 - queda) * (0.85 + 1.55 * queda);
     }
 
-    for (const [inicio, fim, altura] of [[0.25, 0.48, 0.32], [0.48, 0.63, 0.12], [0.63, 0.73, 0.04]]) {
+    for (const [inicio, fim, altura] of REBOTES) {
         if (progresso < fim) {
             const salto = (progresso - inicio) / (fim - inicio);
             return 4 * altura * salto * (1 - salto);
@@ -137,12 +138,15 @@ export function avancarLancamento(lancamento, tempo) {
             rebaterNasBordas(dado, limites);
         }
 
-        for (let i = 0; i < dados.length; i += 1) {
-            const a = dados[i];
-            if (!a.entrou) continue;
-            for (let j = i + 1; j < dados.length; j += 1) {
-                const b = dados[j];
-                if (b.entrou && (a.parouEm === null || b.parouEm === null)) resolverImpacto(a, b);
+        // Em rolagens grandes, cada dado mantém o giro e os rebotes da mesa sem testar todos os pares.
+        if (dados.length <= 20) {
+            for (let i = 0; i < dados.length; i += 1) {
+                const a = dados[i];
+                if (!a.entrou) continue;
+                for (let j = i + 1; j < dados.length; j += 1) {
+                    const b = dados[j];
+                    if (b.entrou && (a.parouEm === null || b.parouEm === null)) resolverImpacto(a, b);
+                }
             }
         }
 

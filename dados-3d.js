@@ -158,7 +158,10 @@ function geometriaDoCorpo(THREE, faces, cores, texturizado) {
     return geometria;
 }
 
+let atlasDosNumeros;
+
 function criarTexturaDosNumeros(THREE) {
+    if (atlasDosNumeros) return atlasDosNumeros;
     const numeros = [...Array.from({ length: 21 }, (_, i) => String(i)),
         '00', '20', '30', '40', '50', '60', '70', '80', '90'];
     const tamanho = 128;
@@ -194,7 +197,8 @@ function criarTexturaDosNumeros(THREE) {
 
     const textura = new THREE.CanvasTexture(atlas);
     textura.colorSpace = THREE.SRGBColorSpace;
-    return { textura, coordenadas };
+    atlasDosNumeros = { textura, coordenadas };
+    return atlasDosNumeros;
 }
 
 function marcasDoDado(faces, lados) {
@@ -334,6 +338,10 @@ function pontosDeApoio(THREE, geometria) {
     return [...pontos.values()];
 }
 
+export function prepararNumeros3D(THREE) {
+    criarTexturaDosNumeros(THREE);
+}
+
 export function montarDados3D(THREE, elementos, temaId) {
     const { textura, coordenadas } = criarTexturaDosNumeros(THREE);
     const estilos = new Map();
@@ -423,7 +431,6 @@ export function montarDados3D(THREE, elementos, temaId) {
                 estilo.pinturaDasOutrasFaces.dispose();
                 estilo.pintura.dispose();
             }
-            textura.dispose();
         }
     };
 }
