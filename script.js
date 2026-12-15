@@ -1344,8 +1344,9 @@ function renderizarAjustesSaude() {
                 ': ' + formatarCalculoSaude(calculo, atributoSaudePercentual(id));
             return [resumo, ...efeitos];
         });
-        aviso.replaceChildren(...partes);
+        aviso.querySelector('.ajustes-saude-conteudo').replaceChildren(...partes);
         aviso.hidden = partes.length === 0;
+        if (aviso.hidden) aviso.open = false;
     }
 }
 
