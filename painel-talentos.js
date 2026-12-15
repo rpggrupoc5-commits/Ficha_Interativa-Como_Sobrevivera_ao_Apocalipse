@@ -186,7 +186,7 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar, editarManua
         input.addEventListener('input', aoEditar);
         const remover = document.createElement('button');
         remover.type = 'button';
-        remover.className = 'btn-metal talentos-remover-manual';
+        remover.className = 'btn-perigo talentos-remover-manual';
         remover.textContent = '×';
         remover.disabled = adicionar.disabled;
         remover.onclick = () => {
@@ -238,7 +238,7 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar, editarManua
                 descricao.append(titulo, meta);
                 const remover = document.createElement('button');
                 remover.type = 'button';
-                remover.className = 'btn-metal rounded px-2';
+                remover.className = 'btn-perigo rounded px-2';
                 remover.textContent = 'Remover';
                 remover.disabled = !podeRemover;
                 remover.setAttribute('aria-label', 'Remover ' + nome);
@@ -248,7 +248,7 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar, editarManua
                     const editar = document.createElement('button');
                     editar.type = 'button';
                     editar.textContent = 'Editar';
-                    editar.className = remover.className;
+                    editar.className = 'btn-metal rounded px-2';
                     editar.disabled = !podeRemover;
                     editar.onclick = () => editarManual(manual);
                     registro.append(editar);
@@ -299,7 +299,7 @@ export function configurarEditorTalentoManual(dialogo, atributos, salvar) {
         pontos.setAttribute('aria-label', 'Bônus ou penalidade');
         const remover = document.createElement('button');
         remover.type = 'button';
-        remover.className = 'btn-metal';
+        remover.className = 'btn-perigo';
         remover.textContent = '×';
         remover.setAttribute('aria-label', 'Remover efeito');
         remover.onclick = () => linha.remove();

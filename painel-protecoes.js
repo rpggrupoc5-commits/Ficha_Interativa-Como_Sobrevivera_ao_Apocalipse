@@ -60,10 +60,10 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
     let ocupado = false;
     const destinosSelecionados = new Map();
 
-    function botao(texto, callback) {
+    function botao(texto, callback, variante) {
         const controle = document.createElement('button');
         controle.type = 'button';
-        controle.className = 'btn-metal rounded px-3 py-2';
+        controle.className = variante + ' rounded px-3 py-2';
         controle.textContent = texto;
         controle.onclick = callback;
         return controle;
@@ -139,18 +139,17 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         const acoes = document.createElement('div');
         acoes.className = 'protecao-acoes';
         if (dados.editavel && protecao.equipada) {
-            const rolar = botao('Rolar Defesa', () => void rolarDefesa(item.id, retorno));
-            rolar.className = 'btn-verde rounded px-3 py-2';
+            const rolar = botao('Rolar Defesa', () => void rolarDefesa(item.id, retorno), 'btn-verde');
             rolar.setAttribute('aria-label', 'Rolar Defesa com ' + item.nome);
             rolar.title = 'Rola o D100 sem aplicar dano.';
             rolar.disabled = ocupado || protecao.pp <= 0;
             acoes.append(rolar);
-            const remover = botao('Desequipar', () => void executar(() => desequipar(item.id)));
+            const remover = botao('Desequipar', () => void executar(() => desequipar(item.id)), 'btn-perigo');
             remover.disabled = ocupado;
             acoes.append(remover);
         }
         if (dados.editavel && protecao.pp < item.pp_max) {
-            const consertar = botao('Restaurar PP', () => void executar(() => reparar(item.id)));
+            const consertar = botao('Restaurar PP', () => void executar(() => reparar(item.id)), 'btn-verde');
             consertar.disabled = ocupado;
             acoes.append(consertar);
         }
@@ -175,7 +174,7 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
                 const escolhido = seletor.value;
                 if (!escolhido) return;
                 void executar(() => mover(item.id, escolhido));
-            });
+            }, 'btn-verde');
             colocar.disabled = seletor.disabled || !seletor.value;
             seletor.onchange = () => {
                 destinosSelecionados.set(item.id, seletor.value);
