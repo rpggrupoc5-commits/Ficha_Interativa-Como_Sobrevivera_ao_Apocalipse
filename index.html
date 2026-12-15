@@ -1881,7 +1881,7 @@
         .arma-modal-card input,.arma-modal-card select{width:100%;min-width:0;border:1px solid #80613d;border-radius:6px;background:#fff9ed;color:#24170d;padding:9px 10px;font-size:16px;}
         .arma-modal-card label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:800;color:#4a321f;}
         .arma-modal-acoes{position:sticky;bottom:0;background:linear-gradient(transparent,#e5d0ac 24%);padding-top:14px;}
-        @media(max-width:640px){.arma-modal{padding:10px;}.arma-modal-card{max-height:94dvh;border-radius:10px;}.arma-modal-card input,.arma-modal-card select{font-size:16px;}.armas-lista{max-height:280px;}}
+        @media(max-width:640px){.arma-modal{padding:10px;}.arma-modal-card{max-height:94dvh;border-radius:10px;}.arma-modal-card input,.arma-modal-card select{font-size:16px;}}
 
         /* Central do Mestre */
         #dashboard-mestre .gm-dashboard-shell {
@@ -2276,7 +2276,7 @@
         #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c !important; text-shadow: 0 0 .45rem #ffc83d !important; }
         .radio-vivo-estrela:focus-visible { outline: 2px solid #ffd65c; outline-offset: -2px; }
     </style>
-    <link rel="stylesheet" href="ataque-arsenal.css?v=revisao-combate">
+    <link rel="stylesheet" href="ataque-arsenal.css?v=layout-mobile">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
     <link rel="stylesheet" href="central-mestre.css?v=atalhos-quatro-colunas">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
@@ -3541,7 +3541,7 @@
             </main>
             <div id="modal-arma-ficha" class="arma-modal hidden" role="dialog" aria-modal="true" aria-labelledby="arma-modal-titulo">
                 <div class="absolute inset-0" data-fecha-modal-arma aria-hidden="true"></div>
-                <div class="arma-modal-card p-4 md:p-6">
+                <div class="arma-modal-card p-4 md:p-6" tabindex="-1">
                     <div class="flex items-center justify-between gap-3 border-b-2 border-[#80613d] pb-3 mb-4">
                         <div><p class="text-xs font-bold uppercase tracking-[.2em] text-[#80613d]">Equipamento do sobrevivente</p><h2 id="arma-modal-titulo" class="fonte-titulo text-2xl md:text-3xl text-[#24170d]">ADICIONAR ARMA</h2></div>
                         <button type="button" data-fecha-modal-arma class="botao-fechar" aria-label="Fechar editor de arma" title="Fechar editor de arma"></button>
@@ -3742,7 +3742,7 @@
     <dialog id="ataque-arsenal-dialogo" aria-labelledby="ataque-arsenal-titulo">
         <form>
             <p class="ataque-arsenal-legenda"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> <span id="ataque-arsenal-modo">Ataque do Arsenal · D100</span></p>
-            <h2 id="ataque-arsenal-titulo" class="fonte-titulo"></h2>
+            <h2 id="ataque-arsenal-titulo" class="fonte-titulo" tabindex="-1" autofocus></h2>
             <div class="ataque-arsenal-previa" data-previa-ataque>
                 <div data-chance-ataque>Chance de acerto <strong id="ataque-arsenal-chance"></strong></div>
                 <div>Custo por ataque <strong id="ataque-arsenal-custos"></strong></div>
@@ -3805,7 +3805,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=revisao-arsenal-corrige-historico"
+    <script type="module" src="script.js?v=arsenal-layout-mobile"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
