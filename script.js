@@ -171,6 +171,14 @@ function carregarArmasDaFicha(lista) {
 function renderizarArmasFicha() {
     const lista = document.getElementById('armas-lista');
     if (!lista) return;
+    const fichaId = fichaAtualId || '';
+    const detalhesAbertos = new Set();
+    if (lista.dataset.fichaId === fichaId) {
+        for (const cartao of lista.querySelectorAll('.arma-ficha-card')) {
+            if (cartao.querySelector('.arma-ficha-detalhes[open]')) detalhesAbertos.add(cartao.dataset.armaId);
+        }
+    }
+    lista.dataset.fichaId = fichaId;
     lista.replaceChildren();
     if (!armasFicha.length) {
         const vazio = document.createElement('p');
@@ -194,7 +202,7 @@ function renderizarArmasFicha() {
         titulo.textContent = arma.nome || 'Arma sem nome';
         const detalhes = document.createElement('div');
         detalhes.className = 'arma-resumo-detalhes';
-        detalhes.textContent = [arma.tipo === 'fogo' ? 'Arma de fogo' : 'Arma branca', arma.categoria, arma.dano ? `Dano ${arma.dano}` : ''].filter(Boolean).join(' · ');
+        detalhes.textContent = [arma.tipo === 'fogo' ? 'Arma de fogo' : 'Arma branca', arma.categoria].filter(Boolean).join(' · ');
         resumo.append(titulo, detalhes);
 
         const acoes = document.createElement('div');
@@ -248,7 +256,14 @@ function renderizarArmasFicha() {
             card.appendChild(faixaMunicao);
         }
 
-        card.appendChild(criarAreaAtaqueArsenal(arma));
+        const areaDetalhes = document.createElement('details');
+        areaDetalhes.className = 'arma-ficha-detalhes';
+        areaDetalhes.open = detalhesAbertos.has(arma.id);
+        const acionador = document.createElement('summary');
+        acionador.textContent = 'Detalhes e ações';
+        acionador.setAttribute('aria-label', 'Detalhes e ações de ' + (arma.nome || 'arma sem nome'));
+        areaDetalhes.append(acionador, criarAreaAtaqueArsenal(arma));
+        card.appendChild(areaDetalhes);
         lista.appendChild(card);
     });
     atualizarBotoesAtaqueArsenal();
@@ -8688,6 +8703,7 @@ function criarAreaAtaqueArsenal(arma) {
             <strong data-ataque-chance></strong>
             <div><b data-ataque-familia></b><small data-ataque-calculo></small></div>
         </div>
+        <p data-ataque-formula></p>
         <p data-ataque-custos></p>
         <p data-ataque-turno></p>
         <p data-ataque-reserva></p>
@@ -8702,6 +8718,7 @@ function criarAreaAtaqueArsenal(arma) {
             <button type="button" class="btn-verde" data-ataque-recarregar>Recarregar</button>
             <button type="button" class="btn-metal" data-ataque-dano>Rolar dano</button>
         </div>`;
+    painel.querySelector('[data-ataque-formula]').textContent = arma.dano ? 'Dano · ' + arma.dano : '';
     painel.querySelector('[data-ataque-configurar]').onclick = () => abrirModalArmaFicha(arma.id, true);
     painel.querySelector('[data-ataque-rolar]').onclick = evento => abrirAtaqueArsenal(arma.id, evento.currentTarget);
     painel.querySelector('[data-ataque-rajada]').onclick = evento => abrirAtaqueArsenal(arma.id, evento.currentTarget, 'rajada');
