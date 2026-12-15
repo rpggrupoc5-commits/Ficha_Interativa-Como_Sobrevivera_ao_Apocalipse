@@ -766,3 +766,56 @@
 @media (min-width: 640px) and (max-width: 767px) {
     #area-ficha .abrigo-main .equip-grid { --abrigo-slot-altura: var(--abrigo-slot-largura); }
 }
+
+#area-ficha .rolagem-atributo-trigger:has(img) {
+    gap: 2px;
+    padding-inline: 2px;
+    font-size: .72rem;
+}
+.rolagem-atributo-trigger img {
+    flex: 0 1 auto;
+    width: 1.45rem;
+    min-width: 0;
+    height: auto;
+    max-height: 1.5rem;
+    object-fit: contain;
+}
+
+.ajustes-saude-atributo > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    max-width: 100%;
+    min-height: 30px;
+    padding: .18rem .45rem;
+    border: 1px solid #777158;
+    border-radius: .35rem;
+    background: #25271e;
+    color: #f4e5c5;
+    cursor: pointer;
+    font-size: .88rem;
+    line-height: 1.2;
+    list-style: none;
+}
+.ajustes-saude-atributo > summary::-webkit-details-marker { display: none; }
+.ajustes-saude-atributo > summary::after {
+    content: '';
+    width: .38rem;
+    height: .38rem;
+    flex: 0 0 .38rem;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: translateY(-1px) rotate(45deg);
+}
+.ajustes-saude-atributo[open] > summary::after { transform: translateY(1px) rotate(225deg); }
+.ajustes-saude-atributo > summary:focus-visible {
+    outline: 2px solid #e5bd70;
+    outline-offset: 2px;
+}
+.ajustes-saude-conteudo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem;
+    min-width: 0;
+    margin-top: .35rem;
+}
