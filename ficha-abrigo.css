@@ -253,6 +253,7 @@
     color: #e8dbbd;
     border-color: #92836566;
     font-size: .9rem;
+    white-space: nowrap;
 }
 #area-ficha .rolagem-atributo-jogue { color: inherit; }
 #area-ficha .painel-atributos :is(.linha-atributos, .linha-esquiva) input[type="number"] {
@@ -819,7 +820,7 @@
     .linha-atributos {
         --rolagem-largura: 3.6rem;
         --rolagem-espaco: .3rem;
-        grid-template-columns: minmax(0, 1fr) 2rem 2.75rem var(--rolagem-dupla-largura);
+        grid-template-columns: minmax(0, 1fr) 2.4rem 2.75rem var(--rolagem-dupla-largura);
         gap: .3rem;
     }
     #area-ficha .linha-atributos .acao-percentual .input-campo {
@@ -847,6 +848,17 @@
         line-height: 1;
     }
 }
+
+.rolagem-origens-ajuste {
+    padding: .5rem .7rem;
+    border-inline-start: 2px solid #bca06c;
+    background: #24251c;
+    color: #f2e7ce;
+    font-size: .95rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.rolagem-origens-ajuste li + li { margin-block-start: .25rem; }
 
 .ajustes-saude-atributo > summary {
     display: inline-flex;

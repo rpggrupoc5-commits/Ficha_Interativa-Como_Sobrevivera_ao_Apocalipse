@@ -1361,6 +1361,23 @@ function formatarCalculoSaude({ base, ajuste, final }, percentual = false) {
         ' · Final ' + formato.format(final) + unidade;
 }
 
+function textoEfeitoRolagem(efeito, percentual) {
+    const singular = Math.abs(efeito.valor) === 1;
+    const unidade = percentual ? (singular ? 'ponto percentual' : 'pontos percentuais')
+        : (singular ? 'ponto' : 'pontos');
+    return formatoAjusteSaude(efeito.valor) + ' ' + unidade + ' por ' + efeito.origem + '.';
+}
+
+function renderizarOrigensRolagem(id, linhas) {
+    const lista = document.getElementById(id);
+    lista.replaceChildren(...linhas.map(texto => {
+        const item = document.createElement('li');
+        item.textContent = texto;
+        return item;
+    }));
+    lista.hidden = !linhas.length;
+}
+
 function auditarCalculoSaude(antes, depois, campos) {
     if (!campos.some(campo => camposSaudeAoVivo.includes(campo) ||
         SAUDE_BASE_IDS.includes(campo) || campo === 'talentos' || campo === 'talentosAdquiridos' || campo === 'protecoesEquipadas')) return [];
@@ -8566,6 +8583,8 @@ function atualizarInstrucaoRolagemAtributo() {
         : 'Atributo ajustado + 1d20 deve alcançar a Dificuldade. Um 1 natural é falha.';
     document.getElementById('rolagem-atributo-instrucao').textContent = (calculo.base === null
         ? 'Preencha o atributo na ficha. ' : formatarCalculoSaude(calculo, pendente.percentual) + '. ') + instrucao;
+    renderizarOrigensRolagem('rolagem-atributo-ajustes', calculo.efeitos.map(efeito =>
+        textoEfeitoRolagem(efeito, pendente.percentual)));
 }
 
 function opcoesTesteTalento(pendente) {
@@ -8612,7 +8631,13 @@ function rolagemAbrirModalAtributo(evento) {
     arma.replaceChildren(new Option('Teste sem categoria de ataque', ''), ...talentosCatalogo.filter(talento => categorias.includes(talento.id))
         .map(talento => new Option(({ 13: 'Arremesso', 17: 'Desarmado', 18: 'Arma branca' })[talento.id] || talento.nome, talento.id)));
     const avisoChance = document.getElementById('rolagem-atributo-arma-aviso');
-    arma.onchange = () => { avisoChance.hidden = !arma.value; };
+    const avisoTreino = document.getElementById('rolagem-atributo-treino');
+    arma.onchange = () => {
+        const categoria = !arma.parentElement.hidden && talentosCatalogo.find(talento => talento.id === Number(arma.value));
+        avisoChance.hidden = avisoTreino.hidden = !categoria;
+        avisoTreino.textContent = categoria ? textoMotivoTreinamento(
+            ajusteTreinamentoAtaque(categoria.id, talentosAdquiridos), categoria.nome) : '';
+    };
     arma.onchange();
     modal.classList.remove('hidden');
     campoBonus.focus();
@@ -8687,6 +8712,12 @@ let executandoAtaqueArsenal = false;
 function textoTreinamentoArsenal(perfil) {
     if (!perfil.treinado) return 'Sem treinamento (' + formatoAjusteSaude(perfil.ajuste) + '%)';
     return 'Treinado' + (perfil.ajuste ? ' (+' + perfil.ajuste + '%)' : '');
+}
+
+function textoMotivoTreinamento({ treinado, ajuste }, talento) {
+    if (!treinado) return textoEfeitoRolagem({ valor: ajuste, origem: 'falta do talento “' + talento + '” para esta categoria de ataque' }, true);
+    if (ajuste) return textoEfeitoRolagem({ valor: ajuste, origem: 'treinamento com o talento “' + talento + '”' }, true);
+    return 'O talento “' + talento + '” elimina a penalidade por falta de treinamento nesta categoria.';
 }
 
 function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
@@ -8870,6 +8901,8 @@ function atualizarResumoAtaqueArsenal() {
     const arma = armasFicha.find(item => item.id === armaId);
     if (!arma) return;
     const instrucao = document.getElementById('ataque-arsenal-instrucao');
+    const listaAjustes = 'ataque-arsenal-ajustes';
+    if (modo.startsWith('dano-') || modo === 'cobertura') renderizarOrigensRolagem(listaAjustes, []);
     if (modo === 'dano-explosao') {
         const explosao = arma.ultimoAtaque?.explosao;
         instrucao.textContent = explosao ? 'Área ' + explosao.area + ' · Dano ' + explosao.formula +
@@ -8886,8 +8919,8 @@ function atualizarResumoAtaqueArsenal() {
     const alvo = formAtaqueArsenal.elements.alvoPressionado.value;
     const efeito = coberturasArsenal.get(fichaAtualId);
     const penalidade = modo === 'cobertura' ? 0 : penalidadeCobertura(efeito, combateArsenal, Boolean(efeito?.aliados.includes(alvo)));
-    const extra = Number(formAtaqueArsenal.elements.ajuste.value) + penalidade;
-    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, modo, extra, inspirado);
+    const extra = Number(formAtaqueArsenal.elements.ajuste.value);
+    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, modo, extra + penalidade, inspirado);
     if (!perfil) return;
     document.getElementById('ataque-arsenal-chance').textContent = perfil.chance === null ? '—' : perfil.chance + '%';
     document.getElementById('ataque-arsenal-custos').textContent = textoCustoArsenal(perfil) +
@@ -8895,7 +8928,26 @@ function atualizarResumoAtaqueArsenal() {
     instrucao.textContent = modo === 'rajada' ? 'Área de ' + perfil.area + '. Distribua os tiros depois de acertar.'
         : modo === 'cobertura' ? 'Aplica −10% no próximo ataque do inimigo contra um dos aliados protegidos.'
             : perfil.explosao ? 'Área ' + perfil.explosao.area + ' · Dano ' + perfil.explosao.formula : '';
-    if (penalidade) instrucao.textContent += ' Cobertura ativa: ' + penalidade + '% nesta jogada.';
+    if (modo === 'cobertura' || perfil.chance === null || !perfil.familia) {
+        renderizarOrigensRolagem(listaAjustes, []);
+        return;
+    }
+    const atributo = perfil.atributo === 'forca' ? 'Força' : 'Destreza';
+    const calculo = calculosSaudeAtuais[perfil.atributo + '-acao'];
+    const nomeTalento = talentosCatalogo.find(talento => talento.id === perfil.familia.id)?.nome || perfil.familia.nome;
+    const linhas = [
+        (calculo.efeitos.length ? 'AÇÃO% de ' + atributo + ' após os ajustes da ficha: ' : 'AÇÃO% de ' + atributo + ': ') +
+            numeroPercentualArsenal.format(perfil.base) + '%.',
+        ...calculo.efeitos.map(efeito => textoEfeitoRolagem(efeito, true)),
+        textoMotivoTreinamento(perfil, nomeTalento)
+    ];
+    if (extra) linhas.push(textoEfeitoRolagem({ valor: extra, origem: 'ajuste informado nesta jogada' }, true));
+    if (penalidade) linhas.push(textoEfeitoRolagem({ valor: penalidade, origem: 'Tiro de Cobertura inimigo' }, true));
+    if (perfil.inspiracao) linhas.push(textoEfeitoRolagem({ valor: perfil.inspiracao, origem: 'Inspiração Tática' }, true));
+    const soma = Math.floor(perfil.base) + perfil.ajuste + extra + penalidade + perfil.inspiracao;
+    if (perfil.chance !== soma) linhas.push('A chance de acerto fica entre 0% e 100%.');
+    linhas.push(perfil.chance ? 'Acerte com ' + perfil.chance + ' ou menos no D100.' : 'Com 0% de chance, o ataque falha.');
+    renderizarOrigensRolagem(listaAjustes, linhas);
 }
 
 function criarAlvoArsenal(item) {
