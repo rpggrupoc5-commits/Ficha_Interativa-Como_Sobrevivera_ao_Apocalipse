@@ -1,12 +1,13 @@
-import { planejarFaceEmRepouso } from './dados-3d.js';
+import { planejarFaceEmRepouso } from './dados-3d.js?v=superficie-nitida';
 import { prepararLancamento, avancarLancamento } from './fisica-dados.js';
 
 const TEMPO_DE_LANCAMENTO = 1320;
 
 function texturaDaSombra(THREE) {
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 64;
+    canvas.width = canvas.height = 128;
     const pincel = canvas.getContext('2d');
+    pincel.scale(2, 2);
     const degradê = pincel.createRadialGradient(32, 32, 5, 32, 32, 32);
     degradê.addColorStop(0, 'rgba(0, 0, 0, .92)');
     degradê.addColorStop(0.55, 'rgba(0, 0, 0, .55)');
@@ -19,8 +20,16 @@ function texturaDaSombra(THREE) {
 export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     const mesaAmpla = getComputedStyle(alvo).getPropertyValue('--mesa-ampla').trim() === '1';
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    const densidade = Math.min(window.devicePixelRatio || 1, 2);
-    if (!mesaAmpla) renderer.setPixelRatio(densidade);
+    const densidade = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1));
+    const limitePixels = mesaAmpla ? 3_600_000 : 2_300_000;
+    const gl = renderer.getContext();
+    const suavizarContornos = gl.getParameter(gl.SAMPLES) > 0;
+    const anisotropia = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    const pinturas = new Set(objetos.flatMap(({ numeros, resultado }) => [numeros.material, ...resultado.material]));
+    for (const pintura of pinturas) {
+        pintura.alphaToCoverage = suavizarContornos;
+        pintura.map.anisotropy = anisotropia;
+    }
     renderer.setClearColor(0, 0);
     const canvas = renderer.domElement;
     canvas.className = 'rolagem-canvas-3d';
@@ -90,10 +99,11 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         if (larguraAtual !== largura || alturaAtual !== altura) {
             largura = larguraAtual;
             altura = alturaAtual;
-            if (mesaAmpla) {
-                renderer.setPixelRatio(Math.min(densidade, Math.sqrt(1_450_000 / (largura * altura))));
-            }
-            renderer.setSize(largura, altura);
+            const escalaDaTela = Math.min(densidade, Math.sqrt(limitePixels / (largura * altura)),
+                renderer.capabilities.maxTextureSize / Math.max(largura, altura));
+            renderer.setDrawingBufferSize(largura, altura, escalaDaTela);
+            canvas.style.width = `${largura}px`;
+            canvas.style.height = `${altura}px`;
             camara.left = -largura / 2;
             camara.right = largura / 2;
             camara.top = altura / 2;

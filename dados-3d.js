@@ -163,16 +163,20 @@ function criarTexturaDosNumeros(THREE) {
         '00', '20', '30', '40', '50', '60', '70', '80', '90'];
     const tamanho = 128;
     const atlas = document.createElement('canvas');
-    atlas.width = 8 * tamanho;
-    atlas.height = 4 * tamanho;
+    const colunas = 8;
+    const linhas = 4;
+    const resolucao = 2;
+    atlas.width = colunas * tamanho * resolucao;
+    atlas.height = linhas * tamanho * resolucao;
     const pincel = atlas.getContext('2d');
+    pincel.scale(resolucao, resolucao);
     pincel.font = '800 100px Arial, sans-serif';
     pincel.fillStyle = '#ffffff';
 
     const coordenadas = new Map();
     for (const [indice, numero] of numeros.entries()) {
-        const x = (indice % 8) * tamanho;
-        const y = Math.floor(indice / 8) * tamanho;
+        const x = (indice % colunas) * tamanho;
+        const y = Math.floor(indice / colunas) * tamanho;
         const medidas = pincel.measureText(numero);
         const largura = medidas.actualBoundingBoxLeft + medidas.actualBoundingBoxRight;
         const altura = medidas.actualBoundingBoxAscent + medidas.actualBoundingBoxDescent;
@@ -185,7 +189,7 @@ function criarTexturaDosNumeros(THREE) {
             linhaBase - (marcado ? 6 : 0));
         pincel.restore();
         if (marcado) pincel.fillRect(x + 28, y + 116, 72, 6);
-        coordenadas.set(numero, [x / atlas.width, 1 - (y + tamanho) / atlas.height]);
+        coordenadas.set(numero, [x / (colunas * tamanho), 1 - (y + tamanho) / (linhas * tamanho)]);
     }
 
     const textura = new THREE.CanvasTexture(atlas);
