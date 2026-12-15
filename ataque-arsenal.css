@@ -71,6 +71,15 @@
     font-weight: 700;
     line-height: 1.25;
 }
+.arma-dado-percentual {
+    display: inline-block;
+    padding: .06em .3em;
+    border: 1px solid currentColor;
+    border-radius: .3em;
+    font-size: .84em;
+    line-height: 1.15;
+    white-space: nowrap;
+}
 .arma-ataque-acoes button[hidden], #modal-arma-ficha label[hidden] { display: none; }
 .arma-ataque-acoes button:disabled { opacity: .58; cursor: not-allowed; }
 #ataque-arsenal-dialogo {
