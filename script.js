@@ -278,7 +278,11 @@ function abrirModalArmaFicha(id = null, configurarAtaque = false) {
     document.getElementById('arma-modal-atributo').value = armaPendente.atributoAtaque;
     atualizarModalArmaMunicao();
     modal.classList.remove('hidden');
-    document.getElementById(configurarAtaque ? 'arma-modal-familia' : 'arma-modal-nome').focus();
+    const cartao = modal.querySelector('.arma-modal-card');
+    cartao.scrollTop = 0;
+    const telaPortatil = window.matchMedia('(max-width: 1023px), (pointer: coarse)').matches;
+    const foco = telaPortatil ? cartao : document.getElementById(configurarAtaque ? 'arma-modal-familia' : 'arma-modal-nome');
+    foco.focus({ preventScroll: telaPortatil });
 }
 
 function fecharModalArmaFicha() {

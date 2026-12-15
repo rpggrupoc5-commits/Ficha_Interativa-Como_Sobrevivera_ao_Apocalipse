@@ -124,3 +124,77 @@
     padding: .2rem 0;
 }
 #ataque-arsenal-dialogo .arsenal-alvo input { width: auto; }
+
+@media (max-width: 1023px) {
+    .abrigo-main[data-abrigo-view="arsenal"] .abrigo-cena {
+        grid-template-areas: "conteudo";
+    }
+    .abrigo-main[data-abrigo-view="arsenal"] .abrigo-cena > .abrigo-retrato {
+        display: none;
+    }
+    #abrigo-arsenal :is(.arsenal-subpanel, .armas-lista) {
+        max-height: none;
+        overflow: visible;
+    }
+    #abrigo-arsenal .arma-ficha-card > :first-child,
+    #abrigo-arsenal .arma-ficha-municao {
+        flex-wrap: wrap;
+    }
+    #abrigo-arsenal .arma-resumo {
+        flex: 1 1 9rem;
+    }
+    #abrigo-arsenal .arma-ficha-acoes {
+        flex-wrap: wrap;
+    }
+    #abrigo-arsenal :is(#adicionar-arma-ficha, .arma-ficha-acoes button, .arma-ficha-municao-controles button, .arma-ataque-acoes button),
+    #modal-arma-ficha button,
+    #ataque-arsenal-dialogo button {
+        min-height: 44px;
+    }
+    #abrigo-arsenal :is(.arma-remover, .arma-ficha-municao-controles button),
+    #modal-arma-ficha button[data-fecha-modal-arma] {
+        min-width: 44px;
+    }
+    #modal-arma-ficha {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+            max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    }
+    #modal-arma-ficha .arma-modal-card {
+        max-height: min(100%, calc(100dvh - 16px));
+        overscroll-behavior: contain;
+        padding: 1rem;
+    }
+    #modal-arma-ficha .arma-modal-acoes {
+        bottom: -1rem;
+        margin-inline: -1rem;
+        padding: .6rem 1rem;
+        background: #e5d0ac;
+        border-top: 1px solid #80613d;
+        flex-wrap: wrap;
+    }
+    #ataque-arsenal-dialogo {
+        max-height: calc(100dvh - max(1rem, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+        overscroll-behavior: contain;
+    }
+    #ataque-arsenal-dialogo form {
+        grid-template-columns: minmax(0, 1fr);
+        overflow-wrap: anywhere;
+    }
+    #ataque-arsenal-dialogo :is(input, select),
+    #modal-arma-ficha :is(input, select) {
+        min-width: 0;
+        font-size: 16px;
+    }
+    #ataque-arsenal-dialogo .arma-ataque-acoes {
+        position: sticky;
+        bottom: -1rem;
+        margin-inline: -1rem;
+        padding: .6rem 1rem;
+        border-top: 1px solid #74694d;
+        background: #1b1f17;
+    }
+    #ataque-arsenal-dialogo .arma-ataque-acoes button {
+        flex-basis: 7rem;
+        min-width: 0;
+    }
+}
