@@ -762,19 +762,26 @@
     gap: .45rem;
 }
 .atributo-nome {
+    --atributo-icone: 2.25rem;
+    --atributo-espaco: .4rem;
     display: flex;
     align-items: center;
-    gap: .4rem;
+    gap: var(--atributo-espaco);
+    container-type: inline-size;
     min-width: 0;
     font-size: 1.18rem;
     font-weight: 700;
     line-height: 1.1;
     overflow-wrap: anywhere;
 }
+.atributo-nome-longo {
+    font-size: min(1em, calc((100cqi - var(--atributo-icone) - var(--atributo-espaco)) / 7.8));
+    white-space: nowrap;
+}
 .atributo-nome .icone-atributo {
-    width: 2.25rem;
-    height: 2.25rem;
-    flex: 0 0 2.25rem;
+    width: var(--atributo-icone);
+    height: var(--atributo-icone);
+    flex: 0 0 var(--atributo-icone);
     margin: 0;
     font-size: 1.3rem;
 }
@@ -810,9 +817,14 @@
 }
 @container atributos (max-width: 420px) {
     .linha-atributos {
-        --rolagem-largura: 3.8rem;
+        --rolagem-largura: 3.6rem;
         --rolagem-espaco: .3rem;
-        gap: .35rem;
+        grid-template-columns: minmax(0, 1fr) 2rem 2.75rem var(--rolagem-dupla-largura);
+        gap: .3rem;
+    }
+    #area-ficha .linha-atributos .acao-percentual .input-campo {
+        width: 1.75rem !important;
+        flex-basis: 1.75rem !important;
     }
     .linha-atributos .rolagem-atributo-trigger img { width: 1.7rem; }
 }
@@ -820,25 +832,19 @@
     .linha-atributos {
         --rolagem-largura: 2.8rem;
         --rolagem-espaco: .25rem;
-        grid-template-columns: minmax(0, 1fr) 2rem 2.75rem var(--rolagem-dupla-largura);
         gap: .25rem;
     }
-    .atributo-nome { font-size: 1.06rem; gap: .3rem; }
-    .atributo-nome .icone-atributo {
-        width: 1.85rem;
-        height: 1.85rem;
-        flex-basis: 1.85rem;
-        font-size: 1.05rem;
+    .atributo-nome {
+        --atributo-icone: 1.85rem;
+        --atributo-espaco: .3rem;
+        font-size: 1.06rem;
     }
+    .atributo-nome .icone-atributo { font-size: 1.05rem; }
     #area-ficha .linha-atributos .rolagem-atributo-trigger {
         flex-direction: column;
         min-height: 48px;
         padding-block: 2px;
         line-height: 1;
-    }
-    #area-ficha .linha-atributos .acao-percentual .input-campo {
-        width: 1.75rem !important;
-        flex-basis: 1.75rem !important;
     }
 }
 
