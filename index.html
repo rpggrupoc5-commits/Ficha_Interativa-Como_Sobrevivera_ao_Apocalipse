@@ -2276,7 +2276,7 @@
         #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c !important; text-shadow: 0 0 .45rem #ffc83d !important; }
         .radio-vivo-estrela:focus-visible { outline: 2px solid #ffd65c; outline-offset: -2px; }
     </style>
-    <link rel="stylesheet" href="ataque-arsenal.css?v=acoes-arma-visiveis">
+    <link rel="stylesheet" href="ataque-arsenal.css?v=identificador-d100">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
     <link rel="stylesheet" href="central-mestre.css?v=atalhos-quatro-colunas">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
@@ -3741,7 +3741,7 @@
 
     <dialog id="ataque-arsenal-dialogo" aria-labelledby="ataque-arsenal-titulo">
         <form>
-            <p class="ataque-arsenal-legenda"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> <span id="ataque-arsenal-modo">Ataque do Arsenal · D100</span></p>
+            <p class="ataque-arsenal-legenda"><span id="ataque-arsenal-modo">Ataque do Arsenal · D100</span></p>
             <h2 id="ataque-arsenal-titulo" class="fonte-titulo" tabindex="-1" autofocus></h2>
             <div class="ataque-arsenal-previa" data-previa-ataque>
                 <div data-chance-ataque>Chance de acerto <strong id="ataque-arsenal-chance"></strong></div>
@@ -3805,7 +3805,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=acoes-arma-visiveis"
+    <script type="module" src="script.js?v=identificador-d100"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
