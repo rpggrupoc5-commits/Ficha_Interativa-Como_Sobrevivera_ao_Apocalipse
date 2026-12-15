@@ -1138,7 +1138,7 @@
             @container atributos (max-width: 459px) {
                 .linha-esquiva { grid-template-columns: minmax(0,1fr) 50px 68px 56px !important; }
                 .acao-percentual .input-campo, #esquiva.input-campo { width:2.6rem !important; flex:0 0 2.6rem !important; }
-                .acao-percentual, .esquiva-percentual { gap:3px; }            }
+                .acao-percentual, .esquiva-percentual { gap:3px; }            }
         }
         .rolagem-atributo-trigger { width:56px; min-height:50px; padding:5px 3px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #704b28; border-radius:8px; background:linear-gradient(180deg,#80603d,#332316); color:#fff1d1; font:700 12px 'Oswald',sans-serif; letter-spacing:0; white-space:nowrap; box-shadow:inset 0 1px #ffffff33,0 2px 4px #0008; }
         .rolagem-atributo-trigger:hover { background:linear-gradient(180deg,#a27b4e,#55361f); transform:translateY(-2px); }
@@ -2334,6 +2334,27 @@
         @media (max-width: 399px) {
             #modal-item .item-editor-mover { grid-template-columns: minmax(0, 1fr); }
         }
+        #gm-iniciativa[hidden], #ficha-iniciativa[hidden] { display: none; }
+        #gm-iniciativa :is(select, input[type="number"]),
+        #ficha-iniciativa :is(select, input[type="number"]) {
+            background: #151711;
+            color: #f2e7ce;
+            border: 1px solid #8e7653;
+            border-radius: 0.35rem;
+            padding: 0.35rem 0.5rem;
+            max-width: 100%;
+        }
+        #gm-iniciativa ol { list-style: decimal inside; }
+        #gm-iniciativa li { padding: 0.2rem 0; }
+        .iniciativa-tabela { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .iniciativa-tabela :is(th, td) { padding: .35rem .2rem; text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+        .iniciativa-tabela th { color: #efd59b; border-bottom: 1px solid #928365; }
+        .iniciativa-tabela th:first-child { width: 2.45rem; }
+        .iniciativa-tabela th:nth-child(2) { width: 42%; }
+        .iniciativa-tabela td { border-bottom: 1px solid #92836555; }
+        .iniciativa-tabela tr[data-vez] { background: #33412b; }
+        .iniciativa-movimento { display: block; }
+        .iniciativa-tabela small { display: block; color: #e3cb9a; }
     </style>
     <link rel="stylesheet" href="ficha-abrigo.css?v=motivos-rolagens">
 </head>
@@ -2755,13 +2776,47 @@
                     <p id="edicao-fichas-lote-status" class="mt-2 text-sm" role="status"></p>
                 </section>
                 <p id="gm-novo-turno-status" role="status"></p>
+                <details class="reposicoes-mesa" id="gm-painel-iniciativa">
+                    <summary><i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>Iniciativa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
+                    <div class="reposicoes-corpo">
+                        <p data-estado-combate-iniciativa role="status">Fora de combate</p>
+                        <div class="reposicoes-acoes">
+                            <button data-controle-combate="iniciar" type="button" class="btn-verde">Iniciar combate</button>
+                            <button data-controle-combate="encerrar" type="button" class="btn-perigo" disabled>Encerrar combate</button>
+                        </div>
+                        <div id="gm-iniciativa" class="grid gap-2 my-3" hidden>
+                            <h3 data-iniciativa="rodada"></h3>
+                            <div data-iniciativa="ordem"></div>
+                            <label>Personagens <select multiple data-iniciativa="personagens" class="w-full"></select></label>
+                            <label><input type="checkbox" data-iniciativa="agrupar"> Rolar uma vez para o grupo de PDMs iguais</label>
+                            <label>Surpresa <select data-iniciativa="surpresa"><option value="">Sem surpresa</option><option value="emboscador">Preparou a emboscada</option><option value="surpreendido">Surpreendido</option></select></label>
+                            <div class="reposicoes-acoes">
+                                <button type="button" data-iniciativa="inscrever" class="btn-verde">Rolar PDMs</button>
+                                <button type="button" data-iniciativa="rolar-jogadores" class="btn-metal">Rolar pelos jogadores</button>
+                                <button type="button" data-iniciativa="desempatar" class="btn-metal">Desempatar a vez</button>
+                                <button type="button" data-iniciativa="avancar" class="btn-verde">Iniciar rodada</button>
+                            </div>
+                            <p data-iniciativa="retorno" role="status"></p>
+                            <details>
+                                <summary>Percepção e emboscada</summary>
+                                <div class="grid gap-2 my-2">
+                                    <label>Quem tenta perceber (Percepção + D20) <select data-iniciativa="observador"></select></label>
+                                    <label>Quem está escondido (Destreza + D20) <select data-iniciativa="esgueira"></select></label>
+                                    <label>Dificuldade para perigo do ambiente <input type="number" data-iniciativa="dificuldade"></label>
+                                    <button type="button" data-iniciativa="percepcao" class="btn-verde">Preparar teste de Percepção</button>
+                                    <p data-iniciativa="percepcao-retorno" role="status"></p>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </details>
                 <details class="reposicoes-mesa" id="gm-combate-arsenal">
                     <summary><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Combate da mesa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
                     <div class="reposicoes-corpo">
                         <p id="gm-combate-estado" role="status"></p>
                         <div class="reposicoes-acoes">
-                            <button id="gm-combate-iniciar" type="button" class="btn-verde">Iniciar combate</button>
-                            <button id="gm-combate-encerrar" type="button" class="btn-perigo" disabled>Encerrar combate</button>
+                            <button id="gm-combate-iniciar" data-controle-combate="iniciar" type="button" class="btn-verde">Iniciar combate</button>
+                            <button id="gm-combate-encerrar" data-controle-combate="encerrar" type="button" class="btn-perigo" disabled>Encerrar combate</button>
                         </div>
                         <ul class="reposicoes-lista" id="gm-coberturas-ativas"></ul>
                     </div>
@@ -3291,6 +3346,7 @@
                                             </div>
                                             <span id="talento-esquiva" class="text-sm leading-snug" hidden>Esquiva Aprimorada ativa</span>
                                             <details class="ajustes-saude-atributo" data-ajustes-saude="esquiva" hidden><summary>Bônus e penalidades</summary><div id="ajustes-saude-esquiva" class="ajustes-saude-conteudo"></div></details>
+                                            <p id="esquiva-motivo-rodada" class="col-span-full text-sm text-amber-200 empty:hidden" role="status"></p>
                                         </div>
                                     </details>
                                     <details id="teste-defesa-ficha" class="painel-teste-ficha">
@@ -3330,6 +3386,22 @@
                                         <span>Movimentação restante <strong id="pontos-movimento-restantes">—</strong></span>
                                         <button type="button" id="btn-novo-turno-ficha" class="btn-verde rounded px-3 py-2">Novo turno</button>
                                         <p id="novo-turno-ficha-status" role="status"></p>
+                                <section id="ficha-iniciativa" class="grid gap-2 py-2" hidden>
+                                    <h3 data-iniciativa="rodada"></h3>
+                                    <div data-iniciativa="ordem"></div>
+                                    <strong data-iniciativa="posicao"></strong>
+                                    <p data-iniciativa="central" role="status"></p>
+                                    <button type="button" data-iniciativa="entrar" class="btn-verde">Rolar minha iniciativa</button>
+                                    <button type="button" data-iniciativa="desempatar" class="btn-verde" hidden>Rolar meu desempate</button>
+                                    <label>Quadrados <input data-iniciativa="quadrados" type="number" min="1" step="1" value="1"></label>
+                                    <button type="button" data-iniciativa="andar" class="btn-verde">Andar · 1 Mov. por quadrado</button>
+                                    <small data-iniciativa="motivo-andar"></small>
+                                    <select data-iniciativa="destino" aria-label="Depois de qual personagem"></select>
+                                    <button type="button" data-iniciativa="atrasar" class="btn-metal">Atrasar a vez</button>
+                                    <button type="button" data-iniciativa="esgueirar" class="btn-metal">Rolar para se esgueirar quando solicitado</button>
+                                    <button type="button" data-iniciativa="perceber" class="btn-metal">Rolar Percepção solicitada pelo Mestre</button>
+                                    <p data-iniciativa="retorno" role="status"></p>
+                                </section>
                                         <details class="reposicoes-mesa" hidden>
                     <summary><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i><span>Reposições de movimento da mesa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
                     <div class="reposicoes-corpo">
@@ -3795,7 +3867,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=novo-turno-arsenal"
+    <script type="module" src="script.js?v=iniciativa-mesa"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

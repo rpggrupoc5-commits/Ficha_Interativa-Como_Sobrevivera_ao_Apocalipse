@@ -91,9 +91,10 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
 
     function motivoDefesa(dados, id) {
         if (!dados.editavel) return 'A ficha está em modo de consulta.';
+        if (dados.motivoRodada) return dados.motivoRodada;
         const protecao = dados.protecoes[id];
         if (!protecao?.equipada || protecao.pp <= 0) return 'Escolha uma proteção equipada e com PP disponíveis.';
-        if (dados.movimento < 2) return 'Você precisa de 2 Pontos de Movimentação para rolar a Defesa.';
+        if ((dados.naSurpresa ? dados.maximoMovimento - dados.defesaNaSurpresa : dados.movimento) < 2) return 'Você precisa de 2 Pontos de Movimentação para rolar a Defesa.';
         if (!Number.isFinite(dados.chance)) return 'Preencha a Destreza na ficha para calcular a chance de Defesa.';
         return '';
     }
@@ -108,7 +109,8 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         }
         adicionar.disabled = !item || !dados.editavel || ocupado;
         aplicarDano.disabled = !dados.editavel || !alvo.value || ocupado;
-        testar.disabled = danoDiretoDefesa.disabled = !dados.editavel || !alvoDefesa.value || ocupado;
+        danoDiretoDefesa.disabled = !dados.editavel || !alvoDefesa.value || ocupado;
+        testar.disabled = ocupado || Boolean(motivoDefesa(dados, Number(alvoDefesa.value)));
         orientacao.textContent = 'O desconto vai até 0 PP, sem gastar Movimentação.';
         campoDefesa('orientacao').textContent = motivoDefesa(dados, Number(alvoDefesa.value))
             || 'Deixe o dano em branco para rolar apenas o D100.';
@@ -148,8 +150,14 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
             dado.height = 25;
             rolar.prepend(dado, ' ');
             rolar.setAttribute('aria-label', 'Rolar Defesa com ' + item.nome + ' · D100');
-            rolar.title = 'Rola o D100 sem aplicar dano.';
-            rolar.disabled = ocupado || protecao.pp <= 0;
+            const motivo = motivoDefesa(dados, item.id);
+            rolar.title = motivo || 'Rola o D100 sem aplicar dano.';
+            rolar.disabled = ocupado || Boolean(motivo);
+            if (motivo) {
+                const aviso = document.createElement('small');
+                aviso.textContent = motivo;
+                li.append(aviso);
+            }
             acoes.append(rolar);
             const remover = botao('Desequipar', () => void executar(() => desequipar(item.id)), 'btn-perigo');
             remover.disabled = ocupado;
@@ -219,8 +227,9 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         }
         lista.replaceChildren(...registrados.map(item => criarCartao(item, dados)));
         lista.hidden = registrados.length === 0;
+        const avisoSurpresa = dados.naSurpresa ? ' · Desconto na próxima rodada: ' + dados.defesaNaSurpresa : '';
         const chance = Number.isFinite(dados.chance) ? ' · Defesa ' + dados.chance.toLocaleString('pt-BR') + '%' : '';
-        campoDefesa('disponivel').textContent = `Movimentação: ${dados.movimento} · Custo da Defesa: 2${chance}`;
+        campoDefesa('disponivel').textContent = `Movimentação: ${dados.movimento} · Custo da Defesa: 2${chance}${avisoSurpresa}`;
         renderizarDetalhes(dados);
     }
 

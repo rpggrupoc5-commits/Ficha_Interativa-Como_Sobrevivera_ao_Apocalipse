@@ -2,7 +2,7 @@
   "versao": "1.0",
   "pontos_iniciais_adulto_nivel_1": 6,
   "pontos_por_nivel": 2,
-  "total_talentos": 101,
+  "total_talentos": 102,
   "talentos": [
     {
       "id": 1,
@@ -145,7 +145,7 @@
       "custo": 2,
       "categoria": "Combate",
       "onde_se_aplica": "Tentativas de esquiva em combate (teste em 1d100)",
-      "bonus": "Sem o talento, a chance de esquiva é a Destreza em %. Com o talento, é metade da AÇÃO% de Destreza (DES x 3 ÷ 2). Cada tentativa custa 2 Pontos de Movimentação, dê certo ou não.",
+      "bonus": "Sem o talento, a chance parte da Destreza atual em %. Com o talento, parte da metade da AÇÃO% atual de Destreza. Ajustes diretos de Esquiva entram depois, respeitando 0% a 100%. Cada tentativa custa 2 Pontos de Movimentação, dê certo ou não.",
       "pre_requisito": "Artes Marciais"
     },
     {
@@ -171,8 +171,8 @@
       "nome": "Defesa Aprimorada",
       "custo": 2,
       "categoria": "Combate",
-      "onde_se_aplica": "Um item maior de proteção escolhido: Colete Leve, Colete Médio, Colete Pesado, Escudo Improvisado, Escudo Balístico, Roupa de Bombeiro, Macacão Químico ou Jaqueta Reforçada",
-      "bonus": "Remove 1 ponto de cada penalidade do item escolhido. Ex.: DES -1 e Movimento -1 ficam sem penalidade; DES -2 e Movimento -2 ficam DES -1 e Movimento -1. Cada item maior adicional na árvore custa +1 Ponto de Talento. Itens menores, como capacete, botas e luvas, não entram na árvore. Não aumenta a chance de Esquiva/Defesa.",
+      "onde_se_aplica": "Teste de Defesa (1d100)",
+      "bonus": "A chance de Defesa passa a ser metade da AÇÃO% atual de Destreza. Cada tentativa custa 2 Pontos de Movimentação, dê certo ou não. Não altera Esquiva nem penalidades de equipamento.",
       "pre_requisito": null
     },
     {
@@ -911,6 +911,15 @@
       "categoria": "Treinamento e Evolução",
       "onde_se_aplica": "Pontos de Vida máximos",
       "bonus": "Quando o personagem passar de nível, joga +1d6 de Pontos de Vida extras. No máximo 1 compra a cada 2 níveis.",
+      "pre_requisito": null
+    },
+    {
+      "id": 102,
+      "nome": "Uso de Equipamentos e EPIs",
+      "custo": 2,
+      "categoria": "Combate",
+      "onde_se_aplica": "Um item maior de proteção escolhido: Colete Leve, Colete Médio, Colete Pesado, Escudo Improvisado, Escudo Balístico, Roupa de Bombeiro, Macacão Químico ou Jaqueta Reforçada",
+      "bonus": "Remove 1 ponto de cada penalidade do item escolhido. Ex.: DES -1 e Movimento -1 ficam sem penalidade; DES -2 e Movimento -2 ficam DES -1 e Movimento -1. Cada item maior adicional na árvore custa +1 Ponto de Talento. Itens menores, como capacete, botas e luvas, não entram na árvore. Não aumenta a chance de Esquiva/Defesa.",
       "pre_requisito": null
     }
   ]

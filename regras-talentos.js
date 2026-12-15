@@ -1,3 +1,14 @@
+export const TALENTO_DEFESA_APRIMORADA = 19;
+export const TALENTO_USO_EPIS = 102;
+
+export function migrarTalentosProtecao(registros) {
+    return (registros || []).map(registro => {
+        const item = Number(registro.escolha);
+        if (registro.talentoId !== TALENTO_DEFESA_APRIMORADA || !Number.isSafeInteger(item) || item < 1) return registro;
+        return { ...registro, talentoId: TALENTO_USO_EPIS, escolha: item };
+    });
+}
+
 const REPETIVEIS = new Set([99, 100, 101]);
 const ARMAS_FOGO = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const LIMITES_COMPRA = new Map([[100, 5]]);
@@ -9,7 +20,7 @@ export function totalPontosTalento(idade, nivel) {
 }
 
 export function custoTalento(talento, registros) {
-    return talento.id === 19 && registros.some(registro => registro.talentoId === 19) ? 1 : talento.custo;
+    return talento.id === TALENTO_USO_EPIS && registros.some(registro => registro.talentoId === TALENTO_USO_EPIS) ? 1 : talento.custo;
 }
 
 export function saldoPontosTalento(idade, nivel, registros) {
@@ -33,7 +44,7 @@ function atendePreRequisito(talento, catalogo, registros, idade) {
 export function validarCompraTalento({ talento, catalogo, registros, idade, idadeInicial = idade, nivel, escolha, atributos, protecoes }) {
     if (!talento) return 'Escolha um talento.';
     const anteriores = registros.filter(registro => registro.talentoId === talento.id);
-    if (talento.id !== 19 && talento.id !== 88 && !REPETIVEIS.has(talento.id) && anteriores.length) return 'Este talento já foi adquirido.';
+    if (talento.id !== TALENTO_USO_EPIS && talento.id !== 88 && !REPETIVEIS.has(talento.id) && anteriores.length) return 'Este talento já foi adquirido.';
     if (!atendePreRequisito(talento, catalogo, registros, idade)) return 'Pré-requisito: ' + talento.pre_requisito + '.';
     if (REPETIVEIS.has(talento.id)) {
         const ultimoNivel = Math.max(-Infinity, ...anteriores.map(registro => registro.nivel));
@@ -47,7 +58,7 @@ export function validarCompraTalento({ talento, catalogo, registros, idade, idad
             return 'Este idioma já foi escolhido.';
         }
     }
-    if (talento.id === 19) {
+    if (talento.id === TALENTO_USO_EPIS) {
         if (!protecoes.some(item => item.id === escolha && item.item_maior_defesa_aprimorada)) {
             return 'Escolha um item maior de proteção.';
         }
@@ -69,8 +80,8 @@ export function validarRemocaoTalento(registro, catalogo, registros, idade) {
 
 export function removerRegistroTalento(registro, registros) {
     const restantes = registros.filter(item => item.id !== registro.id);
-    if (registro.talentoId !== 19 || registro.custo !== 2) return restantes;
-    const especializacao = restantes.find(item => item.talentoId === 19);
+    if (registro.talentoId !== TALENTO_USO_EPIS || registro.custo !== 2) return restantes;
+    const especializacao = restantes.find(item => item.talentoId === TALENTO_USO_EPIS);
     if (!especializacao) return restantes;
     return restantes.map(item => item === especializacao ? { ...item, custo: 2 } : item);
 }
