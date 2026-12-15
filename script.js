@@ -1,10 +1,10 @@
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=revisao';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=rolar-defesa';
-import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=rolar-defesa';
+import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=cores-acoes';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento } from './regras-talentos.js?v=revisao-arsenal';
-import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=custo-no-catalogo';
-import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=1';
+import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=cores-acoes';
+import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=cores-acoes';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=2';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -239,7 +239,9 @@ function renderizarArmasFicha() {
             mais.setAttribute('aria-label', `Adicionar munição a ${arma.nome || 'arma'}`);
             mais.disabled = Number(arma.capacidade) > 0 && Number(arma.municao) >= Number(arma.capacidade);
             mais.addEventListener('click', () => ajustarMunicaoArma(arma.id, 1));
+            menos.className = 'btn-perigo';
             menos.dataset.ajusteMunicao = '-1';
+            mais.className = 'btn-verde';
             mais.dataset.ajusteMunicao = '1';
             controles.append(menos, mais);
             faixaMunicao.append(rotulo, controles);
@@ -1331,7 +1333,7 @@ function renderizarAjustesSaude() {
             const resumo = document.createElement('span');
             resumo.className = 'ajuste-saude-resumo';
             resumo.textContent = SAUDE_ATRIBUTOS.find(([chave]) => chave === id)[1] +
-                ': ' + formatarCalculoSaude(calculo);
+                ': ' + formatarCalculoSaude(calculo, atributoSaudePercentual(id));
             return [resumo, ...efeitos];
         });
         aviso.replaceChildren(...partes);
@@ -1339,9 +1341,15 @@ function renderizarAjustesSaude() {
     }
 }
 
-function formatarCalculoSaude({ base, ajuste, final }) {
+function atributoSaudePercentual(id) {
+    return id === 'esquiva' || id.endsWith('-acao');
+}
+
+function formatarCalculoSaude({ base, ajuste, final }, percentual = false) {
     const formato = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
-    return 'Base ' + formato.format(base) + ' · Ajustes ' + formatoAjusteSaude(ajuste) + ' · Final ' + formato.format(final);
+    const unidade = percentual ? '%' : '';
+    return 'Base ' + formato.format(base) + unidade + ' · Ajustes ' + formatoAjusteSaude(ajuste) +
+        ' · Final ' + formato.format(final) + unidade;
 }
 
 function auditarCalculoSaude(antes, depois, campos) {
@@ -1361,7 +1369,7 @@ function auditarCalculoSaude(antes, depois, campos) {
     for (const [id, nome] of SAUDE_ATRIBUTOS) {
         const calculo = atual.atributos[id];
         if (calculo.base !== null && !mesmaInformacao(calculo, anterior.atributos[id])) {
-            mudancas.push(nome + ': ' + formatarCalculoSaude(calculo));
+            mudancas.push(nome + ': ' + formatarCalculoSaude(calculo, atributoSaudePercentual(id)));
         }
     }
     return mudancas;
@@ -1418,7 +1426,7 @@ function criarLinhaEfeitoSaude(efeito = {}) {
             ${SAUDE_ATRIBUTOS.map(([id, nome]) => `<option value="${id}">${nome}</option>`).join('')}
         </select>
         <input type="number" step="1" class="efeito-saude-valor rounded border border-[#80613b] bg-[#ead8b8] p-2 text-center text-sm text-[#1a110a]" placeholder="+/-" aria-label="Bônus ou penalidade">
-        <button type="button" class="remover-efeito-saude btn-cinza rounded px-2 py-2 text-xs" aria-label="Remover modificador">×</button>`;
+        <button type="button" class="remover-efeito-saude btn-perigo rounded px-2 py-2 text-xs" aria-label="Remover modificador">×</button>`;
     linha.querySelector('.efeito-saude-atributo').value = efeito.atributo || '';
     linha.querySelector('.efeito-saude-valor').value = Number.isFinite(Number(efeito.valor)) && efeito.valor !== undefined ? efeito.valor : '';
     linha.querySelector('.efeito-saude-atributo').addEventListener('change', atualizarCondicoesSaudeDaTela);
@@ -1446,7 +1454,7 @@ function renderizarCondicoesSaude() {
                 <button type="button" class="remover-condicao-saude btn-perigo rounded px-3 py-2 text-sm" aria-label="Remover condição">×</button>
             </div>
             <div class="efeitos-condicao-saude mt-3 space-y-2"></div>
-            <button type="button" class="adicionar-efeito-saude btn-metal mt-3 rounded px-3 py-2 text-xs">+ EFEITO EM ATRIBUTO</button>`;
+            <button type="button" class="adicionar-efeito-saude btn-verde mt-3 rounded px-3 py-2 text-xs">+ EFEITO EM ATRIBUTO</button>`;
         const nome = cartao.querySelector('.nome-condicao-saude');
         const removerCondicao = cartao.querySelector('.remover-condicao-saude');
         nome.value = condicao.nome || '';
@@ -2552,7 +2560,7 @@ const modalHTML = `
                 <label for="item-destino-interno">Mover item para</label>
                 <div class="item-editor-mover">
                     <select id="item-destino-interno" class="input-campo" aria-describedby="item-destino-status"></select>
-                    <button id="btn-transferir-cofre" type="button" class="btn-metal p-2 rounded font-bold" disabled>Mover item</button>
+                    <button id="btn-transferir-cofre" type="button" class="btn-verde p-2 rounded font-bold" disabled>Mover item</button>
                 </div>
                 <p id="item-destino-status" class="text-sm leading-snug"></p>
             </section>
@@ -2568,9 +2576,9 @@ const modalHTML = `
                 </div>
 
             <div class="item-editor-acoes">
-                <button id="btn-excluir" type="button" class="btn-cinza p-2 rounded font-bold hidden">Excluir</button>
-                <button id="btn-cancelar" type="button" class="btn-cinza p-2 rounded font-bold">Cancelar</button>
-                <button id="btn-salvar-item" type="button" class="btn-perigo p-2 rounded font-bold">SALVAR</button>
+                <button id="btn-excluir" type="button" class="btn-perigo p-2 rounded font-bold hidden">Excluir</button>
+                <button id="btn-cancelar" type="button" class="btn-perigo p-2 rounded font-bold">Cancelar</button>
+                <button id="btn-salvar-item" type="button" class="btn-verde p-2 rounded font-bold">SALVAR</button>
             </div>
         </div>
     </div>
@@ -2579,7 +2587,7 @@ const modalHTML = `
         <div class="item-imagem-ampliada">
             <header>
                 <h2 id="visualizador-imagem-item-titulo" class="fonte-titulo">Imagem do item</h2>
-                <button type="button" class="btn-metal rounded p-2" data-fechar-imagem autofocus>Fechar <span aria-hidden="true">×</span></button>
+                <button type="button" class="btn-perigo rounded p-2" data-fechar-imagem autofocus>Fechar <span aria-hidden="true">×</span></button>
             </header>
             <div class="item-imagem-ampliada-area"><img alt=""></div>
             <button type="button" class="btn-metal rounded p-2" data-tamanho-imagem aria-pressed="false">Ver em tamanho original</button>
@@ -2610,9 +2618,9 @@ const modalHTML = `
             </div>
             <label class="flex flex-col text-sm font-bold text-[#111]">Descrição:<textarea id="modal-foto-desc" class="input-campo p-2 resize-none h-16"></textarea></label>
             <div class="flex justify-between mt-2 gap-2">
-                <button id="btn-excluir-foto" class="btn-cinza p-2 rounded font-bold flex-1 hidden">Excluir</button>
-                <button id="btn-cancelar-foto" class="btn-cinza p-2 rounded font-bold flex-1">Cancelar</button>
-                <button id="btn-salvar-foto" class="btn-perigo p-2 rounded font-bold flex-1">Salvar</button>
+                <button id="btn-excluir-foto" class="btn-perigo p-2 rounded font-bold flex-1 hidden">Excluir</button>
+                <button id="btn-cancelar-foto" class="btn-perigo p-2 rounded font-bold flex-1">Cancelar</button>
+                <button id="btn-salvar-foto" class="btn-verde p-2 rounded font-bold flex-1">Salvar</button>
             </div>
         </div>
     </div>
@@ -8357,7 +8365,7 @@ async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = n
                 const base = calculo.esquiva.final.toLocaleString('pt-BR', { useGrouping: false });
                 const extra = contexto.bonus ? (contexto.bonus > 0 ? '+' : '') + contexto.bonus : '';
                 resultado.expressao = `ESQ ${base}%${extra}=${chance} ${sucesso} 1d100`;
-                resultado.detalheCalculo = formatarCalculoSaude(calculo.esquiva) + ' · Chance ' + chance + '% · D100 ' +
+                resultado.detalheCalculo = formatarCalculoSaude(calculo.esquiva, true) + ' · Chance ' + chance + '% · D100 ' +
                     resultado.dados[0] + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2);
                 transacao.update(dadosRef, { movimentoGasto: (ficha.movimentoGasto || 0) + 2 });
                 auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo]);
@@ -8475,7 +8483,7 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         const baseTexto = Number.isInteger(base) ? String(base) : String(base).replace('.', ',');
         const bonusTexto = bonus === 0 ? '' : `${bonus > 0 ? '+' : ''}${bonus}`;
         expressaoRegistrada = `${contextoAtributo.nome} ${baseTexto}%${bonusTexto}=${alvo} ${sucesso ? 'SUCESSO' : 'FALHA'} ${formulaParaUsar}`;
-        detalheCalculo = formatarCalculoSaude(contextoAtributo.calculo) + ' · Ajuste extra ' +
+        detalheCalculo = formatarCalculoSaude(contextoAtributo.calculo, true) + ' · Ajuste extra ' +
             formatoAjusteSaude(bonus - contextoAtributo.bonusArma) +
             (contextoAtributo.ataque ? ' · Treinamento ' + formatoAjusteSaude(contextoAtributo.bonusArma) : '') +
             ' · Chance ' + alvo + '% · D100 ' + resultado.dados[0];
@@ -8548,7 +8556,7 @@ function atualizarInstrucaoRolagemAtributo() {
         : pendente.percentual ? 'Role igual ou abaixo da chance ajustada.'
         : 'Atributo ajustado + 1d20 deve alcançar a Dificuldade. Um 1 natural é falha.';
     document.getElementById('rolagem-atributo-instrucao').textContent = (calculo.base === null
-        ? 'Preencha o atributo na ficha. ' : formatarCalculoSaude(calculo) + '. ') + instrucao;
+        ? 'Preencha o atributo na ficha. ' : formatarCalculoSaude(calculo, pendente.percentual) + '. ') + instrucao;
 }
 
 function opcoesTesteTalento(pendente) {
@@ -8691,7 +8699,7 @@ function criarAreaAtaqueArsenal(arma) {
             <button type="button" class="btn-metal" data-ataque-configurar>Configurar ataque</button>
             <button type="button" class="btn-metal" data-ataque-rajada></button>
             <button type="button" class="btn-metal" data-ataque-cobertura></button>
-            <button type="button" class="btn-metal" data-ataque-recarregar>Recarregar</button>
+            <button type="button" class="btn-verde" data-ataque-recarregar>Recarregar</button>
             <button type="button" class="btn-metal" data-ataque-dano>Rolar dano</button>
         </div>`;
     painel.querySelector('[data-ataque-configurar]').onclick = () => abrirModalArmaFicha(arma.id, true);
@@ -8824,7 +8832,7 @@ function adicionarAlvoRajada() {
         <label>Alvo <input data-rajada-nome maxlength="24" required></label>
         <label>Tiros <input data-rajada-tiros type="number" value="1" min="1" max="3" step="1" inputmode="numeric" required></label>
         <label class="rajada-estrutura"><input type="checkbox" data-rajada-estrutura> Estrutura</label>
-        <button type="button" class="btn-metal" data-rajada-remover>Remover alvo</button>`;
+        <button type="button" class="btn-perigo" data-rajada-remover>Remover alvo</button>`;
     linha.querySelector('[data-rajada-estrutura]').onchange = evento => {
         linha.querySelector('[data-rajada-tiros]').max = evento.currentTarget.checked ? rajada.municao : 3;
     };

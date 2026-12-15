@@ -1850,7 +1850,7 @@
         .arma-ficha-card input,.arma-ficha-card select{min-width:0;width:100%;border:1px solid rgba(92,58,33,.55);border-radius:5px;background:#fff9ed;color:#24170d;padding:7px 8px;font-size:14px;}
         .arma-ficha-card label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;font-weight:700;color:#4a321f;}
         .arma-municao-controle{display:grid;grid-template-columns:34px minmax(48px,1fr) 34px;gap:5px;align-items:center;}
-        .arma-municao-controle button{height:36px;border:1px solid #5c3a21;border-radius:6px;background:linear-gradient(#715234,#3a281a);color:#fff2d7;font-size:22px;font-weight:800;line-height:1;box-shadow:0 2px 4px #0003;}
+        .arma-municao-controle button{height:36px;border-radius:6px;color:#fff2d7;font-size:22px;font-weight:800;line-height:1;box-shadow:0 2px 4px #0003;}
         .arma-municao-controle button:active{transform:translateY(1px);}
         .arma-municao-controle input{text-align:center;font-size:16px;font-weight:800;}
         .arma-ficha-card .arma-remover{flex:0 0 auto;}
@@ -1873,7 +1873,7 @@
         .arma-ficha-acoes button{min-height:32px;}
         .arma-ficha-municao{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(92,58,33,.24);font-size:.82rem;font-weight:700;color:#4a321f;}
         .arma-ficha-municao-controles{display:flex;align-items:center;gap:6px;}
-        .arma-ficha-municao-controles button{width:30px;height:30px;border:1px solid #5c3a21;border-radius:6px;background:linear-gradient(#715234,#3a281a);color:#fff2d7;font-size:20px;font-weight:800;line-height:1;}
+        .arma-ficha-municao-controles button{width:30px;height:30px;border-radius:6px;color:#fff2d7;font-size:20px;font-weight:800;line-height:1;}
         .arma-ficha-municao-controles button:disabled{opacity:.42;cursor:not-allowed;}
         .arma-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,7,10,.78);backdrop-filter:blur(5px);}
         .arma-modal.hidden{display:none!important;}
@@ -2348,7 +2348,7 @@
             #modal-item .item-editor-mover { grid-template-columns: minmax(0, 1fr); }
         }
     </style>
-    <link rel="stylesheet" href="ficha-abrigo.css?v=ajuda-creditos-imagem">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=cores-acoes-ficha">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -3149,9 +3149,9 @@
                     <span id="ficha-email-conta" class="ficha-barra-email" hidden></span>
                 </div>
                 <div class="flex gap-2 w-full md:w-auto justify-center">
-                    <button id="btn-voltar-painel" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded btn-metal flex-1 md:flex-none">PAINEL</button>
-                    <button id="btn-salvar-ficha" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded btn-perigo hidden flex-1 md:flex-none">SALVAR FICHA</button>
-                    <button id="btn-sair" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded btn-metal flex-1 md:flex-none">SAIR</button>
+                    <button id="btn-voltar-painel" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded flex-1 md:flex-none btn-perigo">PAINEL</button>
+                    <button id="btn-salvar-ficha" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded hidden flex-1 md:flex-none btn-verde">SALVAR FICHA</button>
+                    <button id="btn-sair" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded flex-1 md:flex-none btn-perigo">SAIR</button>
                 </div>
             </header>
             
@@ -3329,7 +3329,7 @@
                                             <p data-defesa-orientacao></p>
                                             <div class="flex flex-wrap gap-2">
                                                 <button type="button" class="btn-verde rounded px-3 py-2" data-defesa-testar disabled>Rolar Defesa · D100</button>
-                                                <button type="button" class="btn-metal rounded px-3 py-2" data-defesa-descontar disabled>Aplicar dano aos PP</button>
+                                                <button type="button" class="rounded px-3 py-2 btn-perigo" data-defesa-descontar disabled>Aplicar dano aos PP</button>
                                             </div>
                                             <p data-defesa-status role="status"></p>
                                         </div>
@@ -3355,7 +3355,7 @@
                                         <summary>Inspirar aliado</summary>
                                         <label>Talento<select id="inspiracao-tipo" class="input-campo"></select></label>
                                         <label>Aliado<select id="inspiracao-alvo" class="input-campo"></select></label>
-                                        <button type="button" id="inspiracao-enviar" class="btn-metal rounded px-3 py-2">Inspirar</button>
+                                        <button type="button" id="inspiracao-enviar" class="rounded px-3 py-2 btn-verde">Inspirar</button>
                                         <p id="inspiracao-status" role="status"></p>
                                     </details>
                                     <div id="ajustes-saude-movimentacao" class="ajustes-saude-atributo" data-ajustes-saude="movimentacao" hidden></div>
@@ -3365,7 +3365,7 @@
                                 <div id="condicoes-saude-painel" class="condicao-saude mx-3 mb-3 md:mx-4 md:mb-4 rounded-lg border-2 border-[#704b28] bg-black/10 p-3 md:p-4 text-[#1a110a] fonte-papel">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
                                         <h4 class="fonte-titulo text-lg md:text-xl uppercase tracking-wide">Condição de Saúde</h4>
-                                        <button type="button" id="adicionar-condicao-saude" class="btn-metal px-3 py-2 text-xs md:text-sm">+ ADICIONAR</button>
+                                        <button type="button" id="adicionar-condicao-saude" class="px-3 py-2 text-xs md:text-sm btn-verde">+ ADICIONAR</button>
                                     </div>
                                     <p class="mt-1 mb-3 text-base md:text-lg leading-relaxed">Os efeitos ativos afetam os atributos e as rolagens. Ao editar um atributo, o campo mostra o valor base. Para configurar Envenenado ou Doente, marque o estado em Pontos de Vida e adicione seus efeitos aqui.</p>
                                     <div id="condicoes-saude-lista" class="space-y-3"></div>
@@ -3397,14 +3397,14 @@
                                                 <span class="protecao-foto" data-protecao-foto role="img"></span>
                                                 <p data-protecao-detalhes></p>
                                             </div>
-                                            <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-equipar disabled>Equipar proteção</button>
+                                            <button type="button" class="rounded px-3 py-2 btn-verde" data-protecao-equipar disabled>Equipar proteção</button>
                                         </section>
                                         <section class="protecoes-bloco" aria-labelledby="protecoes-dano-titulo">
                                             <h4 id="protecoes-dano-titulo">Dano direto aos PP</h4>
                                             <label>Proteção atingida<select data-protecao-alvo></select></label>
                                             <label>Dano recebido<input type="number" step="1" inputmode="numeric" placeholder="Ex.: 5" data-protecao-dano required></label>
                                             <div class="protecao-acoes">
-                                                <button type="button" class="btn-metal rounded px-3 py-2" data-protecao-descontar disabled>Aplicar dano aos PP</button>
+                                                <button type="button" class="rounded px-3 py-2 btn-perigo" data-protecao-descontar disabled>Aplicar dano aos PP</button>
                                             </div>
                                             <p class="protecao-dica" data-protecao-orientacao>Equipe uma proteção para começar.</p>
                                         </section>
@@ -3465,7 +3465,7 @@
                         </section>
                         <section id="abrigo-arsenal" class="abrigo-vista" data-abrigo-panel aria-label="Arsenal">
                             <section class="armas-diario-subpanel arsenal-subpanel">
-                                <div class="flex items-center justify-between gap-2 border-b border-[#80613d]/50 pb-1 mb-2"><h4 class="fonte-titulo text-xl text-[#3a2517]">ARSENAL</h4><button id="adicionar-arma-ficha" type="button" class="btn-metal rounded px-3 py-2 text-sm font-bold">+ ARMA</button></div>
+                                <div class="flex items-center justify-between gap-2 border-b border-[#80613d]/50 pb-1 mb-2"><h4 class="fonte-titulo text-xl text-[#3a2517]">ARSENAL</h4><button id="adicionar-arma-ficha" type="button" class="rounded px-3 py-2 text-sm font-bold btn-verde">+ ARMA</button></div>
                                 <div class="arsenal-estado"><strong id="arsenal-movimento">Movimentação —</strong><span id="arsenal-combate"></span></div>
                                 <p id="arsenal-talento-manual" class="arma-ataque-aviso" role="status"></p>
                                 <p id="arsenal-ataque-status" class="arma-ataque-aviso" role="status"></p><div id="armas-lista" class="armas-lista flex flex-col gap-2" aria-live="polite"></div>
@@ -3478,7 +3478,7 @@
                                     <section class="talentos-bloco" aria-labelledby="titulo-tabela-talentos">
                                         <h4 id="titulo-tabela-talentos">Tabela de talentos</h4>
                                         <ol class="talentos-tabela" id="talentos" role="list" aria-labelledby="titulo-tabela-talentos"></ol>
-                                        <button type="button" id="adicionar-talento" class="btn-metal px-4 py-2 rounded">+Adicionar tabela</button>
+                                        <button type="button" id="adicionar-talento" class="px-4 py-2 rounded btn-verde">+Adicionar tabela</button>
                                     </section>
                                     <section class="talentos-bloco talentos-catalogo" id="talentos-catalogo" aria-labelledby="titulo-talentos-catalogo">
                                         <h4 id="titulo-talentos-catalogo">Catálogo de talentos</h4>
@@ -3526,7 +3526,7 @@
                                         </div>
                                         <label hidden>Escolha<select data-talentos-escolha></select></label>
                                         <label hidden>Idioma<input type="text" maxlength="80" data-talentos-idioma></label>
-                                        <button type="button" class="btn-metal rounded px-3 py-2" data-talentos-comprar disabled>Adquirir talento</button>
+                                        <button type="button" class="rounded px-3 py-2 btn-verde" data-talentos-comprar disabled>Adquirir talento</button>
                                         <p data-talentos-status role="status"></p>
 
                                     </section>
@@ -3567,7 +3567,7 @@
                         <h3 class="fonte-titulo text-lg text-[#3a2517] mb-2">MUNIÇÃO</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <label>Munição atual
-                                <div class="arma-municao-controle"><button id="arma-modal-municao-menos" type="button" aria-label="Diminuir munição">−</button><input id="arma-modal-municao" type="number" min="0" step="1" inputmode="numeric" value="0"><button id="arma-modal-municao-mais" type="button" aria-label="Adicionar munição">+</button></div>
+                                <div class="arma-municao-controle"><button id="arma-modal-municao-menos" type="button" class="btn-perigo" aria-label="Diminuir munição">−</button><input id="arma-modal-municao" type="number" min="0" step="1" inputmode="numeric" value="0"><button id="arma-modal-municao-mais" type="button" class="btn-verde" aria-label="Adicionar munição">+</button></div>
                             </label>
                             <label>Capacidade do pente<input id="arma-modal-capacidade" type="number" min="1" step="1" inputmode="numeric"></label>
                             <label class="sm:col-span-2">Tipo de munição<input id="arma-modal-tipo-municao" maxlength="40" placeholder="Use o mesmo tipo do item na Mochila"></label>
@@ -3575,8 +3575,8 @@
                         <p class="mt-2 text-xs text-[#5a432b]">Use + e − para ajustar rapidamente. A capacidade é opcional.</p>
                     </div>
                     <div class="arma-modal-acoes flex justify-end gap-2 mt-5">
-                        <button id="arma-modal-cancelar" type="button" class="btn-metal rounded-lg px-4 py-3 font-bold">CANCELAR</button>
-                        <button id="arma-modal-salvar" type="button" class="btn-perigo rounded-lg px-5 py-3 font-bold">SALVAR ARMA</button>
+                        <button id="arma-modal-cancelar" type="button" class="rounded-lg px-4 py-3 font-bold btn-perigo">CANCELAR</button>
+                        <button id="arma-modal-salvar" type="button" class="rounded-lg px-5 py-3 font-bold btn-verde">SALVAR ARMA</button>
                     </div>
                 </div>
             </div>
@@ -3624,7 +3624,7 @@
             <p id="comm-jogador-conexao" class="text-sm text-amber-200" role="status"></p>
             <button type="button" id="comm-jogador-reconectar" class="btn-metal px-3 py-2 rounded" hidden>Reconectar rádio</button>
             <div id="comm-jogador-historico" class="comm-chat-list"></div>
-            <div class="border-t border-slate-700 pt-3"><textarea id="comm-jogador-texto" rows="2" maxlength="2000" placeholder="Digite uma resposta para o Mestre..." class="w-full rounded bg-slate-900 border border-slate-600 p-3 text-white"></textarea><div class="flex justify-end mt-2"><button id="comm-jogador-enviar" class="rounded bg-sky-700 hover:bg-sky-600 px-5 py-2 font-bold">ENVIAR</button></div></div>
+            <div class="border-t border-slate-700 pt-3"><textarea id="comm-jogador-texto" rows="2" maxlength="2000" placeholder="Digite uma resposta para o Mestre..." class="w-full rounded bg-slate-900 border border-slate-600 p-3 text-white"></textarea><div class="flex justify-end mt-2"><button id="comm-jogador-enviar" class="rounded px-5 py-2 font-bold btn-verde">ENVIAR</button></div></div>
         </div>
     </div>
 
@@ -3692,7 +3692,7 @@
                 </label>
 
                 <button id="rolagem-executar-jogador" type="button"
-                    class="w-full mt-4 rounded bg-amber-800 hover:bg-amber-700 px-4 py-3 font-bold text-white">
+                    class="w-full mt-4 rounded px-4 py-3 font-bold btn-verde">
                     🎲 ROLAR DADOS
                 </button>
             </div>
@@ -3733,8 +3733,8 @@
                 <input id="rolagem-atributo-bonus" class="rolagem-atributo-bonus" type="number" step="1" inputmode="numeric">
             </label>
             <div class="flex justify-end gap-2 pt-2">
-                <button id="rolagem-atributo-cancelar" type="button" class="btn-metal px-4 py-2">CANCELAR</button>
-                <button id="rolagem-atributo-confirmar" type="button" class="btn-perigo px-4 py-2">🎲 ROLAR</button>
+                <button id="rolagem-atributo-cancelar" type="button" class="px-4 py-2 btn-perigo">CANCELAR</button>
+                <button id="rolagem-atributo-confirmar" type="button" class="px-4 py-2 btn-verde">🎲 ROLAR</button>
             </div>
         </div>
     </div>
@@ -3764,13 +3764,13 @@
             <fieldset data-campos-rajada hidden disabled>
                 <legend>Distribuição de tiros</legend>
                 <div id="alvos-rajada"></div>
-                <button type="button" class="btn-metal" id="rajada-adicionar-alvo">+ Alvo</button>
+                <button type="button" class="btn-verde" id="rajada-adicionar-alvo">+ Alvo</button>
             </fieldset>
             <p id="ataque-arsenal-instrucao" class="arma-ataque-aviso"></p>
             <p id="ataque-arsenal-pendente" class="arma-ataque-aviso"></p>
             <p id="ataque-arsenal-retorno" class="arma-ataque-aviso" role="status"></p>
             <div class="arma-ataque-acoes">
-                <button type="button" class="btn-metal" data-ataque-cancelar>Cancelar</button>
+                <button type="button" class="btn-perigo" data-ataque-cancelar>Cancelar</button>
                 <button type="submit" class="btn-verde">Confirmar ataque · D100</button>
             </div>
         </form>
@@ -3795,17 +3795,17 @@
             <label>Nome<input name="nome" required maxlength="100"></label>
             <label>Custo em Pontos de Talento<input type="number" name="custo" required min="1" step="1"></label>
             <div data-efeitos></div>
-            <button type="button" class="btn-metal" data-adicionar-efeito>+ Adicionar modificador</button>
+            <button type="button" class="btn-verde" data-adicionar-efeito>+ Adicionar modificador</button>
             <label class="talento-outros"><input type="checkbox" name="outrosAtivo"> Outros</label>
             <label hidden>Benefício para aplicar manualmente<textarea name="outros" maxlength="500" rows="3"></textarea></label>
             <p role="status"></p>
             <div class="talento-editor-acoes">
-                <button type="button" class="btn-metal" data-cancelar>Cancelar</button>
+                <button type="button" class="btn-perigo" data-cancelar>Cancelar</button>
                 <button type="submit" name="salvar" class="btn-verde">Salvar talento</button>
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=arsenal-layout-mobile"
+    <script type="module" src="script.js?v=percentuais-acoes-ficha"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
