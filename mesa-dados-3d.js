@@ -1,7 +1,17 @@
-import { planejarFaceEmRepouso } from './dados-3d.js?v=superficie-nitida';
-import { prepararLancamento, avancarLancamento } from './fisica-dados.js';
+import { planejarFaceEmRepouso } from './dados-3d.js?v=mesa-responsiva';
+import { prepararLancamento, avancarLancamento } from './fisica-dados.js?v=mesa-responsiva';
 
 const TEMPO_DE_LANCAMENTO = 1320;
+let rendererDaMesa;
+
+function obterRenderer(THREE) {
+    if (!rendererDaMesa || rendererDaMesa.getContext().isContextLost()) {
+        rendererDaMesa?.dispose();
+        rendererDaMesa = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        rendererDaMesa.setClearColor(0, 0);
+    }
+    return rendererDaMesa;
+}
 
 function texturaDaSombra(THREE) {
     const canvas = document.createElement('canvas');
@@ -19,7 +29,7 @@ function texturaDaSombra(THREE) {
 
 export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     const mesaAmpla = getComputedStyle(alvo).getPropertyValue('--mesa-ampla').trim() === '1';
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    const renderer = obterRenderer(THREE);
     const densidade = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1));
     const limitePixels = mesaAmpla ? 3_600_000 : 2_300_000;
     const gl = renderer.getContext();
@@ -30,7 +40,6 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         pintura.alphaToCoverage = suavizarContornos;
         pintura.map.anisotropy = anisotropia;
     }
-    renderer.setClearColor(0, 0);
     const canvas = renderer.domElement;
     canvas.className = 'rolagem-canvas-3d';
     canvas.setAttribute('aria-hidden', 'true');
@@ -83,6 +92,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     let lancamento;
     let quadrosLentos = 0;
     let escalaDaTela = 1;
+    let escalaEmRepouso = 1;
 
     const ponto = new THREE.Vector3();
     const inclinacaoDaFace = new THREE.Quaternion();
@@ -108,8 +118,11 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         if (larguraAtual !== largura || alturaAtual !== altura) {
             largura = larguraAtual;
             altura = alturaAtual;
-            ajustarResolucao(Math.min(densidade, Math.sqrt(limitePixels / (largura * altura)),
-                renderer.capabilities.maxTextureSize / Math.max(largura, altura)));
+            const limiteDoHardware = renderer.capabilities.maxTextureSize / Math.max(largura, altura);
+            escalaEmRepouso = Math.min(densidade, Math.sqrt(limitePixels / (largura * altura)), limiteDoHardware);
+            const limiteEmMovimento = mesaAmpla ? 1_450_000 : 850_000;
+            const escalaEmMovimento = Math.min(escalaEmRepouso, Math.sqrt(limiteEmMovimento / (largura * altura)));
+            ajustarResolucao(escalaEmMovimento);
             camara.left = -largura / 2;
             camara.right = largura / 2;
             camara.top = altura / 2;
@@ -181,6 +194,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             dado.numeros.visible = !parou;
             dado.resultado.visible = parou;
         }
+        if (!emMovimento && escalaDaTela !== escalaEmRepouso) ajustarResolucao(escalaEmRepouso);
         renderer.render(cena, camara);
         alvo.classList.toggle('rolagem-em-movimento', emMovimento);
         return emMovimento;
@@ -205,8 +219,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         for (const dado of dados) dado.sombra.material.dispose();
         textura.dispose();
         geometria.dispose();
-        renderer.dispose();
-        if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
+        renderer.renderLists.dispose();
     };
 
     try {
