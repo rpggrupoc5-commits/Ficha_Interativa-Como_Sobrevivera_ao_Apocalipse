@@ -80,6 +80,7 @@ let ehConvidado = false;
 let autosaveTimer = null;
 let autosaveHabilitado = false;
 let salvandoEmProgresso = false;
+let renovandoTurnoFicha = false;
 let baseEdicaoFicha = null;
 let fichaRemotaAoVivo = null;
 let pararImagensFicha = null;
@@ -4097,7 +4098,7 @@ function renderizarMovimentoFicha() {
     const capacidade = calculosSaudeAtuais.movimentacao?.final;
     const atual = pontosMovimentoRestantes(capacidade, movimentoGasto);
     document.getElementById('pontos-movimento-restantes').textContent = capacidade == null ? '—' : atual + ' de ' + capacidade;
-    document.getElementById('btn-novo-turno-ficha').disabled = !fichaRegrasEditavel() || !protecoesCatalogo.length;
+    atualizarBotaoNovoTurno(document.getElementById('btn-novo-turno-ficha'));
     renderizarProtecoes();
     for (const legenda of document.querySelectorAll('[data-item-pp]')) {
         const id = Number(legenda.dataset.itemPp);
@@ -4112,21 +4113,41 @@ function renderizarMovimentoFicha() {
     if (disponiveis.some(([id]) => id === selecionado)) tiposInspiracao.value = selecionado;
 }
 
-document.getElementById('btn-novo-turno-ficha').addEventListener('click', async evento => {
-    if (!fichaRegrasEditavel()) return;
-    const botao = evento.currentTarget;
-    const status = document.getElementById('novo-turno-ficha-status');
-    botao.disabled = true;
+function podeRenovarTurnoFicha() {
+    return !renovandoTurnoFicha && fichaRegrasEditavel() && protecoesCatalogo.length > 0;
+}
+
+function atualizarBotaoNovoTurno(botao) {
+    botao.disabled = !podeRenovarTurnoFicha();
+    botao.textContent = renovandoTurnoFicha ? 'Renovando…' : 'Novo turno';
+}
+
+async function renovarTurnoFicha(status) {
+    if (!podeRenovarTurnoFicha()) return;
+    const autor = usuarioAtual;
+    const id = fichaAtualId;
+    renovandoTurnoFicha = true;
+    status.textContent = '';
+    atualizarBotaoNovoTurno(document.getElementById('btn-novo-turno-ficha'));
+    atualizarBotoesAtaqueArsenal();
     try {
         await salvarFicha({ silencioso: true, semAlerta: true });
-        const disponivel = await reporMovimentoFicha(doc(db, 'fichas', fichaAtualId));
-        status.textContent = 'Novo turno registrado. Movimentação disponível: ' + disponivel + '.';
+        if (usuarioAtual !== autor || fichaAtualId !== id) return;
+        const disponivel = await reporMovimentoFicha(doc(db, 'fichas', id));
+        if (usuarioAtual === autor && fichaAtualId === id) {
+            status.textContent = 'Novo turno registrado. Movimentação disponível: ' + disponivel + '.';
+        }
     } catch (erro) {
-        status.textContent = erro.message;
+        if (usuarioAtual === autor && fichaAtualId === id) status.textContent = erro.message;
     } finally {
-        renderizarMovimentoFicha();
+        renovandoTurnoFicha = false;
+        atualizarBotaoNovoTurno(document.getElementById('btn-novo-turno-ficha'));
+        atualizarBotoesAtaqueArsenal();
     }
-});
+}
+
+document.getElementById('btn-novo-turno-ficha').addEventListener('click', () =>
+    renovarTurnoFicha(document.getElementById('novo-turno-ficha-status')));
 
 async function salvarImagemSeparada(idImagem, dadosImagem) {
     if (!dadosImagem) return;
@@ -8786,6 +8807,7 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
             <button type="button" class="btn-metal" data-ataque-cobertura></button>
             <button type="button" class="btn-verde" data-ataque-recarregar>Recarregar</button>
             <button type="button" class="btn-metal" data-ataque-dano>Rolar dano</button>
+            <button type="button" class="btn-verde" data-ataque-novo-turno title="Repõe a Movimentação e renova o limite de ataques do personagem" aria-describedby="arsenal-ataque-status">Novo turno</button>
         </div>
         <details class="arma-ficha-detalhes">
             <summary>Detalhes da arma</summary>
@@ -8812,6 +8834,7 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
     painel.querySelector('[data-ataque-rajada]').onclick = evento => abrirAtaqueArsenal(arma.id, evento.currentTarget, 'rajada');
     painel.querySelector('[data-ataque-cobertura]').onclick = evento => abrirAtaqueArsenal(arma.id, evento.currentTarget, 'cobertura');
     painel.querySelector('[data-ataque-recarregar]').onclick = () => alterarMunicaoArsenal(arma.id);
+    painel.querySelector('[data-ataque-novo-turno]').onclick = () => renovarTurnoFicha(document.getElementById('arsenal-ataque-status'));
     painel.querySelector('[data-ataque-dano]').onclick = evento => {
         const ultimo = armasFicha.find(item => item.id === arma.id)?.ultimoAtaque;
         if (ultimo?.explosao) {
@@ -8826,6 +8849,7 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
 
 function atualizarAreaAtaqueArsenal(arma, painel) {
     const campo = nome => painel.querySelector('[data-ataque-' + nome + ']');
+    atualizarBotaoNovoTurno(campo('novo-turno'));
     const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos);
     const movimento = pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto);
     const turno = usosArmaTurno(arma, turnoArsenal);
