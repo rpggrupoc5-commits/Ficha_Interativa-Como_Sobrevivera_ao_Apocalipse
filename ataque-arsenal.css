@@ -1,3 +1,37 @@
+.arma-ficha-detalhes {
+    margin-top: .55rem;
+}
+.arma-ficha-detalhes > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-height: 44px;
+    padding: .35rem .65rem;
+    border: 1px solid #80613d;
+    border-radius: .38rem;
+    background: #fff1d5;
+    color: #392718;
+    cursor: pointer;
+    font-weight: 700;
+    list-style: none;
+}
+.arma-ficha-detalhes > summary::-webkit-details-marker { display: none; }
+.arma-ficha-detalhes > summary::after {
+    content: '';
+    flex: 0 0 .5rem;
+    height: .5rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+.arma-ficha-detalhes[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.arma-ficha-detalhes > summary:focus-visible {
+    outline: 2px solid #7c2c21;
+    outline-offset: 2px;
+}
+.arma-ficha-detalhes > .arma-ataque { margin-top: .35rem; }
+
 .arma-ataque {
     margin-top: .65rem;
     padding: .75rem;
