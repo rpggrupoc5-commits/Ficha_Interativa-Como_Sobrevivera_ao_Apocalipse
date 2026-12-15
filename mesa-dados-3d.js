@@ -55,7 +55,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     const intensidade = movimentoReduzido ? 0.22 : 1;
     const textura = texturaDaSombra(THREE);
     const geometria = new THREE.PlaneGeometry(2.3, 2.0);
-    const dados = objetos.map((objeto, indice) => {
+    const dados = objetos.map(objeto => {
         const sombra = new THREE.Mesh(geometria, new THREE.MeshBasicMaterial({
             map: textura, transparent: true, depthWrite: false
         }));
@@ -71,7 +71,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             orientacaoInicial: new THREE.Quaternion().setFromEuler(new THREE.Euler(
                 Math.random() * 2 * Math.PI, Math.random() * 2 * Math.PI, Math.random() * 2 * Math.PI
             )),
-            atraso: (indice === 0 ? 0 : Math.random() * 130) * (movimentoReduzido ? 0.38 : 1),
+            atraso: 0,
             duracao: movimentoReduzido ? 460 : TEMPO_DE_LANCAMENTO + Math.random() * 360
         };
     });
@@ -81,6 +81,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     let tempo = 0;
     let quadro = 0;
     let lancamento;
+    let quadrosLentos = 0;
+    let escalaDaTela = 1;
 
     const ponto = new THREE.Vector3();
     const inclinacaoDaFace = new THREE.Quaternion();
@@ -92,6 +94,13 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         camara.lookAt(0, 0, profundidade);
     };
 
+    const ajustarResolucao = escala => {
+        escalaDaTela = escala;
+        renderer.setDrawingBufferSize(largura, altura, escala);
+        canvas.style.width = `${largura}px`;
+        canvas.style.height = `${altura}px`;
+    };
+
     const medir = () => {
         const larguraAtual = alvo.clientWidth;
         const alturaAtual = alvo.clientHeight;
@@ -99,11 +108,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         if (larguraAtual !== largura || alturaAtual !== altura) {
             largura = larguraAtual;
             altura = alturaAtual;
-            const escalaDaTela = Math.min(densidade, Math.sqrt(limitePixels / (largura * altura)),
-                renderer.capabilities.maxTextureSize / Math.max(largura, altura));
-            renderer.setDrawingBufferSize(largura, altura, escalaDaTela);
-            canvas.style.width = `${largura}px`;
-            canvas.style.height = `${altura}px`;
+            ajustarResolucao(Math.min(densidade, Math.sqrt(limitePixels / (largura * altura)),
+                renderer.capabilities.maxTextureSize / Math.max(largura, altura)));
             camara.left = -largura / 2;
             camara.right = largura / 2;
             camara.top = altura / 2;
@@ -207,14 +213,21 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         alvo.prepend(canvas);
         alvo.classList.add('rolagem-com-3d');
         medir();
-        let anterior = performance.now();
+        const inicio = performance.now();
+        let anterior = inicio;
+        desenhar();
         const animar = agora => {
-            // Mesmo após um quadro demorado, reserve tempo para mostrar o restante do lançamento.
-            tempo += Math.max(0, Math.min(agora - anterior, 85));
+            const intervalo = agora - anterior;
             anterior = agora;
+            quadrosLentos = intervalo > 34 ? quadrosLentos + 1 : 0;
+            if (quadrosLentos >= 3 && escalaDaTela > 1) {
+                ajustarResolucao(Math.max(1, escalaDaTela * 0.75));
+                quadrosLentos = 0;
+            }
+            tempo = agora - inicio;
             if (desenhar()) quadro = requestAnimationFrame(animar);
         };
-        animar(anterior);
+        quadro = requestAnimationFrame(animar);
         alvo.addEventListener('scroll', rolarMesa, { passive: true });
         window.addEventListener('resize', redimensionar);
         canvas.addEventListener('webglcontextlost', contextoPerdido);

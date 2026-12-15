@@ -7232,6 +7232,7 @@ let rolagemUnsubscribers = [];
 let rolagemAnimacaoAtual = null;
 const rolagensAnimadas = new Set();
 let rolagemThreePromise = null;
+let rolagemModulos3D = null;
 let rolagemThreeAtivo = null;
 let rolagemAtributoPendente = null;
 
@@ -7527,55 +7528,56 @@ function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
         import('./dados-3d.js?v=superficie-nitida'),
-        import('./mesa-dados-3d.js?v=superficie-nitida')
-    ]).catch(erro => {
+        import('./mesa-dados-3d.js?v=rolagem-fluida')
+    ]).then(modulos => (rolagemModulos3D = modulos)).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
     });
     return rolagemThreePromise;
 }
 
-function rolagemMarcarPreparo(alvo, preparando) {
-    alvo.classList.toggle('rolagem-preparando-3d', preparando);
-    if (preparando) alvo.setAttribute('aria-busy', 'true');
-    else alvo.removeAttribute('aria-busy');
+function rolagemAquecerDados3D() {
+    void rolagemCarregarModulos3D().catch(() => {});
 }
 
-async function rolagemAtivarDados3D(alvo, animacao) {
-    let modelos;
-    let mesa;
-    let limiteDeEspera;
-    const limpar = () => {
-        mesa?.liberar();
-        modelos?.liberar();
-        alvo.classList.remove('rolagem-com-3d', 'rolagem-em-movimento');
+if (window.requestIdleCallback) window.requestIdleCallback(rolagemAquecerDados3D);
+else window.addEventListener('load', rolagemAquecerDados3D, { once: true });
+
+function rolagemAtivarDados3D(alvo, animacao) {
+    const iniciar = () => {
+        if (rolagemAnimacaoAtual !== animacao) return;
+        let modelos;
+        let mesa;
+        const limpar = () => {
+            mesa?.liberar();
+            modelos?.liberar();
+            alvo.classList.remove('rolagem-com-3d', 'rolagem-em-movimento');
+        };
+
+        try {
+            const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = rolagemModulos3D;
+            const dados = [...alvo.querySelectorAll('.dado-animado')];
+            if (!dados.length) return;
+            modelos = montarDados3D(THREE, dados);
+            if (modelos.objetos.length !== dados.length) {
+                limpar();
+                return;
+            }
+            mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D);
+            rolagemThreeAtivo = { limpar };
+        } catch (erro) {
+            limpar();
+            console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
+        }
     };
 
-    try {
-        const limite = new Promise(resolve => {
-            limiteDeEspera = setTimeout(resolve, 2200, null);
-        });
-        const modulos = await Promise.race([rolagemCarregarModulos3D(), limite]);
-        if (rolagemAnimacaoAtual !== animacao || !modulos) return;
-        const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = modulos;
-
-        const dados = [...alvo.querySelectorAll('.dado-animado')];
-        if (!dados.length) return;
-        modelos = montarDados3D(THREE, dados);
-        if (modelos.objetos.length !== dados.length) {
-            limpar();
-            return;
-        }
-
-        mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D);
-        rolagemThreeAtivo = { limpar };
-    } catch (erro) {
-        if (rolagemAnimacaoAtual !== animacao) return;
-        limpar();
-        console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
-    } finally {
-        clearTimeout(limiteDeEspera);
-        if (rolagemAnimacaoAtual === animacao) rolagemMarcarPreparo(alvo, false);
+    if (rolagemModulos3D) requestAnimationFrame(iniciar);
+    else {
+        const abertura = performance.now();
+        void rolagemCarregarModulos3D().then(() => {
+            // Depois que a animação leve já começou, deixe-a terminar.
+            if (performance.now() - abertura < 180) requestAnimationFrame(iniciar);
+        }).catch(() => {});
     }
 }
 
@@ -7599,7 +7601,6 @@ function rolagemMostrarAnimacao(rolagem) {
     rolagemLimparDados3D();
     const animacao = Symbol(rolagem.id);
     rolagemAnimacaoAtual = animacao;
-    rolagemMarcarPreparo(palco, true);
 
     titulo.textContent = `${rolagem.remetenteNome || 'Jogador'} está rolando os dados`;
 
@@ -7668,7 +7669,7 @@ function rolagemMostrarAnimacao(rolagem) {
     }
 
     overlay.classList.remove('hidden');
-    void rolagemAtivarDados3D(palco, animacao);
+    rolagemAtivarDados3D(palco, animacao);
     tocarSomDado();
 }
 
@@ -7679,8 +7680,6 @@ function rolagemOcultarAnimacao() {
 
     rolagemLimparDados3D();
     rolagemAnimacaoAtual = null;
-    const palco = document.getElementById('rolagem-dados-animacao');
-    if (palco) rolagemMarcarPreparo(palco, false);
 }
 
 function rolagemFecharAnimacao() {
@@ -8329,7 +8328,13 @@ async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = n
     if (dadosRef) {
         // Registra o perfil selecionado no momento da jogada.
         return runTransaction(db, async transacao => {
-            const preferencias = await transacao.get(dadosRef);
+            const tipoInspiracao = contexto?.ataque ? 'tatica' : contexto?.tipo === 'atributo' ? 'tecnica' : '';
+            const refInspiracao = !contexto?.arsenal && tipoInspiracao && fichaId &&
+                modoAcesso !== 'convidado-visualizar' && !fichaBloqueada
+                ? doc(dadosRef, 'inspiracoes', tipoInspiracao) : null;
+            const [preferencias, inspiracao] = await Promise.all([
+                transacao.get(dadosRef), refInspiracao && transacao.get(refInspiracao)
+            ]);
             const ficha = preferencias.data();
             if (contexto?.arsenal) {
                 if (usuarioAtual?.uid !== registro.remetenteUid || fichaAtualId !== fichaId) throw new Error('A ficha ativa mudou.');
@@ -8337,30 +8342,26 @@ async function gravarRolagem(registro, fichaId, destinatarios = [], contexto = n
                 return jogada ? gravar(transacao, normalizarPerfilDados(ficha.temaDados), jogada) : null;
             }
             const resultado = { ...registro };
-            const tipoInspiracao = contexto?.ataque ? 'tatica' : contexto?.tipo === 'atributo' ? 'tecnica' : '';
-            if (tipoInspiracao && fichaId && modoAcesso !== 'convidado-visualizar' && !fichaBloqueada) {
-                const refInspiracao = doc(dadosRef, 'inspiracoes', tipoInspiracao);
-                if ((await transacao.get(refInspiracao)).exists() && (!ficha?.edicaoBloqueada || commEhMestre())) {
-                    const dado = resultado.dados[0];
-                    if (tipoInspiracao === 'tecnica') {
-                        const reducao = Math.max(5, contexto.reducao);
-                        const alvo = contexto.dificuldade - reducao;
-                        const sucesso = dado !== 1 && resultado.total >= alvo ? 'SUCESSO' : 'FALHA';
-                        resultado.expressao = resultado.expressao.replace(/(SUCESSO|FALHA)$/, sucesso);
-                        resultado.detalheCalculo += ' · Inspiração Técnica usada · Dificuldade final ' + alvo;
-                    } else {
-                        const bonus = contexto.bonus + 5;
-                        const chance = Math.max(0, Math.min(100, Math.floor(contexto.calculo.final) + bonus));
-                        const sucesso = dado <= chance ? 'SUCESSO' : 'FALHA';
-                        const base = contexto.calculo.final.toLocaleString('pt-BR', { useGrouping: false });
-                        const extra = bonus ? (bonus > 0 ? '+' : '') + bonus : '';
-                        resultado.expressao = `${contexto.nome} ${base}%${extra}=${chance} ${sucesso} 1d100`;
-                        resultado.detalheCalculo += ' · Inspiração Tática na estimativa · Chance final ' + chance + '%';
-                    }
-                    if (tipoInspiracao === 'tecnica') {
-                        transacao.delete(refInspiracao);
-                        auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo]);
-                    }
+            if (inspiracao?.exists() && (!ficha?.edicaoBloqueada || commEhMestre())) {
+                const dado = resultado.dados[0];
+                if (tipoInspiracao === 'tecnica') {
+                    const reducao = Math.max(5, contexto.reducao);
+                    const alvo = contexto.dificuldade - reducao;
+                    const sucesso = dado !== 1 && resultado.total >= alvo ? 'SUCESSO' : 'FALHA';
+                    resultado.expressao = resultado.expressao.replace(/(SUCESSO|FALHA)$/, sucesso);
+                    resultado.detalheCalculo += ' · Inspiração Técnica usada · Dificuldade final ' + alvo;
+                } else {
+                    const bonus = contexto.bonus + 5;
+                    const chance = Math.max(0, Math.min(100, Math.floor(contexto.calculo.final) + bonus));
+                    const sucesso = dado <= chance ? 'SUCESSO' : 'FALHA';
+                    const base = contexto.calculo.final.toLocaleString('pt-BR', { useGrouping: false });
+                    const extra = bonus ? (bonus > 0 ? '+' : '') + bonus : '';
+                    resultado.expressao = `${contexto.nome} ${base}%${extra}=${chance} ${sucesso} 1d100`;
+                    resultado.detalheCalculo += ' · Inspiração Tática na estimativa · Chance final ' + chance + '%';
+                }
+                if (tipoInspiracao === 'tecnica') {
+                    transacao.delete(refInspiracao);
+                    auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo]);
                 }
             }
             if (contexto?.atributoId === 'esquiva') {
