@@ -39,7 +39,7 @@ export function criarPainelMedicina(rolar) {
             <p>Inteligência + 1d20. O Mestre decide o efeito do sucesso.</p>
             <div class="medicina-tabela" role="region" aria-label="Tabela de dificuldades por talento" tabindex="0"></div>
             <label>Procedimento<select disabled><option value="">Escolha um procedimento</option></select></label>
-            <button type="button" class="btn-verde" disabled><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> Rolar Medicina</button>
+            <button type="button" class="btn-verde" disabled><img class="arma-dado-percentual" src="dado-d20-3d.png?v=branco-neve" alt="" width="26" height="25"> Rolar Medicina</button>
             <p class="medicina-resultado" role="status"></p>
         </div>`;
     const lista = painel.querySelector('select');
