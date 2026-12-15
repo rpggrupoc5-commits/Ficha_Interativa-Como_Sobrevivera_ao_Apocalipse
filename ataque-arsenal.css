@@ -73,10 +73,10 @@
 }
 .arma-dado-percentual {
     display: inline-block;
-    width: 1.65em;
+    width: 2.1em;
     height: auto;
     margin-inline-end: .1em;
-    vertical-align: -.38em;
+    vertical-align: middle;
 }
 .arma-ataque-acoes button[hidden], #modal-arma-ficha label[hidden] { display: none; }
 .arma-ataque-acoes button:disabled { opacity: .58; cursor: not-allowed; }
