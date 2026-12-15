@@ -140,7 +140,14 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         acoes.className = 'protecao-acoes';
         if (dados.editavel && protecao.equipada) {
             const rolar = botao('Rolar Defesa', () => void rolarDefesa(item.id, retorno), 'btn-verde');
-            rolar.setAttribute('aria-label', 'Rolar Defesa com ' + item.nome);
+            const dado = document.createElement('img');
+            dado.className = 'arma-dado-percentual';
+            dado.src = 'dado-percentual-3d.png';
+            dado.alt = '';
+            dado.width = 26;
+            dado.height = 25;
+            rolar.prepend(dado, ' ');
+            rolar.setAttribute('aria-label', 'Rolar Defesa com ' + item.nome + ' · D100');
             rolar.title = 'Rola o D100 sem aplicar dano.';
             rolar.disabled = ocupado || protecao.pp <= 0;
             acoes.append(rolar);
