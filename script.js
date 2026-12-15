@@ -7526,8 +7526,8 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
 function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
-        import('./dados-3d.js?v=acabamentos-1'),
-        import('./mesa-dados-3d.js')
+        import('./dados-3d.js?v=superficie-nitida'),
+        import('./mesa-dados-3d.js?v=superficie-nitida')
     ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
