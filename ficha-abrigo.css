@@ -334,14 +334,57 @@
 
 .abrigo-vista { display: grid; gap: 12px; min-width: 0; }
 .abrigo-vista[hidden] { display: none; }
-.abrigo-main:is([data-abrigo-view="mochila"],[data-abrigo-view="arsenal"],[data-abrigo-view="talentos"],[data-abrigo-view="diario"]) .abrigo-cena { min-height: 0; }
-.abrigo-main:is([data-abrigo-view="mochila"],[data-abrigo-view="arsenal"],[data-abrigo-view="talentos"],[data-abrigo-view="diario"]) .abrigo-cena > .abrigo-retrato {
+@media (min-width: 1024px) and (max-width: 1360px) {
+    .abrigo-tabs { gap: 4px; }
+    .abrigo-tabs button { padding-inline: clamp(4px, calc(4vw - 36px), 16px); gap: 6px; }
+}
+@media (min-width: 701px) and (max-width: 1023px) {
+    .abrigo-tabs button span { font-size: min(1.05rem, 1.85vw); }
+}
+#abrigo-iniciativa { align-content: start; }
+.iniciativa-painel {
+    min-width: 0;
+    padding: clamp(12px, 2vw, 22px);
+    border: 1px solid var(--abrigo-linha);
+    border-radius: 8px;
+    background: linear-gradient(145deg, #23251c, #10120f);
+    color: var(--abrigo-tinta);
+    font: 500 1.12rem/1.4 'Barlow Condensed', sans-serif;
+}
+.iniciativa-painel h2 {
+    font-size: 1.4rem;
+    color: #ffe3a5;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--abrigo-linha);
+}
+.iniciativa-jogo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+}
+.iniciativa-jogo > * { min-width: 0; overflow-wrap: anywhere; }
+.iniciativa-jogo :is(p, small):empty { display: none; }
+.iniciativa-jogo h3 { font-weight: 700; font-size: 1.2rem; }
+.iniciativa-jogo strong[data-iniciativa] { color: #c2e58c; }
+.iniciativa-jogo button { padding: 10px; min-height: 44px; white-space: normal; }
+.iniciativa-jogo button:disabled { opacity: .6; cursor: not-allowed; }
+.iniciativa-jogo label { display: flex; align-items: center; gap: 10px; }
+.iniciativa-jogo input { width: 5em; }
+@media (min-width: 740px) {
+    .iniciativa-jogo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .iniciativa-jogo > * { grid-column: 1 / -1; }
+    .iniciativa-jogo > :is(label, select, [data-iniciativa="andar"], [data-iniciativa="atrasar"],
+        [data-iniciativa="esgueirar"], [data-iniciativa="perceber"]) { grid-column: auto; }
+}
+.abrigo-main:is([data-abrigo-view="mochila"],[data-abrigo-view="arsenal"],[data-abrigo-view="iniciativa"],[data-abrigo-view="talentos"],[data-abrigo-view="diario"]) .abrigo-cena { min-height: 0; }
+.abrigo-main:is([data-abrigo-view="mochila"],[data-abrigo-view="arsenal"],[data-abrigo-view="iniciativa"],[data-abrigo-view="talentos"],[data-abrigo-view="diario"]) .abrigo-cena > .abrigo-retrato {
     grid-template-rows: auto;
     height: auto;
     min-height: 0;
     align-self: start;
 }
-.abrigo-main:is([data-abrigo-view="mochila"],[data-abrigo-view="arsenal"],[data-abrigo-view="talentos"],[data-abrigo-view="diario"]) .abrigo-cena > .abrigo-retrato #foto-personagem {
+.abrigo-main:is([data-abrigo-view="mochila"],[data-abrigo-view="arsenal"],[data-abrigo-view="iniciativa"],[data-abrigo-view="talentos"],[data-abrigo-view="diario"]) .abrigo-cena > .abrigo-retrato #foto-personagem {
     display: none !important;
 }
 #area-ficha .abrigo-main .equip-grid {
@@ -556,12 +599,12 @@
 .abrigo-main[data-abrigo-view="radio"] :is(.abrigo-retrato, .abrigo-conteudo, .abrigo-vida) { display: none; }
 
 @media (min-width: 1024px) {
-    .abrigo-main:is([data-abrigo-view="mochila"], [data-abrigo-view="diario"], [data-abrigo-view="talentos"], [data-abrigo-view="arsenal"]) .abrigo-cena {
+    .abrigo-main:is([data-abrigo-view="mochila"], [data-abrigo-view="diario"], [data-abrigo-view="talentos"], [data-abrigo-view="arsenal"],[data-abrigo-view="iniciativa"]) .abrigo-cena {
         grid-template-columns: minmax(230px, .7fr) minmax(0, 2.3fr);
         grid-template-areas: "retrato retrato" "apoio conteudo";
         min-height: 0;
     }
-    .abrigo-main:is([data-abrigo-view="mochila"], [data-abrigo-view="diario"], [data-abrigo-view="talentos"], [data-abrigo-view="arsenal"]) .abrigo-cena > .abrigo-retrato {
+    .abrigo-main:is([data-abrigo-view="mochila"], [data-abrigo-view="diario"], [data-abrigo-view="talentos"], [data-abrigo-view="arsenal"],[data-abrigo-view="iniciativa"]) .abrigo-cena > .abrigo-retrato {
         grid-area: retrato;
         width: 100%;
     }
@@ -635,14 +678,13 @@
     body:has(#area-ficha:not(.hidden)) #indicador-autosave { bottom: calc(var(--abrigo-nav-reserva) + env(safe-area-inset-bottom)); }
 }
 
-@media (max-width: 560px) {
-    body:has(#area-ficha:not(.hidden)) { --abrigo-nav-reserva: 110px; }
+@media (max-width: 700px) {
+    body:has(#area-ficha:not(.hidden)) { --abrigo-nav-reserva: 132px; }
     .abrigo-main[data-abrigo-view] .abrigo-tabs {
         display: grid;
-        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    .abrigo-tabs button { grid-column: span 3; min-height: 50px; gap: 3px; }
-    .abrigo-tabs button:nth-last-child(-n+3) { grid-column: span 4; }
+    .abrigo-tabs button { min-height: 50px; gap: 3px; font-size: clamp(.75rem, 3.45vw, 1rem); }
 }
 
 @media (min-width: 1024px) {
