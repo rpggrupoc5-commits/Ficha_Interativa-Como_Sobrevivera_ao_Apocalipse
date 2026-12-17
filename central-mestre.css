@@ -1222,6 +1222,69 @@ body:has(.trilha-radio-jogador:not([hidden], [data-trilha-compacto]):has([data-t
 }
 .personalizar-aparencia-campos select { width: 100%; margin-bottom: 12px; }
 .personalizar-recolhivel > form { padding-bottom: 14px; }
+#tema-mesa { container-type: inline-size; }
+#tema-mesa summary { padding-block: 12px; color: #ffe3a0; }
+#tema-mesa summary i { margin-right: 5px; }
+#tema-mesa-atual {
+    margin-left: auto;
+    color: #c5e795;
+    font-size: 1rem;
+    text-align: right;
+}
+#tema-mesa legend { font-size: 1.1rem; font-weight: 500; }
+.tema-opcoes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-block: 14px;
+}
+.tema-opcoes label {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 7px 12px;
+    border: 1px solid #76694c;
+    border-radius: 8px;
+    background: #101410;
+    font-size: 1.15rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.tema-opcoes label:hover { border-color: #e7c575; }
+.tema-opcoes label:focus-within { outline: 2px solid #ffe3a0; outline-offset: 2px; }
+.tema-opcoes label:has(:checked) {
+    border-color: #b5dc82;
+    box-shadow: inset 0 0 0 1px #b5dc82;
+    background: #293b21;
+}
+#tema-mesa .tema-opcoes input {
+    width: 18px;
+    height: 18px;
+    margin: 0 0 0 5px;
+    accent-color: #b5dc82;
+}
+/* Só pedir as prévias ao abrir o seletor. */
+#tema-mesa[open] .tema-opcoes label::before {
+    content: "";
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    background: #090b09 var(--previa) center / cover;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px #ffffff20;
+}
+.tema-acoes { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tema-acoes [role="status"] { flex: 1 1 12rem; }
+@container (max-width: 540px) {
+    #tema-mesa summary { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
+    #tema-mesa summary::after { grid-area: 1 / 2 / 3 / 3; }
+    #tema-mesa-atual { margin: 0; text-align: left; }
+    .tema-opcoes { grid-template-columns: 1fr; gap: 8px; }
+    .tema-opcoes label { grid-template-columns: minmax(0, 30%) auto 1fr; gap: 7px; padding: 7px; }
+    #tema-mesa[open] .tema-opcoes label::before { grid-column: 1; aspect-ratio: 4 / 3; }
+    .tema-acoes button { width: 100%; }
+}
 #personalizar-aparencia:not(:has(.personalizar-recolhivel[open])) > .personalizar-acoes { display: none; }
 #personalizar-aparencia-status { margin: 0; color: var(--gm-neutro); }
 
