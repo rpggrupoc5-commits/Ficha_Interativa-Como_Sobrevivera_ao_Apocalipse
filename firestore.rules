@@ -22,7 +22,7 @@ service cloud.firestore {
         'forcaAcao', 'destrezaAcao', 'constituicao', 'inteligencia',
         'percepcao', 'vontade', 'carisma', 'esquiva', 'movimentacao',
         'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude',
-        'diario', 'talentos', 'talentosAdquiridos', 'idadeInicialTalentos', 'protecoesEquipadas', 'movimentoGasto', 'movimentoReposicaoId', 'fotoPersonagem', 'itensMochila',
+        'diario', 'talentos', 'talentosAdquiridos', 'idadeInicialTalentos', 'protecoesEquipadas', 'movimentoGasto', 'movimentoReposicaoId', 'movimentoAuditoriaId', 'defesaNaSurpresa', 'defesaNaSurpresaRolagemId', 'combateMovimentoId', 'fotoPersonagem', 'itensMochila',
         'itensEquipamento', 'armas', 'altura', 'sexo', 'etnia', 'corPele',
         'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc',
         'ultimaAuditoria'
@@ -100,13 +100,43 @@ service cloud.firestore {
       let novo = request.resource.data.get('movimentoGasto', 0);
       let registroId = request.resource.data.get('movimentoReposicaoId', '_sem_reposicao_');
       let caminho = /databases/$(database)/documents/movimentosMesa/$(registroId);
+      let auditoria = request.resource.data.get('movimentoAuditoriaId', '_sem_auditoria_');
+      let comprovante = /databases/$(database)/documents/fichas/$(fichaId)/historicoEdicoes/$(auditoria);
       return novo is int && novo >= 0
-        && ((novo >= atual && registroId == resource.data.get('movimentoReposicaoId', '_sem_reposicao_'))
+        && ((novo == atual && registroId == resource.data.get('movimentoReposicaoId', '_sem_reposicao_')
+              && auditoria == resource.data.get('movimentoAuditoriaId', '_sem_auditoria_'))
+          || (novo > atual && registroId == resource.data.get('movimentoReposicaoId', '_sem_reposicao_')
+              && !exists(comprovante) && existsAfter(comprovante)
+              && getAfter(comprovante).data.autorUid == request.auth.uid
+              && getAfter(comprovante).data.quando == request.time
+              && getAfter(comprovante).data.movimento.antes == atual
+              && getAfter(comprovante).data.movimento.depois == novo)
           || (novo == 0 && registroId != '_sem_reposicao_'
+            && (!exists(/databases/$(database)/documents/configuracoes/combateArsenal)
+              || !get(/databases/$(database)/documents/configuracoes/combateArsenal).data.ativo)
             && existsAfter(caminho)
             && getAfter(caminho).data.fichaId == fichaId
             && getAfter(caminho).data.autorUid == request.auth.uid
             && getAfter(caminho).data.quando == request.time));
+    }
+
+    function preservarDefesaSurpresa(fichaId) {
+      let campos = request.resource.data.diff(resource.data).affectedKeys();
+      let config = get(/databases/$(database)/documents/configuracoes/combateArsenal).data;
+      let combateId = config.get('id', '_sem_combate_');
+      let dados = request.resource.data;
+      let id = dados.get('defesaNaSurpresaRolagemId', '_sem_defesa_');
+      let rolagem = /databases/$(database)/documents/rolagens/$(id);
+      return !campos.hasAny(['defesaNaSurpresa', 'defesaNaSurpresaRolagemId', 'combateMovimentoId'])
+        || (config.ativo == true && combateId == dados.combateMovimentoId
+          && get(/databases/$(database)/documents/combatesArsenal/$(combateId)).data.iniciativa.rodada == 1
+          && fichaId in get(/databases/$(database)/documents/combatesArsenal/$(combateId)).data.iniciativa.surpreendidos
+          && resource.data.get('combateMovimentoId', '') == dados.combateMovimentoId
+          && dados.defesaNaSurpresa is int && dados.defesaNaSurpresa == resource.data.get('defesaNaSurpresa', 0) + 2
+          && !campos.hasAny(['movimentoGasto', 'movimentoReposicaoId'])
+          && !exists(rolagem) && existsAfter(rolagem)
+          && getAfter(rolagem).data.remetenteUid == request.auth.uid
+          && getAfter(rolagem).data.expressao.matches('DEF .*'));
     }
 
     function podeAcessarFicha(fichaId) {
@@ -189,7 +219,8 @@ service cloud.firestore {
       allow update: if mestre()
         || (edicaoLiberada(fichaId) && preservarPrevia(fichaId)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha())
-            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['movimentoGasto', 'movimentoReposicaoId'])
+            && preservarDefesaSurpresa(fichaId)
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['movimentoGasto', 'movimentoReposicaoId', 'movimentoAuditoriaId'])
               || preservarRegistroDeReposicao(fichaId)));
 
       allow delete: if mestre();
@@ -197,11 +228,16 @@ service cloud.firestore {
       match /historicoEdicoes/{registroId} {
         allow read, delete: if mestre();
         allow create: if logado() && (mestre() || edicaoLiberada(fichaId))
-          && request.resource.data.keys().hasOnly(['autorUid', 'quando', 'campos', 'imagens'])
+          && request.resource.data.keys().hasOnly(['autorUid', 'quando', 'campos', 'imagens', 'movimento'])
           && request.resource.data.autorUid == request.auth.uid
           && request.resource.data.quando == request.time
           && request.resource.data.campos is list
-          && request.resource.data.imagens is list;
+          && request.resource.data.imagens is list
+          && (!request.resource.data.keys().hasAny(['movimento'])
+              || (request.resource.data.movimento.keys().hasOnly(['antes', 'depois'])
+                  && request.resource.data.movimento.antes is int && request.resource.data.movimento.depois is int
+                  && request.resource.data.movimento.depois > request.resource.data.movimento.antes
+                  && getAfter(caminhoFicha(fichaId)).data.movimentoAuditoriaId == registroId));
       }
 
       match /inspiracoes/{tipo} {
@@ -531,8 +567,60 @@ service cloud.firestore {
     match /combatesArsenal/{combateId} {
       allow get: if mestre() || (logado() && participanteDaMesa());
       allow create: if mestre()
-        && request.resource.data.keys().hasOnly(['elenco'])
+        && request.resource.data.keys().hasOnly(['elenco', 'iniciativa'])
         && request.resource.data.elenco is list;
+      allow update: if mestre() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['iniciativa']);
+      match /painel/central {
+        allow get: if mestre() || (logado() && participanteDaMesa());
+        allow create, update: if mestre()
+          && request.resource.data.keys().hasOnly(['vistoEm'])
+          && request.resource.data.vistoEm == request.time;
+      }
+      match /movimentacao/{fichaId} {
+        function publicacaoValida() {
+          let config = get(/databases/$(database)/documents/configuracoes/combateArsenal).data;
+          let dados = request.resource.data;
+          return config.ativo == true && config.id == combateId
+            && dados.keys().hasOnly(['maximo', 'gasto'])
+            && (dados.maximo == null || ((dados.maximo is int || dados.maximo is float) && dados.maximo >= 0))
+            && dados.gasto == get(caminhoFicha(fichaId)).data.get('movimentoGasto', 0);
+        }
+        allow read: if mestre() || (logado() && participanteDaMesa());
+        allow create, update: if (mestre() || edicaoLiberada(fichaId)) && publicacaoValida();
+      }
+      match /testesFurtividade/{fichaId} {
+        allow read, write: if mestre();
+      }
+      match /testesPercepcao/{fichaId} {
+        allow read, write: if mestre();
+      }
+      match /acoesIniciativa/{pedidoId} {
+        function mesaAtiva() {
+          let config = get(/databases/$(database)/documents/configuracoes/combateArsenal).data;
+          return config.ativo == true && config.id == combateId;
+        }
+        allow get, list: if mestre() || (logado() && resource.data.autorUid == request.auth.uid);
+        allow create: if logado() && mesaAtiva()
+          && request.resource.data.keys().hasOnly(['fichaId', 'autorUid', 'rodada', 'acao', 'destino', 'quadrados',
+            'estado', 'motivo', 'criadoEm', 'dado'])
+          && request.resource.data.autorUid == request.auth.uid
+          && request.resource.data.criadoEm == request.time
+          && request.resource.data.fichaId is string
+          && (mestre() || edicaoLiberada(request.resource.data.fichaId))
+          && request.resource.data.acao in ['entrar', 'atrasar', 'andar', 'perceber', 'esgueirar', 'desempatar']
+          && request.resource.data.estado == 'pendente'
+          && request.resource.data.motivo == ''
+          && request.resource.data.rodada is int && request.resource.data.rodada >= 0
+          && request.resource.data.destino is string
+          && request.resource.data.dado is int
+          && (request.resource.data.acao in ['entrar', 'perceber', 'esgueirar', 'desempatar']
+            ? request.resource.data.dado >= 1 && request.resource.data.dado <= 20 : request.resource.data.dado == 0)
+          && request.resource.data.quadrados is int
+          && (request.resource.data.acao == 'andar' ? request.resource.data.quadrados > 0 : request.resource.data.quadrados == 0);
+        allow update: if mestre() && resource.data.estado == 'pendente'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'motivo'])
+          && request.resource.data.estado in ['aceito', 'rejeitado'];
+      }
       match /coberturas/{alvo} {
         function combateEmAndamento() {
           let ref = /databases/$(database)/documents/configuracoes/combateArsenal;
@@ -609,14 +697,11 @@ service cloud.firestore {
       }
 
       function participanteAutorizado() {
-        return logado()
-          && resource.data.allowedUids is list
-          && request.auth.uid in resource.data.allowedUids;
+        return logado() && request.auth.uid in resource.data.allowedUids;
       }
 
-      allow get, list: if mestre()
-        || (logado() && resource.data.visibilidade == 'publica')
-        || participanteAutorizado();
+      allow get, list: if mestre() || participanteAutorizado();
+      allow get, list: if logado() && resource.data.visibilidade == 'publica';
 
       allow create: if logado()
         && request.resource.data.keys().hasOnly([

@@ -1,12 +1,13 @@
+import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=revisao';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
-import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=rolar-defesa';
-import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=dados-branco-neve';
-import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento } from './regras-talentos.js?v=revisao-arsenal';
-import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=cores-acoes';
+import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=iniciativa-rodadas';
+import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=iniciativa-rodadas';
+import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=iniciativa-rodadas';
+import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=iniciativa-rodadas';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=dados-branco-neve';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
-    configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=2';
+    configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=iniciativa-rodadas';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
     getAuth,
@@ -1410,6 +1411,7 @@ function aplicarModificadoresSaude() {
         pvMaximo: document.getElementById('pv-maximo').value,
         condicoes: condicoesSaude,
         esquivaAprimorada: possuiEsquivaAprimorada(talentosAnteriores, talentosAdquiridos),
+        defesaAprimorada: talentosAdquiridos.some(item => item.talentoId === TALENTO_DEFESA_APRIMORADA),
         efeitosTalentos: efeitosPermanentesTalentos(talentosAdquiridos),
         efeitosEquipados: efeitosDasProtecoes(protecoesEquipadas, protecoesCatalogo, talentosAdquiridos)
     }).atributos;
@@ -1732,6 +1734,9 @@ function fichaSolicitada() {
 onAuthStateChanged(auth, async (user) => {
     pararCombateArsenal?.();
     pararCoberturasArsenal?.();
+    pararIniciativaMesa?.();
+    pararPedidosIniciativa?.();
+    pararPainelIniciativa?.();
     combateArsenal = null;
     coberturasArsenal.clear();
     encerrarListenersPreviaSaude();
@@ -3456,7 +3461,7 @@ async function atualizarTalentoFicha({ id, escolha, removerId, manual }) {
         const ficha = (await tx.get(ref)).data();
         if (!ficha) throw new Error('Ficha indisponível.');
         if (ficha.edicaoBloqueada && modoAcesso !== 'mestre') throw new Error('A edição desta ficha está bloqueada.');
-        const registros = ficha.talentosAdquiridos || [];
+        const registros = migrarTalentosProtecao(ficha.talentosAdquiridos);
         const idade = Number(ficha.idade);
         const nivel = Number(ficha.nivel);
         let atualizados, mensagem, talentosRestantes;
@@ -3574,7 +3579,7 @@ async function lerCatalogoRegras(arquivo) {
     if (!resposta.ok) throw new Error('Catálogo indisponível');
     return resposta.json();
 }
-Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
+Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=iniciativa-rodadas'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
     .then(([talentos, armaduras]) => {
         talentosCatalogo = talentos.talentos;
         protecoesCatalogo = armaduras.itens;
@@ -3589,12 +3594,13 @@ Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json'), lerCatalogoR
     });
 
 function calcularRegrasDaFicha(ficha) {
-    const registros = ficha.talentosAdquiridos || [];
+    const registros = migrarTalentosProtecao(ficha.talentosAdquiridos);
     return calcularSaudeFicha({
         bases: ficha, pvAtual: ficha.pontosVidaAtual, pvMaximo: ficha.pontosVidaMaximo,
         condicoes: ficha.condicoesSaude || [], efeitosTalentos: efeitosPermanentesTalentos(registros),
         efeitosEquipados: efeitosDasProtecoes(ficha.protecoesEquipadas || {}, protecoesCatalogo, registros),
-        esquivaAprimorada: possuiEsquivaAprimorada(ficha.talentos || [], registros)
+        esquivaAprimorada: possuiEsquivaAprimorada(ficha.talentos || [], registros),
+        defesaAprimorada: registros.some(item => item.talentoId === TALENTO_DEFESA_APRIMORADA)
     }).atributos;
 }
 
@@ -3607,9 +3613,13 @@ function fichaPermiteAjusteEmJogo(ficha) {
     if (ficha.edicaoBloqueada && !commEhMestre()) throw new Error('A edição desta ficha está bloqueada.');
 }
 
-function auditarRegraNaTransacao(tx, ref, campos, autorUid = usuarioAtual.uid) {
-    tx.set(doc(collection(ref, 'historicoEdicoes')), {
-        campos, imagens: [], autorUid, quando: serverTimestamp()
+function auditarRegraNaTransacao(tx, ref, campos, autorUid = usuarioAtual.uid, movimento) {
+    const auditoria = doc(collection(ref, 'historicoEdicoes'));
+    const gasto = movimento && movimento.depois > movimento.antes;
+    if (gasto) tx.update(ref, { movimentoAuditoriaId: auditoria.id });
+    tx.set(auditoria, {
+        campos, imagens: [], autorUid, quando: serverTimestamp(),
+        ...(gasto ? { movimento } : {})
     });
 }
 
@@ -3664,6 +3674,8 @@ async function reporMovimentoFicha(ref) {
     if (!usuarioAtual || erroCatalogoRegras || !protecoesCatalogo.length) throw new Error('Aguarde o catálogo de proteção.');
     const movimentoRef = doc(collection(db, 'movimentosMesa'));
     return runTransaction(db, async tx => {
+        const config = (await tx.get(refCombateArsenal())).data();
+        if (config?.ativo) throw new Error('Durante o combate, a Movimentação é reposta no início da rodada.');
         const ficha = (await tx.get(ref)).data();
         fichaPermiteAjusteEmJogo(ficha);
         const capacidade = calcularRegrasDaFicha(ficha).movimentacao;
@@ -3848,7 +3860,8 @@ document.getElementById('inspiracao-enviar').addEventListener('click', async eve
             const mensagem = regra.nome + ' para ' + nomeAlvo + ' · Movimento ' + disponivel + ' → ' + (disponivel - regra.custo);
             tx.update(origem, { movimentoGasto: (ficha.movimentoGasto || 0) + regra.custo });
             tx.set(destino, { origem: origem.id, autorUid: usuarioAtual.uid, criadoEm: serverTimestamp() });
-            auditarRegraNaTransacao(tx, origem, [mensagem]);
+            auditarRegraNaTransacao(tx, origem, [mensagem], usuarioAtual.uid,
+                { antes: ficha.movimentoGasto || 0, depois: (ficha.movimentoGasto || 0) + regra.custo });
         });
         statusInspiracao.textContent = regra.nome + ' enviada para ' + nomeAlvo + '.';
     } catch (erro) {
@@ -3912,10 +3925,17 @@ async function alterarProtecaoFicha(acao, id, dano) {
             } else {
                 if (!existente?.equipada) throw new Error('Escolha uma proteção equipada.');
                 const calculo = calcularRegrasDaFicha(ficha);
-                const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto);
+                const combate = (await tx.get(refCombateArsenal())).data();
+                const fase = combate?.ativo ? (await tx.get(refElencoArsenal(combate.id))).data()?.iniciativa : null;
+                if (fase && (!fase.rodada || !fichaEmEntrada(fase, ref.id))) throw new Error('Aguarde a entrada da ficha na rodada.');
+                const naSurpresa = fase?.rodada === 1 && fichaEmEntrada(fase, ref.id)?.surpreendido;
+                const defesaNaSurpresa = ficha.combateMovimentoId === combate?.id ? ficha.defesaNaSurpresa || 0 : 0;
+                const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, naSurpresa ? defesaNaSurpresa : ficha.movimentoGasto);
+                const gasto = custoMovimentacao({ maximo: calculo.movimentacao.final, gastos: ficha.movimentoGasto || 0,
+                    custo: 2, rodada: fase?.rodada, surpreendido: naSurpresa, acao: 'defesa', defesaNaSurpresa });
                 const pv = String(ficha.pontosVidaAtual ?? '').trim() ? Number(ficha.pontosVidaAtual) : null;
                 const resultado = resolverTesteDefesa({
-                    chance: calculo.esquiva.final, dado, dano, pp: existente.pp, pv, movimento: disponivel
+                    chance: calculo.defesa.final, dado, dano, pp: existente.pp, pv, movimento: disponivel
                 });
                 if (dano > 0) {
                     protecoes[id] = { ...existente, pp: resultado.ppFinal };
@@ -3923,13 +3943,20 @@ async function alterarProtecaoFicha(acao, id, dano) {
                 } else {
                     delete alteracoes.protecoesEquipadas;
                 }
-                alteracoes.movimentoGasto = (ficha.movimentoGasto || 0) + 2;
+                if (naSurpresa) {
+                    alteracoes.defesaNaSurpresa = gasto.defesaNaSurpresa;
+                    alteracoes.combateMovimentoId = combate.id;
+                    alteracoes.defesaNaSurpresaRolagemId = rolagemRef.id;
+                } else {
+                    alteracoes.movimentoGasto = gasto.gastos;
+                }
                 const impacto = dano > 0 ? 'Dano ' + dano + ' · PP ' + existente.pp + ' → ' + resultado.ppFinal +
                     ' · PV ' + pv + ' → ' + resultado.pvFinal : 'Sem aplicação de dano';
                 mensagem = 'Teste de Defesa · ' + item.nome + ' · ' + (resultado.sucesso ? 'Sucesso' : 'Falha') +
-                    ' · D100 ' + dado + ' contra ' + calculo.esquiva.final.toLocaleString('pt-BR') + '% · ' +
-                    impacto + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2) + '.';
-                const chance = Math.min(100, Math.max(0, Math.floor(calculo.esquiva.final)));
+                    ' · D100 ' + dado + ' contra ' + calculo.defesa.final.toLocaleString('pt-BR') + '% · ' +
+                    impacto + (naSurpresa ? ' · Desconto na próxima rodada: ' + gasto.defesaNaSurpresa :
+                        ' · Movimento ' + disponivel + ' → ' + (disponivel - 2)) + '.';
+                const chance = Math.min(100, Math.max(0, Math.floor(calculo.defesa.final)));
                 const temaDados = normalizarPerfilDados(ficha.temaDados);
                 rolagem = {
                     remetenteUid: autor.uid,
@@ -3951,7 +3978,8 @@ async function alterarProtecaoFicha(acao, id, dano) {
             const calculos = auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, Object.keys(alteracoes));
             tx.update(ref, alteracoes);
             if ('pontosVidaAtual' in alteracoes) monitorarPreviaEntrada(tx, ref.id, ficha, alteracoes);
-            auditarRegraNaTransacao(tx, ref, [mensagem, ...calculos]);
+            auditarRegraNaTransacao(tx, ref, [mensagem, ...calculos], autor.uid, 'movimentoGasto' in alteracoes
+                ? { antes: ficha.movimentoGasto || 0, depois: alteracoes.movimentoGasto } : undefined);
             return { mensagem, rolagem, protecao: protecoes[id] };
         });
     };
@@ -3971,8 +3999,14 @@ const renderizarProtecoes = configurarPainelProtecoes(
     obterDados: () => ({
         catalogo: protecoesCatalogo, protecoes: protecoesEquipadas,
         editavel: fichaRegrasEditavel(), mestre: modoAcesso === 'mestre',
+        motivoRodada: motivoAguardarRodada(iniciativaMesa, fichaAtualId),
         movimento: pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto),
-        chance: calculosSaudeAtuais.esquiva?.final ?? null
+        chance: calculosSaudeAtuais.defesa?.final ?? null,
+        naSurpresa: combateArsenalAtivo() && iniciativaMesa?.rodada === 1 &&
+            Boolean(fichaEmEntrada(iniciativaMesa, fichaAtualId)?.surpreendido),
+        defesaNaSurpresa: fichaRemotaAoVivo?.combateMovimentoId === combateArsenal?.id
+            ? fichaRemotaAoVivo?.defesaNaSurpresa || 0 : 0,
+        maximoMovimento: calculosSaudeAtuais.movimentacao?.final
     }),
     equipar: id => alterarProtecaoFicha('equipar', id),
     desequipar: id => alterarProtecaoFicha('desequipar', id),
@@ -4097,6 +4131,14 @@ function removerRepresentacoesProtecao(item) {
 function renderizarMovimentoFicha() {
     const capacidade = calculosSaudeAtuais.movimentacao?.final;
     const atual = pontosMovimentoRestantes(capacidade, movimentoGasto);
+    const naSurpresa = combateArsenalAtivo() && iniciativaMesa?.rodada === 1 &&
+        fichaEmEntrada(iniciativaMesa, fichaAtualId)?.surpreendido;
+    const motivoEsquiva = motivoAguardarRodada(iniciativaMesa, fichaAtualId) || (naSurpresa ? 'O personagem surpreendido não pode esquivar na primeira rodada.'
+        : atual < 2 ? 'São necessários 2 Pontos de Movimentação para esquivar.' : '');
+    const botaoEsquiva = document.querySelector('[data-rolagem-atributo][data-valor-id="esquiva"]');
+    botaoEsquiva.disabled = Boolean(motivoEsquiva);
+    botaoEsquiva.title = motivoEsquiva;
+    document.getElementById('esquiva-motivo-rodada').textContent = motivoEsquiva;
     document.getElementById('pontos-movimento-restantes').textContent = capacidade == null ? '—' : atual + ' de ' + capacidade;
     atualizarBotaoNovoTurno(document.getElementById('btn-novo-turno-ficha'));
     renderizarProtecoes();
@@ -4108,13 +4150,17 @@ function renderizarMovimentoFicha() {
     }
     const selecionado = tiposInspiracao.value;
     const disponiveis = [...TIPOS_INSPIRACAO.entries()].filter(([, regra]) => talentosAdquiridos.some(item => item.talentoId === regra.id));
+    if (fichaAtualId && fichaRemotaAoVivo && combateArsenalAtivo() && iniciativaMesa) {
+        publicarMovimentoIniciativa(combateArsenal.id, fichaAtualId, fichaRemotaAoVivo);
+    }
+    renderizarIniciativa();
     painelInspiracao.hidden = !fichaRegrasEditavel() || !disponiveis.length;
     tiposInspiracao.replaceChildren(...disponiveis.map(([id, regra]) => new Option(regra.nome + ' · ' + regra.custo + ' Mov.', id)));
     if (disponiveis.some(([id]) => id === selecionado)) tiposInspiracao.value = selecionado;
 }
 
 function podeRenovarTurnoFicha() {
-    return !renovandoTurnoFicha && fichaRegrasEditavel() && protecoesCatalogo.length > 0;
+    return !renovandoTurnoFicha && !combateArsenalAtivo() && fichaRegrasEditavel() && protecoesCatalogo.length > 0;
 }
 
 function atualizarBotaoNovoTurno(botao) {
@@ -4629,7 +4675,7 @@ async function carregarFicha(d) {
     carregarArmasDaFicha(d.armas || []);
     talentosAnteriores = Array.isArray(d.talentos) ? d.talentos : [];
     carregarTalentosManuais(talentosAnteriores, true);
-    talentosAdquiridos = Array.isArray(d.talentosAdquiridos) ? d.talentosAdquiridos : [];
+    talentosAdquiridos = migrarTalentosProtecao(d.talentosAdquiridos);
     protecoesEquipadas = d.protecoesEquipadas || {};
     movimentoGasto = d.movimentoGasto || 0;
     turnoArsenal = d.movimentoReposicaoId || '';
@@ -4716,7 +4762,7 @@ async function carregarFicha(d) {
         area.classList.toggle('ficha-edicao-bloqueada', fichaBloqueada);
         const avisoBloqueio = document.getElementById('ficha-bloqueio-aviso');
         if (avisoBloqueio) avisoBloqueio.hidden = !fichaBloqueada;
-        talentosAdquiridos = Array.isArray(dados.talentosAdquiridos) ? dados.talentosAdquiridos : [];
+        talentosAdquiridos = migrarTalentosProtecao(dados.talentosAdquiridos);
         const protecoesRemotas = dados.protecoesEquipadas || {};
         sincronizarProtecoesNoInventario(dados);
         const mudouProtecao = !mesmaInformacao(protecoesEquipadas, protecoesRemotas);
@@ -8112,10 +8158,523 @@ function rolagemIniciarListener() {
     rolagemUnsubscribers.push(unsubscribePublica, unsubscribePrivada);
 }
 
+let iniciativaMesa = null;
+let pararIniciativaMesa;
+let pararPedidosIniciativa;
+const pedidosIniciativaEmCurso = new Set();
+let elencoIniciativa = [];
+
+let pararPainelIniciativa;
+let movimentosIniciativa = new Map();
+let movimentosPublicados = new Map();
+let centralVistaEm = 0;
+const pedidosDaFicha = new Map();
+const validadePresencaMestre = 45000;
+
+const painelIniciativa = document.getElementById('gm-iniciativa');
+const painelIniciativaFicha = document.getElementById('ficha-iniciativa');
+const campoIniciativa = nome => painelIniciativa.querySelector('[data-iniciativa="' + nome + '"]');
+const campoIniciativaFicha = nome => painelIniciativaFicha.querySelector('[data-iniciativa="' + nome + '"]');
+const d20Iniciativa = () => 1 + Math.floor(Math.random() * 20);
+const fichaEmEntrada = (estado, id) => estado?.entradas.find(item => item.membros.includes(id));
+const motivoAguardarRodada = (estado, fichaId) => estado && (!estado.rodada || !fichaEmEntrada(estado, fichaId))
+    ? 'Aguarde a entrada da ficha na rodada.' : '';
+const ancoraDaRodada = (combate, rodada) => 'rodada_' + combate.id + '_' + rodada;
+
+function renderizarTabelaIniciativa(alvo, estado) {
+    const tabela = document.createElement('table');
+    tabela.className = 'iniciativa-tabela';
+    tabela.setAttribute('aria-label', 'Ordem de iniciativa');
+    tabela.innerHTML = '<thead><tr><th scope="col">Pos.</th><th scope="col">Participante</th>' +
+        '<th scope="col">Iniciativa</th><th scope="col">Movimento</th></tr></thead>';
+    const corpo = tabela.createTBody();
+    const porId = new Map(estado.entradas.map(item => [item.id, item]));
+    const inscritos = new Set(estado.entradas.flatMap(item => item.membros));
+    const atuais = estado.fila[0] || [];
+    const linhas = estado.ordem.flatMap((grupo, posicao) => grupo.map(id => ({
+        ...porId.get(id), posicao: posicao + 1, empatado: grupo.length > 1
+    })));
+    linhas.push(...elencoIniciativa.filter(item => !inscritos.has(item.id)).map(item => ({
+        ...item, membros: [item.id]
+    })));
+    for (const item of linhas) {
+        const linha = corpo.insertRow();
+        const naVez = atuais.includes(item.id);
+        linha.toggleAttribute('data-vez', naVez);
+        linha.insertCell().textContent = item.posicao || '—';
+        const nome = linha.insertCell();
+        const rotulo = document.createElement('strong');
+        rotulo.textContent = item.nome;
+        const marcas = document.createElement('small');
+        const perdeuVez = estado.rodada === 1 && item.surpreendido;
+        marcas.textContent = [item.tipo, naVez && 'Vez atual', item.empatado && 'Empate',
+            perdeuVez && 'Surpreendido', !perdeuVez && estado.agiram.includes(item.id) && 'Já agiu'].filter(Boolean).join(' · ');
+        nome.append(rotulo, marcas);
+        linha.insertCell().textContent = !item.posicao ? 'Aguardando'
+            : Number.isFinite(item.destreza) ? 'DES ' + item.destreza + ' + ' + item.dado + ' = ' + item.iniciativa
+                : String(item.iniciativa);
+        const celula = linha.insertCell();
+        for (const id of item.membros) {
+            const movimento = movimentosIniciativa.get(id);
+            const verso = document.createElement('span');
+            verso.className = 'iniciativa-movimento';
+            const membro = item.membros.length > 1 ? elencoIniciativa.find(ficha => ficha.id === id)?.nome || 'PDM' : '';
+            verso.textContent = (membro ? membro + ' · ' : '') + (movimento?.maximo == null ? '—'
+                : pontosMovimentoRestantes(movimento.maximo, movimento.gasto) + ' / ' + movimento.maximo);
+            celula.append(verso);
+        }
+    }
+    alvo.replaceChildren(tabela);
+}
+
+function motivoCentralIniciativa() {
+    return Date.now() - centralVistaEm > validadePresencaMestre
+        ? 'Central do Mestre sem conexão recente. Pedidos pendentes serão processados quando ela voltar.' : '';
+}
+
+function renderizarAvisoIniciativa() {
+    campoIniciativaFicha('central').textContent = combateArsenalAtivo() ? motivoCentralIniciativa() : '';
+}
+
+function renderizarIniciativa() {
+    const ativo = combateArsenalAtivo();
+    painelIniciativa.hidden = !ativo || !commEhMestre();
+    painelIniciativaFicha.hidden = !ativo;
+    if (!ativo) return;
+    const estado = iniciativaMesa;
+    if (!estado) {
+        painelIniciativa.hidden = true;
+        painelIniciativaFicha.hidden = true;
+        return;
+    }
+    const inscritos = new Set(estado.entradas.flatMap(item => item.membros));
+    const lista = campoIniciativa('personagens');
+    const selecionados = new Set([...lista.selectedOptions].map(opcao => opcao.value));
+    lista.replaceChildren(...elencoIniciativa.filter(item => !inscritos.has(item.id)).map(item =>
+        new Option(item.nome, item.id, false, selecionados.has(item.id))));
+    const porId = new Map(estado.entradas.map(item => [item.id, item]));
+    const atuais = estado.fila[0] || [];
+    const titulo = estado.rodada ? 'Combate · Rodada ' + estado.rodada : 'Combate · Preparação';
+    campoIniciativa('rodada').textContent = campoIniciativaFicha('rodada').textContent = titulo;
+    if (commEhMestre()) renderizarTabelaIniciativa(campoIniciativa('ordem'), estado);
+    renderizarTabelaIniciativa(campoIniciativaFicha('ordem'), estado);
+    renderizarAvisoIniciativa();
+    campoIniciativa('avancar').textContent = estado.fila.length ? 'Avançar a vez'
+        : estado.rodada ? 'Próxima rodada' : 'Iniciar rodada';
+    campoIniciativa('avancar').disabled = !estado.entradas.length;
+    for (const nome of ['observador', 'esgueira']) {
+        const seletor = campoIniciativa(nome);
+        const anterior = seletor.value;
+        seletor.replaceChildren(new Option(nome === 'esgueira' ? 'Perigo do ambiente' : 'Escolha quem vai perceber', ''),
+            ...elencoIniciativa.map(item => new Option(item.nome, item.id, false, anterior === item.id)));
+    }
+    campoIniciativa('inscrever').disabled = !elencoIniciativa.some(item => item.tipo === 'PDM' && !inscritos.has(item.id));
+    campoIniciativa('rolar-jogadores').disabled = !elencoIniciativa.some(item => item.tipo === 'Jogador' && !inscritos.has(item.id));
+    campoIniciativa('percepcao').disabled = false;
+    campoIniciativa('desempatar').disabled = !estado.empatesPendentes.some(grupo => grupo.some(id => atuais.includes(id)));
+
+    const propria = fichaEmEntrada(estado, fichaAtualId);
+    const posicao = propria ? estado.ordem.findIndex(grupo => grupo.includes(propria.id)) + 1 : 0;
+    const minhaVez = propria && atuais.includes(propria.id);
+    campoIniciativaFicha('posicao').textContent = posicao
+        ? 'Posição na iniciativa: ' + posicao + (minhaVez ? ' · Sua vez' : '')
+        : 'Aguardando iniciativa.';
+    const destino = campoIniciativaFicha('destino');
+    const escolhido = destino.value;
+    destino.replaceChildren(new Option('Atrasar para depois de…', ''), ...estado.fila.slice(1).flat().map(id =>
+        new Option(porId.get(id).nome, id, false, id === escolhido)));
+    destino.disabled = !minhaVez || !fichaRegrasEditavel();
+    campoIniciativaFicha('atrasar').disabled = destino.disabled || !destino.value;
+    campoIniciativaFicha('entrar').disabled = Boolean(propria) || !fichaRegrasEditavel();
+    const desempate = campoIniciativaFicha('desempatar');
+    desempate.hidden = !(minhaVez && estado.empatesPendentes.some(grupo => grupo.includes(propria.id)));
+    desempate.disabled = desempate.hidden || !fichaRegrasEditavel() || Object.hasOwn(estado.resultadosDesempate || {}, propria?.id);
+    campoIniciativaFicha('perceber').disabled = !fichaRegrasEditavel();
+    campoIniciativaFicha('esgueirar').disabled = !fichaRegrasEditavel();
+    const andar = campoIniciativaFicha('andar');
+    const movimento = pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto);
+    const motivo = motivoAguardarRodada(estado, fichaAtualId) || (movimento === 0 ? 'Sem Movimentação restante para andar.' : '');
+    andar.disabled = Boolean(motivo) || !fichaRegrasEditavel();
+    campoIniciativaFicha('motivo-andar').textContent = motivo;
+}
+
+function registrarIniciativasNoEstado(estado, fichas, grupo, emboscador, surpreendido, dados) {
+    const valores = fichas.map(({ id, ficha }) => ({ id, destreza: calcularRegrasDaFicha(ficha).destreza.final }));
+    if (grupo) {
+        const membros = fichas.map(item => item.id);
+        const total = iniciativaDoGrupo(valores, dados[0]);
+        return inscreverIniciativa(estado, {
+            id: membros[0], membros, nome: fichas.map(item => item.ficha.nome || 'PDM').join(', '),
+            iniciativa: total, destreza: total - dados[0], dado: dados[0], tipo: 'Grupo', emboscador, surpreendido
+        });
+    }
+    return fichas.reduce((atual, { id, ficha }, indice) => inscreverIniciativa(atual, {
+        id, membros: [id], nome: ficha.nome || 'Personagem',
+        iniciativa: iniciativa(valores[indice].destreza, dados[indice]),
+        destreza: valores[indice].destreza, dado: dados[indice], tipo: ficha.tipo === 'pdm' ? 'PDM' : 'Jogador', emboscador, surpreendido
+    }), estado);
+}
+
+async function executarIniciativaMestre(acao) {
+    if (!commEhMestre() || !combateArsenalAtivo()) return;
+    const combate = combateArsenal;
+    const inscrevendo = ['inscrever', 'rolar-jogadores'].includes(acao);
+    const ids = [...campoIniciativa('personagens').selectedOptions].map(opcao => opcao.value);
+    const grupo = acao === 'inscrever' && campoIniciativa('agrupar').checked;
+    const emboscador = campoIniciativa('surpresa').value === 'emboscador';
+    const surpreendido = campoIniciativa('surpresa').value === 'surpreendido';
+    const dados = inscrevendo ? Array.from({ length: grupo ? 1 : ids.length }, d20Iniciativa) : [];
+    const empateAtual = acao === 'desempatar' && iniciativaMesa?.empatesPendentes.find(grupo =>
+        grupo.some(id => iniciativaMesa.fila[0]?.includes(id)));
+    const dadosDesempate = new Map((empateAtual || []).map(id => [id, d20Iniciativa()]));
+    const carregarFichas = async (tx, participantes) => Promise.all(participantes.map(async id => {
+        const ref = doc(db, 'fichas', id);
+        const ficha = (await tx.get(ref)).data();
+        if (!ficha) throw new Error('Uma ficha selecionada não está disponível.');
+        return { id, ref, ficha };
+    }));
+    await runTransaction(db, async tx => {
+        const atual = (await tx.get(refCombateArsenal())).data();
+        if (!atual?.ativo || atual.id !== combate.id) throw new Error('O combate mudou.');
+        const ref = refElencoArsenal(combate.id);
+        const estado = lerOrdemDeIniciativa((await tx.get(ref)).data()?.iniciativa);
+        if (!estado) throw new Error('Inicie um combate com a nova ordem de iniciativa.');
+        let proximo;
+        if (inscrevendo) {
+            if (!ids.length) throw new Error('Selecione os personagens que vão rolar.');
+            if ((emboscador || surpreendido) && estado.rodada) throw new Error('Configure a surpresa antes da primeira rodada.');
+            const fichas = await carregarFichas(tx, ids);
+            const pdms = acao === 'inscrever';
+            if (fichas.some(item => (item.ficha.tipo === 'pdm') !== pdms)) {
+                throw new Error(pdms ? 'Selecione apenas PDMs.' : 'Selecione apenas personagens de jogadores.');
+            }
+            if (grupo && (fichas.length < 2 || fichas.some(item => item.ficha.tipo !== 'pdm'))) {
+                throw new Error('Selecione dois ou mais PDMs iguais para compartilhar a iniciativa.');
+            }
+            proximo = registrarIniciativasNoEstado(estado, fichas, grupo, emboscador, surpreendido, dados);
+            if (estado.rodada) {
+                for (const { ref: fichaRef } of fichas) tx.update(fichaRef, {
+                    movimentoGasto: 0, movimentoReposicaoId: ancoraDaRodada(combate, estado.rodada),
+                    defesaNaSurpresa: 0, combateMovimentoId: combate.id
+                });
+            }
+        } else if (acao === 'desempatar') {
+            const empatados = estado.empatesPendentes.find(item => item.some(id => estado.fila[0]?.includes(id)));
+            if (!empatados || empatados.some(id => !dadosDesempate.has(id))) throw new Error('O empate da vez mudou.');
+            const entradas = estado.entradas.filter(item => empatados.includes(item.id) &&
+                !Object.hasOwn(estado.resultadosDesempate || {}, item.id));
+            const fichas = await carregarFichas(tx, entradas.flatMap(item => item.membros));
+            const valores = new Map(fichas.map(({ id, ficha }) => [id, calcularRegrasDaFicha(ficha).destreza.final]));
+            proximo = entradas.reduce((resultado, entrada) => registrarDesempateDaVez(resultado, entrada.id,
+                iniciativaDoGrupo(entrada.membros.map(id => ({ id, destreza: valores.get(id) })), dadosDesempate.get(entrada.id))), estado);
+        } else if (estado.fila.length) {
+            proximo = avancarVez(estado);
+        } else {
+            proximo = iniciarRodada(estado);
+            const fichas = await carregarFichas(tx, estado.entradas.flatMap(item => item.membros));
+            for (const { ref: fichaRef, ficha } of fichas) {
+                const capacidade = calcularRegrasDaFicha(ficha).movimentacao.final;
+                const reposicao = reporMovimentacaoDaRodada(capacidade, ficha.combateMovimentoId === combate.id &&
+                    proximo.rodada === 2 ? ficha.defesaNaSurpresa || 0 : 0);
+                tx.update(fichaRef, {
+                    movimentoGasto: reposicao.gastos, movimentoReposicaoId: ancoraDaRodada(combate, proximo.rodada),
+                    defesaNaSurpresa: 0, combateMovimentoId: combate.id
+                });
+                auditarRegraNaTransacao(tx, fichaRef, ['Rodada ' + proximo.rodada + ' · Movimentação disponível: ' + reposicao.restante]);
+            }
+        }
+        tx.update(ref, { iniciativa: gravarOrdemDeIniciativa(proximo) });
+    });
+}
+
+function ligarIniciativa(botao, executar, retorno) {
+    botao.addEventListener('click', async () => {
+        if (botao.disabled) return;
+        botao.disabled = true;
+        retorno.textContent = '';
+        try { await executar(); }
+        catch (erro) { retorno.textContent = erro.message; }
+        finally { renderizarIniciativa(); }
+    });
+}
+
+for (const acao of ['inscrever', 'rolar-jogadores', 'avancar', 'desempatar']) {
+    ligarIniciativa(campoIniciativa(acao), () => executarIniciativaMestre(acao), campoIniciativa('retorno'));
+}
+campoIniciativaFicha('destino').addEventListener('change', () => renderizarIniciativa());
+
+async function testarPercepcaoNaMesa() {
+    if (!commEhMestre() || !combateArsenalAtivo()) return;
+    const combate = combateArsenal;
+    const observador = campoIniciativa('observador').value;
+    const esgueira = campoIniciativa('esgueira').value;
+    const dificuldadeAmbiente = campoIniciativa('dificuldade').valueAsNumber;
+    if (!observador || observador === esgueira) throw new Error('Escolha um observador diferente do oponente.');
+    if (!esgueira && !Number.isFinite(dificuldadeAmbiente)) throw new Error('Informe a Dificuldade do ambiente.');
+    const dadoOponente = d20Iniciativa();
+    const dadoPercepcao = d20Iniciativa();
+    const ref = doc(db, 'fichas', observador);
+    const resultadoRef = doc(collection(db, 'rolagens'));
+    const autor = usuarioAtual;
+    const registro = await runTransaction(db, async tx => {
+        const oponenteRef = esgueira ? doc(db, 'fichas', esgueira) : null;
+        const [config, jogador, oponente] = await Promise.all([
+            tx.get(refCombateArsenal()), tx.get(ref), oponenteRef && tx.get(oponenteRef)
+        ]);
+        if (!config.data()?.ativo || config.data().id !== combate.id) throw new Error('O combate mudou.');
+        if (!jogador.exists() || (oponenteRef && !oponente?.exists())) throw new Error('A ficha selecionada não existe.');
+        if (oponente && oponente.data().tipo !== 'pdm') {
+            const furtividadeRef = refTesteFurtividade(combate.id, esgueira);
+            if ((await tx.get(furtividadeRef)).data()?.pendente) throw new Error('Esse personagem já tem uma rolagem para se esgueirar pendente.');
+            tx.set(furtividadeRef, { observador, pendente: true });
+            return { aviso: 'Teste enviado a quem está se esgueirando. A Percepção fica disponível depois dessa rolagem.' };
+        }
+        const dificuldade = oponente ? calcularDificuldadeDeFurtividade(oponente.data(), dadoOponente)
+            : { dificuldade: dificuldadeAmbiente, contexto: '' };
+        return encaminharPercepcao(tx, combate.id, ref, resultadoRef, jogador.data(), dificuldade, dadoPercepcao, autor);
+    });
+    if (registro.aviso) {
+        campoIniciativa('percepcao-retorno').textContent = registro.aviso;
+        return;
+    }
+    campoIniciativa('percepcao-retorno').textContent = registro.detalheCalculo;
+    rolagemMostrarAnimacao({ id: resultadoRef.id, ...registro });
+}
+
+const refTestePercepcao = (combateId, fichaId) => doc(refElencoArsenal(combateId), 'testesPercepcao', fichaId);
+const refTesteFurtividade = (combateId, fichaId) => doc(refElencoArsenal(combateId), 'testesFurtividade', fichaId);
+
+function calcularDificuldadeDeFurtividade(ficha, dado) {
+    const valor = calcularRegrasDaFicha(ficha).destreza.final;
+    return { dificuldade: iniciativa(valor, dado), contexto: ' (DES ' + valor + ' + D20 ' + dado + ')' };
+}
+
+async function encaminharPercepcao(tx, combateId, fichaRef, resultadoRef, ficha, dificuldade, dado, autor) {
+    if (ficha.tipo === 'pdm') return registrarPercepcao(tx, fichaRef, resultadoRef, ficha, dificuldade, dado, autor);
+    const testeRef = refTestePercepcao(combateId, fichaRef.id);
+    if ((await tx.get(testeRef)).data()?.pendente) throw new Error('Esse personagem já tem um teste de Percepção pendente.');
+    tx.set(testeRef, { ...dificuldade, pendente: true });
+    return { aviso: 'Teste enviado. O jogador pode rolar Percepção na ficha.' };
+}
+
+function registrarPercepcao(tx, ref, resultadoRef, ficha, { dificuldade, contexto }, dadoPercepcao, autor) {
+    const percepcao = calcularRegrasDaFicha(ficha).percepcao.final;
+    const teste = detectarPerigo({ percepcao, dado: dadoPercepcao, dificuldade });
+    const status = teste.percebeu ? 'SUCESSO' : 'FALHA';
+    const detalhe = 'Percepção ' + percepcao + ' + D20 ' + dadoPercepcao + ' = ' + teste.total +
+        ' · Dificuldade ' + dificuldade + contexto;
+    const uid = ficha.proprietarioUid;
+    const linha = {
+        remetenteUid: autor.uid, remetenteNome: 'Mestre', visibilidade: 'privada',
+        allowedUids: uid && uid !== autor.uid ? [autor.uid, uid] : [autor.uid],
+        dados: [dadoPercepcao], total: teste.total, expressao: 'Percepção: 1d20 ' + status,
+        detalheCalculo: detalhe, criadoEm: serverTimestamp(), fechada: false, fechadaEm: null, fechadaPor: null
+    };
+    tx.set(resultadoRef, linha);
+    auditarRegraNaTransacao(tx, ref, [status + ' · ' + detalhe]);
+    return linha;
+}
+
+ligarIniciativa(campoIniciativa('percepcao'), testarPercepcaoNaMesa, campoIniciativa('percepcao-retorno'));
+
+async function processarPedidoIniciativa(combate, pedidoRef) {
+    if (!commEhMestre() || pedidosIniciativaEmCurso.has(pedidoRef.path)) return;
+    pedidosIniciativaEmCurso.add(pedidoRef.path);
+    const dadoObservadorPdm = d20Iniciativa();
+    try {
+        await runTransaction(db, async tx => {
+            const refMesa = refElencoArsenal(combate.id);
+            const [config, retrato, registroMesa] = await Promise.all([
+                tx.get(refCombateArsenal()), tx.get(pedidoRef), tx.get(refMesa)
+            ]);
+            const pedido = retrato.data();
+            if (!pedido || pedido.estado !== 'pendente') return;
+            if (!config.data()?.ativo || config.data()?.id !== combate.id) {
+                tx.update(pedidoRef, { estado: 'rejeitado', motivo: 'O combate terminou.' });
+                return;
+            }
+            const fichaRef = doc(db, 'fichas', pedido.fichaId);
+            const ficha = (await tx.get(fichaRef)).data();
+            const estado = lerOrdemDeIniciativa(registroMesa.data()?.iniciativa);
+            try {
+                if (!ficha || ficha.edicaoBloqueada || !estado || estado.rodada !== pedido.rodada) {
+                    throw new Error('A ficha ou a rodada mudou. Faça o pedido novamente.');
+                }
+                const entrada = fichaEmEntrada(estado, pedido.fichaId);
+                let retorno = '';
+                if (pedido.acao === 'esgueirar') {
+                    const furtividadeRef = refTesteFurtividade(combate.id, pedido.fichaId);
+                    const teste = (await tx.get(furtividadeRef)).data();
+                    if (!teste?.pendente) throw new Error('O Mestre ainda não solicitou uma rolagem para se esgueirar nesta ficha.');
+                    const observadorRef = doc(db, 'fichas', teste.observador);
+                    const observador = (await tx.get(observadorRef)).data();
+                    if (!observador) throw new Error('A ficha do observador não está disponível.');
+                    const dificuldade = calcularDificuldadeDeFurtividade(ficha, pedido.dado);
+                    await encaminharPercepcao(tx, combate.id, observadorRef, doc(collection(db, 'rolagens')),
+                        observador, dificuldade, dadoObservadorPdm, usuarioAtual);
+                    retorno = 'Furtividade ' + dificuldade.contexto.trim() + ' = ' + dificuldade.dificuldade + '.';
+                    auditarRegraNaTransacao(tx, fichaRef, [retorno]);
+                    tx.update(furtividadeRef, { pendente: false });
+                } else if (pedido.acao === 'perceber') {
+                    const testeRef = refTestePercepcao(combate.id, pedido.fichaId);
+                    const teste = (await tx.get(testeRef)).data();
+                    if (!teste?.pendente) throw new Error('O Mestre ainda não solicitou um teste de Percepção para esta ficha.');
+                    const resultadoRef = doc(collection(db, 'rolagens'));
+                    const resultado = registrarPercepcao(tx, fichaRef, resultadoRef, ficha, teste, pedido.dado, usuarioAtual);
+                    retorno = resultado.expressao + ' · ' + resultado.detalheCalculo;
+                    tx.update(testeRef, { pendente: false });
+                } else if (pedido.acao === 'desempatar') {
+                    const total = iniciativa(calcularRegrasDaFicha(ficha).destreza.final, pedido.dado);
+                    const proximo = registrarDesempateDaVez(estado, entrada?.id, total);
+                    tx.update(refMesa, { iniciativa: gravarOrdemDeIniciativa(proximo) });
+                    retorno = 'Desempate registrado. Total ' + total + '.';
+                } else if (pedido.acao === 'andar') {
+                    if (!entrada || !estado.rodada) throw new Error('Entre na iniciativa antes de andar.');
+                    const { movimentacao } = calcularRegrasDaFicha(ficha);
+                    const gasto = custoMovimentacao({
+                        maximo: movimentacao.final, gastos: ficha.movimentoGasto || 0, custo: pedido.quadrados
+                    });
+                    tx.update(fichaRef, { movimentoGasto: gasto.gastos });
+                    auditarRegraNaTransacao(tx, fichaRef, ['Andou ' + pedido.quadrados + ' quadrado(s) · Rodada ' + estado.rodada],
+                        usuarioAtual.uid, { antes: ficha.movimentoGasto || 0, depois: gasto.gastos });
+                } else {
+                    const proximo = pedido.acao === 'entrar'
+                        ? registrarIniciativasNoEstado(estado, [{ id: pedido.fichaId, ficha }], false, false, false, [pedido.dado])
+                        : adiarVez(estado, entrada?.id, pedido.destino);
+                    tx.update(refMesa, { iniciativa: gravarOrdemDeIniciativa(proximo) });
+                    if (pedido.acao === 'entrar' && estado.rodada) tx.update(fichaRef, {
+                        movimentoGasto: 0, movimentoReposicaoId: ancoraDaRodada(combate, estado.rodada),
+                        defesaNaSurpresa: 0, combateMovimentoId: combate.id
+                    });
+                }
+                tx.update(pedidoRef, { estado: 'aceito', motivo: retorno });
+            } catch (erro) {
+                tx.update(pedidoRef, { estado: 'rejeitado', motivo: erro.message });
+            }
+        });
+    } finally {
+        pedidosIniciativaEmCurso.delete(pedidoRef.path);
+    }
+}
+
+async function executarIniciativaFicha(acao) {
+    if (!fichaRegrasEditavel() || !combateArsenalAtivo()) return;
+    const id = fichaAtualId;
+    const combate = combateArsenal;
+    const destino = campoIniciativaFicha('destino').value;
+    const quadrados = campoIniciativaFicha('quadrados').valueAsNumber;
+    if (!iniciativaMesa) throw new Error('A ordem da rodada ainda não está disponível.');
+    const chave = id + ':' + acao;
+    if (pedidosDaFicha.has(chave)) throw new Error('Já existe um pedido dessa ação aguardando a Central do Mestre.');
+    if (acao === 'andar' && (!Number.isSafeInteger(quadrados) || quadrados < 1)) throw new Error('Informe quantos quadrados vai andar.');
+    const pedidoRef = doc(collection(refElencoArsenal(combate.id), 'acoesIniciativa'));
+    const pedido = {
+        fichaId: id, autorUid: usuarioAtual.uid, rodada: iniciativaMesa.rodada, acao, destino,
+        dado: ['entrar', 'perceber', 'esgueirar', 'desempatar'].includes(acao) ? d20Iniciativa() : 0,
+        quadrados: acao === 'andar' ? quadrados : 0,
+        estado: 'pendente', motivo: '', criadoEm: serverTimestamp()
+    };
+    pedidosDaFicha.set(chave, pedidoRef.id);
+    const retorno = campoIniciativaFicha('retorno');
+    retorno.textContent = 'Pedido enviado. Aguardando a Central do Mestre.';
+    try {
+        await setDoc(pedidoRef, pedido);
+        if (commEhMestre()) await processarPedidoIniciativa(combate, pedidoRef);
+    } catch (erro) {
+        pedidosDaFicha.delete(chave);
+        throw erro;
+    }
+
+}
+for (const acao of ['entrar', 'atrasar', 'andar', 'perceber', 'esgueirar', 'desempatar']) {
+    ligarIniciativa(campoIniciativaFicha(acao), () => executarIniciativaFicha(acao), campoIniciativaFicha('retorno'));
+}
+
 const refCombateArsenal = () => doc(db, 'configuracoes', 'combateArsenal');
 const refElencoArsenal = id => doc(db, 'combatesArsenal', id);
 const refCoberturaArsenal = (id, alvo) => doc(refElencoArsenal(id), 'coberturas', alvo);
 const combateArsenalAtivo = () => combateArsenal?.ativo === true;
+
+function publicarMovimentoIniciativa(combateId, id, ficha) {
+    if (erroCatalogoRegras || !protecoesCatalogo.length || !ficha) return;
+    const maximo = calcularRegrasDaFicha(ficha).movimentacao.final;
+    const gasto = Number(ficha.movimentoGasto) || 0;
+    const chave = combateId + ':' + id;
+    const assinatura = maximo + '/' + gasto;
+    if (movimentosPublicados.get(chave) === assinatura) return;
+    movimentosPublicados.set(chave, assinatura);
+    void setDoc(doc(refElencoArsenal(combateId), 'movimentacao', id), { maximo, gasto }).catch(erro => {
+        if (movimentosPublicados.get(chave) === assinatura) movimentosPublicados.delete(chave);
+        if (combateArsenal?.id === combateId && combateArsenalAtivo()) console.warn('Movimentação da iniciativa:', erro);
+    });
+}
+
+function acompanharPainelIniciativa(combate, autor) {
+    movimentosIniciativa = new Map();
+    movimentosPublicados = new Map();
+    centralVistaEm = 0;
+    pedidosDaFicha.clear();
+    const ref = refElencoArsenal(combate.id);
+    const refCentral = doc(ref, 'painel', 'central');
+    const parar = [
+        onSnapshot(collection(ref, 'movimentacao'), itens => {
+            movimentosIniciativa = new Map(itens.docs.map(item => [item.id, item.data()]));
+            renderizarIniciativa();
+        }, erro => console.warn('Movimentação da mesa:', erro)),
+        onSnapshot(refCentral, retrato => {
+            centralVistaEm = retrato.data()?.vistoEm?.toMillis() || 0;
+            renderizarAvisoIniciativa();
+        }, erro => console.warn('Presença do Mestre:', erro)),
+        onSnapshot(query(collection(ref, 'acoesIniciativa'), where('autorUid', '==', autor.uid)), retrato => {
+            const resultado = campoIniciativaFicha('retorno');
+            for (const alteracao of retrato.docChanges()) {
+                const pedido = alteracao.doc.data();
+                const chave = pedido.fichaId + ':' + pedido.acao;
+                if (pedido.estado === 'pendente') {
+                    pedidosDaFicha.set(chave, alteracao.doc.id);
+                } else if (pedidosDaFicha.get(chave) === alteracao.doc.id) {
+                    pedidosDaFicha.delete(chave);
+                    if (pedido.fichaId === fichaAtualId) resultado.textContent = pedido.motivo || 'Ação registrada.';
+                }
+            }
+            if ([...pedidosDaFicha.keys()].some(chave => chave.startsWith(fichaAtualId + ':'))) {
+                resultado.textContent = 'Pedido pendente. Aguardando processamento pela Central do Mestre.';
+            }
+        }, erro => {
+            campoIniciativaFicha('retorno').textContent = 'Não foi possível acompanhar os pedidos desta ficha.';
+            console.warn('Pedidos da ficha:', erro);
+        })
+    ];
+    const consultarPedidos = async () => {
+        const pendentes = await getDocsFromServer(query(collection(ref, 'acoesIniciativa'), where('estado', '==', 'pendente')));
+        if (usuarioAtual !== autor || !combateArsenalAtivo() || combateArsenal.id !== combate.id) return;
+        await Promise.all(pendentes.docs.map(pedido => processarPedidoIniciativa(combate, pedido.ref)));
+    };
+    const atualizarPresenca = () => {
+        if (usuarioAtual !== autor || !combateArsenalAtivo() || combateArsenal.id !== combate.id) return;
+        if (commEhMestre() && !document.getElementById('dashboard-mestre').classList.contains('hidden')) {
+            void setDoc(refCentral, { vistoEm: serverTimestamp() }).catch(erro => console.warn('Presença do Mestre:', erro));
+            void consultarPedidos().catch(erro => console.warn('Consulta de pedidos de iniciativa:', erro));
+        }
+        renderizarAvisoIniciativa();
+    };
+    const temporizador = setInterval(atualizarPresenca, 10000);
+    atualizarPresenca();
+    if (commEhMestre()) {
+        parar.push(onSnapshot(collection(db, 'fichas'), retrato => {
+            for (const item of retrato.docChanges()) {
+                if (item.type !== 'removed') publicarMovimentoIniciativa(combate.id, item.doc.id, item.doc.data());
+            }
+        }, erro => console.warn('Fichas para a iniciativa:', erro)));
+    }
+    return () => {
+        parar.forEach(cancelar => cancelar());
+        clearInterval(temporizador);
+        pedidosDaFicha.clear();
+        centralVistaEm = 0;
+        campoIniciativaFicha('retorno').textContent = '';
+    };
+}
 
 function iniciarCombateArsenal(autor) {
     pararCombateArsenal = onSnapshot(refCombateArsenal(), snap => {
@@ -8125,8 +8684,28 @@ function iniciarCombateArsenal(autor) {
         combateArsenal = proximo;
         if (mudou) {
             pararCoberturasArsenal?.();
+            pararIniciativaMesa?.();
+            pararPedidosIniciativa?.();
+            iniciativaMesa = null;
+            elencoIniciativa = [];
             coberturasArsenal.clear();
+            pararPainelIniciativa?.();
             if (combateArsenalAtivo()) {
+                pararPainelIniciativa = acompanharPainelIniciativa(proximo, autor);
+                pararIniciativaMesa = onSnapshot(refElencoArsenal(proximo.id), retrato => {
+                    if (usuarioAtual !== autor || combateArsenal?.id !== proximo.id) return;
+                    const dados = retrato.data();
+                    iniciativaMesa = lerOrdemDeIniciativa(dados?.iniciativa);
+                    elencoIniciativa = dados?.elenco || [];
+                    renderizarMovimentoFicha();
+                }, erro => console.warn('Ordem de combate:', erro));
+                if (commEhMestre()) {
+                    const acoes = query(collection(refElencoArsenal(proximo.id), 'acoesIniciativa'), where('estado', '==', 'pendente'));
+                    pararPedidosIniciativa = onSnapshot(acoes, pedidos => {
+                        for (const pedido of pedidos.docs) void processarPedidoIniciativa(proximo, pedido.ref)
+                            .catch(erro => console.warn('Pedido de iniciativa:', erro));
+                    }, erro => console.warn('Fila da iniciativa:', erro));
+                }
                 const consulta = query(collection(refElencoArsenal(proximo.id), 'coberturas'), where('encerrada', '==', false));
                 pararCoberturasArsenal = onSnapshot(consulta, registros => {
                     if (usuarioAtual !== autor || combateArsenal?.id !== proximo.id || !combateArsenalAtivo()) return;
@@ -8140,16 +8719,19 @@ function iniciarCombateArsenal(autor) {
 }
 
 function renderizarCombateArsenal() {
+    renderizarMovimentoFicha();
     atualizarBotoesAtaqueArsenal();
     atualizarResumoAtaqueArsenal();
     atualizarModalArmaMunicao();
     const lista = document.getElementById('gm-coberturas-ativas');
     const ativo = combateArsenalAtivo();
-    document.getElementById('gm-combate-iniciar').disabled = ativo;
-    document.getElementById('gm-combate-encerrar').disabled = !ativo;
+    for (const botao of document.querySelectorAll('[data-controle-combate]')) {
+        botao.disabled = botao.dataset.controleCombate === 'iniciar' ? ativo : !ativo;
+    }
     if (!commEhMestre()) return;
     const estado = document.getElementById('gm-combate-estado');
     estado.textContent = ativo ? 'Combate em andamento' : 'Fora de combate';
+    document.querySelector('[data-estado-combate-iniciativa]').textContent = estado.textContent;
     lista.replaceChildren(...[...coberturasArsenal].map(([id, efeito]) => {
         const item = document.createElement('li');
         const titulo = document.createElement('strong');
@@ -8185,12 +8767,13 @@ async function mudarCombateArsenal(ativo, botao) {
     try {
         if (ativo) {
             const fichas = await getDocsFromServer(collection(db, 'fichas'));
-            const elenco = fichas.docs.map(item => ({ id: item.id, nome: String(item.data().nome || 'Personagem').slice(0, 100) }))
+            const elenco = fichas.docs.map(item => ({ id: item.id, nome: String(item.data().nome || 'Personagem').slice(0, 100),
+                tipo: item.data().tipo === 'pdm' ? 'PDM' : 'Jogador' }))
                 .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
             const id = criarIdArma();
             await runTransaction(db, async tx => {
                 if ((await tx.get(refCombateArsenal())).data()?.ativo) throw new Error('O combate já foi iniciado.');
-                tx.set(refElencoArsenal(id), { elenco });
+                tx.set(refElencoArsenal(id), { elenco, iniciativa: gravarOrdemDeIniciativa(criarCombateDeIniciativa()) });
                 tx.set(refCombateArsenal(), { ativo, id });
             });
         } else {
@@ -8250,7 +8833,8 @@ async function alterarMunicaoArsenal(id, ajuste = 0) {
             }
             armas[indice] = arma;
             tx.update(ref, dados);
-            auditarRegraNaTransacao(tx, ref, [texto], autor.uid);
+            auditarRegraNaTransacao(tx, ref, [texto], autor.uid, 'movimentoGasto' in dados
+                ? { antes: ficha.movimentoGasto || 0, depois: dados.movimentoGasto } : undefined);
             return texto;
         });
         if (fichaAtualId === fichaId && usuarioAtual === autor) estado.textContent = mensagem;
@@ -8319,6 +8903,9 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
         throw new Error('A configuração da arma mudou. Confira os custos e tente novamente.');
     }
     const combate = (await tx.get(refCombateArsenal())).data();
+    const estado = combate?.ativo ? (await tx.get(refElencoArsenal(combate.id))).data()?.iniciativa : null;
+    const aguardando = motivoAguardarRodada(estado, fichaRef.id);
+    if (aguardando) throw new Error(aguardando);
     const atributos = calcularRegrasDaFicha(ficha);
     const inspiracaoRef = doc(fichaRef, 'inspiracoes', 'tatica');
     const inspirado = modo !== 'cobertura' && (await tx.get(inspiracaoRef)).exists();
@@ -8360,7 +8947,7 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
             'Tiro de Cobertura · ' + nome + ' · ' + inimigo + ' · −' + (fontes.length * 10) + '%',
             'Mov. ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento),
             'Munição ' + arma.municao + ' → ' + gastos.municao
-        ], autorUid);
+        ], autorUid, { antes: ficha.movimentoGasto || 0, depois: movimentoDepois });
         return null;
     }
     const acerto = dado <= perfil.chance;
@@ -8389,7 +8976,8 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
         acerto && !danoPendente && !rajada && !explosao ? 'Sem fórmula de dano para rolar' : ''
     ].filter(Boolean).join(' · ');
     const expressao = 'ATQ ' + perfil.chance + '%=' + perfil.chance + (acerto ? ' SUCESSO' : ' FALHA') + ' 1d100';
-    auditarRegraNaTransacao(tx, fichaRef, [expressao, detalheCalculo], autorUid);
+    auditarRegraNaTransacao(tx, fichaRef, [expressao, detalheCalculo], autorUid,
+        { antes: ficha.movimentoGasto || 0, depois: movimentoDepois });
     return { ...registro, dados: [dado], total: dado, expressao, detalheCalculo };
 }
 
@@ -8422,6 +9010,14 @@ async function gravarRolagem(ref, registro, fichaId, destinatarios = [], context
         return runTransaction(db, async transacao => {
             const preferencias = await transacao.get(dadosRef);
             const ficha = preferencias.data();
+            if (contexto?.atributoId === 'esquiva') {
+                const combate = (await transacao.get(refCombateArsenal())).data();
+                const fase = combate?.ativo ? (await transacao.get(refElencoArsenal(combate.id))).data()?.iniciativa : null;
+                if (fase && (!fase.rodada || !fichaEmEntrada(fase, fichaId))) throw new Error('Aguarde a entrada da ficha na rodada.');
+                if (fase?.rodada === 1 && fichaEmEntrada(fase, fichaId)?.surpreendido) {
+                    throw new Error('O personagem surpreendido não pode esquivar na primeira rodada.');
+                }
+            }
             if (contexto?.arsenal) {
                 if (usuarioAtual?.uid !== registro.remetenteUid || fichaAtualId !== fichaId) throw new Error('A ficha ativa mudou.');
                 const jogada = await registrarJogadaArsenal(transacao, dadosRef, ficha, contexto.arsenal, ref.id, registro.remetenteUid, registro);
@@ -8468,7 +9064,8 @@ async function gravarRolagem(ref, registro, fichaId, destinatarios = [], context
                 resultado.detalheCalculo = formatarCalculoSaude(calculo.esquiva, true) + ' · Chance ' + chance + '% · D100 ' +
                     resultado.dados[0] + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2);
                 transacao.update(dadosRef, { movimentoGasto: (ficha.movimentoGasto || 0) + 2 });
-                auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo]);
+                auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo], registro.remetenteUid,
+                    { antes: ficha.movimentoGasto || 0, depois: (ficha.movimentoGasto || 0) + 2 });
             }
             return gravar(transacao, normalizarPerfilDados(ficha?.temaDados), resultado);
         });
@@ -9254,8 +9851,9 @@ document.getElementById('arma-modal-familia').addEventListener('change', () => {
 });
 document.getElementById('arma-modal-modelo').addEventListener('change', sugerirModeloArsenal);
 document.getElementById('arma-modal-usa-municao')?.addEventListener('change', () => { atualizarModalArmaTipo(); atualizarModalArmaMunicao(); });
-document.getElementById('gm-combate-iniciar').onclick = evento => mudarCombateArsenal(true, evento.currentTarget);
-document.getElementById('gm-combate-encerrar').onclick = evento => mudarCombateArsenal(false, evento.currentTarget);
+for (const botao of document.querySelectorAll('[data-controle-combate]')) {
+    botao.onclick = evento => mudarCombateArsenal(botao.dataset.controleCombate === 'iniciar', evento.currentTarget);
+}
 document.getElementById('arma-modal-municao-menos')?.addEventListener('click', () => ajustarMunicaoNoModal(-1));
 document.getElementById('arma-modal-municao-mais')?.addEventListener('click', () => ajustarMunicaoNoModal(1));
 document.getElementById('arma-modal-municao')?.addEventListener('input', atualizarModalArmaMunicao);

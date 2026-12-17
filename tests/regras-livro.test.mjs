@@ -3,8 +3,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 
 async function importarRegra(nome) {
-    const fonte = await readFile(new URL('../' + nome, import.meta.url));
-    return import('data:text/javascript;base64,' + fonte.toString('base64'));
+    return import(new URL('../' + nome, import.meta.url).href);
 }
 const { calcularSaudeFicha, estadoPontosVida, ajustarEstadoSaude, SAUDE_ID_VENENO, SAUDE_ID_DOENTE } =
     await importarRegra('regras-saude.js');
@@ -57,10 +56,10 @@ test('o teto de AÇÃO% não altera o atributo base e a condição antiga é pre
 });
 
 test('catálogo, saldo por idade, pré-requisitos, gastos e cooldown dos talentos', () => {
-    assert.equal(talentos.length, 101);
+    assert.equal(talentos.length, 102);
     assert.equal(talentos.find(item => item.id === 19).nome, 'Defesa Aprimorada');
     assert.equal(talentos.find(item => item.id === 101).nome, 'Pontos de Vida Extra');
-    assert.deepEqual([1, 2, 3].map(custo => talentos.filter(item => item.custo === custo).length), [73, 22, 6]);
+    assert.deepEqual([1, 2, 3].map(custo => talentos.filter(item => item.custo === custo).length), [73, 23, 6]);
     assert.deepEqual([18, 19, 50].map(idade => totalPontosTalento(idade, 1)), [4, 6, 8]);
     const testar = (id, registros = [], nivel = 1, escolha = '') => validarCompraTalento({
         talento: talentos.find(item => item.id === id), catalogo: talentos, registros, idade: 27,
@@ -75,8 +74,8 @@ test('catálogo, saldo por idade, pré-requisitos, gastos e cooldown dos talento
 });
 
 test('árvore da Defesa cobra 2 no primeiro item e 1 por especialização', () => {
-    const primeira = { id: 'a', talentoId: 19, escolha: 4, custo: 2 };
-    const outra = { id: 'b', talentoId: 19, escolha: 6, custo: 1 };
+    const primeira = { id: 'a', talentoId: 102, escolha: 4, custo: 2 };
+    const outra = { id: 'b', talentoId: 102, escolha: 6, custo: 1 };
     const restante = removerRegistroTalento(primeira, [primeira, outra]);
     assert.deepEqual(restante, [{ ...outra, custo: 2 }]);
     assert.equal(pesoDasProtecoes({ 6: { itemId: 6, pp: 5 } }, itens), 14);

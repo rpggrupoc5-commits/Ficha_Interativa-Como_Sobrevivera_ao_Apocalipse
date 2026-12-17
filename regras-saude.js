@@ -84,7 +84,7 @@ function comLimite(base, efeitos, limitar, origem) {
 
 const maximoAcao = valor => Math.min(30, valor);
 
-export function calcularSaudeFicha({ bases, pvAtual, pvMaximo, condicoes = [], esquivaAprimorada = false, efeitosEquipados = [], efeitosTalentos = [] }) {
+export function calcularSaudeFicha({ bases, pvAtual, pvMaximo, condicoes = [], esquivaAprimorada = false, defesaAprimorada = false, efeitosEquipados = [], efeitosTalentos = [] }) {
     const estado = estadoPontosVida(pvAtual, pvMaximo);
     const ids = [...ATRIBUTOS_BASE, ...ATRIBUTOS_DERIVADOS];
     const efeitos = Object.fromEntries(ids.map(id => [id, []]));
@@ -126,11 +126,16 @@ export function calcularSaudeFicha({ bases, pvAtual, pvMaximo, condicoes = [], e
         atributos[idAcao] = resultado(acaoBase, [...efeitosAcao, ...efeitos[idAcao]]);
     }
 
-    const origemEsquiva = atributos[esquivaAprimorada ? 'destreza-acao' : 'destreza'];
-    const fator = esquivaAprimorada ? .5 : 1;
-    atributos.esquiva = origemEsquiva.base === null ? resultado(null, efeitos.esquiva)
-        : resultado(origemEsquiva.base * fator, [
-            ...origemEsquiva.efeitos.map(efeito => ({ ...efeito, valor: efeito.valor * fator })), ...efeitos.esquiva
-        ]);
+    function reacao(aprimorada, ajustesDiretos) {
+        const origem = atributos[aprimorada ? 'destreza-acao' : 'destreza'];
+        const fator = aprimorada ? .5 : 1;
+        const efeitosReacao = [
+            ...origem.efeitos.map(efeito => ({ ...efeito, valor: efeito.valor * fator })), ...ajustesDiretos
+        ];
+        return comLimite(origem.base === null ? null : origem.base * fator, efeitosReacao,
+            valor => Math.max(0, Math.min(100, valor)), 'Limite de 0% a 100%');
+    }
+    atributos.esquiva = reacao(esquivaAprimorada, efeitos.esquiva);
+    atributos.defesa = reacao(defesaAprimorada, []);
     return { estado, atributos };
 }

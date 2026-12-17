@@ -1,3 +1,4 @@
+import { TALENTO_USO_EPIS } from './regras-talentos.js?v=iniciativa-rodadas';
 import { custoTalento, saldoPontosTalento, totalPontosTalento, validarCompraTalento } from './regras-talentos.js?v=talento-personalizado';
 
 export function configurarPainelTalentos(painel, { obterDados, comprar, remover, exibirAdquiridos }) {
@@ -14,7 +15,7 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
     let ocupado = false;
 
     function rotulo(talentoId, valor, dados) {
-        if (talentoId === 19) return dados.protecoes.find(item => item.id === Number(valor))?.nome || '';
+        if (talentoId === TALENTO_USO_EPIS) return dados.protecoes.find(item => item.id === Number(valor))?.nome || '';
         if (talentoId === 99) return dados.atributos.find(([id]) => id === valor)?.[1] || '';
         return valor || '';
     }
@@ -44,7 +45,7 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
         const talento = dados.catalogo.find(item => item.id === Number(selecionar.value));
         const detalhes = campo('detalhes');
         const escolhaAnterior = escolha.value;
-        const opcoes = talento?.id === 19 ? dados.protecoes.filter(item => item.item_maior_defesa_aprimorada).map(item => [item.id, item.nome])
+        const opcoes = talento?.id === TALENTO_USO_EPIS ? dados.protecoes.filter(item => item.item_maior_defesa_aprimorada).map(item => [item.id, item.nome])
             : talento?.id === 99 ? dados.atributos : [];
         escolha.parentElement.hidden = opcoes.length === 0;
         escolha.replaceChildren(new Option('Selecione', ''), ...opcoes.map(([id, nome]) => new Option(nome, id)));
@@ -123,7 +124,7 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
     };
     btnComprar.onclick = () => {
         const id = Number(selecionar.value);
-        const opcao = id === 19 ? Number(escolha.value) : id === 88 ? idioma.value.trim() : escolha.value;
+        const opcao = id === TALENTO_USO_EPIS ? Number(escolha.value) : id === 88 ? idioma.value.trim() : escolha.value;
         void executar(() => comprar(id, opcao));
     };
     return renderizar;

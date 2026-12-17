@@ -1,3 +1,5 @@
+import { migrarTalentosProtecao, TALENTO_USO_EPIS } from './regras-talentos.js?v=iniciativa-rodadas';
+
 const AREAS_PROTECAO = new Map([
     [1, 'cabeça'], [2, 'cabeça'], [3, 'face'], [4, 'colete'], [5, 'colete'], [6, 'colete'],
     [7, 'roupa'], [8, 'roupa'], [9, 'roupa'], [10, 'mãos'], [11, 'mãos'], [12, 'articulações'],
@@ -9,7 +11,7 @@ export function areaProtecao(id) {
 }
 
 export function efeitosDasProtecoes(protecoes, catalogo, talentos) {
-    const espec = new Set(talentos.filter(talento => talento.talentoId === 19).map(talento => talento.escolha));
+    const espec = new Set(migrarTalentosProtecao(talentos).filter(talento => talento.talentoId === TALENTO_USO_EPIS).map(talento => talento.escolha));
     const porId = new Map(catalogo.map(item => [item.id, item]));
     return Object.values(protecoes).flatMap(protecao => {
         const item = porId.get(protecao.itemId);
