@@ -1,5 +1,6 @@
-import { planejarFaceEmRepouso } from './dados-3d.js?v=rolagem-3d-restaurada';
-import { prepararLancamento, avancarLancamento } from './fisica-dados.js?v=rolagem-3d-restaurada';
+import { planejarFaceEmRepouso } from './dados-3d.js?v=faces-1';
+import { prepararLancamento, avancarLancamento } from './fisica-dados.js?v=faces-1';
+import { criarMesaCanvas } from './mesa-canvas.js?v=faces-1';
 
 const TEMPO_DE_LANCAMENTO = 1320;
 
@@ -16,16 +17,30 @@ function texturaDaSombra(THREE) {
     return new THREE.CanvasTexture(canvas);
 }
 
-export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
-    const mesaAmpla = getComputedStyle(alvo).getPropertyValue('--mesa-ampla').trim() === '1';
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    const densidade = Math.min(window.devicePixelRatio || 1, 2);
-    if (!mesaAmpla) renderer.setPixelRatio(densidade);
-    renderer.setClearColor(0, 0);
-    const canvas = renderer.domElement;
-    canvas.className = 'rolagem-canvas-3d';
-    canvas.setAttribute('aria-hidden', 'true');
+function criarRenderizador(THREE) {
+    const canvas = document.createElement('canvas');
+    try {
+        const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
+        if (context) {
+            const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+            return {
+                canvas,
+                dimensionar: (w, h, densidade) => renderer.setDrawingBufferSize(w, h, densidade),
+                renderizar: (cena, camara) => renderer.render(cena, camara),
+                liberar() {
+                    renderer.dispose();
+                    if (!context.isContextLost()) renderer.forceContextLoss();
+                }
+            };
+        }
+    } catch (erro) {
+        console.warn('WebGL indisponível. Usando a projeção em Canvas.', erro);
+    }
+    return criarMesaCanvas(THREE);
+}
 
+export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
+    let renderizador = criarRenderizador(THREE);
     const cena = new THREE.Scene();
     cena.add(new THREE.HemisphereLight(0xe9f0fc, 0x697273, 2.1));
     const luz = new THREE.DirectionalLight(0xfff4e8, 3.1);
@@ -77,23 +92,28 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     const inclinacaoDaFace = new THREE.Quaternion();
     const moverCamera = () => {
         const rolagem = alvo.scrollTop;
-        canvas.style.transform = `translateY(${rolagem}px)`;
+        renderizador.canvas.style.transform = `translateY(${rolagem}px)`;
         const profundidade = rolagem / inclinacao;
         camara.position.z = 900 + profundidade;
         camara.lookAt(0, 0, profundidade);
     };
 
+    const dimensionar = () => {
+        const densidade = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2,
+            Math.sqrt(1_450_000 / (largura * altura)));
+        renderizador.dimensionar(largura, altura, densidade);
+    };
+
+    let alturaTotal = 0;
     const medir = () => {
         const larguraAtual = alvo.clientWidth;
         const alturaAtual = alvo.clientHeight;
         if (!larguraAtual || !alturaAtual) return;
+        if (larguraAtual === largura && alturaAtual === altura && alturaTotal === alvo.scrollHeight) return;
         if (larguraAtual !== largura || alturaAtual !== altura) {
             largura = larguraAtual;
             altura = alturaAtual;
-            if (mesaAmpla) {
-                renderer.setPixelRatio(Math.min(densidade, Math.sqrt(1_450_000 / (largura * altura))));
-            }
-            renderer.setSize(largura, altura);
+            dimensionar();
             camara.left = -largura / 2;
             camara.right = largura / 2;
             camara.top = altura / 2;
@@ -101,13 +121,16 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             camara.updateProjectionMatrix();
         }
         moverCamera();
+        alturaTotal = alvo.scrollHeight;
 
         const caixaDaMesa = alvo.getBoundingClientRect();
         for (const dado of dados) {
             const caixa = dado.elemento.getBoundingClientRect();
             const centroX = caixa.left - caixaDaMesa.left - alvo.clientLeft + caixa.width / 2;
             const centroY = caixa.top - caixaDaMesa.top - alvo.clientTop + caixa.height / 2 + alvo.scrollTop;
-            dado.escala = Math.min(caixa.width, caixa.height) * 0.41;
+            dado.escala = Math.min(Math.min(caixa.width, caixa.height) * 0.41,
+                (largura - 4) / (2 * dado.raioExterno),
+                (altura - 6) / (2.45 * dado.raioExterno + 0.56));
             dado.colunaX = centroX - largura / 2;
             dado.linhaZ = (centroY - altura / 2) / inclinacao;
             dado.grupo.scale.setScalar(dado.escala);
@@ -117,7 +140,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             esquerda: -largura / 2,
             direita: largura / 2,
             cima: -altura / (2 * inclinacao),
-            baixo: (alvo.scrollHeight - altura / 2) / inclinacao
+            baixo: (alturaTotal - altura / 2) / inclinacao
         };
         const copia = dados.map(dado => ({ ...dado, orientacao: new THREE.Quaternion() }));
         const previsao = prepararLancamento(THREE, copia, limites, intensidade);
@@ -165,13 +188,15 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             dado.numeros.visible = !parou;
             dado.resultado.visible = parou && !alvo.classList.contains('rolagem-aguardando-confirmacao');
         }
-        renderer.render(cena, camara);
+        renderizador.renderizar(cena, camara, dados);
         alvo.classList.toggle('rolagem-em-movimento', emMovimento);
         return emMovimento;
     };
 
     const redimensionar = () => {
+        const concluido = lancamento && !alvo.classList.contains('rolagem-em-movimento');
         medir();
+        if (concluido) tempo = Math.max(tempo, ...dados.map(dado => dado.fimDoAjuste));
         desenhar();
     };
 
@@ -180,21 +205,48 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         desenhar();
     };
 
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+        if (alvo.clientWidth !== largura || alvo.clientHeight !== altura) redimensionar();
+    });
+    const montarCanvas = () => {
+        const { canvas } = renderizador;
+        canvas.className = 'rolagem-canvas-3d';
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.addEventListener('webglcontextlost', trocarParaCanvas);
+        alvo.prepend(canvas);
+    };
+    const removerCanvas = () => {
+        const { canvas } = renderizador;
+        canvas.removeEventListener('webglcontextlost', trocarParaCanvas);
+        canvas.remove();
+        renderizador.liberar();
+    };
+    function trocarParaCanvas() {
+        try {
+            removerCanvas();
+            renderizador = criarMesaCanvas(THREE);
+            montarCanvas();
+            dimensionar();
+            rolarMesa();
+        } catch (erro) {
+            console.warn('Falha ao recuperar a mesa.', erro);
+            contextoPerdido();
+        }
+    }
+
     const liberar = () => {
         cancelAnimationFrame(quadro);
+        observador?.disconnect();
         alvo.removeEventListener('scroll', rolarMesa);
         window.removeEventListener('resize', redimensionar);
-        canvas.removeEventListener('webglcontextlost', contextoPerdido);
-        canvas.remove();
+        removerCanvas();
         for (const dado of dados) dado.sombra.material.dispose();
         textura.dispose();
         geometria.dispose();
-        renderer.dispose();
-        if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
     };
 
     try {
-        alvo.prepend(canvas);
+        montarCanvas();
         alvo.classList.add('rolagem-com-3d');
         medir();
         let anterior = performance.now();
@@ -207,8 +259,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         animar(anterior);
         alvo.addEventListener('scroll', rolarMesa, { passive: true });
         window.addEventListener('resize', redimensionar);
-        canvas.addEventListener('webglcontextlost', contextoPerdido);
-        return { liberar, atualizar: desenhar };
+        observador?.observe(alvo);
+        return { liberar, atualizar: redimensionar };
     } catch (erro) {
         liberar();
         throw erro;

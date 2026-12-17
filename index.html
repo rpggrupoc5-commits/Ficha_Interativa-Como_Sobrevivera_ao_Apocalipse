@@ -1185,7 +1185,7 @@
         }
         .rolagem-dados-animacao {
             position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
-            align-content: start; gap: clamp(10px, 2.2vw, 22px); width: 100%; max-height: 46vh;
+            align-content: safe center; gap: clamp(10px, 2.2vw, 22px); width: 100%; min-height: min(184px, 36dvh); max-height: 46vh;
             overflow-y: auto; isolation: isolate; padding: 26px 12px 12px;
             border: 1px solid #536047; border-radius: 12px;
             background:
@@ -1194,9 +1194,11 @@
             box-shadow: inset 0 1px 3px #bbc9a52e, inset 0 1px 18px #0009;
         }
         .rolagem-aguardando-confirmacao :is(.dado-valor, .dado-percentil-total) { visibility: hidden; }
-        .rolagem-canvas-3d { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0; }
+        .rolagem-preparando-3d > :not(canvas) { visibility: hidden; }
+        .rolagem-canvas-3d { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        #rolagem-resultado-animacao { max-width: 100%; overflow-wrap: anywhere; }
         .rolagem-com-3d .dado-animado { animation: none; filter: none; pointer-events: none; }
-        .rolagem-com-3d .dado-animado::before, .rolagem-com-3d .dado-animado::after, .rolagem-com-3d .dado-valor { visibility: hidden; }
+        .rolagem-com-3d .dado-animado::before, .rolagem-com-3d .dado-valor { visibility: hidden; }
         .rolagem-com-3d :is(.dado-tipo, .dado-papel, .dado-percentil-total) { visibility: hidden; }
         .rolagem-resumo-percentis { display: none; font-size: .85em; color: #e7efcb; margin-top: 5px; }
         .rolagem-com-3d + #rolagem-resultado-animacao .rolagem-resumo-percentis { display: block; }
@@ -1256,9 +1258,8 @@
             animation: dado-rolar .95s cubic-bezier(.2,.72,.28,1) both;
         }
         .dado-animado::before { content: ""; position: absolute; inset: 7%; z-index: -1; border: 1px solid #575e60; background: conic-gradient(from 15deg at 50% 50%, var(--cor-dado, #282b2c), var(--cor-faceta-dado, #303737), var(--cor-terceira-dado, #272d2e), var(--cor-dado, #282b2c)); box-shadow: inset 0 0 0 3px #17191944, inset 0 0 10px #0c10115c, 0 4px 0 #141617; }
-        .dado-animado::after { content: ""; position: absolute; inset: 13%; z-index: -1; opacity: .42; background: repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 42deg, #d3e0e733 43deg 44deg, transparent 45deg 90deg); pointer-events: none; }
         .dado-animado .dado-valor { z-index: 1; }
-        .dado-animado .dado-tipo { position: absolute; bottom: 8%; font: 700 clamp(10px, 1.5vw, 13px) 'Oswald',sans-serif; letter-spacing: .08em; color: var(--cor-numeros-dado, #ffe5b5); }
+        .dado-animado .dado-tipo { position: absolute; top: 84%; font: 700 clamp(10px, 1.5vw, 13px)/1 'Oswald',sans-serif; letter-spacing: .08em; color: var(--cor-numeros-dado, #ffe5b5); }
         .dado-animado[data-lados="4"]::before { clip-path: polygon(50% 0, 100% 88%, 0 88%); border-radius: 8%; }
         .dado-animado[data-lados="6"]::before { clip-path: polygon(8% 8%,92% 8%,92% 92%,8% 92%); border-radius: 9%; }
         .dado-animado[data-lados="8"]::before { clip-path: polygon(50% 0,85% 15%,100% 50%,85% 85%,50% 100%,15% 85%,0 50%,15% 15%); }
@@ -1290,9 +1291,8 @@
         @media (min-width: 820px) and (hover: hover) and (pointer: fine) {
             .rolagem-palco { width: min(1120px, 100%); }
             .rolagem-dados-animacao {
-                --mesa-ampla: 1;
                 min-height: min(310px, 47vh); max-height: 55vh;
-                align-content: center; padding: 36px 18px 18px;
+                padding: 32px 18px 16px;
             }
             .dado-animado { width: clamp(122px, 12vw, 158px); }
             .dado-duplo .dado-animado { width: clamp(90px, 9vw, 124px); }
@@ -3867,7 +3867,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=iniciativa-mesa"
+    <script type="module" src="script.js?v=dados-proporcionais-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

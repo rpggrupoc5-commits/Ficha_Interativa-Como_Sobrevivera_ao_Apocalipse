@@ -215,17 +215,22 @@ function marcasDoDado(faces, lados) {
     }));
 }
 
+export function dimensoesDaMarca({ rotulo, centro, contorno, destaque }) {
+    const raio = Math.min(...contorno.map((vertice, i) => {
+        const aresta = contorno[(i + 1) % contorno.length].clone().sub(vertice);
+        return aresta.clone().cross(centro.clone().sub(vertice)).length() / aresta.length();
+    }));
+    const altura = raio * (rotulo.length > 1 ? 0.54 : 0.7) * (destaque ? 1.12 : 1);
+    return { altura, largura: altura * (rotulo.length > 1 ? 1.45 : rotulo === '1' ? 0.55 : 0.75) };
+}
+
 function geometriaDosNumeros(THREE, marcas, coordenadas) {
     const posicoes = [];
     const uvs = [];
-    for (const { rotulo, centro, contorno, normal, direita, cima, destaque } of marcas) {
+    for (const marca of marcas) {
+        const { rotulo, centro, normal, direita, cima } = marca;
         const [u, v] = coordenadas.get(rotulo);
-        const raio = Math.min(...contorno.map((vertice, i) => {
-            const aresta = contorno[(i + 1) % contorno.length].clone().sub(vertice);
-            return aresta.clone().cross(centro.clone().sub(vertice)).length() / aresta.length();
-        }));
-        const altura = raio * (rotulo.length > 1 ? 0.54 : 0.7) * (destaque ? 1.12 : 1);
-        const largura = altura * (rotulo.length > 1 ? 1.5 : 0.82);
+        const { largura, altura } = dimensoesDaMarca(marca);
         const origem = centro.clone().addScaledVector(normal, 0.002);
         const cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
         adicionarPoligono(posicoes, cantos.map(([x, y]) => origem.clone()
@@ -294,6 +299,13 @@ export function planejarFaceEmRepouso(THREE, dado, orientacao) {
             simetria.copy(candidato);
         }
     }
+    // Deixa o número legível sem alinhar todos os dados exatamente iguais.
+    // O giro é do sólido inteiro em torno da vertical e mantém a face sorteada.
+    final.copy(orientacaoApoiada).multiply(simetria);
+    direcao.copy(dado.lados === 4 ? dado.normalDoNumero : fonte.cima).applyQuaternion(final);
+    const giro = dado.lados === 4 ? -Math.atan2(direcao.x, direcao.z) : Math.atan2(direcao.x, -direcao.z);
+    const desvio = 0.25 * Math.sin(2 * giro);
+    ajuste.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), giro - desvio));
     return { ajuste, simetria };
 }
 
@@ -355,7 +367,9 @@ export function montarDados3D(THREE, elementos, temaId) {
                 });
             });
         const corpo = corpos.length === 1 ? corpos[0] : corpos;
-        const pintura = new THREE.MeshBasicMaterial({ color: tema.numeros, map: textura, alphaTest: 0.45, toneMapped: false });
+        const pintura = new THREE.MeshBasicMaterial({
+            color: tema.numeros, map: textura, alphaTest: 0.4, alphaToCoverage: true, toneMapped: false
+        });
         const pinturaDasOutrasFaces = pintura.clone();
         const tintaEscura = pintura.color.r + pintura.color.g + pintura.color.b < 0.6;
         pinturaDasOutrasFaces.color.lerp(corpos[0].color, tintaEscura ? 0.06 : 0.14);
@@ -393,14 +407,20 @@ export function montarDados3D(THREE, elementos, temaId) {
             const centro = lados === 4 ? marca.centro.clone().lerp(marca.centroDaFace, 0.42) : marca.centro;
             const marcaFinal = { ...marca, centro, rotulo: rotuloFinal, destaque: true };
             const marcasEmRepouso = modelo.marcas.map(outra => outra === marca ? marcaFinal : outra);
-            modelo.resultados.set(rotuloFinal, geometriaDosNumeros(THREE, marcasEmRepouso, coordenadas));
+            modelo.resultados.set(rotuloFinal, {
+                marcas: marcasEmRepouso,
+                geometria: geometriaDosNumeros(THREE, marcasEmRepouso, coordenadas)
+            });
         }
         const grupo = new THREE.Group();
         const numeros = new THREE.Mesh(modelo.numeros, pintura);
-        const resultado = new THREE.Mesh(modelo.resultados.get(rotuloFinal), pinturasEmRepouso);
+        const repouso = modelo.resultados.get(rotuloFinal);
+        const resultado = new THREE.Mesh(repouso.geometria, pinturasEmRepouso);
         grupo.add(new THREE.Mesh(modelo.corpo, corpo), numeros, resultado);
         return {
             elemento, grupo, numeros, resultado, lados, apoio: modelo.apoio,
+            tema: TEMAS_DADOS[id], marcas: modelo.marcas, marcasEmRepouso: repouso.marcas,
+            raioExterno: Math.max(...modelo.apoio.map(ponto => ponto.length())),
             faces: modelo.faces, faceDoResultado: face, normalDoNumero: marca.normal,
             fim: orientacaoNaMesa(THREE, face, marca, lados)
         };
@@ -411,7 +431,7 @@ export function montarDados3D(THREE, elementos, temaId) {
             for (const modelo of modelos.values()) {
                 modelo.corpo.dispose();
                 modelo.numeros.dispose();
-                for (const resultado of modelo.resultados.values()) resultado.dispose();
+                for (const resultado of modelo.resultados.values()) resultado.geometria.dispose();
             }
             for (const estilo of estilos.values()) {
                 estilo.camuflagem?.dispose();
