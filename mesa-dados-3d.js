@@ -90,6 +90,9 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
 
     const ponto = new THREE.Vector3();
     const inclinacaoDaFace = new THREE.Quaternion();
+    const eixoDeEspera = new THREE.Vector3(1, 0.45, 0.6).normalize();
+    const giroDeEspera = new THREE.Quaternion();
+    let ultimoQuadroPendente = null;
     const moverCamera = () => {
         const rolagem = alvo.scrollTop;
         renderizador.canvas.style.transform = `translateY(${rolagem}px)`;
@@ -160,12 +163,20 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     const desenhar = () => {
         if (!lancamento) return false;
         avancarLancamento(lancamento, tempo);
+        const pendente = alvo.classList.contains('rolagem-aguardando-confirmacao');
+        if (pendente) ultimoQuadroPendente = tempo;
+        // Só suaviza a saída se a resposta demorou a ponto de alcançar o pouso.
+        let espera = pendente ? 1 : 0;
+        if (!pendente && !movimentoReduzido && ultimoQuadroPendente !== null) {
+            espera = 1 - THREE.MathUtils.smootherstep(tempo - ultimoQuadroPendente, 0, 160);
+        }
         let emMovimento = false;
 
         for (const dado of dados) {
             const parou = dado.parouEm !== null && tempo >= dado.fimDoAjuste;
             const repouso = THREE.MathUtils.smootherstep(tempo, dado.inicioDoAjuste, dado.fimDoAjuste);
-            emMovimento ||= !parou;
+            const girando = espera > 0 && ultimoQuadroPendente > dado.inicioDoAjuste;
+            emMovimento ||= !parou || (girando && !movimentoReduzido);
             const entrou = tempo >= dado.atraso;
             dado.grupo.visible = entrou;
             dado.sombra.visible = entrou;
@@ -174,6 +185,16 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             const { x, z, alturaFisica: salto } = dado;
             inclinacaoDaFace.identity().slerp(dado.ajuste, repouso);
             dado.grupo.quaternion.copy(inclinacaoDaFace).multiply(dado.orientacao).multiply(dado.simetria);
+
+            // Enquanto a mesa não confirmar, mantenha o sólido numerado em giro,
+            // sem fixar a face vencedora. Não sorteia outro valor nem refaz a física.
+            if (girando) {
+                const decorrido = ultimoQuadroPendente - dado.inicioDoAjuste;
+                const angulo = movimentoReduzido ? 0.72 * repouso : decorrido * 0.004 * Math.sign(dado.giroVertical);
+                giroDeEspera.setFromAxisAngle(eixoDeEspera, angulo);
+                inclinacaoDaFace.identity().slerp(giroDeEspera, espera);
+                dado.grupo.quaternion.premultiply(inclinacaoDaFace);
+            }
 
             let minimoY = Infinity;
             for (const apoio of dado.apoio) {
@@ -185,8 +206,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             dado.sombra.position.set(x, 0, z);
             dado.sombra.scale.setScalar(dado.escala * (1 + alturaRelativa * 0.26));
             dado.sombra.material.opacity = 0.68 / (1 + alturaRelativa * 1.3);
-            dado.numeros.visible = !parou;
-            dado.resultado.visible = parou && !alvo.classList.contains('rolagem-aguardando-confirmacao');
+            dado.resultado.visible = parou && !pendente && !girando;
+            dado.numeros.visible = !dado.resultado.visible;
         }
         renderizador.renderizar(cena, camara, dados);
         alvo.classList.toggle('rolagem-em-movimento', emMovimento);

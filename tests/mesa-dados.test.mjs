@@ -4,15 +4,16 @@ import * as THREE from '../vendor/three.module.min.js';
 import { montarDados3D, planejarFaceEmRepouso } from '../dados-3d.js';
 import { jogarDadosNaMesa } from '../mesa-dados-3d.js';
 
-function ambiente(t) {
+function ambiente(t, reduzirMovimento = false) {
     const quadros = new Set();
     const pontos = [];
+    const numeros = [];
     const gravar = (...v) => { assert.ok(v.every(Number.isFinite)); };
     const desenho = {
         save() {}, restore() {}, fill() {}, stroke() {}, beginPath() {}, closePath() {},
         fillRect: gravar, scale: gravar, translate: gravar, transform: gravar, setTransform: gravar,
-        clearRect() { pontos.length = 0; },
-        drawImage() {}, fillText() {}, lineTo(x, y) { pontos.push([x, y]); },
+        clearRect() { pontos.length = numeros.length = 0; },
+        drawImage() {}, fillText(texto) { numeros.push(texto); }, lineTo(x, y) { pontos.push([x, y]); },
         createRadialGradient() { return { addColorStop() {} }; },
         measureText() {
             return { actualBoundingBoxLeft: 0, actualBoundingBoxRight: 55,
@@ -24,7 +25,7 @@ function ambiente(t) {
             getContext: tipo => tipo === '2d' ? desenho : null,
             style: {}, remove() {}, setAttribute() {}, addEventListener() {}, removeEventListener() {}
         }) },
-        window: { devicePixelRatio: 2, matchMedia: () => ({ matches: false }),
+        window: { devicePixelRatio: 2, matchMedia: consulta => ({ matches: reduzirMovimento && consulta.includes('reduced-motion') }),
             addEventListener() {}, removeEventListener() {} },
         ResizeObserver: class { observe() {} disconnect() {} },
         requestAnimationFrame(fn) { quadros.add(fn); return fn; },
@@ -35,7 +36,13 @@ function ambiente(t) {
         globalThis[nome] = valor;
         t.after(() => anterior ? Object.defineProperty(globalThis, nome, anterior) : delete globalThis[nome]);
     }
-    return { pontos, quadros };
+    const avancarQuadro = agora => {
+        for (const fn of [...quadros]) {
+            quadros.delete(fn);
+            fn(agora);
+        }
+    };
+    return { pontos, numeros, quadros, avancarQuadro };
 }
 
 const elemento = (lados, valor) => ({
@@ -68,8 +75,7 @@ test('todas as faces pousam com o valor sorteado, incluindo 00 e 0 do D100', t =
     }
 });
 
-test('a projeção sem WebGL acompanha a mesa, sem recortar o salto nem repetir a jogada', t => {
-    const { pontos, quadros } = ambiente(t);
+function criarMesa() {
     const classes = new Set(['rolagem-aguardando-confirmacao']);
     const mesa = {
         clientWidth: 1058, clientHeight: 308, scrollTop: 0, clientLeft: 1, clientTop: 1,
@@ -80,6 +86,12 @@ test('a projeção sem WebGL acompanha a mesa, sem recortar o salto nem repetir 
         prepend(canvas) { this.canvas = canvas; },
         addEventListener() {}, removeEventListener() {}
     };
+    return { mesa, classes };
+}
+
+test('a projeção sem WebGL acompanha a mesa, sem recortar o salto nem repetir a jogada', t => {
+    const { pontos, quadros, avancarQuadro } = ambiente(t);
+    const { mesa, classes } = criarMesa();
     let semente = 71;
     t.mock.method(Math, 'random', () => (semente = semente * 16807 % 2147483647) / 2147483647);
     for (const grupo of [[elemento(100, 50), elemento(10, 2)], [elemento(6, 1)], [elemento(4, 2)]]) {
@@ -98,24 +110,72 @@ test('a projeção sem WebGL acompanha a mesa, sem recortar o salto nem repetir 
                 assert.equal(canvas.width, 632);
                 assert.equal(canvas.height, 276);
             }
-            for (const fn of [...quadros]) {
-                quadros.delete(fn);
-                fn(inicio + 16 * f);
-            }
+            avancarQuadro(inicio + 16 * f);
             assert.ok(pontos.length >= 3);
             for (const [x, y] of pontos) {
                 assert.ok(Math.abs(x) <= mesa.clientWidth / 2 && Math.abs(y) <= mesa.clientHeight / 2,
                     'vértice fora da mesa ' + [x, y]);
             }
         }
-        assert.equal(quadros.size, 0);
-        assert.ok(modelos.objetos.every(d => !d.resultado.visible));
+        assert.ok(modelos.objetos.every(d => d.numeros.visible && !d.resultado.visible));
         classes.delete('rolagem-aguardando-confirmacao');
         jogo.atualizar();
+        for (let f = 251; f <= 270 && quadros.size; f++) {
+            avancarQuadro(inicio + 16 * f);
+        }
         assert.ok(modelos.objetos.every(d => d.resultado.visible));
         assert.equal(quadros.size, 0);
         jogo.liberar();
         modelos.liberar();
         classes.add('rolagem-aguardando-confirmacao');
     }
+});
+
+for (const reduzir of [false, true]) {
+    test('Força D20 branco conserva números durante confirmação lenta' + (reduzir ? ' com movimento reduzido' : ''), t => {
+        const { numeros, quadros, avancarQuadro } = ambiente(t, reduzir);
+        const { mesa, classes } = criarMesa();
+        mesa.clientWidth = 324;
+        mesa.clientHeight = 160;
+        const dado = elemento(20, 17);
+        dado.dataset.temaDados = 'branco';
+        const modelos = montarDados3D(THREE, [dado]);
+        const [d20] = modelos.objetos;
+        const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos);
+        const inicio = performance.now();
+        function avancar(f) {
+            avancarQuadro(inicio + f * 16);
+            assert.ok(numeros.length > 0, 'D20 liso no quadro ' + f);
+            assert.notEqual(d20.numeros.visible, d20.resultado.visible, 'quadro sem numeração ou com números duplicados');
+        }
+        for (let f = 1; f <= 300; f++) {
+            avancar(f);
+            assert.equal(d20.resultado.visible, false);
+        }
+        assert.equal(quadros.size, reduzir ? 0 : 1);
+        classes.delete('rolagem-aguardando-confirmacao');
+        jogo.atualizar();
+        for (let f = 301; f <= 320; f++) avancar(f);
+        assert.equal(quadros.size, 0);
+        assert.equal(d20.resultado.visible, true);
+        assert.ok(numeros.includes('17'));
+        assert.equal(d20.marcasEmRepouso.find(m => m.destaque).rotulo, '17');
+        assert.ok(d20.faceDoResultado.normal.clone().applyQuaternion(d20.grupo.quaternion).y > 0.9999);
+        jogo.liberar();
+        modelos.liberar();
+    });
+}
+
+test('fechar a mesa enquanto aguarda interrompe o giro sem revelar o resultado', t => {
+    const { quadros, avancarQuadro } = ambiente(t);
+    const { mesa } = criarMesa();
+    const modelos = montarDados3D(THREE, [elemento(20, 11)]);
+    const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos);
+    const inicio = performance.now();
+    for (let f = 1; f <= 75; f++) avancarQuadro(inicio + 50 * f);
+    assert.equal(quadros.size, 1);
+    jogo.liberar();
+    assert.equal(quadros.size, 0);
+    assert.equal(modelos.objetos[0].resultado.visible, false);
+    modelos.liberar();
 });

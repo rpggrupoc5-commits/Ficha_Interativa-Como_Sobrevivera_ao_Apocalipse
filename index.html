@@ -1175,17 +1175,47 @@
         }
         .rolagem-overlay.hidden { display: none; }
         .rolagem-palco {
-            width: min(900px, 100%); max-height: min(92vh, 900px); overflow-y: auto; min-height: 300px;
-            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-            gap: 22px; padding: 28px; box-sizing: border-box;
+            width: min(1120px, 100%); height: min(550px, 100%);
+            max-height: calc(100svh - 32px);
+            display: grid; grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: 52px minmax(0, 2fr) minmax(0, 1fr);
+            gap: clamp(8px, 2vh, 16px); padding: clamp(12px, 2.6vh, 22px); box-sizing: border-box;
             border: 2px solid #9a7444; border-radius: 16px;
             background: radial-gradient(ellipse at center, #303b2b 0%, #111811 65%, #080b08 100%);
             box-shadow: 0 0 50px #000, inset 0 0 35px #0009; color: #f0e6d2;
-            text-align: center; cursor: pointer;
+            text-align: center;
+        }
+        .rolagem-cabecalho {
+            grid-column: 1 / -1; position: relative; display: grid; align-items: center;
+            min-height: 0; padding-inline: 50px;
+        }
+        #rolagem-titulo {
+            margin: 0; min-width: 0; line-height: 1.15;
+            font-size: clamp(1.15rem, 2.4vw, 1.8rem);
+        }
+        #rolagem-titulo span {
+            display: inline-block; max-width: 50%; overflow: hidden; text-overflow: ellipsis;
+            vertical-align: bottom; white-space: nowrap;
+        }
+        #rolagem-fechar {
+            position: absolute; right: 0; width: 44px; height: 44px; padding: 0;
+            display: grid; place-items: center; border-radius: 8px;
+            background: #300f0e; color: #ff5959; border: 1px solid #aa3737;
+            font: bold 34px/1 Arial, sans-serif; letter-spacing: 0;
+        }
+        #rolagem-fechar:hover { background: #531716; color: #ff8282; }
+        .rolagem-resumo {
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            gap: 12px; min-width: 0; min-height: 0;
+        }
+        .rolagem-resumo .rolagem-status-animacao { flex: none; max-width: 100%; }
+        #rolagem-resultado-animacao {
+            max-width: 100%; min-width: 0; min-height: 0; overflow-y: auto;
+            overflow-wrap: anywhere; overscroll-behavior: contain;
         }
         .rolagem-dados-animacao {
             position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
-            align-content: safe center; gap: clamp(10px, 2.2vw, 22px); width: 100%; min-height: min(184px, 36dvh); max-height: 46vh;
+            align-content: safe center; gap: clamp(10px, 2.2vw, 22px); min-width: 0; min-height: 0;
             overflow-y: auto; isolation: isolate; padding: 26px 12px 12px;
             border: 1px solid #536047; border-radius: 12px;
             background:
@@ -1194,14 +1224,16 @@
             box-shadow: inset 0 1px 3px #bbc9a52e, inset 0 1px 18px #0009;
         }
         .rolagem-aguardando-confirmacao :is(.dado-valor, .dado-percentil-total) { visibility: hidden; }
+        .rolagem-aguardando-confirmacao:not(.rolagem-com-3d) .dado-tipo {
+            top: 50%; transform: translateY(-50%); font-size: .52em;
+        }
         .rolagem-preparando-3d > :not(canvas) { visibility: hidden; }
         .rolagem-canvas-3d { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-        #rolagem-resultado-animacao { max-width: 100%; overflow-wrap: anywhere; }
         .rolagem-com-3d .dado-animado { animation: none; filter: none; pointer-events: none; }
         .rolagem-com-3d .dado-animado::before, .rolagem-com-3d .dado-valor { visibility: hidden; }
         .rolagem-com-3d :is(.dado-tipo, .dado-papel, .dado-percentil-total) { visibility: hidden; }
         .rolagem-resumo-percentis { display: none; font-size: .85em; color: #e7efcb; margin-top: 5px; }
-        .rolagem-com-3d + #rolagem-resultado-animacao .rolagem-resumo-percentis { display: block; }
+        .rolagem-com-3d + .rolagem-resumo .rolagem-resumo-percentis { display: block; }
         .rolagem-subtotais {
             display: grid;
             gap: 5px;
@@ -1244,8 +1276,6 @@
         #rolagem-resultado-animacao:has(.rolagem-subtotais) { width: 100%; }
         #rolagem-resultado-animacao .rolagem-subtotais {
             grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
-            max-height: min(28vh, 12rem);
-            overflow-y: auto;
         }
         .rolagem-em-movimento .dado-tipo, .rolagem-em-movimento .dado-papel,
         .rolagem-em-movimento .dado-percentil-total { opacity: 0; }
@@ -1287,35 +1317,35 @@
         .dado-duplo-coluna { display: flex; flex-direction: column; align-items: center; gap: 3px; }
         .dado-duplo .dado-animado { width: clamp(64px, 10vw, 96px); }
         .dado-papel { color: #c9b48c; font: 700 9px 'Oswald',sans-serif; letter-spacing: .08em; }
-        .rolagem-palco-hint { color: #c9b48c; font-size: 13px; }
         @media (min-width: 820px) and (hover: hover) and (pointer: fine) {
-            .rolagem-palco { width: min(1120px, 100%); }
-            .rolagem-dados-animacao {
-                min-height: min(310px, 47vh); max-height: 55vh;
-                padding: 32px 18px 16px;
-            }
             .dado-animado { width: clamp(122px, 12vw, 158px); }
             .dado-duplo .dado-animado { width: clamp(90px, 9vw, 124px); }
             .dado-percentil-total { font-size: 14px; }
         }
-        .rolagem-palco:has(.rolagem-teste-tipo) {
-            min-height: 0; max-height: calc(100dvh - 32px);
-            gap: clamp(.6rem, 2vh, 1rem); padding: clamp(.75rem, 3vh, 1.5rem);
+        @media (max-width: 819px) {
+            .rolagem-palco { grid-template-rows: 52px minmax(0, 1.6fr) minmax(0, 1fr); }
+            .rolagem-com-teste { grid-template-rows: 52px minmax(0, .75fr) minmax(0, 1fr); }
+            #rolagem-titulo span { display: block; max-width: 100%; }
+            .rolagem-resumo { gap: 8px; }
+            #rolagem-resultado-animacao:has(.rolagem-detalhes-defesa) :is(.rolagem-teste-tipo, .rolagem-teste-regra, .rolagem-detalhes-defesa) {
+                font-size: 1.08rem; line-height: 1.3;
+            }
+            .rolagem-detalhes-defesa { margin-block: .3rem 0; }
         }
-        .rolagem-palco:has(.rolagem-teste-tipo) > * { min-width: 0; }
-        .rolagem-palco:has(.rolagem-teste-tipo) > .rolagem-dados-animacao { min-height: min(140px, 30dvh); }
-        @media (min-width: 820px) {
-            .rolagem-palco:has(.rolagem-teste-tipo) {
-                display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-                grid-template-rows: auto 1fr auto auto; align-items: center;
-                column-gap: clamp(1rem, 2.5vw, 2rem);
+        @media (min-width: 820px), (min-width: 540px) and (max-height: 470px) {
+            .rolagem-palco.rolagem-com-teste {
+                grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+                grid-template-rows: 52px minmax(0, 1fr);
             }
-            .rolagem-palco:has(.rolagem-teste-tipo) > :is(#rolagem-titulo, .rolagem-palco-hint) { grid-column: 1 / -1; }
-            .rolagem-palco:has(.rolagem-teste-tipo) > .rolagem-dados-animacao {
-                grid-area: 2 / 1 / 4 / 2; min-height: 0; height: min(320px, 48dvh);
+            .rolagem-com-teste .rolagem-resumo { text-align: start; align-items: flex-start; padding-inline: 8px; }
+        }
+        @media (min-width: 540px) and (max-height: 470px) {
+            .rolagem-palco {
+                grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+                grid-template-rows: 52px minmax(0, 1fr);
             }
-            .rolagem-palco:has(.rolagem-teste-tipo) > #rolagem-resultado-animacao { grid-area: 2 / 2; text-align: start; }
-            .rolagem-palco:has(.rolagem-teste-tipo) > #rolagem-status-animacao { grid-area: 3 / 2; justify-self: start; }
+            .rolagem-dados-animacao { padding: 6px; }
+            .rolagem-status-animacao { font-size: 1.35rem; padding: 6px 14px; }
         }
         @media (prefers-reduced-motion: reduce) {
             .dado-animado { animation-duration: .01ms; animation-iteration-count: 1; }
@@ -1325,9 +1355,10 @@
         }
         @media(max-width:640px) {
             .rolagem-overlay { padding: 8px; align-items: center; }
-            .rolagem-palco { width: 100%; min-height: 240px; max-height: 94vh; padding: 18px 10px; gap: 16px; }
-            .rolagem-palco h2 { font-size: 1.45rem; line-height: 1.2; }
-            .rolagem-dados-animacao { max-height: 42vh; gap: 8px; padding: 22px 6px 10px; }
+            .rolagem-palco { max-height: calc(100svh - 16px); padding: 12px 10px; gap: 10px; }
+            .rolagem-cabecalho { padding-left: 0; text-align: start; }
+            #rolagem-titulo { font-size: clamp(1rem, 5.6vw, 1.28rem); letter-spacing: .5px; }
+            .rolagem-dados-animacao { gap: 8px; padding: 10px 6px; }
             .rolagem-formula { font-size: 16px; }
         }
 
@@ -3211,7 +3242,7 @@
                     <span id="ficha-email-conta" class="ficha-barra-email" hidden></span>
                 </div>
                 <div class="flex gap-2 w-full md:w-auto justify-center">
-                    <button id="btn-voltar-painel" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded flex-1 md:flex-none btn-perigo">PAINEL</button>
+                    <button id="btn-voltar-painel" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded flex-1 md:flex-none btn-metal">PAINEL</button>
                     <button id="btn-salvar-ficha" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded hidden flex-1 md:flex-none btn-verde">SALVAR FICHA</button>
                     <button id="btn-sair" class="fonte-titulo text-lg md:text-xl px-3 md:px-4 py-1 rounded flex-1 md:flex-none btn-perigo">SAIR</button>
                 </div>
@@ -3860,12 +3891,16 @@
 
     <!-- PALCO GLOBAL DAS ROLAGENS -->
     <div id="rolagem-overlay" class="rolagem-overlay hidden" role="dialog" aria-modal="true" aria-label="Rolagem de dados">
-        <div id="rolagem-palco" class="rolagem-palco" title="Clique para dispensar a animação">
-            <h2 id="rolagem-titulo" class="fonte-titulo text-3xl text-amber-100">ROLAGEM DE DADOS</h2>
+        <div id="rolagem-palco" class="rolagem-palco">
+            <div class="rolagem-cabecalho">
+                <h2 id="rolagem-titulo" class="fonte-titulo text-amber-100">ROLAGEM DE DADOS</h2>
+                <button type="button" id="rolagem-fechar" aria-label="Fechar rolagem nesta tela">×</button>
+            </div>
             <div id="rolagem-dados-animacao" class="rolagem-dados-animacao"></div>
-            <div id="rolagem-resultado-animacao" class="text-xl font-bold text-amber-100"></div>
-            <div id="rolagem-status-animacao" class="rolagem-status-animacao hidden" aria-live="polite"></div>
-            <p class="rolagem-palco-hint">Clique nesta área para fechar a animação apenas na sua tela.</p>
+            <div class="rolagem-resumo">
+                <div id="rolagem-resultado-animacao" class="text-xl font-bold text-amber-100"></div>
+                <div id="rolagem-status-animacao" class="rolagem-status-animacao hidden" aria-live="polite"></div>
+            </div>
         </div>
     </div>
 
@@ -3887,7 +3922,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=temas-mesa-dados-1"
+    <script type="module" src="script.js?v=janela-rolagem-3"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
