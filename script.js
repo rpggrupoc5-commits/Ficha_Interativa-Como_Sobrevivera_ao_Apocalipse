@@ -8325,12 +8325,14 @@ function renderizarAvisoIniciativa() {
 function renderizarIniciativa() {
     const ativo = combateArsenalAtivo();
     painelIniciativa.hidden = !ativo || !commEhMestre();
-    painelIniciativaFicha.hidden = !ativo;
-    if (!ativo) return;
     const estado = iniciativaMesa;
-    if (!estado) {
+    const aviso = document.getElementById('iniciativa-aviso-ficha');
+    painelIniciativaFicha.hidden = !ativo || !estado;
+    aviso.hidden = !painelIniciativaFicha.hidden;
+    if (painelIniciativaFicha.hidden) {
+        aviso.textContent = ativo ? 'Aguardando a ordem de iniciativa…'
+            : 'Fora de combate. Quando o Mestre iniciar o combate, a ordem dos turnos aparecerá aqui.';
         painelIniciativa.hidden = true;
-        painelIniciativaFicha.hidden = true;
         return;
     }
     const inscritos = new Set(estado.entradas.flatMap(item => item.membros));
