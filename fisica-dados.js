@@ -28,10 +28,13 @@ function conterPosicao(posicao, min, max, margemInicial, margemFinal = margemIni
 export function prepararLancamento(THREE, dados, limites, intensidade) {
     for (const dado of dados) {
         const escala = dado.escala;
-        dado.raio = escala * 0.88;
-        dado.margemLateral = escala * 1.13;
-        dado.margemAlta = escala * 1.67;
-        dado.margemBaixa = escala * 1.13;
+        // Cada poliedro tem uma distância diferente do centro até os cantos.
+        const raioExterno = escala * dado.raioExterno;
+        dado.raio = raioExterno;
+        dado.margemLateral = raioExterno + 1;
+        // Na câmera inclinada, a altura também desloca a projeção para cima.
+        dado.margemAlta = raioExterno * (Math.sqrt(5) + 1) / 2 + 2;
+        dado.margemBaixa = raioExterno * Math.sqrt(5) / 2 + 2;
         const eixoX = Math.cos(dado.entrada);
         const eixoZ = Math.sin(dado.entrada);
         const faixa = escala * 3.4;
@@ -42,10 +45,11 @@ export function prepararLancamento(THREE, dados, limites, intensidade) {
         const origemX = pelaLateral ? (eixoX > 0 ? limites.esquerda : limites.direita) : dado.colunaX + deslocamento;
         const origemZ = pelaLateral ? dado.linhaZ + deslocamento : (eixoZ > 0 ? cima : baixo);
         dado.x = conterPosicao(dado.colunaX + (origemX - dado.colunaX) * intensidade, limites.esquerda, limites.direita, dado.margemLateral);
-        dado.z = conterPosicao(dado.linhaZ + (origemZ - dado.linhaZ) * intensidade, limites.cima, limites.baixo, dado.margemAlta, dado.margemBaixa);
+        dado.alturaFisica = alturaDoSalto(0) * dado.forca * intensidade * escala;
+        dado.z = conterPosicao(dado.linhaZ + (origemZ - dado.linhaZ) * intensidade, limites.cima, limites.baixo,
+            dado.margemAlta + dado.alturaFisica / 2, dado.margemBaixa);
         dado.vx = eixoX * dado.velocidade * escala * intensidade;
         dado.vz = eixoZ * dado.velocidade * escala * intensidade;
-        dado.alturaFisica = alturaDoSalto(0) * dado.forca * intensidade * escala;
         dado.rodopio = dado.giroVertical * intensidade;
         dado.orientacao.copy(dado.fim).slerp(dado.orientacaoInicial, intensidade);
         dado.parouEm = null;
@@ -59,7 +63,7 @@ export function prepararLancamento(THREE, dados, limites, intensidade) {
 
 function rebaterNasBordas(dado, limites) {
     const x = conterPosicao(dado.x, limites.esquerda, limites.direita, dado.margemLateral);
-    const z = conterPosicao(dado.z, limites.cima, limites.baixo, dado.margemAlta, dado.margemBaixa);
+    const z = conterPosicao(dado.z, limites.cima, limites.baixo, dado.margemAlta + dado.alturaFisica / 2, dado.margemBaixa);
     if (x !== dado.x && dado.vx * (dado.x - x) > 0) {
         dado.vx *= -0.65;
         dado.rodopio *= -0.75;

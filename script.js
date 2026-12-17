@@ -3882,7 +3882,7 @@ async function alterarProtecaoFicha(acao, id, dano) {
     const rolagemRef = dado === null ? null : doc(collection(db, 'rolagens'));
     const animacao = rolagemRef && rolagemIniciarLocal(rolagemRef, {
         remetenteUid: autor.uid, remetenteNome: mestre ? 'Mestre' : autor.displayName || 'Jogador',
-        expressao: '1d100', dados: [dado]
+        expressao: '1d100', dados: [dado], testePercentual: true
     }, ref.id);
     const registrar = async () => {
         await salvarFicha({ silencioso: true, semAlerta: true });
@@ -7622,9 +7622,9 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
 
 function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
-        import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
-        import('./dados-3d.js?v=rolagem-3d-restaurada'),
-        import('./mesa-dados-3d.js?v=rolagem-imediata')
+        import('./vendor/three.module.min.js?v=170'),
+        import('./dados-3d.js?v=faces-1'),
+        import('./mesa-dados-3d.js?v=faces-1')
     ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
@@ -7635,7 +7635,6 @@ function rolagemCarregarModulos3D() {
 async function rolagemAtivarDados3D(alvo, animacao) {
     let modelos;
     let mesa;
-    let limiteDeEspera;
     const limpar = () => {
         mesa?.liberar();
         modelos?.liberar();
@@ -7643,13 +7642,7 @@ async function rolagemAtivarDados3D(alvo, animacao) {
     };
 
     try {
-        const limite = new Promise(resolve => {
-            limiteDeEspera = setTimeout(resolve, 700, null);
-        });
-        const modulos = await Promise.race([rolagemCarregarModulos3D(), limite]);
-        if (rolagemAnimacaoAtual !== animacao || !modulos) return;
-        // Deixa o navegador pintar a animação inicial antes de montar a mesa WebGL.
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const modulos = await rolagemCarregarModulos3D();
         if (rolagemAnimacaoAtual !== animacao) return;
         const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = modulos;
 
@@ -7668,7 +7661,7 @@ async function rolagemAtivarDados3D(alvo, animacao) {
         limpar();
         console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
     } finally {
-        clearTimeout(limiteDeEspera);
+        if (rolagemAnimacaoAtual === animacao) alvo.classList.remove('rolagem-preparando-3d');
     }
 }
 
@@ -7676,6 +7669,8 @@ function rolagemLimparDados3D() {
     rolagemThreeAtivo?.limpar();
     rolagemThreeAtivo = null;
 }
+
+const expressaoTestePercentual = /^([A-Z]+) (\d+(?:,\d+)?)%([+-]\d+)?=(\d+) (SUCESSO|FALHA) 1d100$/i;
 
 function rolagemMostrarAnimacao(rolagem, pendente = false) {
     const overlay = document.getElementById('rolagem-overlay');
@@ -7698,12 +7693,20 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
     titulo.textContent = `${rolagem.remetenteNome || 'Jogador'} está rolando os dados`;
 
     palco.innerHTML = '';
+    palco.scrollTop = 0;
+    palco.classList.add('rolagem-preparando-3d');
     palco.classList.toggle('rolagem-iniciada-aqui', Boolean(usuarioAtual?.uid && rolagem.remetenteUid === usuarioAtual.uid));
 
     rolagemMostrarDadosVisuais(palco, rolagem);
 
     if (pendente) {
-        resultado.textContent = 'Confirmando a rolagem…';
+        // Reserva desde a largada a coluna que vai receber o resultado do teste.
+        const espera = document.createElement('p');
+        if (rolagem.testePercentual || expressaoTestePercentual.test(rolagem.expressao)) {
+            espera.className = 'rolagem-teste-tipo';
+        }
+        espera.textContent = 'Confirmando a rolagem…';
+        resultado.replaceChildren(espera);
         const status = document.getElementById('rolagem-status-animacao');
         status.textContent = '';
         status.className = 'rolagem-status-animacao hidden';
@@ -7720,7 +7723,7 @@ function rolagemMostrarResultado(rolagem, palco, resultado) {
     const destaqueStatus = document.getElementById('rolagem-status-animacao');
     resultado.replaceChildren();
     const total = document.createElement('strong');
-    const teste = /^([A-Z]+) (\d+(?:,\d+)?)%([+-]\d+)?=(\d+) (SUCESSO|FALHA) 1d100$/i.exec(rolagem.expressao || '');
+    const teste = expressaoTestePercentual.exec(rolagem.expressao || '');
     if (teste) {
         const [, atributo, base, ajuste, limite] = teste;
         const nome = { FOR: 'Força', DES: 'Destreza', ESQ: 'Esquiva', DEF: 'Defesa', ATQ: 'Ataque' }[atributo.toUpperCase()] || atributo;
@@ -7819,7 +7822,7 @@ function rolagemOcultarAnimacao() {
     rolagemLimparDados3D();
     rolagemAnimacaoAtual = null;
     const palco = document.getElementById('rolagem-dados-animacao');
-    palco?.classList.remove('rolagem-aguardando-confirmacao');
+    palco?.classList.remove('rolagem-aguardando-confirmacao', 'rolagem-preparando-3d');
     palco?.removeAttribute('aria-hidden');
 }
 
@@ -9760,7 +9763,7 @@ async function executarAtaqueArsenal(id, opcoes, botaoOrigem) {
             apresentouAnimacao = dialogoAtaqueArsenal.open;
             if (apresentouAnimacao) dialogoAtaqueArsenal.close();
             const animacao = rolagemIniciarLocal(ref, { ...registro,
-                expressao: dadosDano?.formula || '1d100', dados: dadosDano?.dados || [dado]
+                expressao: dadosDano?.formula || '1d100', dados: dadosDano?.dados || [dado], testePercentual: !dadosDano
             }, fichaId);
             await rolagemConfirmarNoServidor(animacao, registrar);
             if (apresentouAnimacao) ataqueArsenalPendente = null;

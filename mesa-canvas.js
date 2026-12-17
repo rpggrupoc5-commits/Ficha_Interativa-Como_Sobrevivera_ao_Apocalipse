@@ -1,0 +1,95 @@
+import { dimensoesDaMarca } from './dados-3d.js?v=faces-1';
+
+// Usa a mesma câmera ortográfica, orientação e geometria da mesa WebGL.
+// Os sólidos são convexos, então basta desenhar as faces voltadas para a câmera.
+export function criarMesaCanvas(THREE) {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const local = new THREE.Matrix4();
+    const rotacao = new THREE.Quaternion();
+    const normal = new THREE.Vector3();
+    const ponto = new THREE.Vector3();
+    const cor = new THREE.Color();
+    const branco = new THREE.Color(0xffffff);
+    const luz = new THREE.Vector3(-0.45, 0.7, 0.65).normalize();
+    const dimensoes = new WeakMap();
+    const projetar = v => ponto.copy(v).applyMatrix4(local);
+
+    function desenharMarca(marca, escalaDoDado) {
+        if (!dimensoes.has(marca)) dimensoes.set(marca, dimensoesDaMarca(marca));
+        const { altura, largura } = dimensoes.get(marca);
+        const { x, y } = projetar(marca.centro);
+        const { x: dx, y: dy } = ponto.copy(marca.direita).applyQuaternion(rotacao);
+        const { x: cx, y: cy } = ponto.copy(marca.cima).applyQuaternion(rotacao);
+        ctx.save();
+        ctx.transform(dx, -dy, -cx, cy, x, -y);
+        const sublinhar = marca.rotulo === '6' || marca.rotulo === '9';
+        const h = sublinhar ? 1.3 : 1.6;
+        const escala = altura * h * escalaDoDado / 70;
+        ctx.scale(escala, escala);
+        const w = largura * 1.7 * 70 / (altura * h);
+        ctx.fillText(marca.rotulo, 0, 35, w);
+        if (sublinhar) ctx.fillRect(-w * 0.4, 42, w * 0.8, 5);
+        ctx.restore();
+    }
+
+    function desenharDado(dado, camara) {
+        dado.grupo.updateMatrix();
+        local.multiplyMatrices(camara.matrixWorldInverse, dado.grupo.matrix);
+        rotacao.copy(camara.quaternion).invert().multiply(dado.grupo.quaternion);
+        const { tema } = dado;
+        const marcas = dado.resultado.visible ? dado.marcasEmRepouso : dado.numeros.visible ? dado.marcas : [];
+        for (const [i, face] of dado.faces.entries()) {
+            normal.copy(face.normal).transformDirection(local);
+            if (normal.z <= 0) continue;
+            const base = tema.corpo[i % tema.corpo.length];
+            const brilho = 0.35 + 1.25 * Math.max(0, normal.dot(luz));
+            cor.set(base).multiplyScalar(brilho);
+            ctx.beginPath();
+            for (const vertice of face.contorno) {
+                const { x, y } = projetar(vertice);
+                ctx.lineTo(x, -y);
+            }
+            ctx.closePath();
+            ctx.fillStyle = cor.getStyle();
+            ctx.fill();
+            ctx.strokeStyle = cor.lerp(branco, 0.075).getStyle();
+            ctx.lineWidth = Math.max(0.8, dado.escala * 0.024);
+            ctx.stroke();
+            if (normal.z < 0.04) continue;
+            ctx.fillStyle = tema.numeros;
+            for (const marca of marcas) {
+                if (marca.normal === face.normal) desenharMarca(marca, dado.escala);
+            }
+        }
+    }
+
+    return {
+        canvas,
+        dimensionar(w, h, densidade) {
+            canvas.width = Math.round(w * densidade);
+            canvas.height = Math.round(h * densidade);
+            ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, canvas.width / 2, canvas.height / 2);
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 100px Arial, sans-serif';
+            ctx.lineJoin = 'round';
+        },
+        renderizar(cena, camara, dados) {
+            camara.updateMatrixWorld();
+            ctx.clearRect(camara.left, camara.bottom, camara.right * 2, camara.top * 2);
+            const visiveis = dados.filter(dado => dado.grupo.visible);
+            for (const { sombra } of visiveis) {
+                const { x, y } = ponto.copy(sombra.position).applyMatrix4(camara.matrixWorldInverse);
+                const raio = sombra.scale.x;
+                ctx.globalAlpha = sombra.material.opacity;
+                ctx.drawImage(sombra.material.map.image, x - raio, -y - raio * 0.85, raio * 2, raio * 1.7);
+            }
+            ctx.globalAlpha = 1;
+            visiveis.sort((a, b) => a.grupo.position.y - b.grupo.position.y || a.z - b.z);
+            for (const dado of visiveis) desenharDado(dado, camara);
+        },
+        liberar() {
+            canvas.width = canvas.height = 0;
+        }
+    };
+}
