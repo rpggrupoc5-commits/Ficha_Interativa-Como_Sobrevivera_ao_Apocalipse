@@ -3633,7 +3633,7 @@ async function rolarMedicina(ref, tabela, indice, autor, comoMestre = false, sal
     const dado = Math.floor(Math.random() * 20) + 1;
     const animacao = rolagemIniciarLocal(refRolagem, {
         remetenteUid: autor.uid, remetenteNome: comoMestre ? 'Mestre' : autor.displayName || 'Jogador',
-        expressao: '1d20', dados: [dado]
+        expressao: '1d20', dados: [dado], teste: true
     }, ref.id);
     const registrar = async () => {
         if (salvarAntes) await salvarFicha({ silencioso: true, semAlerta: true });
@@ -3886,7 +3886,7 @@ async function alterarProtecaoFicha(acao, id, dano) {
     const rolagemRef = dado === null ? null : doc(collection(db, 'rolagens'));
     const animacao = rolagemRef && rolagemIniciarLocal(rolagemRef, {
         remetenteUid: autor.uid, remetenteNome: mestre ? 'Mestre' : autor.displayName || 'Jogador',
-        expressao: '1d100', dados: [dado], testePercentual: true
+        expressao: '1d100', dados: [dado], teste: true
     }, ref.id);
     const registrar = async () => {
         await salvarFicha({ silencioso: true, semAlerta: true });
@@ -7707,7 +7707,7 @@ function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('./vendor/three.module.min.js?v=170'),
         import('./dados-3d.js?v=faces-1'),
-        import('./mesa-dados-3d.js?v=faces-1')
+        import('./mesa-dados-3d.js?v=faces-2')
     ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
@@ -7770,10 +7770,16 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
     const animacao = Symbol(rolagem.id);
     rolagemAnimacaoAtual = animacao;
     palco.classList.toggle('rolagem-aguardando-confirmacao', pendente);
+    // O espaço da mesa é definido antes de medir o desenho e não muda na confirmação.
+    document.getElementById('rolagem-palco').classList.toggle('rolagem-com-teste',
+        Boolean(rolagem.teste || /\b(SUCESSO|FALHA)\b/i.test(rolagem.expressao)));
+    resultado.scrollTop = 0;
     if (pendente) palco.setAttribute('aria-hidden', 'true');
     else palco.removeAttribute('aria-hidden');
 
-    titulo.textContent = `${rolagem.remetenteNome || 'Jogador'} está rolando os dados`;
+    const autor = document.createElement('span');
+    autor.textContent = rolagem.remetenteNome || 'Jogador';
+    titulo.replaceChildren(autor, ' está rolando os dados');
 
     palco.innerHTML = '';
     palco.scrollTop = 0;
@@ -7783,13 +7789,7 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
     rolagemMostrarDadosVisuais(palco, rolagem);
 
     if (pendente) {
-        // Reserva desde a largada a coluna que vai receber o resultado do teste.
-        const espera = document.createElement('p');
-        if (rolagem.testePercentual || expressaoTestePercentual.test(rolagem.expressao)) {
-            espera.className = 'rolagem-teste-tipo';
-        }
-        espera.textContent = 'Confirmando a rolagem…';
-        resultado.replaceChildren(espera);
+        resultado.textContent = 'Confirmando a rolagem…';
         const status = document.getElementById('rolagem-status-animacao');
         status.textContent = '';
         status.className = 'rolagem-status-animacao hidden';
@@ -9846,7 +9846,7 @@ async function executarAtaqueArsenal(id, opcoes, botaoOrigem) {
             apresentouAnimacao = dialogoAtaqueArsenal.open;
             if (apresentouAnimacao) dialogoAtaqueArsenal.close();
             const animacao = rolagemIniciarLocal(ref, { ...registro,
-                expressao: dadosDano?.formula || '1d100', dados: dadosDano?.dados || [dado], testePercentual: !dadosDano
+                expressao: dadosDano?.formula || '1d100', dados: dadosDano?.dados || [dado], teste: !dadosDano
             }, fichaId);
             await rolagemConfirmarNoServidor(animacao, registrar);
             if (apresentouAnimacao) ataqueArsenalPendente = null;
@@ -9995,8 +9995,10 @@ document.getElementById('rolagem-atributo-fechar')
 document.getElementById('rolagem-atributo-cancelar')
     ?.addEventListener('click', rolagemFecharModalAtributo);
 
-document.getElementById('rolagem-overlay')
-    ?.addEventListener('click', rolagemFecharAnimacao);
+document.getElementById('rolagem-fechar')?.addEventListener('click', () => {
+    tocarSom(document.getElementById('area-ficha')?.matches(':not(.hidden)') ? audioBotaoFicha : somCliqueCentral);
+    rolagemFecharAnimacao();
+});
 
 document.getElementById('comm-selecionar-rolagens')?.addEventListener('click', () => {
     const caixas = [...document.querySelectorAll('#rolagem-master-historico .comm-rolagem-checkbox')];
