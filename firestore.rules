@@ -523,6 +523,13 @@ service cloud.firestore {
         || tema.matches('^tipos:' + cores + '(,' + cores + '){6}$'));
     }
 
+    match /configuracoes/temaMesa {
+      allow get: if logado();
+      allow create, update: if mestre()
+        && request.resource.data.keys().hasOnly(['tema'])
+        && request.resource.data.get('tema', '') in ['original', 'codigo', 'guerra'];
+    }
+
     match /configuracoes/dadosMestre {
       allow get: if mestre();
       allow create, update: if mestre()

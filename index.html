@@ -110,7 +110,7 @@
             font-family: 'Barlow Condensed', sans-serif; 
             color: var(--texto-claro); 
             padding-bottom: 40px; 
-            background-image: url('fundo.gif'); 
+            background-image: var(--fundo-mesa, url('fundo.gif'));
             background-size: cover; 
             background-position: center; 
             background-attachment: fixed;
@@ -2265,7 +2265,7 @@
     </style>
     <link rel="stylesheet" href="ataque-arsenal.css?v=dado-percentual-maior">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
-    <link rel="stylesheet" href="central-mestre.css?v=atalhos-quatro-colunas">
+    <link rel="stylesheet" href="central-mestre.css?v=temas-mesa">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
@@ -2504,7 +2504,7 @@
                         <button type="button" class="gm-overview-link" data-gm-open="jogadores" aria-controls="gm-painel-jogadores"><i class="fa-solid fa-users" aria-hidden="true"></i><span><strong>Jogadores</strong><small>Fichas, contas e PDMs</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="pedidos" aria-controls="gm-painel-pedidos"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span><strong>Pedidos <span class="gm-tab-count" data-gm-count hidden></span></strong><small>Acessos e transferências de itens</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="rolagens" aria-controls="gm-painel-rolagens"><i class="fa-solid fa-dice" aria-hidden="true"></i><span><strong>Rolagens</strong><small>Dados e histórico da mesa</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-                        <button type="button" class="gm-overview-link" data-gm-open="personalizar" aria-controls="gm-painel-personalizar"><i class="fa-solid fa-palette" aria-hidden="true"></i><span><strong>Personalizar</strong><small>Cor dos dados de cada personagem</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="gm-overview-link" data-gm-open="personalizar" aria-controls="gm-painel-personalizar"><i class="fa-solid fa-palette" aria-hidden="true"></i><span><strong>Personalizar</strong><small>Fundo da mesa, aparência e cores dos dados</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="loot" aria-controls="gm-painel-loot"><i class="fa-solid fa-box-open" aria-hidden="true"></i><span><strong>Gerador de itens</strong><small>Suprimentos e equipamentos</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                     </div>
                 </section>
@@ -2967,6 +2967,26 @@
                     </div>
                 </section>
                 <section class="gm-tab-panel" id="gm-painel-personalizar" aria-label="Personalizar" hidden>
+                    <details id="tema-mesa" class="gm-dashboard-card personalizar-painel ficha-recolhivel personalizar-recolhivel">
+                        <summary>
+                            <span><i class="fa-solid fa-film" aria-hidden="true"></i> Fundo animado da mesa</span>
+                            <span id="tema-mesa-atual">Carregando…</span>
+                        </summary>
+                        <form>
+                            <fieldset disabled>
+                                <legend>Escolha um fundo para a Central e as fichas de todos os jogadores.</legend>
+                                <div class="tema-opcoes">
+                                    <label><input type="radio" name="tema" value="original" data-gif="fundo.gif"><span>Original</span></label>
+                                    <label><input type="radio" name="tema" value="codigo" data-gif="fundo-codigo.gif"><span>Chuva de código</span></label>
+                                    <label><input type="radio" name="tema" value="guerra" data-gif="fundo-guerra.gif"><span>Arquivo de guerra</span></label>
+                                </div>
+                            </fieldset>
+                            <div class="tema-acoes">
+                                <span role="status"></span>
+                                <button type="submit" class="btn-verde rounded px-5 py-2" disabled>Aplicar à mesa</button>
+                            </div>
+                        </form>
+                    </details>
                     <section class="gm-dashboard-card personalizar-painel" id="personalizar-aparencia" aria-labelledby="personalizar-aparencia-titulo">
                         <h2 id="personalizar-aparencia-titulo" class="fonte-titulo">Aparência da Central</h2>
                         <div class="personalizar-aparencia-campos">
@@ -3867,7 +3887,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=dados-proporcionais-1"
+    <script type="module" src="script.js?v=temas-mesa-dados-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

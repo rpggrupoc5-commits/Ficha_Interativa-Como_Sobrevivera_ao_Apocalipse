@@ -1731,7 +1731,10 @@ function fichaSolicitada() {
     return parametros().get('ficha');
 }
 
+let pararTemaMesa;
 onAuthStateChanged(auth, async (user) => {
+    pararTemaMesa?.();
+    pararTemaMesa = null;
     pararCombateArsenal?.();
     pararCoberturasArsenal?.();
     pararIniciativaMesa?.();
@@ -1762,6 +1765,7 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         usuarioAtual = user;
+        pararTemaMesa = acompanharTemaMesa(emailEhDoMestre);
         iniciarCombateArsenal(user);
         aplicarVolumeSistema(emailEhDoMestre);
         const fichaId = fichaSolicitada();
@@ -5468,6 +5472,85 @@ async function sincronizarDiretorioPersonagens(documentosFichas) {
         if (!nomesAtuais.has(documento.id)) operacoes.push(deleteDoc(documento.ref));
     }
     if (operacoes.length) await Promise.all(operacoes);
+}
+
+function acompanharTemaMesa(ehMestre) {
+    const ref = doc(db, 'configuracoes', 'temaMesa');
+    const painel = document.getElementById('tema-mesa');
+    const form = painel.querySelector('form');
+    const campo = form.querySelector('fieldset');
+    const opcoes = Array.from(form.querySelectorAll('input[name="tema"]'));
+    const botao = form.querySelector('button');
+    const atual = painel.querySelector('#tema-mesa-atual');
+    const aviso = form.querySelector('[role="status"]');
+    const sessao = new AbortController();
+    const { signal } = sessao;
+    let ativo = null;
+    let salvando = false;
+    let conectado = false;
+    let mensagem = '';
+
+    // O banco só indica a opção. Os caminhos dos GIFs vêm da própria página.
+    const fundo = opcao => 'url("' + opcao.dataset.gif + '")';
+    function atualizarControles() {
+        campo.disabled = !ehMestre || !conectado || salvando;
+        botao.disabled = campo.disabled || form.elements.tema.value === ativo?.value;
+        aviso.textContent = !conectado ? 'Aguardando conexão…' : salvando ? 'Aplicando à mesa…' : mensagem;
+    }
+    atual.textContent = 'Carregando…';
+    atualizarControles();
+    if (ehMestre) {
+        for (const opcao of opcoes) opcao.parentElement.style.setProperty('--previa', fundo(opcao));
+        form.addEventListener('change', () => {
+            mensagem = '';
+            atualizarControles();
+        }, { signal });
+        form.addEventListener('submit', async evento => {
+            evento.preventDefault();
+            if (botao.disabled) return;
+            const tema = form.elements.tema.value;
+            salvando = true;
+            atualizarControles();
+            try {
+                await setDoc(ref, { tema });
+                mensagem = 'Fundo salvo para toda a mesa.';
+            } catch (erro) {
+                mensagem = 'Não foi possível salvar o fundo. Tente novamente.';
+                console.error('Falha ao salvar o fundo da mesa.', erro);
+            } finally {
+                salvando = false;
+                if (!signal.aborted) atualizarControles();
+            }
+        }, { signal });
+    }
+
+    const parar = onSnapshot(ref, { includeMetadataChanges: true }, snapshot => {
+        if (signal.aborted || snapshot.metadata.hasPendingWrites) return;
+        conectado = !snapshot.metadata.fromCache;
+        const tema = snapshot.data()?.tema;
+        const opcao = opcoes.find(item => item.value === tema) || opcoes[0];
+        if (opcao !== ativo) {
+            if (opcao.value !== form.elements.tema.value) mensagem = '';
+            ativo = opcao;
+            ativo.checked = true;
+            document.body.style.setProperty('--fundo-mesa', fundo(ativo));
+            atual.textContent = 'Em uso · ' + ativo.nextElementSibling.textContent;
+        }
+        atualizarControles();
+    }, erro => {
+        if (signal.aborted) return;
+        conectado = false;
+        atualizarControles();
+        atual.textContent = 'Sem sincronização';
+        aviso.textContent = 'Não foi possível consultar o fundo da mesa. Recarregue a página.';
+        console.error('Fundo da mesa indisponível.', erro);
+    });
+    return () => {
+        sessao.abort();
+        parar();
+        painel.open = false;
+        document.body.style.removeProperty('--fundo-mesa');
+    };
 }
 
 const fichasParaPersonalizar = new Map();
