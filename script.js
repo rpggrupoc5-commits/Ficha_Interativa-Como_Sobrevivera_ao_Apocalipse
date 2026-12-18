@@ -8255,7 +8255,7 @@ const dialogoTeste = criarDialogoTeste({
         }),
     enviar: executarIniciativaFicha,
     naFila: acao => pedidosDaFicha.has(fichaAtualId + ':' + acao),
-    alerta: criarAlertaRadio(new Audio('mensagens_para_testes.mp3?v=2'), undefined, 1),
+    alerta: criarAlertaRadio(new Audio('mensagens_para_testes.mp3?v=3'), undefined, 1),
     mesa: document.getElementById('rolagem-overlay'),
     lancar(id, nome, dado) {
         const dados = {
