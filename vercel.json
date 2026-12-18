@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/volume-alerta-testes": false,
       "codex/gerenciar-testes": false,
       "codex/d20-alerta-emboscada": false,
       "codex/percepcao-central-radio": false,

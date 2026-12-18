@@ -1,4 +1,4 @@
-import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=d20-1';
+import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=volume-2';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=revisao';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
@@ -8255,7 +8255,7 @@ const dialogoTeste = criarDialogoTeste({
         }),
     enviar: executarIniciativaFicha,
     naFila: acao => pedidosDaFicha.has(fichaAtualId + ':' + acao),
-    alerta: criarAlertaRadio(new Audio('mensagens_para_testes.mp3')),
+    alerta: criarAlertaRadio(new Audio('mensagens_para_testes.mp3?v=2'), undefined, 1),
     mesa: document.getElementById('rolagem-overlay'),
     lancar(id, nome, dado) {
         const dados = {
