@@ -1,4 +1,4 @@
-import { criarDialogoTeste } from './testes-emboscada.js';
+import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=d20-1';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=revisao';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
@@ -475,10 +475,6 @@ let commMensagens = new Map();
 let commConversaSelecionadaUid = 'geral';
 let commEnvioMestreEmCurso = false;
 const commRascunhosMestre = new Map();
-let commAlertaAtivo = false;
-let commAlertaFim = 0;
-let commAlertaTimer = null;
-let commPausaTimer = null;
 let commMensagemAlerta = null;
 const commLidasJogador = new Set();
 let radioMestre = null;
@@ -525,7 +521,8 @@ function tocarSomDado() {
     let indice = Math.floor(Math.random() * sonsDados.length);
     if (sonsDados.length > 1 && indice === ultimoSomDado) indice = (indice + 1 + Math.floor(Math.random() * (sonsDados.length - 1))) % sonsDados.length;
     ultimoSomDado = indice;
-    tocarSom(sonsDados[indice], true);
+    const som = sonsDados[indice];
+    tocarSom(som, som.currentTime > 0);
 }
 
 let cliqueCentralEmCurso = false;
@@ -6400,49 +6397,21 @@ async function desvincularJogador(idFicha, ficha) {
 // =====================================================
 function commEhMestre() { return !!usuarioAtual && (usuarioAtual.email || '').trim().toLowerCase() === emailMestre.toLowerCase(); }
 function commLimparListeners() { commUnsubscribers.forEach(fn => { try { fn(); } catch(e) {} }); commUnsubscribers = []; }
+const alertaMensagens = criarAlertaRadio(commRadioAudio, () => {
+    document.getElementById('walkie-led')?.classList.remove('ativo');
+});
 function commPararAlerta() {
-    commAlertaAtivo = false;
-    commAlertaFim = 0;
-    if (commAlertaTimer) clearTimeout(commAlertaTimer);
-    if (commPausaTimer) clearTimeout(commPausaTimer);
-    commAlertaTimer = null; commPausaTimer = null;
-    try { commRadioAudio.pause(); commRadioAudio.currentTime = 0; } catch(e) {}
-    const led = document.getElementById('walkie-led'); if (led) led.classList.remove('ativo');
-}
-function commTocarCicloRadio() {
-    if (!commAlertaAtivo || Date.now() >= commAlertaFim) { commPararAlerta(); return; }
-    try { commRadioAudio.currentTime = 0; } catch(e) {}
-
-    const proximaPausa = () => {
-        if (!commAlertaAtivo) return;
-        if (Date.now() >= commAlertaFim) { commPararAlerta(); return; }
-        commPausaTimer = setTimeout(commTocarCicloRadio, 3000);
-    };
-
-    commRadioAudio.onended = proximaPausa;
-
-    commRadioAudio.play().catch((e) => {
-        console.warn("Áudio bloqueado pelo navegador. Aguardando interação.", e);
-        if (commAlertaAtivo) commPausaTimer = setTimeout(commTocarCicloRadio, 3000);
-    });
+    alertaMensagens.parar();
 }
 function commIniciarAlerta(mensagem) {
     const fim = Number(mensagem.alertaAteMs || (Number(mensagem.criadoEmMs || Date.now()) + 30000));
     if (!Number.isFinite(fim) || fim <= Date.now()) return;
-    commAlertaFim = fim;
     commMensagemAlerta = mensagem;
     const tela = document.getElementById('walkie-screen-main');
     const arquivo = lerArquivoDrive(mensagem);
     if (tela) tela.textContent = (arquivo ? 'Arquivo: ' + arquivo.nome : mensagem.texto || 'NOVA COMUNICAÇÃO').slice(0, 65);
     const led = document.getElementById('walkie-led'); if (led) led.classList.add('ativo');
-    if (commAlertaAtivo) {
-        if (commAlertaTimer) clearTimeout(commAlertaTimer);
-        commAlertaTimer = setTimeout(commPararAlerta, Math.max(0, fim - Date.now()));
-        return;
-    }
-    commAlertaAtivo = true;
-    commAlertaTimer = setTimeout(commPararAlerta, Math.max(0, fim - Date.now()));
-    commTocarCicloRadio();
+    alertaMensagens.iniciar(fim);
 }
 function commFormatarHora(ms) { try { return new Date(ms).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); } catch(e) { return ''; } }
 
@@ -7819,7 +7788,10 @@ function rolagemMostrarResultado(rolagem, palco, resultado) {
     resultado.replaceChildren();
     const total = document.createElement('strong');
     const teste = expressaoTestePercentual.exec(rolagem.expressao || '');
-    if (teste) {
+    if (rolagem.contaTeste) {
+        total.textContent = rolagem.contaTeste;
+        resultado.appendChild(total);
+    } else if (teste) {
         const [, atributo, base, ajuste, limite] = teste;
         const nome = { FOR: 'Força', DES: 'Destreza', ESQ: 'Esquiva', DEF: 'Defesa', ATQ: 'Ataque' }[atributo.toUpperCase()] || atributo;
         const tipo = document.createElement('p');
@@ -7882,6 +7854,7 @@ function rolagemIniciarLocal(ref, dados, fichaId) {
         ?? fichasParaPersonalizar.get(fichaId || ID_DADOS_MESTRE);
     const animacao = rolagemMostrarAnimacao({ ...dados, id: ref.id, temaDados }, true);
     return {
+        ativa: () => Boolean(animacao && rolagemAnimacaoAtual === animacao),
         confirmar(rolagem) {
             if (!animacao || rolagemAnimacaoAtual !== animacao) return;
             const palco = document.getElementById('rolagem-dados-animacao');
@@ -8281,7 +8254,20 @@ const dialogoTeste = criarDialogoTeste({
         }),
     enviar: executarIniciativaFicha,
     naFila: acao => pedidosDaFicha.has(fichaAtualId + ':' + acao),
-    aoExibir: id => rolagensAnimadas.add(id)
+    alerta: criarAlertaRadio(commRadioAudio.cloneNode()),
+    mesa: document.getElementById('rolagem-overlay'),
+    lancar(id, nome, dado) {
+        const dados = {
+            remetenteUid: usuarioAtual.uid, remetenteNome: fichaRemotaAoVivo?.nome || 'Jogador',
+            expressao: nome + ' · 1d20', dados: [dado], total: dado, teste: true
+        };
+        // Uma nova tentativa após recusa deve animar mesmo usando a mesma solicitação.
+        rolagensAnimadas.delete(id);
+        const animacao = rolagemIniciarLocal({ id }, dados, fichaAtualId);
+        document.getElementById('rolagem-resultado-animacao').textContent =
+            nome + ' · Aguardando a Central do Mestre. Você pode fechar e aguardar na ficha.';
+        return animacao;
+    }
 });
 
 const painelIniciativa = document.getElementById('gm-iniciativa');
@@ -8718,7 +8704,7 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
     }
 }
 
-async function executarIniciativaFicha(acao, solicitacao = '') {
+async function executarIniciativaFicha(acao, solicitacao = '', aoLancar) {
     if (!fichaRegrasEditavel() || !combateArsenalAtivo()) return;
     const id = fichaAtualId;
     const combate = combateArsenal;
@@ -8738,6 +8724,7 @@ async function executarIniciativaFicha(acao, solicitacao = '') {
     pedidosDaFicha.set(chave, pedidoRef.id);
     renderizarAvisoIniciativa();
     try {
+        aoLancar?.(pedido.dado);
         await setDoc(pedidoRef, pedido);
         if (commEhMestre()) await processarPedidoIniciativa(combate, pedidoRef);
     } catch (erro) {
