@@ -2448,6 +2448,7 @@
         .iniciativa-tabela small { display: block; color: #e3cb9a; }
     </style>
     <link rel="stylesheet" href="ficha-abrigo.css?v=iniciativa-1">
+    <link rel="stylesheet" href="combate-ficha.css?v=1">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2662,7 +2663,7 @@
                                 </form>
                             </dialog>
                             <p id="gm-testes-retorno" role="status"></p>
-                            <ul id="gm-resultados-testes" aria-label="Resultados de Percepção e Furtividade" aria-live="polite"></ul>
+                            <button type="button" id="gm-historico-testes" class="btn-metal" hidden>Ver anteriores</button><ul id="gm-resultados-testes" aria-label="Resultados de Percepção e Furtividade" aria-live="polite"></ul>
                             <ul class="reposicoes-lista" id="gm-coberturas-ativas"></ul>
                         </div>
                     </details>
@@ -3329,6 +3330,11 @@
         </section>
 
         <div id="area-ficha" class="hidden">
+                <aside id="resumo-combate" aria-label="Estado em combate" hidden>
+                    <span>Movimentação<strong id="saldo-combate"></strong></span>
+                    <span>PV<strong id="vida-combate"></strong></span>
+                    <span>Estado<strong id="estado-combate"></strong></span>
+                </aside>
             <p id="ficha-bloqueio-aviso" hidden class="ficha-bloqueio-aviso" role="status">Edição bloqueada pelo Mestre. Você ainda pode consultar esta ficha.</p>
             <header class="abrigo-barra">
                 <h1 class="jogo-banner abrigo-marca"><img src="marca/cabecalho-panoramico.jpg?v=a7bf38da735b" width="1740" height="544" alt="Como Sobreviver ao Apocalipse"></h1>
@@ -3524,7 +3530,7 @@
                                         </div>
                                     </details>
                                     <div id="medicina-ficha" class="col-span-full min-w-0"></div>
-                                    <span class="flex items-center gap-2 text-sm min-w-0"><i class="fa-solid fa-shoe-prints text-lg"></i> MOV:</span>
+                                    <span class="flex items-center gap-2 text-sm min-w-0"><i class="fa-solid fa-shoe-prints text-lg"></i> Movimentação</span>
                                     <input type="number" id="movimentacao" aria-describedby="ajustes-saude-movimentacao" value="6" class="input-campo text-center">
                                     <span></span>
                                     <span></span>
@@ -3666,17 +3672,30 @@
                                 <p id="iniciativa-aviso-ficha" role="status">Fora de combate. Quando o Mestre iniciar o combate, a ordem dos turnos aparecerá aqui.</p>
                                 <section id="ficha-iniciativa" class="iniciativa-jogo" hidden>
                                     <h3 data-iniciativa="rodada"></h3>
-                                    <div data-iniciativa="ordem"></div>
                                     <strong data-iniciativa="posicao"></strong>
                                     <p data-iniciativa="central" role="status"></p>
                                     <p data-iniciativa="retorno" role="status"></p>
                                     <button type="button" data-iniciativa="entrar" class="btn-verde">Rolar minha iniciativa</button>
                                     <button type="button" data-iniciativa="desempatar" class="btn-verde" hidden>Rolar meu desempate</button>
                                     <label>Quadrados <input data-iniciativa="quadrados" type="number" min="1" step="1" value="1"></label>
-                                    <button type="button" data-iniciativa="andar" class="btn-verde">Andar · 1 Mov. por quadrado</button>
+                                    <button type="button" data-iniciativa="andar" class="btn-verde">Andar · 1 de Movimentação por quadrado</button>
                                     <small data-iniciativa="motivo-andar"></small>
+                                    <section id="acoes-combate" aria-label="Ações da vez">
+                                        <h3>Ataque</h3>
+                                        <select id="arma-combate" aria-label="Arma para atacar"></select>
+                                        <p id="sem-arma">Cadastre uma arma no Arsenal para atacar.</p>
+                                        <div id="ataque-combate"></div>
+                                        <p role="status" id="retorno-ataque"></p>
+                                        <div id="defesas-combate"></div>
+                                    </section>
+                                    <details open class="ordem-combate"><summary>Ordem da rodada</summary><div data-iniciativa="ordem"></div></details>
                                     <select data-iniciativa="destino" aria-label="Depois de qual personagem"></select>
                                     <button type="button" data-iniciativa="atrasar" class="btn-metal">Atrasar a vez</button>
+                                    <div class="testes-reserva">
+                                        <button type="button" class="btn-metal" data-iniciativa="perceber" disabled>Rolar Percepção</button>
+                                        <button type="button" class="btn-metal" data-iniciativa="esgueirar" disabled>Rolar Furtividade</button>
+                                        <small>Disponíveis quando o Mestre pedir o teste.</small>
+                                    </div>
                                 </section>
                             </div>
                         </section>
@@ -4021,7 +4040,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=volume-testes-3"
+    <script type="module" src="script.js?v=combate-unificado-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
