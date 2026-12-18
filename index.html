@@ -2374,14 +2374,8 @@
         #teste-emboscada h2 { font-size: 1.5rem; font-weight: bold; color: #ffda91; }
         #teste-emboscada button { margin-top: 1rem; padding: .7rem; width: 100%; border-radius: .4rem; }
         #teste-emboscada button[hidden] { display: none; }
-        .dado-teste { margin: 1rem auto; display: grid; place-items: center; font-size: 1.5rem;
-            font-weight: bold; width: 6rem; height: 6rem; background: #435936;
-            clip-path: polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%); }
+        #teste-emboscada img { width: 6rem; margin: 1rem auto; filter: drop-shadow(0 5px 6px #0009); }
         .resultado-teste, #gm-resultados-testes { color: #ffdf9a; font-size: 1.15rem; font-weight: bold; overflow-wrap: anywhere; }
-        @media (prefers-reduced-motion: no-preference) {
-            .dado-teste.girando { animation: girar-teste .45s linear infinite; }
-            @keyframes girar-teste { to { transform: rotate(360deg); } }
-        }
         #gm-combate-passos { display: flex; flex-wrap: wrap; gap: .4rem 1.35rem; list-style: decimal inside; color: #dacfb9; }
         #gm-combate-passos [aria-current], #gm-combate-estado, #gm-iniciativa h3, #gm-personagens:focus { color: #ffdf9a; font-weight: bold; }
         #gm-combate-erro, #gm-aviso-rodada, #ficha-iniciativa [data-iniciativa="central"] { color: #ffda91; }
@@ -3992,7 +3986,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=testes-radio-1"
+    <script type="module" src="script.js?v=d20-emboscada-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
