@@ -1,3 +1,4 @@
+import { criarDialogoTeste } from './testes-emboscada.js';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=revisao';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
@@ -48,13 +49,13 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=retomar-escuta';
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=radio-fundo-1';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { descreverLoot, imagemParaLoot, posicaoLivreCofre } from './loot-cofre.js?v=descricao-catalogo-v2';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=iluminacao-clara';
 import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
-import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=retomar-escuta';
+import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=radio-fundo-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -1740,6 +1741,7 @@ onAuthStateChanged(auth, async (user) => {
     pararPedidosIniciativa?.();
     pararPainelIniciativa?.();
     combateArsenal = null;
+    dialogoTeste.atualizar();
     combateCarregado = false;
     encerramentoPendente = null;
     erroCombate.textContent = '';
@@ -8153,7 +8155,10 @@ function rolagemIniciarListener() {
                             ...mudanca.doc.data()
                         };
 
-                        if (mudanca.type === 'added' && !rolagem.fechada) {
+                        // O Mestre acompanha estes testes na linha do combate, sem cobrir os controles.
+                        const testeMesa = rolagem.visibilidade === 'privada' &&
+                            rolagem.remetenteUid === usuarioAtual.uid && rolagem.expressao?.startsWith('Percepção: 1d20 ');
+                        if (mudanca.type === 'added' && !rolagem.fechada && !testeMesa) {
                             rolagemMostrarAnimacao(rolagem);
                         }
 
@@ -8265,7 +8270,19 @@ let movimentosIniciativa = new Map();
 let movimentosPublicados = new Map();
 let centralVistaEm = 0;
 const pedidosDaFicha = new Map();
-const validadePresencaMestre = 45000;
+const validadePresencaMestre = 180000;
+const refAvisoTeste = (combate, id) => doc(refElencoArsenal(combate), 'avisosTeste', id);
+const resultadosTeste = document.getElementById('gm-resultados-testes');
+const dialogoTeste = criarDialogoTeste({
+    acompanhar: (combate, ficha, atualizar) => onSnapshot(refAvisoTeste(combate, ficha),
+        snap => atualizar(snap.data()), erro => {
+            campoIniciativaFicha('retorno').textContent = 'Não foi possível receber os testes. Reabra a ficha.';
+            console.warn('Avisos de teste:', erro);
+        }),
+    enviar: executarIniciativaFicha,
+    naFila: acao => pedidosDaFicha.has(fichaAtualId + ':' + acao),
+    aoExibir: id => rolagensAnimadas.add(id)
+});
 
 const painelIniciativa = document.getElementById('gm-iniciativa');
 const painelIniciativaFicha = document.getElementById('ficha-iniciativa');
@@ -8328,10 +8345,10 @@ function renderizarAvisoIniciativa() {
     const semPresenca = Date.now() - centralVistaEm > validadePresencaMestre;
     const aviso = campoIniciativaFicha('central');
     aviso.textContent = !combateArsenalAtivo() ? '' : pendente
-        ? 'Aguardando a Central do Mestre processar seu pedido. Se estiver fechada, peça ao Mestre para abri-la.'
-        : semPresenca ? 'Central do Mestre sem conexão recente. As ações ficam na fila até o Mestre abrir a Central.'
+        ? 'Aguardando a Central do Mestre. Seu pedido está na fila e será conferido quando a Central voltar. Não repita a ação.'
+        : semPresenca ? 'Sem sinal recente da Central. Ela pode estar em segundo plano. Os pedidos ficam na fila até o Mestre voltar.'
             : 'O Mestre precisa manter a Central aberta para processar suas ações.';
-    for (const acao of ['entrar', 'andar', 'atrasar', 'esgueirar', 'perceber', 'desempatar']) {
+    for (const acao of ['entrar', 'andar', 'atrasar', 'desempatar']) {
         if (pedidosDaFicha.has(fichaAtualId + ':' + acao)) campoIniciativaFicha(acao).disabled = true;
     }
 }
@@ -8346,6 +8363,7 @@ campoIniciativa('personagens').addEventListener('change', atualizarSelecaoInicia
 
 function renderizarIniciativa() {
     const ativo = combateArsenalAtivo();
+    dialogoTeste.atualizar(ativo && fichaRegrasEditavel() ? combateArsenal.id : '', fichaAtualId);
     if (commEhMestre()) renderizarEtapaCombate();
     painelIniciativa.hidden = !ativo || !commEhMestre();
     const estado = iniciativaMesa;
@@ -8411,8 +8429,6 @@ function renderizarIniciativa() {
     const desempate = campoIniciativaFicha('desempatar');
     desempate.hidden = !(minhaVez && estado.empatesPendentes.some(grupo => grupo.includes(propria.id)));
     desempate.disabled = desempate.hidden || !fichaRegrasEditavel() || Object.hasOwn(estado.resultadosDesempate || {}, propria?.id);
-    campoIniciativaFicha('perceber').disabled = !fichaRegrasEditavel();
-    campoIniciativaFicha('esgueirar').disabled = !fichaRegrasEditavel();
     const andar = campoIniciativaFicha('andar');
     const movimento = pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto);
     const motivo = motivoAguardarRodada(estado, fichaAtualId) || (movimento === 0 ? 'Sem Movimentação restante para andar.' : '');
@@ -8549,7 +8565,9 @@ async function testarPercepcaoNaMesa() {
         if (oponente && oponente.data().tipo !== 'pdm') {
             const furtividadeRef = refTesteFurtividade(combate.id, esgueira);
             if ((await tx.get(furtividadeRef)).data()?.pendente) throw new Error('Esse personagem já tem uma rolagem para se esgueirar pendente.');
-            tx.set(furtividadeRef, { observador, pendente: true });
+            const id = resultadoRef.id;
+            tx.set(furtividadeRef, { observador, id, pendente: true });
+            tx.set(refAvisoTeste(combate.id, esgueira), { esgueirar: { id } }, { mergeFields: ['esgueirar'] });
             return { aviso: 'Teste enviado a quem está se esgueirando. A Percepção fica disponível depois dessa rolagem.' };
         }
         const dificuldade = oponente ? calcularDificuldadeDeFurtividade(oponente.data(), dadoOponente)
@@ -8561,7 +8579,6 @@ async function testarPercepcaoNaMesa() {
         return;
     }
     campoIniciativa('percepcao-retorno').textContent = registro.detalheCalculo;
-    rolagemMostrarAnimacao({ id: resultadoRef.id, ...registro });
 }
 
 const refTestePercepcao = (combateId, fichaId) => doc(refElencoArsenal(combateId), 'testesPercepcao', fichaId);
@@ -8573,14 +8590,16 @@ function calcularDificuldadeDeFurtividade(ficha, dado) {
 }
 
 async function encaminharPercepcao(tx, combateId, fichaRef, resultadoRef, ficha, dificuldade, dado, autor) {
-    if (ficha.tipo === 'pdm') return registrarPercepcao(tx, fichaRef, resultadoRef, ficha, dificuldade, dado, autor);
+    if (ficha.tipo === 'pdm') return registrarPercepcao(tx, combateId, fichaRef, resultadoRef, ficha, dificuldade, dado, autor);
     const testeRef = refTestePercepcao(combateId, fichaRef.id);
     if ((await tx.get(testeRef)).data()?.pendente) throw new Error('Esse personagem já tem um teste de Percepção pendente.');
-    tx.set(testeRef, { ...dificuldade, pendente: true });
+    const id = resultadoRef.id;
+    tx.set(testeRef, { ...dificuldade, id, pendente: true });
+    tx.set(refAvisoTeste(combateId, fichaRef.id), { perceber: { id } }, { mergeFields: ['perceber'] });
     return { aviso: 'Teste enviado. O jogador pode rolar Percepção na ficha.' };
 }
 
-function registrarPercepcao(tx, ref, resultadoRef, ficha, { dificuldade, contexto }, dadoPercepcao, autor) {
+function registrarPercepcao(tx, combateId, ref, resultadoRef, ficha, { dificuldade, contexto }, dadoPercepcao, autor) {
     const percepcao = calcularRegrasDaFicha(ficha).percepcao.final;
     const teste = detectarPerigo({ percepcao, dado: dadoPercepcao, dificuldade });
     const status = teste.percebeu ? 'SUCESSO' : 'FALHA';
@@ -8594,8 +8613,15 @@ function registrarPercepcao(tx, ref, resultadoRef, ficha, { dificuldade, context
         detalheCalculo: detalhe, criadoEm: serverTimestamp(), fechada: false, fechadaEm: null, fechadaPor: null
     };
     tx.set(resultadoRef, linha);
+    registrarLinhaTeste(tx, combateId, resultadoRef.id, ficha, status + ' · ' + detalhe);
     auditarRegraNaTransacao(tx, ref, [status + ' · ' + detalhe]);
     return linha;
+}
+
+function registrarLinhaTeste(tx, combateId, id, ficha, conta) {
+    tx.set(doc(refElencoArsenal(combateId), 'resultadosTeste', id), {
+        texto: (ficha.nome || 'Personagem') + ' · ' + conta, quando: serverTimestamp()
+    });
 }
 
 ligarIniciativa(campoIniciativa('percepcao'), testarPercepcaoNaMesa, campoIniciativa('percepcao-retorno'));
@@ -8620,7 +8646,9 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
             const ficha = (await tx.get(fichaRef)).data();
             const estado = lerOrdemDeIniciativa(registroMesa.data()?.iniciativa);
             try {
-                if (!ficha || ficha.edicaoBloqueada || !estado || estado.rodada !== pedido.rodada) {
+                // Testes privados pertencem à solicitação. Andar e atrasar dependem da rodada.
+                const testePrivado = ['perceber', 'esgueirar'].includes(pedido.acao);
+                if (!ficha || ficha.edicaoBloqueada || !estado || (!testePrivado && estado.rodada !== pedido.rodada)) {
                     throw new Error('A ficha ou a rodada mudou. Faça o pedido novamente.');
                 }
                 const entrada = fichaEmEntrada(estado, pedido.fichaId);
@@ -8629,6 +8657,7 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
                     const furtividadeRef = refTesteFurtividade(combate.id, pedido.fichaId);
                     const teste = (await tx.get(furtividadeRef)).data();
                     if (!teste?.pendente) throw new Error('O Mestre ainda não solicitou uma rolagem para se esgueirar nesta ficha.');
+                    if (teste.id !== pedido.destino) throw new Error('A solicitação mudou.');
                     const observadorRef = doc(db, 'fichas', teste.observador);
                     const observador = (await tx.get(observadorRef)).data();
                     if (!observador) throw new Error('A ficha do observador não está disponível.');
@@ -8637,13 +8666,15 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
                         observador, dificuldade, dadoObservadorPdm, usuarioAtual);
                     retorno = 'Furtividade ' + dificuldade.contexto.trim() + ' = ' + dificuldade.dificuldade + '.';
                     auditarRegraNaTransacao(tx, fichaRef, [retorno]);
+                    registrarLinhaTeste(tx, combate.id, teste.id, ficha, retorno);
                     tx.update(furtividadeRef, { pendente: false });
                 } else if (pedido.acao === 'perceber') {
                     const testeRef = refTestePercepcao(combate.id, pedido.fichaId);
                     const teste = (await tx.get(testeRef)).data();
                     if (!teste?.pendente) throw new Error('O Mestre ainda não solicitou um teste de Percepção para esta ficha.');
-                    const resultadoRef = doc(collection(db, 'rolagens'));
-                    const resultado = registrarPercepcao(tx, fichaRef, resultadoRef, ficha, teste, pedido.dado, usuarioAtual);
+                    if (teste.id !== pedido.destino) throw new Error('A solicitação mudou.');
+                    const resultadoRef = doc(db, 'rolagens', teste.id);
+                    const resultado = registrarPercepcao(tx, combate.id, fichaRef, resultadoRef, ficha, teste, pedido.dado, usuarioAtual);
                     retorno = resultado.expressao + ' · ' + resultado.detalheCalculo;
                     tx.update(testeRef, { pendente: false });
                 } else if (pedido.acao === 'desempatar') {
@@ -8670,8 +8701,15 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
                         defesaNaSurpresa: 0, combateMovimentoId: combate.id
                     });
                 }
+                if (testePrivado) {
+                    tx.update(refAvisoTeste(combate.id, pedido.fichaId), {
+                        [pedido.acao]: { id: pedido.destino, resultado: retorno, dado: pedido.dado }
+                    });
+                }
                 tx.update(pedidoRef, { estado: 'aceito', motivo: retorno });
             } catch (erro) {
+                // Uma falha de transporte não é uma recusa da ação. Deixe a transação tentar de novo.
+                if (erro.code) throw erro;
                 tx.update(pedidoRef, { estado: 'rejeitado', motivo: erro.message });
             }
         });
@@ -8680,11 +8718,11 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
     }
 }
 
-async function executarIniciativaFicha(acao) {
+async function executarIniciativaFicha(acao, solicitacao = '') {
     if (!fichaRegrasEditavel() || !combateArsenalAtivo()) return;
     const id = fichaAtualId;
     const combate = combateArsenal;
-    const destino = campoIniciativaFicha('destino').value;
+    const destino = solicitacao || campoIniciativaFicha('destino').value;
     const quadrados = campoIniciativaFicha('quadrados').valueAsNumber;
     if (!iniciativaMesa) throw new Error('A ordem da rodada ainda não está disponível.');
     const chave = id + ':' + acao;
@@ -8698,7 +8736,6 @@ async function executarIniciativaFicha(acao) {
         estado: 'pendente', motivo: '', criadoEm: serverTimestamp()
     };
     pedidosDaFicha.set(chave, pedidoRef.id);
-    const retorno = campoIniciativaFicha('retorno');
     renderizarAvisoIniciativa();
     try {
         await setDoc(pedidoRef, pedido);
@@ -8709,7 +8746,7 @@ async function executarIniciativaFicha(acao) {
     }
 
 }
-for (const acao of ['entrar', 'atrasar', 'andar', 'perceber', 'esgueirar', 'desempatar']) {
+for (const acao of ['entrar', 'atrasar', 'andar', 'desempatar']) {
     ligarIniciativa(campoIniciativaFicha(acao), () => executarIniciativaFicha(acao), campoIniciativaFicha('retorno'));
 }
 
@@ -8761,6 +8798,7 @@ function acompanharPainelIniciativa(combate, autor) {
                     pedidosDaFicha.set(chave, alteracao.doc.id);
                 } else if (pedidosDaFicha.get(chave) === alteracao.doc.id) {
                     pedidosDaFicha.delete(chave);
+                    if (pedido.fichaId === fichaAtualId && pedido.estado === 'rejeitado') dialogoTeste.recusado(pedido.acao, pedido.motivo);
                     if (pedido.fichaId === fichaAtualId) resultado.textContent = pedido.motivo || 'Ação registrada.';
                 }
             }
@@ -8783,9 +8821,24 @@ function acompanharPainelIniciativa(combate, autor) {
         }
         renderizarAvisoIniciativa();
     };
+    const retomar = () => {
+        if (!document.hidden) atualizarPresenca();
+    };
+    window.addEventListener('pageshow', retomar);
+    window.addEventListener('online', retomar);
+    document.addEventListener('visibilitychange', retomar);
+    document.addEventListener('resume', retomar);
     const temporizador = setInterval(atualizarPresenca, 10000);
     atualizarPresenca();
     if (commEhMestre()) {
+        const linhas = query(collection(ref, 'resultadosTeste'), orderBy('quando', 'desc'), limit(10));
+        parar.push(onSnapshot(linhas, snap => {
+            resultadosTeste.replaceChildren(...snap.docs.map(d => {
+                const li = document.createElement('li');
+                li.textContent = d.data().texto;
+                return li;
+            }));
+        }));
         parar.push(onSnapshot(collection(db, 'fichas'), retrato => {
             for (const item of retrato.docChanges()) {
                 if (item.type !== 'removed') publicarMovimentoIniciativa(combate.id, item.doc.id, item.doc.data());
@@ -8795,6 +8848,11 @@ function acompanharPainelIniciativa(combate, autor) {
     return () => {
         parar.forEach(cancelar => cancelar());
         clearInterval(temporizador);
+        window.removeEventListener('pageshow', retomar);
+        window.removeEventListener('online', retomar);
+        document.removeEventListener('visibilitychange', retomar);
+        document.removeEventListener('resume', retomar);
+        resultadosTeste.replaceChildren();
         pedidosDaFicha.clear();
         centralVistaEm = 0;
         campoIniciativaFicha('retorno').textContent = '';

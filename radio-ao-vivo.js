@@ -1,3 +1,4 @@
+import { acompanharAudio } from './sessao-radio.js';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=batidas';
 
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
@@ -63,6 +64,22 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     let reproduzindo = false;
     let reproduzindoAudivel = false;
 
+    const sessao = acompanharAudio(audio, {
+        titulo: () => estacao?.nome || 'Rádio ao vivo',
+        permitido: () => Boolean(estacao),
+        aoBloquear() {
+            bloqueado = true;
+            mostrar('Toque para retomar a emissora.', 'Retomar áudio');
+        },
+        fundo(oculto) {
+            // Em segundo plano, deixe o som com o player nativo, sem depender do AudioContext.
+            if (oculto) {
+                desligarReforco();
+                aplicarVolume();
+            } else if (!audio.paused) ajustarReforco();
+        }
+    });
+
     function mostrar(texto, acao = '') {
         status.textContent = texto;
         liberar.hidden = !acao;
@@ -99,7 +116,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     }
 
     function ajustarReforco() {
-        if (!botaoMudo || !estacao) {
+        if (!botaoMudo || !estacao || document.hidden || Number(entradaVolume.value) <= 100) {
             desligarReforco();
         } else if (!reforco && !reforcoFalhou && Contexto) {
             const extra = new Audio();
@@ -149,7 +166,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         }
         aplicarVolume();
     }
-    entradaVolume.addEventListener('input', aplicarVolume);
+    entradaVolume.addEventListener('input', ajustarReforco);
     botaoMudo?.addEventListener('click', () => {
         mudo = !mudo;
         botaoMudo.setAttribute('aria-pressed', String(mudo));
@@ -180,6 +197,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
 
     function atualizar(proxima) {
         if (estacao?.url === proxima?.url) return;
+        sessao.liberar();
         revisao++;
         reproduzindo = false;
         aplicarVolume();
@@ -202,7 +220,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
 
     liberar.onclick = () => {
         if (!estacao) return;
-        if (!bloqueado) audio.load();
+        if (!bloqueado && (audio.error || audio.ended)) audio.load();
         reforcoFalhou = false;
         void tocar();
         ajustarReforco();
@@ -212,6 +230,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         if (audio.paused) return;
         reproduzindo = true;
         aplicarVolume();
+        ajustarReforco();
         mostrar('No ar');
         if (contabilizada) return;
         contabilizada = true;
@@ -221,6 +240,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         if (!audio.paused) return;
         reproduzindo = false;
         aplicarVolume();
+        if (estacao && sessao.pausado()) mostrar('Pausada no aparelho.', 'Retomar áudio');
     });
     audio.addEventListener('waiting', () => {
         if (!estacao || audio.paused) return;

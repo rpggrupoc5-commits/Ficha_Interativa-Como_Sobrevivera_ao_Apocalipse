@@ -1,4 +1,5 @@
-import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=retomar-escuta';
+import { acompanharAudio } from './sessao-radio.js';
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-fundo-1';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=batidas';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
@@ -334,6 +335,17 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
     let ultimoVolumeAudivel = volume || Number(controleVolume.defaultValue);
     let mudo = false;
 
+    const sessaoAudio = acompanharAudio(audio, {
+        titulo: () => sinal?.nome || 'Trilha da mesa',
+        permitido: () => Boolean(permitir && url && midia === audio && faixa === sinal?.audio &&
+            (sinal.modo === 'tocando' || (jogador && sinal.modo === 'finalizando'))),
+        aoBloquear() {
+            liberarReproducao.hidden = false;
+            liberarReproducao.textContent = 'Retomar áudio';
+            status.textContent = 'O aparelho suspendeu o áudio. Toque para continuar.';
+        }
+    });
+
     function ajustarVolume() {
         controleVolume.value = volume;
         if (volume > 0) ultimoVolumeAudivel = volume;
@@ -374,6 +386,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
     }
 
     function liberar() {
+        sessaoAudio.liberar();
         versao++;
         indicarReproducao(false);
         clearTimeout(inicioAgendado);
@@ -416,6 +429,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
             }
             return;
         }
+        if (midia === audio && sessaoAudio.pausado()) return;
         if (ID_YOUTUBE.test(faixa) || !url || (midia.readyState < 1 && !gesto)) return;
         const finalDoMestre = sinal.modo === 'finalizando';
         const podeTocar = sinal.modo === 'tocando' || (jogador && finalDoMestre);
@@ -556,7 +570,8 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
     }
     video.disablePictureInPicture = jogador;
     liberarReproducao.addEventListener('click', () => {
-        ativarComInteracao();
+        if (midia === audio && iniciouFaixa && url) void sessaoAudio.tocar();
+        else ativarComInteracao();
         if (!faixa) preparar();
     });
 
@@ -664,6 +679,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
             const reiniciarFaixa = sinal && (proximo?.sessao !== sinal.sessao || proximo?.indice !== sinal.indice
                 || proximo?.inicio !== sinal.inicio
                 || (sinal.modo === 'aguardando' && proximo?.modo === 'tocando'));
+            if (reiniciarFaixa) sessaoAudio.liberar();
             if (proximo?.inicio !== sinal?.inicio) iniciouFaixa = iniciouAtrasado = false;
             sinal = proximo;
             permitir = ativo;
