@@ -1612,18 +1612,17 @@ window.addEventListener('pageshow', iniciarSomVerificacaoAcesso);
 document.addEventListener('pointerdown', iniciarSomVerificacaoAcesso, true);
 document.addEventListener('keydown', iniciarSomVerificacaoAcesso, true);
 
-document.getElementById('toggle-senha').onclick = () => {
+document.getElementById('toggle-senha').onclick = evento => {
     const inputSenha = document.getElementById('login-senha');
-    const icone = document.querySelector('#toggle-senha i');
-    if (inputSenha.type === 'password') {
-        inputSenha.type = 'text';
-        icone.classList.remove('fa-eye');
-        icone.classList.add('fa-eye-slash');
-    } else {
-        inputSenha.type = 'password';
-        icone.classList.remove('fa-eye-slash');
-        icone.classList.add('fa-eye');
-    }
+    const mostrar = inputSenha.type === 'password';
+    inputSenha.type = mostrar ? 'text' : 'password';
+    const botao = evento.currentTarget;
+    botao.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+    // O Font Awesome pode já ter substituído o ícone original por um SVG.
+    const icone = document.createElement('i');
+    icone.className = mostrar ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    icone.setAttribute('aria-hidden', 'true');
+    botao.replaceChildren(icone);
 };
 
 document.getElementById('btn-esqueci-senha').onclick = () => {
@@ -1741,6 +1740,9 @@ onAuthStateChanged(auth, async (user) => {
     pararPedidosIniciativa?.();
     pararPainelIniciativa?.();
     combateArsenal = null;
+    combateCarregado = false;
+    encerramentoPendente = null;
+    erroCombate.textContent = '';
     coberturasArsenal.clear();
     encerrarListenersPreviaSaude();
     encerrarControleEntrada();
@@ -5073,10 +5075,16 @@ function criarEditorSaudeMestre(idFicha) {
             void alterarCondicoes(lista => ajustarEstadoSaude(lista, estado, { ativo: marcado }));
         });
     }
+    selecionar('[data-novo-turno]').disabled = combateArsenalAtivo();
     selecionar('[data-novo-turno]').onclick = evento => {
+        if (combateArsenalAtivo()) return;
         const botao = evento.currentTarget;
         botao.disabled = true;
-        void executar(() => reporMovimentoFicha(ref), 'Novo turno registrado.').finally(() => { botao.disabled = false; });
+        botao.dataset.repondo = 'true';
+        void executar(() => reporMovimentoFicha(ref), 'Novo turno registrado.').finally(() => {
+            delete botao.dataset.repondo;
+            botao.disabled = combateArsenalAtivo();
+        });
     };
     selecionar('[data-adicionar-condicao]').onclick = () => {
         const id = crypto.randomUUID();
@@ -5792,10 +5800,11 @@ async function carregarDashboardMestre() {
 }
 
 document.getElementById('btn-gm-novo-turno').addEventListener('click', async evento => {
-    if (!commEhMestre() || !confirm('Repor a Movimentação de todas as fichas, incluindo PDMs?')) return;
+    if (!commEhMestre() || combateArsenalAtivo() || !confirm('Repor a Movimentação de todas as fichas, incluindo PDMs?')) return;
     const botao = evento.currentTarget;
     const status = document.getElementById('gm-novo-turno-status');
     botao.disabled = true;
+    botao.dataset.repondo = 'true';
     try {
         const fichas = await getDocsFromServer(collection(db, 'fichas'));
         let concluidas = 0;
@@ -5807,7 +5816,8 @@ document.getElementById('btn-gm-novo-turno').addEventListener('click', async eve
     } catch (erro) {
         status.textContent = 'Falha ao repor: ' + erro.message;
     } finally {
-        botao.disabled = false;
+        delete botao.dataset.repondo;
+        botao.disabled = combateArsenalAtivo();
     }
 });
 
@@ -8271,8 +8281,8 @@ function renderizarTabelaIniciativa(alvo, estado) {
     const tabela = document.createElement('table');
     tabela.className = 'iniciativa-tabela';
     tabela.setAttribute('aria-label', 'Ordem de iniciativa');
-    tabela.innerHTML = '<thead><tr><th scope="col">Pos.</th><th scope="col">Participante</th>' +
-        '<th scope="col">Iniciativa</th><th scope="col">Movimento</th></tr></thead>';
+    tabela.innerHTML = '<thead><tr><th scope="col" aria-label="Posição">#</th><th scope="col">Participante</th>' +
+        '<th scope="col">Iniciativa</th><th scope="col" aria-label="Movimento">Mov.</th></tr></thead>';
     const corpo = tabela.createTBody();
     const porId = new Map(estado.entradas.map(item => [item.id, item]));
     const inscritos = new Set(estado.entradas.flatMap(item => item.membros));
@@ -8313,17 +8323,30 @@ function renderizarTabelaIniciativa(alvo, estado) {
     alvo.replaceChildren(tabela);
 }
 
-function motivoCentralIniciativa() {
-    return Date.now() - centralVistaEm > validadePresencaMestre
-        ? 'Central do Mestre sem conexão recente. Pedidos pendentes serão processados quando ela voltar.' : '';
+function renderizarAvisoIniciativa() {
+    const pendente = [...pedidosDaFicha.keys()].some(chave => chave.startsWith(fichaAtualId + ':'));
+    const semPresenca = Date.now() - centralVistaEm > validadePresencaMestre;
+    const aviso = campoIniciativaFicha('central');
+    aviso.textContent = !combateArsenalAtivo() ? '' : pendente
+        ? 'Aguardando a Central do Mestre processar seu pedido. Se estiver fechada, peça ao Mestre para abri-la.'
+        : semPresenca ? 'Central do Mestre sem conexão recente. As ações ficam na fila até o Mestre abrir a Central.'
+            : 'O Mestre precisa manter a Central aberta para processar suas ações.';
+    for (const acao of ['entrar', 'andar', 'atrasar', 'esgueirar', 'perceber', 'desempatar']) {
+        if (pedidosDaFicha.has(fichaAtualId + ':' + acao)) campoIniciativaFicha(acao).disabled = true;
+    }
 }
 
-function renderizarAvisoIniciativa() {
-    campoIniciativaFicha('central').textContent = combateArsenalAtivo() ? motivoCentralIniciativa() : '';
+function atualizarSelecaoIniciativa() {
+    const selecionados = [...campoIniciativa('personagens').selectedOptions];
+    const apenas = tipo => selecionados.length > 0 && selecionados.every(item => item.dataset.tipo === tipo);
+    campoIniciativa('inscrever').disabled = !apenas('PDM');
+    campoIniciativa('rolar-jogadores').disabled = !apenas('Jogador');
 }
+campoIniciativa('personagens').addEventListener('change', atualizarSelecaoIniciativa);
 
 function renderizarIniciativa() {
     const ativo = combateArsenalAtivo();
+    if (commEhMestre()) renderizarEtapaCombate();
     painelIniciativa.hidden = !ativo || !commEhMestre();
     const estado = iniciativaMesa;
     const aviso = document.getElementById('iniciativa-aviso-ficha');
@@ -8331,6 +8354,7 @@ function renderizarIniciativa() {
     aviso.hidden = !painelIniciativaFicha.hidden;
     if (painelIniciativaFicha.hidden) {
         aviso.textContent = ativo ? 'Aguardando a ordem de iniciativa…'
+            : combateArsenal?.id ? 'Combate encerrado. Aguarde o Mestre iniciar um novo combate.'
             : 'Fora de combate. Quando o Mestre iniciar o combate, a ordem dos turnos aparecerá aqui.';
         painelIniciativa.hidden = true;
         return;
@@ -8338,15 +8362,27 @@ function renderizarIniciativa() {
     const inscritos = new Set(estado.entradas.flatMap(item => item.membros));
     const lista = campoIniciativa('personagens');
     const selecionados = new Set([...lista.selectedOptions].map(opcao => opcao.value));
-    lista.replaceChildren(...elencoIniciativa.filter(item => !inscritos.has(item.id)).map(item =>
-        new Option(item.nome, item.id, false, selecionados.has(item.id))));
+    lista.replaceChildren(...elencoIniciativa.filter(item => !inscritos.has(item.id)).map(item => {
+        const opcao = new Option(item.nome + ' · ' + item.tipo, item.id, false, selecionados.has(item.id));
+        opcao.dataset.tipo = item.tipo;
+        return opcao;
+    }));
+    atualizarSelecaoIniciativa();
     const porId = new Map(estado.entradas.map(item => [item.id, item]));
     const atuais = estado.fila[0] || [];
     const titulo = estado.rodada ? 'Combate · Rodada ' + estado.rodada : 'Combate · Preparação';
-    campoIniciativa('rodada').textContent = campoIniciativaFicha('rodada').textContent = titulo;
+    campoIniciativaFicha('rodada').textContent = titulo;
+    campoIniciativa('rodada').textContent = atuais.length
+        ? 'Vez de ' + atuais.map(id => porId.get(id).nome).join(' e ')
+        : estado.rodada ? 'Rodada concluída' : 'Ordem de iniciativa';
     if (commEhMestre()) renderizarTabelaIniciativa(campoIniciativa('ordem'), estado);
     renderizarTabelaIniciativa(campoIniciativaFicha('ordem'), estado);
-    renderizarAvisoIniciativa();
+    const aguardando = lista.options.length;
+    campoIniciativa('aviso').textContent = !estado.entradas.length
+        ? 'Role ao menos uma iniciativa para iniciar a rodada.'
+        : aguardando && !estado.fila.length
+            ? 'Aguardando (' + aguardando + ') · Se iniciar agora, só quem já rolou terá vez. Os demais entram ao rolar, conforme a ordem.'
+            : '';
     campoIniciativa('avancar').textContent = estado.fila.length ? 'Avançar a vez'
         : estado.rodada ? 'Próxima rodada' : 'Iniciar rodada';
     campoIniciativa('avancar').disabled = !estado.entradas.length;
@@ -8356,8 +8392,6 @@ function renderizarIniciativa() {
         seletor.replaceChildren(new Option(nome === 'esgueira' ? 'Perigo do ambiente' : 'Escolha quem vai perceber', ''),
             ...elencoIniciativa.map(item => new Option(item.nome, item.id, false, anterior === item.id)));
     }
-    campoIniciativa('inscrever').disabled = !elencoIniciativa.some(item => item.tipo === 'PDM' && !inscritos.has(item.id));
-    campoIniciativa('rolar-jogadores').disabled = !elencoIniciativa.some(item => item.tipo === 'Jogador' && !inscritos.has(item.id));
     campoIniciativa('percepcao').disabled = false;
     campoIniciativa('desempatar').disabled = !estado.empatesPendentes.some(grupo => grupo.some(id => atuais.includes(id)));
 
@@ -8384,6 +8418,7 @@ function renderizarIniciativa() {
     const motivo = motivoAguardarRodada(estado, fichaAtualId) || (movimento === 0 ? 'Sem Movimentação restante para andar.' : '');
     andar.disabled = Boolean(motivo) || !fichaRegrasEditavel();
     campoIniciativaFicha('motivo-andar').textContent = motivo;
+    renderizarAvisoIniciativa();
 }
 
 function registrarIniciativasNoEstado(estado, fichas, grupo, emboscador, surpreendido, dados) {
@@ -8664,7 +8699,7 @@ async function executarIniciativaFicha(acao) {
     };
     pedidosDaFicha.set(chave, pedidoRef.id);
     const retorno = campoIniciativaFicha('retorno');
-    retorno.textContent = 'Pedido enviado. Aguardando a Central do Mestre.';
+    renderizarAvisoIniciativa();
     try {
         await setDoc(pedidoRef, pedido);
         if (commEhMestre()) await processarPedidoIniciativa(combate, pedidoRef);
@@ -8690,7 +8725,11 @@ function publicarMovimentoIniciativa(combateId, id, ficha) {
     const chave = combateId + ':' + id;
     const assinatura = maximo + '/' + gasto;
     if (movimentosPublicados.get(chave) === assinatura) return;
+    const primeiraPublicacao = !movimentosPublicados.has(chave);
     movimentosPublicados.set(chave, assinatura);
+    // Ao reabrir a Central, o saldo já pode estar publicado pela ficha.
+    const publicado = movimentosIniciativa.get(id);
+    if (primeiraPublicacao && publicado && publicado.maximo === maximo && publicado.gasto === gasto) return;
     void setDoc(doc(refElencoArsenal(combateId), 'movimentacao', id), { maximo, gasto }).catch(erro => {
         if (movimentosPublicados.get(chave) === assinatura) movimentosPublicados.delete(chave);
         if (combateArsenal?.id === combateId && combateArsenalAtivo()) console.warn('Movimentação da iniciativa:', erro);
@@ -8725,9 +8764,7 @@ function acompanharPainelIniciativa(combate, autor) {
                     if (pedido.fichaId === fichaAtualId) resultado.textContent = pedido.motivo || 'Ação registrada.';
                 }
             }
-            if ([...pedidosDaFicha.keys()].some(chave => chave.startsWith(fichaAtualId + ':'))) {
-                resultado.textContent = 'Pedido pendente. Aguardando processamento pela Central do Mestre.';
-            }
+            renderizarIniciativa();
         }, erro => {
             campoIniciativaFicha('retorno').textContent = 'Não foi possível acompanhar os pedidos desta ficha.';
             console.warn('Pedidos da ficha:', erro);
@@ -8767,10 +8804,15 @@ function acompanharPainelIniciativa(combate, autor) {
 function iniciarCombateArsenal(autor) {
     pararCombateArsenal = onSnapshot(refCombateArsenal(), snap => {
         if (usuarioAtual !== autor) return;
+        combateCarregado = true;
         const proximo = snap.data() || null;
         const mudou = proximo?.id !== combateArsenal?.id || proximo?.ativo !== combateArsenal?.ativo;
         combateArsenal = proximo;
         if (mudou) {
+            encerramentoPendente = null;
+            erroCombate.textContent = '';
+            campoIniciativa('retorno').textContent = '';
+            campoIniciativa('percepcao-retorno').textContent = '';
             pararCoberturasArsenal?.();
             pararIniciativaMesa?.();
             pararPedidosIniciativa?.();
@@ -8803,7 +8845,43 @@ function iniciarCombateArsenal(autor) {
             }
         }
         renderizarCombateArsenal();
-    }, erro => console.warn('Combate da mesa:', erro));
+    }, erro => {
+        combateCarregado = false;
+        erroCombate.textContent = 'Não foi possível consultar o combate. Recarregue a página. ' + erro.message;
+        renderizarEtapaCombate();
+    });
+}
+
+const botaoIniciarCombate = document.getElementById('gm-combate-iniciar');
+const botaoEncerrarCombate = document.getElementById('gm-combate-encerrar');
+const confirmarFim = document.getElementById('gm-confirmar-fim');
+const cancelarFim = document.getElementById('gm-fim-cancelar');
+const erroCombate = document.getElementById('gm-combate-erro');
+let combateCarregado = false;
+let encerramentoPendente = null;
+let salvandoCombate = '';
+
+function renderizarEtapaCombate() {
+    const ativo = combateArsenalAtivo();
+    const bloqueado = !combateCarregado || Boolean(salvandoCombate);
+    botaoIniciarCombate.disabled = bloqueado || ativo;
+    botaoEncerrarCombate.disabled = bloqueado || !ativo || Boolean(encerramentoPendente);
+    confirmarFim.hidden = !encerramentoPendente;
+    botaoEncerrarCombate.setAttribute('aria-expanded', String(!confirmarFim.hidden));
+
+    const rodada = iniciativaMesa?.rodada || 0;
+    const emTurno = Boolean(iniciativaMesa?.fila.length);
+    const etapa = encerramentoPendente || salvandoCombate === 'encerrar' ? 5
+        : !ativo ? 1 : emTurno ? 4 : iniciativaMesa?.entradas.length ? 3 : 2;
+    document.querySelectorAll('#gm-combate-passos li').forEach((passo, indice) => {
+        if (indice + 1 === etapa) passo.setAttribute('aria-current', 'step');
+        else passo.removeAttribute('aria-current');
+    });
+    const fase = rodada ? 'Rodada ' + rodada + (emTurno ? ' · Em andamento' : ' · Concluída') : 'Preparação';
+    const progresso = { iniciar: 'Iniciando combate…', encerrar: 'Encerrando combate…' };
+    document.getElementById('gm-combate-estado').textContent = progresso[salvandoCombate] || (
+        !combateCarregado ? 'Consultando combate…'
+            : ativo ? fase : combateArsenal?.id ? 'Combate encerrado' : 'Fora de combate');
 }
 
 function renderizarCombateArsenal() {
@@ -8813,13 +8891,11 @@ function renderizarCombateArsenal() {
     atualizarModalArmaMunicao();
     const lista = document.getElementById('gm-coberturas-ativas');
     const ativo = combateArsenalAtivo();
-    for (const botao of document.querySelectorAll('[data-controle-combate]')) {
-        botao.disabled = botao.dataset.controleCombate === 'iniciar' ? ativo : !ativo;
-    }
     if (!commEhMestre()) return;
-    const estado = document.getElementById('gm-combate-estado');
-    estado.textContent = ativo ? 'Combate em andamento' : 'Fora de combate';
-    document.querySelector('[data-estado-combate-iniciativa]').textContent = estado.textContent;
+    document.getElementById('gm-turno-por-rodada').hidden = !ativo;
+    for (const botao of document.querySelectorAll('#btn-gm-novo-turno, [data-novo-turno]')) {
+        botao.disabled = ativo || Boolean(botao.dataset.repondo);
+    }
     lista.replaceChildren(...[...coberturasArsenal].map(([id, efeito]) => {
         const item = document.createElement('li');
         const titulo = document.createElement('strong');
@@ -8835,7 +8911,7 @@ function renderizarCombateArsenal() {
                 controle.disabled = true;
                 try {
                     await updateDoc(refCoberturaArsenal(efeito.combateId, id), { encerrada: true, motivo });
-                } catch (erro) { estado.textContent = erro.message; }
+                } catch (erro) { erroCombate.textContent = erro.message; }
                 finally { controle.disabled = false; }
             };
             return controle;
@@ -8847,12 +8923,18 @@ function renderizarCombateArsenal() {
     }));
 }
 
-async function mudarCombateArsenal(ativo, botao) {
-    if (!commEhMestre() || (ativo === combateArsenalAtivo())) return;
-    if (!ativo && !confirm('Encerrar o combate e limpar as coberturas ativas?')) return;
-    botao.disabled = true;
-    const estado = document.getElementById('gm-combate-estado');
+async function mudarCombateArsenal(ativo) {
+    if (salvandoCombate || !combateCarregado) return;
+    const esperado = encerramentoPendente;
+    encerramentoPendente = null;
+    erroCombate.textContent = '';
     try {
+        if (!commEhMestre()) throw new Error('Apenas o Mestre pode alterar o combate.');
+        if (ativo === combateArsenalAtivo() || (!ativo && esperado !== combateArsenal.id)) {
+            throw new Error('O combate mudou. Confira a situação atual.');
+        }
+        salvandoCombate = ativo ? 'iniciar' : 'encerrar';
+        renderizarEtapaCombate();
         if (ativo) {
             const fichas = await getDocsFromServer(collection(db, 'fichas'));
             const elenco = fichas.docs.map(item => ({ id: item.id, nome: String(item.data().nome || 'Personagem').slice(0, 100),
@@ -8865,16 +8947,18 @@ async function mudarCombateArsenal(ativo, botao) {
                 tx.set(refCombateArsenal(), { ativo, id });
             });
         } else {
-            const esperado = combateArsenal.id;
             await runTransaction(db, async tx => {
                 const combate = (await tx.get(refCombateArsenal())).data();
                 if (combate?.id !== esperado || !combate.ativo) throw new Error('O combate ativo mudou.');
                 tx.update(refCombateArsenal(), { ativo });
             });
         }
-    } catch (erro) { estado.textContent = erro.message; }
-    finally {
-        botao.disabled = ativo === combateArsenalAtivo();
+    } catch (erro) {
+        const motivo = erro.code === 'permission-denied' ? 'Acesso negado. Confira a conta do Mestre.' : erro.message;
+        erroCombate.textContent = (ativo ? 'Não foi possível iniciar' : 'Não foi possível encerrar') + ' o combate. ' + motivo;
+    } finally {
+        salvandoCombate = '';
+        renderizarEtapaCombate();
     }
 }
 
@@ -9939,9 +10023,19 @@ document.getElementById('arma-modal-familia').addEventListener('change', () => {
 });
 document.getElementById('arma-modal-modelo').addEventListener('change', sugerirModeloArsenal);
 document.getElementById('arma-modal-usa-municao')?.addEventListener('change', () => { atualizarModalArmaTipo(); atualizarModalArmaMunicao(); });
-for (const botao of document.querySelectorAll('[data-controle-combate]')) {
-    botao.onclick = evento => mudarCombateArsenal(botao.dataset.controleCombate === 'iniciar', evento.currentTarget);
-}
+botaoIniciarCombate.onclick = () => mudarCombateArsenal(true);
+botaoEncerrarCombate.onclick = () => {
+    encerramentoPendente = combateArsenal.id;
+    erroCombate.textContent = '';
+    renderizarEtapaCombate();
+    cancelarFim.focus();
+};
+cancelarFim.onclick = () => {
+    encerramentoPendente = null;
+    renderizarEtapaCombate();
+    botaoEncerrarCombate.focus();
+};
+document.getElementById('gm-fim-confirmar').onclick = () => mudarCombateArsenal(false);
 document.getElementById('arma-modal-municao-menos')?.addEventListener('click', () => ajustarMunicaoNoModal(-1));
 document.getElementById('arma-modal-municao-mais')?.addEventListener('click', () => ajustarMunicaoNoModal(1));
 document.getElementById('arma-modal-municao')?.addEventListener('input', atualizarModalArmaMunicao);

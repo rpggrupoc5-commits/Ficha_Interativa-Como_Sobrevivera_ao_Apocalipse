@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "codex/iniciativa-rodadas-surpresa": false
+      "codex/iniciativa-rodadas-surpresa": false,
+      "codex/corrigir-iniciativa-encerramento-181": false
     }
   }
 }
