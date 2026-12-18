@@ -2365,6 +2365,33 @@
         @media (max-width: 399px) {
             #modal-item .item-editor-mover { grid-template-columns: minmax(0, 1fr); }
         }
+        #gm-combate-passos { display: flex; flex-wrap: wrap; gap: .4rem 1.35rem; list-style: decimal inside; color: #dacfb9; }
+        #gm-combate-passos [aria-current], #gm-combate-estado, #gm-iniciativa h3, #gm-personagens:focus { color: #ffdf9a; font-weight: bold; }
+        #gm-combate-erro, #gm-aviso-rodada, #ficha-iniciativa [data-iniciativa="central"] { color: #ffda91; }
+        #gm-combate-erro:not(:empty), #ficha-iniciativa :is([data-iniciativa="central"], [data-iniciativa="retorno"]):not(:empty) {
+            padding: .55rem; border-left: 3px solid #dfa74d; background: #302717; overflow-wrap: anywhere;
+        }
+        .gm-combate-barra, .gm-combate-colunas { display: grid; align-items: start; gap: .8rem; margin-block: .6rem; }
+        .gm-combate-barra { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+        .gm-combate-rolagens { display: grid; gap: .4rem; min-width: 0; }
+        #gm-painel-iniciativa .reposicoes-acoes { margin: 0; justify-content: flex-start; }
+        #gm-painel-iniciativa button:disabled, #dashboard-mestre :is([data-novo-turno], #btn-gm-novo-turno):disabled { opacity: .55; cursor: not-allowed; }
+        #gm-painel-iniciativa button { white-space: normal; min-height: 2.75rem; }
+        #gm-painel-iniciativa select { max-width: 100%; }
+        #gm-ajuda-selecao, #gm-aviso-rodada { font-size: .95rem; line-height: 1.4; }
+        #gm-aviso-rodada { margin-block: .6rem; }
+        #gm-personagens { width: 100%; height: auto; }
+        #gm-iniciativa details { border-top: 1px solid #67583f; padding-top: .5rem; }
+        #gm-iniciativa summary { cursor: pointer; }
+        @media (min-width: 960px) { .gm-combate-colunas { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.4rem; } }
+        @media (max-width: 700px) { .gm-combate-barra, .gm-combate-colunas { grid-template-columns: minmax(0, 1fr); } }
+        @media (max-width: 700px) {
+            #gm-combate-passos { display: block; }
+            :is(#gm-iniciativa, #ficha-iniciativa) .iniciativa-tabela th { font-size: .86em; }
+            :is(#gm-iniciativa, #ficha-iniciativa) .iniciativa-tabela th:first-child { width: 2rem; }
+            :is(#gm-iniciativa, #ficha-iniciativa) .iniciativa-tabela th:nth-child(2) { width: 39%; }
+            :is(#gm-iniciativa, #ficha-iniciativa) .iniciativa-tabela th:last-child { width: 18%; }
+        }
         #gm-iniciativa[hidden], #ficha-iniciativa[hidden] { display: none; }
         #gm-iniciativa :is(select, input[type="number"]),
         #ficha-iniciativa :is(select, input[type="number"]) {
@@ -2528,6 +2555,70 @@
                     <span id="contador-pdms" class="bg-black/10 px-3 py-1 rounded border border-[#3a2517]">PDMs: —</span>
                     <span id="contador-contas" class="bg-black/10 px-3 py-1 rounded border border-[#3a2517]">Contas: —</span>
                 </div>
+                    <details class="reposicoes-mesa" id="gm-painel-iniciativa" open>
+                        <summary><i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>Combate da mesa · Iniciativa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
+                        <div class="reposicoes-corpo">
+                            <ol id="gm-combate-passos" aria-label="Etapas do combate">
+                                <li aria-current="step">Iniciar combate</li>
+                                <li>Rolar iniciativas</li>
+                                <li>Iniciar rodada</li>
+                                <li>Avançar a vez</li>
+                                <li>Encerrar combate</li>
+                            </ol>
+                            <div class="gm-combate-barra">
+                                <strong id="gm-combate-estado" role="status">Consultando combate…</strong>
+                                <div class="reposicoes-acoes">
+                                    <button id="gm-combate-iniciar" type="button" class="btn-verde" disabled>Iniciar combate</button>
+                                    <button id="gm-combate-encerrar" type="button" class="btn-perigo" aria-controls="gm-confirmar-fim" aria-expanded="false" disabled>Encerrar combate</button>
+                                </div>
+                            </div>
+                            <div id="gm-confirmar-fim" class="reposicoes-confirmacao" role="group" aria-label="Confirmar encerramento" hidden>
+                                <p>Encerrar o combate e limpar as coberturas ativas?</p>
+                                <div class="reposicoes-acoes">
+                                    <button id="gm-fim-cancelar" type="button" class="btn-metal">Cancelar</button>
+                                    <button id="gm-fim-confirmar" type="button" class="btn-perigo">Confirmar encerramento</button>
+                                </div>
+                            </div>
+                            <p id="gm-combate-erro" role="alert"></p>
+                            <div id="gm-iniciativa" hidden>
+                                <div class="gm-combate-colunas">
+                                    <div>
+                                        <h3 data-iniciativa="rodada"></h3>
+                                        <div data-iniciativa="ordem"></div>
+                                        <p data-iniciativa="aviso" id="gm-aviso-rodada"></p>
+                                        <div class="reposicoes-acoes">
+                                            <button type="button" data-iniciativa="desempatar" class="btn-metal">Desempatar a vez</button>
+                                            <button type="button" data-iniciativa="avancar" aria-describedby="gm-aviso-rodada" class="btn-verde">Iniciar rodada</button>
+                                        </div>
+                                    </div>
+                                    <div class="gm-combate-rolagens">
+                                        <label for="gm-personagens">Personagens</label>
+                                        <p id="gm-ajuda-selecao">Selecione apenas PDMs para “Rolar PDMs” ou apenas jogadores para “Rolar pelos jogadores”. Para selecionar vários, use Ctrl ou ⌘ ao clicar.</p>
+                                        <select id="gm-personagens" multiple size="3" data-iniciativa="personagens" aria-describedby="gm-ajuda-selecao"></select>
+                                        <label><input type="checkbox" data-iniciativa="agrupar"> Rolar uma vez para o grupo de PDMs iguais</label>
+                                        <label>Surpresa <select data-iniciativa="surpresa"><option value="">Sem surpresa</option><option value="emboscador">Preparou a emboscada</option><option value="surpreendido">Surpreendido</option></select></label>
+                                        <div class="reposicoes-acoes">
+                                            <button type="button" data-iniciativa="inscrever" class="btn-verde">Rolar PDMs</button>
+                                            <button type="button" data-iniciativa="rolar-jogadores" class="btn-metal">Rolar pelos jogadores</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p data-iniciativa="retorno" role="status"></p>
+                                <details>
+                                    <summary>Percepção e emboscada</summary>
+                                    <p>Depois de preparar o teste, avise o jogador qual rolagem fazer na aba Iniciativa.</p>
+                                    <div class="grid grid-cols-1 gap-2 my-2">
+                                        <label>Quem tenta perceber (Percepção + D20) <select data-iniciativa="observador"></select></label>
+                                        <label>Quem está escondido (Destreza + D20) <select data-iniciativa="esgueira"></select></label>
+                                        <label>Dificuldade para perigo do ambiente <input type="number" data-iniciativa="dificuldade"></label>
+                                        <button type="button" data-iniciativa="percepcao" class="btn-verde">Preparar teste de Percepção</button>
+                                        <p data-iniciativa="percepcao-retorno" role="status"></p>
+                                    </div>
+                                </details>
+                            </div>
+                            <ul class="reposicoes-lista" id="gm-coberturas-ativas"></ul>
+                        </div>
+                    </details>
                     <div class="gm-overview-grid">
                         <button type="button" class="gm-overview-link" data-gm-open="comunicacao" aria-controls="gm-painel-comunicacao"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span><strong>Comunicação</strong><small>Canal geral e conversas privadas</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="trilhas" aria-controls="gm-painel-trilhas"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span><strong>Compartilhamentos de mídia.</strong><small>Áudios, vídeos, imagens, textos e playlists</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
@@ -2806,52 +2897,8 @@
                     </div>
                     <p id="edicao-fichas-lote-status" class="mt-2 text-sm" role="status"></p>
                 </section>
+                <p id="gm-turno-por-rodada" hidden>Durante o combate, a Movimentação é reposta no início de cada rodada.</p>
                 <p id="gm-novo-turno-status" role="status"></p>
-                <details class="reposicoes-mesa" id="gm-painel-iniciativa">
-                    <summary><i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>Iniciativa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
-                    <div class="reposicoes-corpo">
-                        <p data-estado-combate-iniciativa role="status">Fora de combate</p>
-                        <div class="reposicoes-acoes">
-                            <button data-controle-combate="iniciar" type="button" class="btn-verde">Iniciar combate</button>
-                            <button data-controle-combate="encerrar" type="button" class="btn-perigo" disabled>Encerrar combate</button>
-                        </div>
-                        <div id="gm-iniciativa" class="grid gap-2 my-3" hidden>
-                            <h3 data-iniciativa="rodada"></h3>
-                            <div data-iniciativa="ordem"></div>
-                            <label>Personagens <select multiple data-iniciativa="personagens" class="w-full"></select></label>
-                            <label><input type="checkbox" data-iniciativa="agrupar"> Rolar uma vez para o grupo de PDMs iguais</label>
-                            <label>Surpresa <select data-iniciativa="surpresa"><option value="">Sem surpresa</option><option value="emboscador">Preparou a emboscada</option><option value="surpreendido">Surpreendido</option></select></label>
-                            <div class="reposicoes-acoes">
-                                <button type="button" data-iniciativa="inscrever" class="btn-verde">Rolar PDMs</button>
-                                <button type="button" data-iniciativa="rolar-jogadores" class="btn-metal">Rolar pelos jogadores</button>
-                                <button type="button" data-iniciativa="desempatar" class="btn-metal">Desempatar a vez</button>
-                                <button type="button" data-iniciativa="avancar" class="btn-verde">Iniciar rodada</button>
-                            </div>
-                            <p data-iniciativa="retorno" role="status"></p>
-                            <details>
-                                <summary>Percepção e emboscada</summary>
-                                <div class="grid grid-cols-1 gap-2 my-2">
-                                    <label>Quem tenta perceber (Percepção + D20) <select data-iniciativa="observador"></select></label>
-                                    <label>Quem está escondido (Destreza + D20) <select data-iniciativa="esgueira"></select></label>
-                                    <label>Dificuldade para perigo do ambiente <input type="number" data-iniciativa="dificuldade"></label>
-                                    <button type="button" data-iniciativa="percepcao" class="btn-verde">Preparar teste de Percepção</button>
-                                    <p data-iniciativa="percepcao-retorno" role="status"></p>
-                                </div>
-                            </details>
-                        </div>
-                    </div>
-                </details>
-                <details class="reposicoes-mesa" id="gm-combate-arsenal">
-                    <summary><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Combate da mesa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
-                    <div class="reposicoes-corpo">
-                        <p id="gm-combate-estado" role="status"></p>
-                        <div class="reposicoes-acoes">
-                            <button id="gm-combate-iniciar" data-controle-combate="iniciar" type="button" class="btn-verde">Iniciar combate</button>
-                            <button id="gm-combate-encerrar" data-controle-combate="encerrar" type="button" class="btn-perigo" disabled>Encerrar combate</button>
-                        </div>
-                        <ul class="reposicoes-lista" id="gm-coberturas-ativas"></ul>
-                    </div>
-                </details>
                 <details class="reposicoes-mesa" id="reposicoes-mestre" hidden>
                     <summary><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i><span>Reposições de movimento da mesa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
                     <div class="reposicoes-corpo">
@@ -3575,6 +3622,7 @@
                                     <div data-iniciativa="ordem"></div>
                                     <strong data-iniciativa="posicao"></strong>
                                     <p data-iniciativa="central" role="status"></p>
+                                    <p data-iniciativa="retorno" role="status"></p>
                                     <button type="button" data-iniciativa="entrar" class="btn-verde">Rolar minha iniciativa</button>
                                     <button type="button" data-iniciativa="desempatar" class="btn-verde" hidden>Rolar meu desempate</button>
                                     <label>Quadrados <input data-iniciativa="quadrados" type="number" min="1" step="1" value="1"></label>
@@ -3582,9 +3630,9 @@
                                     <small data-iniciativa="motivo-andar"></small>
                                     <select data-iniciativa="destino" aria-label="Depois de qual personagem"></select>
                                     <button type="button" data-iniciativa="atrasar" class="btn-metal">Atrasar a vez</button>
+                                    <p id="aviso-testes-mestre">Só role para se esgueirar ou testar Percepção quando o Mestre pedir. A solicitação é privada e não aparece aqui. Sem um pedido ativo, a Central recusa a rolagem.</p>
                                     <button type="button" data-iniciativa="esgueirar" class="btn-metal">Rolar para se esgueirar quando solicitado</button>
                                     <button type="button" data-iniciativa="perceber" class="btn-metal">Rolar Percepção solicitada pelo Mestre</button>
-                                    <p data-iniciativa="retorno" role="status"></p>
                                 </section>
                             </div>
                         </section>
@@ -3929,7 +3977,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=aba-iniciativa-1"
+    <script type="module" src="script.js?v=combate-mesa-2"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
