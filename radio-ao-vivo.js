@@ -1,4 +1,4 @@
-import { acompanharAudio } from './sessao-radio.js';
+import { acompanharAudio } from './sessao-radio.js?v=2';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=batidas';
 
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
@@ -69,7 +69,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         permitido: () => Boolean(estacao),
         aoBloquear() {
             bloqueado = true;
-            mostrar('Toque para retomar a emissora.', 'Retomar áudio');
+            mostrar('O navegador interrompeu o som em segundo plano. Toque para retomar a emissora.', 'Retomar áudio');
         },
         fundo(oculto) {
             // Em segundo plano, deixe o som com o player nativo, sem depender do AudioContext.

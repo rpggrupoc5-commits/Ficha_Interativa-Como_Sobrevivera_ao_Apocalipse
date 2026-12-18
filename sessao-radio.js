@@ -20,9 +20,26 @@ function controles(canal) {
 export function acompanharAudio(audio, { titulo, permitido, aoBloquear, fundo }) {
     let pausado = false;
     let retomar = false;
+    let tentativa, posicao = 0, emFundo = false;
+    // A sessão é exclusiva da fonte atual. Nunca restaure a posição em outra faixa.
+    function guardar() {
+        if (Number.isFinite(audio.duration) && audio.currentTime > 0 && !audio.ended) posicao = audio.currentTime;
+    }
+    function restaurar() {
+        if (posicao > 0 && audio.currentTime === 0 && Number.isFinite(audio.duration) && posicao < audio.duration) {
+            audio.currentTime = posicao;
+        }
+    }
+    audio.addEventListener('timeupdate', () => {
+        if (!audio.paused && permitido()) guardar();
+    });
+    audio.addEventListener('loadedmetadata', () => {
+        if (retomar && permitido()) restaurar();
+    });
     const canal = {
         audio, titulo, fundo,
         pausar() {
+            clearTimeout(tentativa);
             pausado = true;
             retomar = false;
             audio.pause();
@@ -31,36 +48,55 @@ export function acompanharAudio(audio, { titulo, permitido, aoBloquear, fundo })
         async tocar() {
             if (!permitido() || audio.ended || !audio.paused) return;
             pausado = false;
+            restaurar();
             try { await audio.play(); }
             catch (erro) {
-                if (erro.name !== 'AbortError' && permitido()) aoBloquear();
+                if (permitido() && !pausado && audio.paused) aoBloquear();
             }
         },
         ocultar() {
+            emFundo = true;
+            guardar();
             retomar = retomar || (!pausado && !audio.paused && permitido());
             fundo?.(true);
         },
         voltar() {
+            emFundo = false;
+            clearTimeout(tentativa);
             fundo?.(false);
-            if (retomar && !pausado) void canal.tocar();
-            retomar = false;
+            if (retomar && !pausado && permitido()) {
+                restaurar();
+                if (audio.paused) void canal.tocar();
+                else retomar = false;
+            }
         }
     };
     function liberar() {
-        pausado = retomar = false;
+        clearTimeout(tentativa);
+        posicao = 0;
+        emFundo = pausado = retomar = false;
         ativos.delete(canal);
         if (canal === principal) controles([...ativos].reverse().find(c => !c.audio.paused));
     }
     audio.addEventListener('playing', () => {
         if (!permitido() || audio.paused) return;
         pausado = false;
+        retomar = false;
         ativos.add(canal);
         controles(canal);
         if (document.hidden) canal.ocultar();
     });
     audio.addEventListener('pause', () => {
         if (!ativos.has(canal) || !audio.paused) return;
-        if (document.hidden && !pausado) retomar = true;
+        if ((document.hidden || emFundo) && !pausado && permitido() && !audio.ended) {
+            guardar();
+            retomar = true;
+            clearTimeout(tentativa);
+            // Uma tentativa imediata para interrupção transitória. Sem insistir se o sistema bloquear.
+            tentativa = setTimeout(() => {
+                if (retomar && !pausado && audio.paused && permitido()) void canal.tocar();
+            }, 250);
+        }
         if (principal === canal && sessao) sessao.playbackState = 'paused';
     });
     audio.addEventListener('ended', liberar);
@@ -79,3 +115,6 @@ window.addEventListener('pageshow', visibilidade);
 window.addEventListener('pagehide', () => {
     for (const canal of ativos) canal.ocultar();
 });
+
+window.addEventListener('focus', visibilidade);
+document.addEventListener('freeze', () => { for (const canal of ativos) canal.ocultar(); });

@@ -32,7 +32,7 @@ export function criarAlertaRadio(audio, aoParar = () => {}, volume = 0.85) {
 }
 
 // O aviso contém apenas o identificador da solicitação e, depois da resposta, a conta.
-export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, lancar }) {
+export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, lancar, reservas }) {
     const caixa = document.createElement('dialog');
     caixa.id = 'teste-emboscada';
     caixa.setAttribute('aria-labelledby', 'titulo-teste-mesa');
@@ -68,7 +68,17 @@ export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, la
         } catch {}
         alerta.iniciar(ate);
     }
+    let confirmado;
     const minimizados = new Set();
+    for (const [acao, botao] of Object.entries(reservas)) {
+        botao.onclick = () => {
+            const item = avisos[acao];
+            if (!item || item.resultado || naFila(acao) || animacao || caixa.open || !mesa.classList.contains('hidden')) return;
+            atual = { acao, id: item.id };
+            rolar.disabled = false;
+            void lancarTeste();
+        };
+    }
 
     function visto(id, tipo) {
         try { return vistos.has(id) || localStorage.getItem('teste-lido-' + chave + tipo) === id; }
@@ -76,13 +86,18 @@ export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, la
     }
 
     function mostrar() {
+        for (const [acao, botao] of Object.entries(reservas)) {
+            const item = avisos[acao];
+            botao.disabled = !item || Boolean(item.resultado || naFila(acao) || animacao);
+        }
         if (animacao) {
             const teste = avisos[atual.acao];
             if (teste?.id === atual.id && animacao.ativa()) {
                 if (!teste.resultado) return;
                 animacao.confirmar({ expressao: teste.resultado,
                     contaTeste: teste.resultado.replace(/^Percepção: 1d20 (SUCESSO|FALHA) · /, '') });
-                marcarLido(atual);
+                // Recarregar durante o lançamento deve recuperar o resultado ainda não dispensado.
+                confirmado = atual;
             } else {
                 animacao.cancelar();
                 minimizados.add(atual.id);
@@ -90,10 +105,14 @@ export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, la
             animacao = null;
         }
         if (!mesa.classList.contains('hidden') && !caixa.open) return;
+        if (confirmado) {
+            marcarLido(confirmado);
+            confirmado = null;
+        }
         const acao = Object.keys(nomes).find(tipo => {
             const teste = avisos[tipo];
             if (!teste || visto(teste.id, tipo)) return false;
-            return teste.resultado || !naFila(tipo) || !minimizados.has(teste.id);
+            return teste.resultado || !minimizados.has(teste.id);
         });
         if (!acao) {
             if (atual) alerta.parar();
@@ -109,17 +128,18 @@ export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, la
         atual = { acao, id: teste.id };
         const pronto = Boolean(teste.resultado);
         const esperando = naFila(acao);
-        titulo.textContent = nomes[acao];
+        titulo.textContent = teste.resultado?.startsWith('Percepção: 1d20 ')
+            ? (teste.resultado.includes('SUCESSO') ? 'Você percebeu' : 'Você não percebeu') : nomes[acao];
         icone.hidden = pronto || esperando;
-        texto.textContent = teste.resultado || erro || (esperando
+        texto.textContent = teste.resultado?.replace(/^Percepção: 1d20 (SUCESSO|FALHA) · /, '') || erro || (esperando
             ? 'Pedido na fila. Aguardando a Central do Mestre. Não precisa rolar novamente.'
             : 'O Mestre solicitou um teste de ' + nomes[acao] + '.');
         texto.classList.toggle('resultado-teste', pronto);
         rolar.hidden = pronto;
         rolar.disabled = esperando;
         rolar.textContent = esperando ? 'Aguardando o Mestre' : 'Rolar ' + nomes[acao];
-        fechar.hidden = !pronto && !esperando;
-        fechar.textContent = pronto ? 'Fechar' : 'Aguardar na ficha';
+        fechar.hidden = false;
+        fechar.textContent = pronto ? 'Fechar' : esperando ? 'Aguardar na ficha' : 'Rolar depois na Iniciativa';
         if (!caixa.open) caixa.showModal();
         if (pronto || esperando) alerta.parar();
         else avisar(teste.id);
@@ -133,11 +153,12 @@ export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, la
         if (!atual || fechar.hidden) return;
         if (avisos[atual.acao]?.resultado) {
             marcarLido(atual);
-        } else minimizados.add(atual.id);
+        } else { minimizados.add(atual.id); alerta.parar(); }
         caixa.close();
         mostrar();
     };
-    rolar.onclick = async () => {
+    rolar.onclick = lancarTeste;
+    async function lancarTeste() {
         if (rolar.disabled || !atual) return;
         const { acao, id } = atual;
         erro = '';
@@ -146,6 +167,7 @@ export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, la
             sessionStorage.setItem('alerta-teste-' + chave + acao, JSON.stringify({ id, ate: 0 }));
         } catch {}
         rolar.disabled = true;
+        reservas[acao].disabled = true;
         try {
             await enviar(acao, id, valor => {
                 caixa.close();
@@ -155,10 +177,11 @@ export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, la
             if (atual?.id !== id) return;
             animacao?.cancelar();
             animacao = null;
+            minimizados.delete(id);
             erro = 'Não foi possível enviar. ' + e.message;
             mostrar();
         }
-    };
+    }
     new MutationObserver(mostrar).observe(mesa, { attributes: true, attributeFilter: ['class'] });
     return {
         atualizar(combate, ficha) {
@@ -167,7 +190,7 @@ export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, la
                 cancelar?.();
                 alerta.parar();
                 animacao?.cancelar();
-                animacao = atual = null;
+                confirmado = animacao = atual = null;
                 caixa.close();
                 chave = nova;
                 avisos = {};
@@ -184,6 +207,7 @@ export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, la
             if (atual?.acao === acao) {
                 animacao?.cancelar();
                 animacao = null;
+                minimizados.delete(atual.id);
                 erro = motivo;
                 mostrar();
             }

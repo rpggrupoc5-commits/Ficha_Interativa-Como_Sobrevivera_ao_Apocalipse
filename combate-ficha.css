@@ -1,0 +1,72 @@
+#resumo-combate:not([hidden]) {
+    position:sticky; top:0; z-index:48; display:grid; grid-template-columns:1.25fr 1fr 1fr;
+    padding:.45rem .35rem; background:#171d13; border:1px solid #b99859; border-radius:.6rem;
+    color:#dfbd7e; box-shadow:0 4px 12px #0007; text-align:center; font-size:.9rem; line-height:1.18;
+}
+#resumo-combate span + span { border-left:1px solid #85704b; }
+#resumo-combate strong { display:block; color:#fff3d2; font-size:1.06rem; overflow-wrap:anywhere; }
+#ficha-iniciativa:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); gap:.55rem }
+#ficha-iniciativa :is(p,small):empty, #acoes-combate [hidden], .arma-ataque [hidden], #gm-historico-testes[hidden] {display:none!important}
+#ficha-iniciativa [data-iniciativa="rodada"] { color:#ffe19d; font-size:1.15rem; font-weight:bold; }
+#ficha-iniciativa [data-iniciativa="quadrados"] { width:5rem }
+#ficha-iniciativa label:has([data-iniciativa="quadrados"]) {display:flex; justify-content:space-between; align-items:center}
+#acoes-combate,.ordem-combate,.testes-reserva {border-top:1px solid #806b46; padding-top:.65rem; min-width:0}
+#acoes-combate h3 {font-size:1.15rem; color:#eed394; font-weight:bold; margin-bottom:.4rem}
+#arma-combate {width:100%;margin-bottom:.5rem}
+#ataque-combate .arma-ataque-acoes,.testes-reserva {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.45rem}
+#ataque-combate .arma-ataque-acoes button {width:100%;margin:0;white-space:normal;min-height:2.7rem}
+#ataque-combate :is([data-ataque-novo-turno],[data-ataque-bloqueio]) {display:none}
+#ataque-combate .arma-ataque {color:#fff1c9; min-width:0}
+#ataque-combate .arma-ataque-informacoes {background:#1b1d14;color:#fff1c9}
+#defesas-combate {display:grid;gap:.45rem;margin-top:.75rem;min-width:0}
+#defesas-combate .painel-teste-ficha {margin:0;min-width:0}
+#defesas-combate .esquiva-controles {display:flex;flex-wrap:wrap}
+#defesas-combate :is(input,select) {min-width:0}
+#defesas-combate #esquiva {color:inherit;background:transparent}
+#defesas-combate .painel-teste-ficha > summary {cursor:pointer}
+#ficha-iniciativa button:disabled,.arma-ataque button:disabled,#btn-novo-turno-ficha:disabled {opacity:.59;filter:grayscale(.9);cursor:not-allowed;box-shadow:none}
+[data-ataque-motivo]:not(:empty),[data-ataque-bloqueio]:not(:empty),#novo-turno-ficha-status:not(:empty) {
+    padding:.45rem .6rem; border-left:3px solid #e4ad57; background:#302617; color:#ffe0a5; font-size:.97rem;
+}
+.testes-reserva small {grid-column:1/-1}
+#rolagem-status-animacao {max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#rolagem-status-animacao.resultado-percepcao {font-size:clamp(1.15rem,5.4vw,2rem)}
+@media(max-width:700px){
+    :is(#gm-iniciativa,#ficha-iniciativa) .iniciativa-tabela th:nth-child(2){width:30%}
+    :is(#gm-iniciativa,#ficha-iniciativa) .iniciativa-tabela th:last-child{width:35%;font-size:.78rem}
+    #acoes-combate .arma-ataque-acoes {grid-template-columns:1fr 1fr}
+}
+.ajuda-pino {position:fixed;z-index:56;display:grid;place-items:center;width:19px;height:19px;padding:0;border:1px solid #ad915d;
+    border-radius:50%;background:#252519;color:#ffdb8c;font:11px/1 sans-serif;cursor:help;box-shadow:0 1px 2px #0006}
+.ajuda-pino[aria-expanded=true],.ajuda-pino:focus-visible {background:#ffe4a0;color:#221a0e;outline:2px solid #fff}
+#ajuda-curta {position:fixed;inset:auto;margin:0;z-index:99999;max-width:min(18rem,92vw);padding:.7rem .9rem;
+    background:#211e14;color:#fff2ce;border:1px solid #daaf66;border-radius:.55rem;box-shadow:0 .4rem 1.2rem #0009;
+    font-size:1rem;line-height:1.35;overflow-wrap:anywhere}
+#ajuda-curta strong {display:block;color:#ffcf77}
+
+#acoes-combate,#ficha-iniciativa :is(button,select,input) {scroll-margin-block:75px 160px}
+#defesas-combate [data-valor-id="esquiva"] {min-width:6rem;white-space:nowrap;overflow-wrap:normal}
+#defesas-combate .esquiva-percentual {min-width:4.5rem}
+#defesas-combate .esquiva-controles {justify-content:space-between}
+#defesas-combate [data-defesa-alvo] {width:100%}
+#defesas-combate label {flex-wrap:wrap}
+#defesas-combate :is([data-defesa-testar],[data-defesa-descontar]) {width:100%}
+#ficha-iniciativa #defesas-combate .esquiva-ajuda {margin:0}
+#ficha-iniciativa #defesas-combate .esquiva-ajuda-balao {color:#231c14}
+
+body .ajuda-pino,body dialog .ajuda-pino {
+    position:fixed; z-index:10004; min-height:0; min-width:0; width:19px; height:19px;
+    padding:0; margin:0; border-radius:50%; color:#ffe2a7; font:11px/1 sans-serif;
+}
+body .ajuda-pino[aria-expanded=true] {color:#231e15}
+#teste-emboscada .ajuda-pino {display:grid;width:19px;min-height:0;margin:0;padding:0}
+#teste-emboscada #ajuda-curta {text-align:left}
+#ficha-iniciativa .ordem-combate summary {cursor:pointer}
+#defesas-combate #esquiva {width:3.2rem!important;flex-basis:3.2rem!important}
+#defesas-combate .esquiva-percentual {min-width:5.2rem}
+
+dialog[open] button.ajuda-pino {
+    display:grid!important; min-width:19px!important; max-width:19px!important;
+    min-height:19px!important; max-height:19px!important; border-radius:50%!important;
+    padding:0!important; margin:0!important; font-size:11px!important;
+}

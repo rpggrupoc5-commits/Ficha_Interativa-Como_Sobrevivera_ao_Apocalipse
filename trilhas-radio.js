@@ -1,5 +1,5 @@
-import { acompanharAudio } from './sessao-radio.js';
-import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-fundo-1';
+import { acompanharAudio } from './sessao-radio.js?v=2';
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-fundo-2';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=batidas';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
@@ -342,7 +342,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
         aoBloquear() {
             liberarReproducao.hidden = false;
             liberarReproducao.textContent = 'Retomar áudio';
-            status.textContent = 'O aparelho suspendeu o áudio. Toque para continuar.';
+            status.textContent = 'O navegador interrompeu o áudio em segundo plano. Toque para continuar a faixa.';
         }
     });
 
