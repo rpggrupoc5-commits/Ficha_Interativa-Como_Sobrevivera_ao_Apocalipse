@@ -595,6 +595,13 @@ service cloud.firestore {
         allow read: if mestre() || (logado() && participanteDaMesa());
         allow create, update: if (mestre() || edicaoLiberada(fichaId)) && publicacaoValida();
       }
+      match /avisosTeste/{fichaId} {
+        allow get: if mestre() || (logado() && edicaoLiberada(fichaId));
+        allow write: if mestre();
+      }
+      match /resultadosTeste/{id} {
+        allow read, write: if mestre();
+      }
       match /testesFurtividade/{fichaId} {
         allow read, write: if mestre();
       }

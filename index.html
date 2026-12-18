@@ -2365,6 +2365,23 @@
         @media (max-width: 399px) {
             #modal-item .item-editor-mover { grid-template-columns: minmax(0, 1fr); }
         }
+        #teste-emboscada {
+            margin: auto; width: min(92vw, 25rem); max-height: 90dvh; overflow: auto;
+            padding: 1.3rem; border: 1px solid #aa8c57; border-radius: .7rem;
+            background: #171a13; color: #f6ecd3; text-align: center;
+        }
+        #teste-emboscada::backdrop { background: #080904bf; }
+        #teste-emboscada h2 { font-size: 1.5rem; font-weight: bold; color: #ffda91; }
+        #teste-emboscada button { margin-top: 1rem; padding: .7rem; width: 100%; border-radius: .4rem; }
+        #teste-emboscada button[hidden] { display: none; }
+        .dado-teste { margin: 1rem auto; display: grid; place-items: center; font-size: 1.5rem;
+            font-weight: bold; width: 6rem; height: 6rem; background: #435936;
+            clip-path: polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%); }
+        .resultado-teste, #gm-resultados-testes { color: #ffdf9a; font-size: 1.15rem; font-weight: bold; overflow-wrap: anywhere; }
+        @media (prefers-reduced-motion: no-preference) {
+            .dado-teste.girando { animation: girar-teste .45s linear infinite; }
+            @keyframes girar-teste { to { transform: rotate(360deg); } }
+        }
         #gm-combate-passos { display: flex; flex-wrap: wrap; gap: .4rem 1.35rem; list-style: decimal inside; color: #dacfb9; }
         #gm-combate-passos [aria-current], #gm-combate-estado, #gm-iniciativa h3, #gm-personagens:focus { color: #ffdf9a; font-weight: bold; }
         #gm-combate-erro, #gm-aviso-rodada, #ficha-iniciativa [data-iniciativa="central"] { color: #ffda91; }
@@ -2606,7 +2623,7 @@
                                 <p data-iniciativa="retorno" role="status"></p>
                                 <details>
                                     <summary>Percepção e emboscada</summary>
-                                    <p>Depois de preparar o teste, avise o jogador qual rolagem fazer na aba Iniciativa.</p>
+                                    <p>Ao preparar o teste, o jogador recebe o pedido na tela atual da ficha.</p>
                                     <div class="grid grid-cols-1 gap-2 my-2">
                                         <label>Quem tenta perceber (Percepção + D20) <select data-iniciativa="observador"></select></label>
                                         <label>Quem está escondido (Destreza + D20) <select data-iniciativa="esgueira"></select></label>
@@ -2616,6 +2633,7 @@
                                     </div>
                                 </details>
                             </div>
+                            <ul id="gm-resultados-testes" aria-label="Resultados de Percepção e Furtividade" aria-live="polite"></ul>
                             <ul class="reposicoes-lista" id="gm-coberturas-ativas"></ul>
                         </div>
                     </details>
@@ -3630,9 +3648,6 @@
                                     <small data-iniciativa="motivo-andar"></small>
                                     <select data-iniciativa="destino" aria-label="Depois de qual personagem"></select>
                                     <button type="button" data-iniciativa="atrasar" class="btn-metal">Atrasar a vez</button>
-                                    <p id="aviso-testes-mestre">Só role para se esgueirar ou testar Percepção quando o Mestre pedir. A solicitação é privada e não aparece aqui. Sem um pedido ativo, a Central recusa a rolagem.</p>
-                                    <button type="button" data-iniciativa="esgueirar" class="btn-metal">Rolar para se esgueirar quando solicitado</button>
-                                    <button type="button" data-iniciativa="perceber" class="btn-metal">Rolar Percepção solicitada pelo Mestre</button>
                                 </section>
                             </div>
                         </section>
@@ -3977,7 +3992,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=combate-mesa-2"
+    <script type="module" src="script.js?v=testes-radio-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
