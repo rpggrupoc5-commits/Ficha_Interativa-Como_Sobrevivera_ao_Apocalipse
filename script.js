@@ -1612,18 +1612,17 @@ window.addEventListener('pageshow', iniciarSomVerificacaoAcesso);
 document.addEventListener('pointerdown', iniciarSomVerificacaoAcesso, true);
 document.addEventListener('keydown', iniciarSomVerificacaoAcesso, true);
 
-document.getElementById('toggle-senha').onclick = () => {
+document.getElementById('toggle-senha').onclick = evento => {
     const inputSenha = document.getElementById('login-senha');
-    const icone = document.querySelector('#toggle-senha i');
-    if (inputSenha.type === 'password') {
-        inputSenha.type = 'text';
-        icone.classList.remove('fa-eye');
-        icone.classList.add('fa-eye-slash');
-    } else {
-        inputSenha.type = 'password';
-        icone.classList.remove('fa-eye-slash');
-        icone.classList.add('fa-eye');
-    }
+    const mostrar = inputSenha.type === 'password';
+    inputSenha.type = mostrar ? 'text' : 'password';
+    const botao = evento.currentTarget;
+    botao.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+    // O Font Awesome pode já ter substituído o ícone original por um SVG.
+    const icone = document.createElement('i');
+    icone.className = mostrar ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    icone.setAttribute('aria-hidden', 'true');
+    botao.replaceChildren(icone);
 };
 
 document.getElementById('btn-esqueci-senha').onclick = () => {
