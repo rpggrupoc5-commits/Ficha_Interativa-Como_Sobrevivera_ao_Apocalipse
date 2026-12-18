@@ -1,7 +1,7 @@
 // Mensagens e testes usam o mesmo ritmo, com temporizadores independentes.
-export function criarAlertaRadio(audio, aoParar = () => {}) {
+export function criarAlertaRadio(audio, aoParar = () => {}, volume = 0.85) {
     let fim = 0, limite, pausa;
-    audio.volume = 0.85;
+    audio.volume = volume;
     function parar() {
         fim = 0;
         clearTimeout(limite);
