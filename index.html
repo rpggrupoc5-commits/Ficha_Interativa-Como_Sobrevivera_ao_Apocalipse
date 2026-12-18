@@ -2375,6 +2375,28 @@
         #teste-emboscada button { margin-top: 1rem; padding: .7rem; width: 100%; border-radius: .4rem; }
         #teste-emboscada button[hidden] { display: none; }
         #teste-emboscada img { width: 6rem; margin: 1rem auto; filter: drop-shadow(0 5px 6px #0009); }
+        #gm-resultados-testes li, #gm-testes-topo {
+            display:flex; align-items:center; justify-content:space-between; gap:.6rem;
+            flex-wrap:wrap; padding:.6rem 0; border-top:1px solid #776442;
+        }
+        #gm-resultados-testes li span { flex:1 1 15rem; }
+        #gm-testes-topo[hidden] { display:none; }
+        #gm-confirmar-testes { margin:auto; width:min(92vw,26rem); padding:1.25rem; border:1px solid #edbb65;
+            border-radius:.75rem; background:#191b13; color:#fff4d6; font-size:1.15rem; }
+        #gm-confirmar-testes::backdrop { background:#000b; }
+        #gm-confirmar-testes form { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1rem; }
+        #gm-confirmar-testes p { overflow-wrap:anywhere; }
+        body .aviso-destaque:not(:empty) {
+            display:block; margin:.6rem 0; padding:.75rem 1rem; border:2px solid #ffc960;
+            border-radius:.5rem; background:#38280e; color:#fff0be; font-size:1.15rem; font-weight:bold;
+            line-height:1.35; overflow-wrap:anywhere;
+        }
+        body .aviso-destaque[data-erro]:not(:empty) { border-color:#ff9787; background:#471b15; color:#fff1ec; }
+        [data-iniciativa="dificuldade"][aria-invalid="true"] { outline:3px solid #ff9787; }
+        @media (prefers-reduced-motion:no-preference) {
+            .aviso-pulsar { animation: destacar-aviso .85s ease-in-out 3; }
+            @keyframes destacar-aviso { 50% { box-shadow:0 0 0 4px #ffc96088; filter:brightness(1.45); } }
+        }
         .resultado-teste, #gm-resultados-testes { color: #ffdf9a; font-size: 1.15rem; font-weight: bold; overflow-wrap: anywhere; }
         #gm-combate-passos { display: flex; flex-wrap: wrap; gap: .4rem 1.35rem; list-style: decimal inside; color: #dacfb9; }
         #gm-combate-passos [aria-current], #gm-combate-estado, #gm-iniciativa h3, #gm-personagens:focus { color: #ffdf9a; font-weight: bold; }
@@ -2621,12 +2643,25 @@
                                     <div class="grid grid-cols-1 gap-2 my-2">
                                         <label>Quem tenta perceber (Percepção + D20) <select data-iniciativa="observador"></select></label>
                                         <label>Quem está escondido (Destreza + D20) <select data-iniciativa="esgueira"></select></label>
-                                        <label>Dificuldade para perigo do ambiente <input type="number" data-iniciativa="dificuldade"></label>
+                                        <label>Dificuldade para perigo do ambiente <input type="number" aria-describedby="aviso-percepcao" data-iniciativa="dificuldade"></label>
                                         <button type="button" data-iniciativa="percepcao" class="btn-verde">Preparar teste de Percepção</button>
-                                        <p data-iniciativa="percepcao-retorno" role="status"></p>
+                                        <p id="aviso-percepcao" data-iniciativa="percepcao-retorno" role="alert"></p>
                                     </div>
                                 </details>
                             </div>
+                            <div id="gm-testes-topo" hidden>
+                                <strong>Percepção e Furtividade</strong>
+                                <button type="button" class="btn-metal" id="gm-excluir-testes">Excluir todos os testes</button>
+                            </div>
+                            <dialog id="gm-confirmar-testes" aria-labelledby="gm-exclusao-titulo">
+                                <h3 id="gm-exclusao-titulo">Excluir teste?</h3>
+                                <p></p>
+                                <form method="dialog">
+                                    <button value="cancelar" class="btn-metal" autofocus>Cancelar</button>
+                                    <button value="excluir" class="btn-metal">Excluir</button>
+                                </form>
+                            </dialog>
+                            <p id="gm-testes-retorno" role="status"></p>
                             <ul id="gm-resultados-testes" aria-label="Resultados de Percepção e Furtividade" aria-live="polite"></ul>
                             <ul class="reposicoes-lista" id="gm-coberturas-ativas"></ul>
                         </div>
@@ -3986,7 +4021,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=d20-emboscada-1"
+    <script type="module" src="script.js?v=avisos-testes-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

@@ -36,6 +36,7 @@ import {
     documentId,
     limit,
     orderBy,
+    deleteField,
     deleteDoc,
     writeBatch,
     addDoc,
@@ -8254,7 +8255,7 @@ const dialogoTeste = criarDialogoTeste({
         }),
     enviar: executarIniciativaFicha,
     naFila: acao => pedidosDaFicha.has(fichaAtualId + ':' + acao),
-    alerta: criarAlertaRadio(commRadioAudio.cloneNode()),
+    alerta: criarAlertaRadio(new Audio('mensagens_para_testes.mp3')),
     mesa: document.getElementById('rolagem-overlay'),
     lancar(id, nome, dado) {
         const dados = {
@@ -8274,6 +8275,28 @@ const painelIniciativa = document.getElementById('gm-iniciativa');
 const painelIniciativaFicha = document.getElementById('ficha-iniciativa');
 const campoIniciativa = nome => painelIniciativa.querySelector('[data-iniciativa="' + nome + '"]');
 const campoIniciativaFicha = nome => painelIniciativaFicha.querySelector('[data-iniciativa="' + nome + '"]');
+// Avisos de ação pulsam apenas ao mudar, mesmo que a presença seja atualizada a cada 10 s.
+for (const alvo of document.querySelectorAll(
+    '[data-iniciativa$="retorno"], #gm-aviso-rodada, #gm-combate-erro, [data-iniciativa="central"], ' +
+    '#gm-testes-retorno, #gm-novo-turno-status, #comm-chat-retorno, [data-drive-retorno], [data-entrada-mensagem], [data-radio-aviso]'
+)) {
+    alvo.classList.add('aviso-destaque');
+    let anterior = '';
+    new MutationObserver(() => {
+        const texto = alvo.textContent.trim();
+        if (texto === anterior) return;
+        anterior = texto;
+        alvo.classList.remove('aviso-pulsar');
+        if (texto) {
+            void alvo.offsetWidth;
+            alvo.classList.add('aviso-pulsar');
+        }
+    }).observe(alvo, { childList:true, subtree:true, characterData:true });
+}
+
+const nomesAtuais = new Map();
+const nomeEntrada = item => item.membros.map(id => nomesAtuais.get(id) ||
+    elencoIniciativa.find(ficha => ficha.id === id)?.nome || item.nome).join(', ');
 const d20Iniciativa = () => 1 + Math.floor(Math.random() * 20);
 const fichaEmEntrada = (estado, id) => estado?.entradas.find(item => item.membros.includes(id));
 const motivoAguardarRodada = (estado, fichaId) => estado && (!estado.rodada || !fichaEmEntrada(estado, fichaId))
@@ -8303,7 +8326,7 @@ function renderizarTabelaIniciativa(alvo, estado) {
         linha.insertCell().textContent = item.posicao || '—';
         const nome = linha.insertCell();
         const rotulo = document.createElement('strong');
-        rotulo.textContent = item.nome;
+        rotulo.textContent = nomeEntrada(item);
         const marcas = document.createElement('small');
         const perdeuVez = estado.rodada === 1 && item.surpreendido;
         marcas.textContent = [item.tipo, naVez && 'Vez atual', item.empatado && 'Empate',
@@ -8377,7 +8400,7 @@ function renderizarIniciativa() {
     const titulo = estado.rodada ? 'Combate · Rodada ' + estado.rodada : 'Combate · Preparação';
     campoIniciativaFicha('rodada').textContent = titulo;
     campoIniciativa('rodada').textContent = atuais.length
-        ? 'Vez de ' + atuais.map(id => porId.get(id).nome).join(' e ')
+        ? 'Vez de ' + atuais.map(id => nomeEntrada(porId.get(id))).join(' e ')
         : estado.rodada ? 'Rodada concluída' : 'Ordem de iniciativa';
     if (commEhMestre()) renderizarTabelaIniciativa(campoIniciativa('ordem'), estado);
     renderizarTabelaIniciativa(campoIniciativaFicha('ordem'), estado);
@@ -8517,8 +8540,13 @@ function ligarIniciativa(botao, executar, retorno) {
         if (botao.disabled) return;
         botao.disabled = true;
         retorno.textContent = '';
+        retorno.removeAttribute('data-erro');
         try { await executar(); }
-        catch (erro) { retorno.textContent = erro.message; }
+        catch (erro) {
+            retorno.dataset.erro = '';
+            retorno.textContent = erro.message;
+            retorno.scrollIntoView({ block:'nearest' });
+        }
         finally { renderizarIniciativa(); }
     });
 }
@@ -8528,6 +8556,13 @@ for (const acao of ['inscrever', 'rolar-jogadores', 'avancar', 'desempatar']) {
 }
 campoIniciativaFicha('destino').addEventListener('change', () => renderizarIniciativa());
 
+function limparAvisoTeste() {
+    campoIniciativa('dificuldade').removeAttribute('aria-invalid');
+    campoIniciativa('percepcao-retorno').textContent = '';
+}
+for (const nome of ['dificuldade','observador','esgueira']) {
+    campoIniciativa(nome).addEventListener('input', limparAvisoTeste);
+}
 async function testarPercepcaoNaMesa() {
     if (!commEhMestre() || !combateArsenalAtivo()) return;
     const combate = combateArsenal;
@@ -8535,7 +8570,12 @@ async function testarPercepcaoNaMesa() {
     const esgueira = campoIniciativa('esgueira').value;
     const dificuldadeAmbiente = campoIniciativa('dificuldade').valueAsNumber;
     if (!observador || observador === esgueira) throw new Error('Escolha um observador diferente do oponente.');
-    if (!esgueira && !Number.isFinite(dificuldadeAmbiente)) throw new Error('Informe a Dificuldade do ambiente.');
+    if (!esgueira && !Number.isFinite(dificuldadeAmbiente)) {
+        const campo = campoIniciativa('dificuldade');
+        campo.setAttribute('aria-invalid', 'true');
+        campo.focus();
+        throw new Error('Informe a Dificuldade do ambiente.');
+    }
     const dadoOponente = d20Iniciativa();
     const dadoPercepcao = d20Iniciativa();
     const ref = doc(db, 'fichas', observador);
@@ -8760,6 +8800,96 @@ function publicarMovimentoIniciativa(combateId, id, ficha) {
     });
 }
 
+function acompanharTestesMestre(ref, parar) {
+    const topo = document.getElementById('gm-testes-topo');
+    const todos = document.getElementById('gm-excluir-testes');
+    const caixa = document.getElementById('gm-confirmar-testes');
+    const retorno = document.getElementById('gm-testes-retorno');
+    const listas = new Map();
+    let selecao = [], ocupado = false, ativo = true;
+    function confirmar(itens) {
+        selecao = itens;
+        caixa.querySelector('h3').textContent = itens.length === 1 ? 'Excluir este teste?' : 'Excluir os ' + itens.length + ' testes?';
+        caixa.querySelector('p').textContent = (itens.length === 1 ? itens[0].texto + '. ' : '') +
+            'Os pedidos pendentes selecionados serão cancelados. O histórico de rolagens será preservado.';
+        caixa.returnValue = '';
+        caixa.showModal();
+    }
+    function renderizar() {
+        const itens = [...listas.values()].flat();
+        topo.hidden = !itens.length;
+        todos.disabled = ocupado;
+        todos.onclick = () => confirmar(itens);
+        resultadosTeste.replaceChildren(...itens.map(item => {
+            const li = document.createElement('li');
+            const texto = document.createElement('span');
+            texto.textContent = item.acao ? (nomesAtuais.get(item.ref.id) || 'Personagem') +
+                ' · ' + (item.acao === 'perceber' ? 'Percepção' : 'Furtividade') + ' pendente' : item.texto;
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'btn-metal';
+            botao.textContent = 'Excluir';
+            botao.setAttribute('aria-label', 'Excluir ' + texto.textContent);
+            botao.disabled = ocupado;
+            botao.onclick = () => confirmar([{ ...item, texto: texto.textContent }]);
+            li.append(texto, botao);
+            return li;
+        }));
+    }
+    caixa.onclose = async () => {
+        if (caixa.returnValue !== 'excluir' || ocupado || !ativo) return;
+        ocupado = true;
+        renderizar();
+        retorno.textContent = 'Excluindo…';
+        let excluidos = 0;
+        try {
+            // Só remove as solicitações confirmadas, mesmo que outro Mestre envie uma nova.
+            for (let i = 0; i < selecao.length && ativo; i += 200) {
+                const lote = selecao.slice(i, i + 200);
+                await runTransaction(db, async tx => {
+                    const pendentes = lote.filter(item => item.acao);
+                    const atuais = await Promise.all(pendentes.map(item => tx.get(item.ref)));
+                    if (atuais.some((snap, n) => !snap.data()?.pendente || snap.data().id !== pendentes[n].id)) {
+                        throw new Error('Um pedido mudou. Confira a lista e tente novamente.');
+                    }
+                    for (const item of lote) {
+                        tx.delete(item.ref);
+                        if (item.acao) tx.update(doc(ref, 'avisosTeste', item.ref.id), { [item.acao]: deleteField() });
+                    }
+                });
+                excluidos += lote.length;
+            }
+            if (!ativo) return;
+            limparAvisoTeste();
+            retorno.textContent = excluidos === 1 ? 'Teste excluído.' : excluidos + ' testes excluídos.';
+        } catch (erro) {
+            if (ativo) retorno.textContent = excluidos + ' excluídos. ' + erro.message;
+        } finally {
+            ocupado = false;
+            if (ativo) renderizar();
+        }
+    };
+    for (const [nome, acao] of [['testesPercepcao','perceber'], ['testesFurtividade','esgueirar'], ['resultadosTeste',null]]) {
+        const registros = collection(ref, nome);
+        const consulta = query(registros, acao ? where('pendente','==',true) : orderBy('quando','desc'));
+        listas.set(nome, []);
+        parar.push(onSnapshot(consulta, snap => {
+            listas.set(nome, snap.docs.map(d => ({ ref:d.ref, acao, id:d.data().id, texto:d.data().texto })));
+            renderizar();
+        }, erro => { retorno.textContent = 'Erro ao carregar testes. ' + erro.message; }));
+    }
+    parar.push(() => {
+        ativo = false;
+        caixa.onclose = todos.onclick = null;
+        caixa.close();
+        topo.hidden = true;
+        retorno.textContent = '';
+        nomesAtuais.clear();
+        limparAvisoTeste();
+    });
+    return renderizar;
+}
+
 function acompanharPainelIniciativa(combate, autor) {
     movimentosIniciativa = new Map();
     movimentosPublicados = new Map();
@@ -8818,17 +8948,22 @@ function acompanharPainelIniciativa(combate, autor) {
     const temporizador = setInterval(atualizarPresenca, 10000);
     atualizarPresenca();
     if (commEhMestre()) {
-        const linhas = query(collection(ref, 'resultadosTeste'), orderBy('quando', 'desc'), limit(10));
-        parar.push(onSnapshot(linhas, snap => {
-            resultadosTeste.replaceChildren(...snap.docs.map(d => {
-                const li = document.createElement('li');
-                li.textContent = d.data().texto;
-                return li;
-            }));
-        }));
+        const atualizarTestes = acompanharTestesMestre(ref, parar);
         parar.push(onSnapshot(collection(db, 'fichas'), retrato => {
+            let mudou = false;
             for (const item of retrato.docChanges()) {
-                if (item.type !== 'removed') publicarMovimentoIniciativa(combate.id, item.doc.id, item.doc.data());
+                if (item.type === 'removed') continue;
+                const ficha = item.doc.data();
+                publicarMovimentoIniciativa(combate.id, item.doc.id, ficha);
+                const nome = String(ficha.nome || 'Personagem').slice(0,100);
+                if (nomesAtuais.get(item.doc.id) === nome) continue;
+                nomesAtuais.set(item.doc.id, nome);
+                mudou = true;
+            }
+            if (mudou) {
+                elencoIniciativa = elencoIniciativa.map(item => ({ ...item, nome: nomesAtuais.get(item.id) || item.nome }));
+                renderizarIniciativa();
+                atualizarTestes();
             }
         }, erro => console.warn('Fichas para a iniciativa:', erro)));
     }
@@ -8871,7 +9006,7 @@ function iniciarCombateArsenal(autor) {
                     if (usuarioAtual !== autor || combateArsenal?.id !== proximo.id) return;
                     const dados = retrato.data();
                     iniciativaMesa = lerOrdemDeIniciativa(dados?.iniciativa);
-                    elencoIniciativa = dados?.elenco || [];
+                    elencoIniciativa = (dados?.elenco || []).map(item => ({ ...item, nome: nomesAtuais.get(item.id) || item.nome }));
                     renderizarMovimentoFicha();
                 }, erro => console.warn('Ordem de combate:', erro));
                 if (commEhMestre()) {
