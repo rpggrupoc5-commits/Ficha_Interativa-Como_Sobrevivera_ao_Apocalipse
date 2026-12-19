@@ -1,4 +1,4 @@
-import { dimensoesDaMarca } from './dados-3d.js?v=mesa-226';
+import { dimensoesDaMarca } from './dados-3d.js?v=nitidez-227';
 
 // Usa a mesma câmera ortográfica, orientação e geometria da mesa WebGL.
 // Os sólidos são convexos, então basta desenhar as faces voltadas para a câmera.
@@ -15,18 +15,22 @@ export function criarMesaCanvas(THREE) {
     const dimensoes = new WeakMap();
     // Reutilize a tinta rasterizada. Girar texto vetorial a cada quadro é caro em celulares.
     const carimbos = new Map();
-    function carimbo(rotulo, cor, largura) {
-        const chave = cor + ':' + rotulo;
+    function carimbo(rotulo, cor, largura, repouso) {
+        const chave = cor + ':' + rotulo + ':' + repouso;
         if (!carimbos.has(chave)) {
             const imagem = document.createElement('canvas');
-            imagem.width = Math.ceil(largura) + 8;
-            imagem.height = 104;
+            // Duas resoluções por glifo. A menor evita reduzir um desenho enorme em cada giro.
+            const escala = repouso ? 2 : 0.5;
+            imagem.width = Math.ceil((largura + 8) * escala);
+            imagem.height = 104 * escala;
             const tinta = imagem.getContext('2d');
+            tinta.scale(escala, escala);
+            const meio = imagem.width / (2 * escala);
             tinta.font = 'bold 100px Arial, sans-serif';
             tinta.textAlign = 'center';
             tinta.fillStyle = cor;
-            tinta.fillText(rotulo, imagem.width / 2, 87, largura);
-            if (rotulo === '6' || rotulo === '9') tinta.fillRect(imagem.width / 2 - largura * 0.4, 94, largura * 0.8, 5);
+            tinta.fillText(rotulo, meio, 87, largura);
+            if (rotulo === '6' || rotulo === '9') tinta.fillRect(meio - largura * 0.4, 94, largura * 0.8, 5);
             carimbos.set(chave, imagem);
         }
         return carimbos.get(chave);
@@ -45,7 +49,7 @@ export function criarMesaCanvas(THREE) {
     }
     const projetar = v => ponto.copy(v).applyMatrix4(local);
 
-    function desenharMarca(marca, escalaDoDado) {
+    function desenharMarca(marca, escalaDoDado, repouso) {
         if (!dimensoes.has(marca)) dimensoes.set(marca, dimensoesDaMarca(marca));
         const { altura, largura } = dimensoes.get(marca);
         const { x, y } = projetar(marca.centro);
@@ -58,12 +62,13 @@ export function criarMesaCanvas(THREE) {
         const escala = altura * h * escalaDoDado / 70;
         ctx.scale(escala, escala);
         const w = largura * 1.7 * 70 / (altura * h);
-        const numero = carimbo(marca.rotulo, ctx.fillStyle, w);
-        ctx.drawImage(numero, -numero.width / 2, -52);
+        const numero = carimbo(marca.rotulo, ctx.fillStyle, w, repouso);
+        const larguraOriginal = numero.width * 104 / numero.height;
+        ctx.drawImage(numero, -larguraOriginal / 2, -52, larguraOriginal, 104);
         ctx.restore();
     }
 
-    function desenharDado(dado, camara) {
+    function desenharDado(dado, camara, repouso) {
         dado.grupo.updateMatrix();
         local.multiplyMatrices(camara.matrixWorldInverse, dado.grupo.matrix);
         rotacao.copy(camara.quaternion).invert().multiply(dado.grupo.quaternion);
@@ -90,7 +95,7 @@ export function criarMesaCanvas(THREE) {
             if (normal.z < (dado.resultado.visible ? 0.04 : 0.19)) continue;
             ctx.fillStyle = tema.numeros;
             for (const marca of mapa.get(face.normal) || []) {
-                desenharMarca(marca, dado.escala);
+                desenharMarca(marca, dado.escala, repouso);
             }
         }
     }
@@ -105,7 +110,9 @@ export function criarMesaCanvas(THREE) {
             ctx.font = 'bold 100px Arial, sans-serif';
             ctx.lineJoin = 'round';
         },
-        renderizar(cena, camara, dados) {
+        renderizar(cena, camara, dados, repouso) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = repouso ? 'high' : 'low';
             camara.updateMatrixWorld();
             ctx.clearRect(camara.left, camara.bottom, camara.right * 2, camara.top * 2);
             const visiveis = dados.filter(dado => dado.grupo.visible);
@@ -117,7 +124,7 @@ export function criarMesaCanvas(THREE) {
             }
             ctx.globalAlpha = 1;
             visiveis.sort((a, b) => a.grupo.position.y - b.grupo.position.y || a.z - b.z);
-            for (const dado of visiveis) desenharDado(dado, camara);
+            for (const dado of visiveis) desenharDado(dado, camara, repouso);
         },
         liberar() {
             canvas.width = canvas.height = 0;

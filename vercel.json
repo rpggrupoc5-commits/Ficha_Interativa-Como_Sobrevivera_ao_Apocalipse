@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/numeros-dados-celular": false,
       "codex/imagens-dados-mesa": false,
       "codex/ajuda-condicao-personalizada": false,
       "codex/ajuda-ferimentos-pv": false,
