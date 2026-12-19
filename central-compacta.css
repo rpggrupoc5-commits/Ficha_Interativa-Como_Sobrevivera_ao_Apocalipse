@@ -98,3 +98,28 @@
         text-wrap: balance;
     }
 }
+
+/* A área de toque da ajuda fica fora do rótulo da caixa de seleção. */
+:is(#area-ficha, #dashboard-mestre) :is(.pv-estados-saude, .gm-saude-estados) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+.condicao-com-ajuda { display: flex; align-items: stretch; min-width: 0; }
+:is(#area-ficha, #dashboard-mestre) .condicao-com-ajuda label { flex: 1; padding-inline: 3px; gap: 4px; }
+:is(#area-ficha, #dashboard-mestre) .condicao-com-ajuda button.triangulo-saude {
+    display: grid; place-items: center; flex: 0 0 26px; min-width: 0; min-height: 34px; padding: 0;
+    background: transparent !important; border: 0 !important; box-shadow: none !important; cursor: pointer;
+}
+.triangulo-saude::before {
+    content: ""; border: 5px solid transparent; border-left: 7px solid #dfbb7d; border-right: 0;
+}
+.triangulo-saude[aria-expanded=true]::before { transform: rotate(90deg); }
+.triangulo-saude:focus-visible { outline: 2px solid #dfbb7d; }
+.ajuda-saude {
+    grid-column: 1 / -1; padding: 10px; border: 1px solid #917449; border-radius: 7px;
+    background: #211e14; color: #fff2ce; font: 15px/1.35 system-ui,sans-serif; text-align: left;
+}
+#area-ficha .ajuda-saude { scroll-margin-bottom: calc(var(--abrigo-nav-reserva, 0px) + 16px + env(safe-area-inset-bottom)); }
+.ajuda-saude strong, .ajuda-saude b { display: block; color: #ffda91; }
+.ajuda-saude p { margin: 6px 0 0; }
+.ajuda-saude .nivel-ativo { padding: 6px 8px; background: #443117; border-left: 3px solid #ffc964; }
+.ajuda-saude p:last-child { padding-top: 6px; border-top: 1px solid #69573d; font-size: 14px; }
