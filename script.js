@@ -2,7 +2,7 @@ import { configurarMunicoes } from './painel-municoes.js';
 import { confirmar } from './confirmar.js';
 import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=municoes';
 import { resumirVez, chaveDaVez, validarEtapa, avisoDaVez } from './turnos.js';
-import { instalarAjuda, prepararAjudas, instalarAjudaSaude } from './ajuda-interface.js?v=saude';
+import { instalarAjuda, prepararAjudas, instalarAjudaSaude, instalarAjudaFerimentos } from './ajuda-interface.js?v=ferimentos';
 import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avisos-1';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=municoes';
@@ -1303,7 +1303,13 @@ function atualizarResumoFerimentos(elemento, ferimentos) {
         : '';
 }
 
+const atualizarAjudaPV = instalarAjudaFerimentos(
+    document.querySelector('.abrigo-vida .pv-card > div'), document.getElementById('pv-status'),
+    document.getElementById('pv-atual'), document.getElementById('pv-maximo')
+);
+
 function atualizarIndicadorPontosVida() {
+    atualizarAjudaPV();
     const painel = document.getElementById('pv-status');
     const estado = calcularEstadoPontosVida(
         document.getElementById('pv-atual').value, document.getElementById('pv-maximo').value, condicoesSaude
@@ -5089,6 +5095,10 @@ function criarEditorSaudeMestre(idFicha) {
             <p class="gm-ficha-controle-status" data-retorno role="status"></p>
         </div>`;
     const selecionar = seletor => painel.querySelector(seletor);
+    const atualizarAjudaCardPV = instalarAjudaFerimentos(
+        selecionar('h4'), selecionar('[data-pv-status]'),
+        selecionar('[data-pv="pontosVidaAtual"]'), selecionar('[data-pv="pontosVidaMaximo"]')
+    );
     const retorno = selecionar('[data-retorno]');
     const intensidades = document.createElement('div');
     intensidades.className = 'saude-intensidades';
@@ -5304,6 +5314,7 @@ function criarEditorSaudeMestre(idFicha) {
             if (document.activeElement !== campo) campo.value = dados[campo.dataset.pv] ?? '';
         }
         atualizarIndicadorPontosVidaCard(painel, dados);
+        atualizarAjudaCardPV();
         medicinaMestre.renderizar(dados.talentosAdquiridos || [], commEhMestre());
         const lista = dados.condicoesSaude || [];
         for (const { estado, campo, rotulo, seletor, atualizarAjuda } of controles) {

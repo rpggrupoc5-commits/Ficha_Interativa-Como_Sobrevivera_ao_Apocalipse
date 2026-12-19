@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/ajuda-ferimentos-pv": false,
       "codex/ajuda-condicoes-saude": false,
       "codex/avisos-cofre-estado-misto": false,
       "codex/legendas-radio-celular": false,
