@@ -1,3 +1,4 @@
+import { confirmar } from './confirmar.js';
 import { TALENTO_USO_EPIS } from './regras-talentos.js?v=iniciativa-rodadas';
 import { custoTalento, saldoPontosTalento, totalPontosTalento, validarCompraTalento } from './regras-talentos.js?v=talento-personalizado';
 
@@ -107,8 +108,8 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
                 detalhes: `${registro.custo} pt · nível ${registro.nivel}`,
                 podeRemover: dados.editavel && !ocupado && (Boolean(talento) || registro.talentoId === 0)
             };
-        }), (id, nome) => {
-            if (confirm('Remover ' + nome + ' e devolver os pontos?')) void executar(() => remover(id));
+        }), async (id, nome) => {
+            if (await confirmar('Remover ' + nome + ' e devolver os pontos?')) void executar(() => remover(id));
         });
         renderizarDetalhes(dados);
     }

@@ -1,0 +1,56 @@
+/* A camada dá prioridade às cores sobre os temas locais dos painéis. */
+@layer acoes {
+    button[data-sentido="avancar"] {
+        background: linear-gradient(180deg, #22c55e, #14532d) !important;
+        border-color: #052e16 !important;
+        color: white !important;
+    }
+    button[data-sentido="recuar"] {
+        background: linear-gradient(180deg, #a81c1c, #5c0d0d) !important;
+        border-color: #3a0505 !important;
+        color: white !important;
+    }
+    button:is(:disabled, [aria-disabled="true"], [inert]) {
+        background: linear-gradient(180deg, #555, #333) !important;
+        color: #eee !important;
+        border-color: #666 !important;
+        box-shadow: none !important;
+        opacity: 1 !important;
+        filter: grayscale(1) !important;
+        cursor: not-allowed !important;
+    }
+}
+
+.abrigo-tabs button[data-abrigo-tab][data-novidade] > :is(i, svg) {
+    color: #221806;
+    border-color: #ffe18b;
+    background: #ffbf35;
+    box-shadow: 0 0 12px #ffbc3999;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .abrigo-tabs button[data-novidade] > :is(i, svg) {
+        animation: novidade-aba 1.2s ease-in-out infinite;
+    }
+    @keyframes novidade-aba {
+        0%, 100% { filter: brightness(1.2); }
+        50% { filter: brightness(.45); }
+    }
+}
+.confirmacao-acao {
+    margin: auto;
+    background: #181b13;
+    color: #fff2d6;
+    border: 1px solid #ae8b43;
+    border-radius: 12px;
+    padding: 20px;
+    width: min(92vw, 420px);
+    overflow-wrap: anywhere;
+    font-size: 18px;
+}
+.confirmacao-acao::backdrop { background: #000b; }
+.confirmacao-acao form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.confirmacao-acao p { grid-column: 1 / -1; }
+.confirmacao-acao button { border-radius: 6px; min-height: 44px; }
+@layer acoes {
+    a.walkie-dados { background: linear-gradient(180deg, #22c55e, #14532d) !important; color: white !important; }
+}

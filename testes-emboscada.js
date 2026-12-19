@@ -32,7 +32,7 @@ export function criarAlertaRadio(audio, aoParar = () => {}, volume = 0.85) {
 }
 
 // O aviso contém apenas o identificador da solicitação e, depois da resposta, a conta.
-export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, lancar, reservas }) {
+export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, lancar, reservas, sinalizar }) {
     const caixa = document.createElement('dialog');
     caixa.id = 'teste-emboscada';
     caixa.setAttribute('aria-labelledby', 'titulo-teste-mesa');
@@ -194,10 +194,15 @@ export function criarDialogoTeste({ acompanhar, enviar, naFila, alerta, mesa, la
                 caixa.close();
                 chave = nova;
                 avisos = {};
+                for (const tipo of Object.keys(nomes)) sinalizar(tipo, null);
                 erro = '';
                 if (nova) cancelar = acompanhar(combate, ficha, dados => {
                     if (chave !== nova) return;
                     avisos = dados || {};
+                    for (const tipo of Object.keys(nomes)) {
+                        const pedido = avisos[tipo];
+                        sinalizar(tipo, pedido && !pedido.resultado ? pedido.id : null);
+                    }
                     mostrar();
                 });
             }

@@ -1,3 +1,4 @@
+import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=2';
 import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-fundo-2';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=batidas';
@@ -946,8 +947,8 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
             remover.type = 'button';
             remover.textContent = 'Remover';
             remover.setAttribute('aria-label', 'Remover faixa ' + (indice + 1));
-            remover.addEventListener('click', () => {
-                if (ocupado || !confirm('Deseja realmente remover “' + faixa.nome + '” desta fila?')) return;
+            remover.addEventListener('click', async () => {
+                if (ocupado || !await confirmar('Deseja realmente remover “' + faixa.nome + '” desta fila?')) return;
                 faixasEditadas.splice(indice, 1);
                 alterada = true;
                 envio.hidden = true;
@@ -1264,10 +1265,10 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         renderizarFila();
     }
     function confirmarDescarte() {
-        return !alterada || confirm('Descartar as alterações que ainda não foram salvas?');
+        return !alterada || confirmar('Descartar as alterações que ainda não foram salvas?');
     }
-    function abrirModo(modo) {
-        if (ocupado || modoEditor === modo || !confirmarDescarte()) return;
+    async function abrirModo(modo) {
+        if (ocupado || modoEditor === modo || !await confirmarDescarte()) return;
         limparEditor();
         modoEditor = modo;
         salvas.value = '';
@@ -1279,12 +1280,12 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
     editar.addEventListener('click', () => abrirModo('editar'));
     reproduzir.addEventListener('click', () => abrirModo('reproduzir'));
     nome.addEventListener('input', () => { alterada = true; });
-    salvas.addEventListener('change', () => {
+    salvas.addEventListener('change', async () => {
         if (modoEditor !== 'editar') {
             atualizarBotoes();
             return;
         }
-        if (!confirmarDescarte()) {
+        if (!await confirmarDescarte()) {
             salvas.value = editada?.documento.id || '';
             return;
         }
@@ -1339,9 +1340,9 @@ function configurarTrilhaMestre(painel, consoleRadio, reabrir, { canal, destacar
         modoEditor = '';
         status.textContent = 'Playlist “' + rotulo + '” salva com ' + faixas.length + (faixas.length === 1 ? ' faixa.' : ' faixas.');
     }));
-    excluir.addEventListener('click', () => {
+    excluir.addEventListener('click', async () => {
         const playlist = playlists.find(p => p.documento.id === salvas.value);
-        if (!playlist || playlist.mista || !confirm('Excluir a playlist “'+playlist.nome+'”?')) return;
+        if (!playlist || playlist.mista || !await confirmar('Excluir a playlist “'+playlist.nome+'”?')) return;
         executar(async () => {
             await apagarPlaylist(playlist.documento);
             limparEditor();
