@@ -1,4 +1,4 @@
-import { instalarAjuda } from './ajuda-interface.js?v=1';
+import { instalarAjuda, prepararAjudas } from './ajuda-interface.js?v=2';
 import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=combate-1';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=revisao';
@@ -9796,9 +9796,9 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
         <div class="arma-ataque-acoes">
             <button type="button" class="btn-verde" data-ataque-rolar><img class="arma-dado-percentual" src="dado-percentual-3d.png?v=branco-neve" alt="D100" width="26" height="25"> Rolar ataque</button>
             <button type="button" class="btn-metal" data-ataque-configurar>Configurar ataque</button>
-            <button type="button" class="btn-metal" data-ataque-rajada></button>
-            <button type="button" class="btn-metal" data-ataque-cobertura></button>
-            <button type="button" class="btn-verde" data-ataque-recarregar>Recarregar</button>
+            <span data-ajuda-regra="rajada"><button type="button" class="btn-metal" data-ataque-rajada></button></span>
+            <span data-ajuda-regra="cobertura"><button type="button" class="btn-metal" data-ataque-cobertura></button></span>
+            <span data-ajuda-regra="recarregar"><button type="button" class="btn-verde" data-ataque-recarregar>Recarregar</button></span>
             <button type="button" class="btn-metal" data-ataque-dano>Rolar dano</button>
             <button type="button" class="btn-verde" data-ataque-novo-turno title="Repõe a Movimentação e renova o limite de ataques do personagem" aria-describedby="arsenal-ataque-status">Novo turno</button>
         </div>
@@ -9820,6 +9820,7 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
                 <p class="arma-ataque-aviso" data-ataque-aviso></p>
             </div>
         </details>`;
+    prepararAjudas(painel);
     const detalhes = painel.querySelector('.arma-ficha-detalhes');
     detalhes.open = detalhesAbertos;
     detalhes.querySelector('summary').setAttribute('aria-label', 'Detalhes de ' + (arma.nome || 'arma sem nome'));

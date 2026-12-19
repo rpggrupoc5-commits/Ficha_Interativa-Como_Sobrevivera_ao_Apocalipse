@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/ajuda-compacta-regras": false,
       "codex/combate-unificado-ficha": false,
       "codex/alerta-testes-celular": false,
       "codex/volume-alerta-testes": false,
