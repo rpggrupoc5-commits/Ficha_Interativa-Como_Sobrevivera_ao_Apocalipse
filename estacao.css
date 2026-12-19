@@ -1,0 +1,150 @@
+/* A estação fica fora dos painéis animados e mantém a ordem ao alcance da mão. */
+#gm-estacao[hidden], #gm-estacao [hidden] { display:none!important }
+#dashboard-mestre #gm-estacao {
+    position:fixed; z-index:48; bottom:max(10px,env(safe-area-inset-bottom)); left:50%;
+    transform:translateX(-50%); width:min(940px,96vw); box-sizing:border-box;
+    display:grid; grid-template-columns:86px minmax(0,1fr) minmax(230px,36%);
+    gap:8px 14px; align-items:center; padding:12px 20px;
+    border:2px solid #30271b; outline:1px solid #ad905b; border-radius:14px;
+    background:
+        radial-gradient(circle at 8px 8px,#281e14 2px,#b69b71 3px,transparent 4px),
+        radial-gradient(circle at calc(100% - 8px) 8px,#281e14 2px,#b69b71 3px,transparent 4px),
+        repeating-linear-gradient(2deg,#fff1 0,transparent 1px 4px),
+        linear-gradient(156deg,#746747,#3b392a 47%,#514731);
+    box-shadow:inset 0 2px 2px #ffebbd75,inset 0 -4px 6px #171006,0 6px 18px #080600ce;
+    text-align:left; color:#ffdfa0; line-height:1.2;
+}
+html:has(#dashboard-mestre:not(.hidden) #gm-estacao:not([hidden])) {scroll-padding-bottom:190px}
+#dashboard-mestre:has(#gm-estacao:not([hidden])) {margin-bottom:200px!important}
+#gm-estacao .visor-vez {
+    padding:9px 14px; min-width:0; border-radius:8px; border:2px solid #171407;
+    background:repeating-linear-gradient(#0001 0 1px, transparent 1px 3px),radial-gradient(ellipse,#323519,#101507);
+    box-shadow:inset 0 0 12px #000,0 1px 1px #e8d0a88a;
+    font:600 14px/1.35 'Courier New',monospace; color:#ecd09a;
+}
+#gm-estacao .visor-vez div {display:flex;justify-content:space-between;gap:6px;text-transform:uppercase;letter-spacing:.07em}
+#gm-estacao .visor-vez strong,#gm-proximo {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gm-estacao .visor-vez strong {font:700 20px/1.35 system-ui;color:#ffca61;text-shadow:0 0 10px #ffa32660}
+#gm-n-rodada::before,#gm-iniciativa tr[data-vez] strong::before {
+    content:"";display:inline-block;vertical-align:middle;margin-right:8px;width:9px;height:9px;
+    border-radius:50%;background:#ffe7a0;box-shadow:0 0 0 2px #975816,0 0 10px 3px #ffae26;
+}
+#dashboard-mestre #gm-chamada {
+    display:grid;justify-items:center;gap:5px;padding:5px;background:#252218;color:#ecd3a0;
+    font:700 12px/1.3 monospace;letter-spacing:.12em;text-transform:uppercase;
+    border:1px solid #927d58;border-radius:8px;box-shadow:inset 0 1px 4px #090600;
+}
+.escala {
+    display:block;position:relative;width:66px;height:36px;border-radius:34px 34px 4px 4px;overflow:hidden;
+    background:radial-gradient(circle at 50% 100%,#dac08c 51%,transparent 52%),
+        repeating-conic-gradient(from -70deg at 50% 100%,#3c2b15 0deg 3deg,transparent 3deg 14deg),#c8ac73;
+    box-shadow:inset 0 2px 6px #33210b;
+}
+.escala i {position:absolute;bottom:1px;left:calc(50% - 1px);width:2px;height:30px;background:#9c2015;transform-origin:50% 100%;transform:rotate(var(--angulo));transition:transform .46s cubic-bezier(.3,1.6,.6,1)}
+.escala::after {content:"";position:absolute;bottom:-4px;left:calc(50% - 6px);width:12px;height:12px;border-radius:50%;background:#342617}
+#dashboard-mestre .comandos-vez button {
+    width:100%;font:700 18px/1.2 system-ui;padding:12px 10px;min-height:64px;max-height:105px;
+    white-space:normal;overflow:auto;overflow-wrap:anywhere;border:1px solid;border-radius:8px;
+}
+#dashboard-mestre #gm-faltam {
+    grid-column:1/-1;background:#291e10;color:#ffd58b;border:1px solid #a17d44;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;
+    border-radius:5px;padding:6px 12px;font:600 14px/1.25 system-ui;
+}
+#gm-faltam::before {content:"⚠  "}
+#gm-iniciativa .iniciativa-tabela tr[data-agiu] {opacity:.62}
+#gm-iniciativa .iniciativa-tabela tr[data-vez] {background:linear-gradient(90deg,#644618,#302814);box-shadow:inset 3px 0 #ffc260}
+#gm-iniciativa tr[data-aguardando] td:nth-child(3) {color:#ffcb71}
+#gm-iniciativa tr[data-aguardando] button {display:block;padding:4px 8px;margin:6px 0;font-size:.9rem;border-radius:5px}
+#gm-iniciativa .gm-combate-rolagens {min-width:0;padding:10px;border:1px solid #877452;border-radius:8px;background:#100d0755}
+#gm-iniciativa summary {cursor:pointer;font-weight:bold;color:#ffda94;padding:6px 0}
+#gm-iniciativa .gm-combate-rolagens:not([open]) > :not(summary){display:none}
+#gm-iniciativa .gm-combate-rolagens select {width:100%}
+#gm-iniciativa .gm-combate-rolagens[open] summary {margin-bottom:10px}
+#gm-painel-iniciativa #gm-combate-encerrar {margin-inline-start:auto}
+#gm-painel-iniciativa .gm-combate-barra .reposicoes-acoes {gap:24px}
+#gm-iniciativa .iniciativa-tabela {table-layout:fixed;width:100%}
+#gm-iniciativa .iniciativa-tabela th:first-child {width:7%}
+#gm-iniciativa .iniciativa-tabela td {overflow-wrap:anywhere}
+#gm-iniciativa .iniciativa-tabela th:nth-child(2){width:36%}
+#gm-iniciativa .iniciativa-tabela th:last-child{width:29%}
+@layer acoes {
+    button[data-sentido]:enabled:not([inert]):not([aria-disabled=true]){
+        box-shadow:inset 0 2px 1px #fff5,inset 0 -3px 5px #0006,0 3px 0 #160f07,0 4px 6px #0006!important;
+        text-shadow:0 1px 2px #0009!important;
+    }
+}
+@media (max-width:700px) {
+    #dashboard-mestre #gm-estacao {grid-template-columns:65px minmax(0,1fr);gap:6px;padding:9px 12px;bottom:max(5px,env(safe-area-inset-bottom))}
+    #gm-estacao .visor-vez {padding:6px 8px;font-size:12px}
+    #gm-estacao .visor-vez strong {font-size:16px}
+    #gm-estacao .visor-vez div {letter-spacing:0}
+    #gm-estacao .escala {width:54px;height:29px}
+    #gm-estacao .escala i {height:25px}
+    #dashboard-mestre .comandos-vez {grid-column:1/-1}
+    #dashboard-mestre .comandos-vez button {font-size:16px;min-height:46px;padding:9px;max-height:68px}
+    #dashboard-mestre #gm-faltam {font-size:13px}
+    #gm-iniciativa .iniciativa-tabela :is(td,th){font-size:13px;padding:6px 2px}
+    #gm-iniciativa .iniciativa-tabela th:last-child{font-size:11px}
+    #gm-iniciativa tr[data-aguardando] button{padding:4px}
+    #gm-iniciativa .iniciativa-tabela tr[data-vez] strong::before {margin-left:3px}
+    #gm-painel-iniciativa #gm-combate-passos {display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.88rem}
+}
+@media(prefers-reduced-motion:no-preference) {
+    #dashboard-mestre .gm-lever-slot {perspective:180px;transform-style:preserve-3d}
+    #dashboard-mestre .gm-dock-lever .gm-lever-knob {rotate:x 28deg;translate:0 0 6px;transform-style:preserve-3d;transition:rotate .28s,transform .3s,translate .3s}
+    #dashboard-mestre .gm-lever-knob::after {content:"";position:absolute;inset:1px;border-radius:50%;background:inherit;transform:translateZ(-4px);filter:brightness(.58)}
+    #dashboard-mestre .gm-dock-lever.is-active .gm-lever-knob {rotate:x -30deg;translate:0 0 11px}
+    #dashboard-mestre :is(button,.gm-dock-lever):active:enabled,button[data-sentido]:active:enabled {transform:perspective(260px) translateZ(-5px) rotateX(-6deg);translate:0 2px}
+    #dashboard-mestre .sintonizando .visor-vez {animation:acender-visor .42s ease-out}
+    @keyframes acender-visor {from{filter:brightness(1.65)}to{filter:brightness(1)}}
+    #dashboard-mestre .gm-dock-lever:not(.em-tela) .gm-dock-led {animation-play-state:paused}
+}
+@media(prefers-reduced-motion:reduce){.escala i{transition:none}}
+html.simples #dashboard-mestre .gm-lever-knob {rotate:none;translate:none;transition:none}
+html.simples #dashboard-mestre .visor-vez {animation:none}
+
+#gm-iniciativa .gm-combate-rolagens label{display:block;margin-top:8px}
+#gm-iniciativa .gm-combate-rolagens select{margin-block:5px}
+#gm-iniciativa .gm-combate-rolagens:not([open]) {align-self:start}
+.alertas-ficha {margin:8px auto;border-block:1px solid #71654a;padding:6px;color:#f9da9d}
+.alertas-ficha summary {cursor:pointer}
+.alertas-ficha label {display:inline-flex;align-items:center;gap:8px;margin:10px 14px 6px 0}
+.alertas-ficha input {accent-color:#e2ae4e}
+.abrigo-tabs button[data-novidade]::after {
+    content:"";position:absolute;top:6%;right:17%;width:8px;height:8px;
+    border-radius:50%;background:#ffe085;box-shadow:0 0 6px #ffaf25;
+}
+.abrigo-tabs button[data-abrigo-tab="radio"][data-novidade] .abrigo-aviso {visibility:hidden}
+#dashboard-mestre .gm-radio:not(.em-tela) :is(.gm-radio-onda,.gm-radio-traco,.gm-radio-luz) {animation-play-state:paused}
+@media(prefers-reduced-motion:no-preference) {
+    html:not(.simples) #dashboard-mestre .gm-lever-slot {position:relative;overflow:visible}
+    html:not(.simples) .eixo-alavanca {
+        position:absolute;top:50%;left:50%;transform:rotateX(48deg);transform-style:preserve-3d;
+        transition:transform .3s cubic-bezier(.2,.86,.26,1.12);pointer-events:none;
+    }
+    html:not(.simples) .is-active .eixo-alavanca {transform:rotateX(-48deg)}
+    .eixo-alavanca i {position:absolute;left:-3px;top:-8px;width:6px;height:16px;
+        background:linear-gradient(90deg,#594431,#f1d8aa,#735936);transform:translateZ(8px) rotateZ(var(--face,0deg)) translateY(-3px) rotateX(90deg)}
+    .eixo-alavanca i:nth-child(2){--face:90deg}
+    .eixo-alavanca i:nth-child(3){--face:180deg}
+    .eixo-alavanca i:nth-child(4){--face:270deg}
+    #dashboard-mestre .gm-lever-knob {position:relative}
+}
+@media(max-height:490px) {
+    #dashboard-mestre #gm-estacao {grid-template-columns:1.4fr 1fr;padding:5px 8px}
+    #dashboard-mestre #gm-chamada {display:none}
+    #dashboard-mestre .comandos-vez {grid-column:auto}
+    #dashboard-mestre .comandos-vez button {font-size:14px;padding:4px}
+    #gm-estacao .visor-vez {font-size:11px;padding:4px}
+    #gm-estacao .visor-vez strong {font-size:14px}
+}
+@media(min-width:1050px) {
+    #dashboard-mestre .gm-console-dock .gm-dock-levers {grid-template-columns:repeat(3,minmax(0,1fr))}
+    #dashboard-mestre #gm-painel-visao .gm-overview-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+#gm-proximo {white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#gm-estacao .visor-vez strong {white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+@media(max-height:490px){
+    #gm-estacao .visor-vez strong,#gm-proximo {-webkit-line-clamp:1}
+}

@@ -1,5 +1,6 @@
 import { confirmar } from './confirmar.js';
-import { avisar, limparAvisos } from './acoes-avisos.js';
+import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=estacao';
+import { resumirVez, chaveDaVez, validarEtapa, avisoDaVez } from './turnos.js';
 import { instalarAjuda, prepararAjudas } from './ajuda-interface.js?v=2';
 import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avisos-1';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
@@ -1747,6 +1748,7 @@ onAuthStateChanged(auth, async (user) => {
     pararPainelIniciativa?.();
     combateArsenal = null;
     dialogoTeste.atualizar();
+    estacao.hidden = true;
     limparAvisos();
     combateCarregado = false;
     encerramentoPendente = null;
@@ -8301,7 +8303,7 @@ const dialogoTeste = criarDialogoTeste({
     naFila: acao => pedidosDaFicha.has(fichaAtualId + ':' + acao),
     reservas: Object.fromEntries(['perceber', 'esgueirar'].map(acao =>
         [acao, document.querySelector('#ficha-iniciativa [data-iniciativa="' + acao + '"]')])),
-    alerta: criarAlertaRadio(new Audio('mensagens_para_testes.mp3?v=3'), undefined, 1),
+    alerta: criarAlertaRadio(somTeste, undefined, somTeste.volume),
     mesa: document.getElementById('rolagem-overlay'),
     lancar(id, nome, dado) {
         const dados = {
@@ -8349,6 +8351,99 @@ const motivoAguardarRodada = (estado, fichaId) => estado && (!estado.rodada || !
     ? (!estado.rodada ? 'Aguardando o Mestre iniciar a rodada.' : 'Aguarde a entrada da ficha na rodada.') : '';
 const ancoraDaRodada = (combate, rodada) => 'rodada_' + combate.id + '_' + rodada;
 
+const estacao = document.getElementById('gm-estacao');
+const comandos = [...estacao.querySelectorAll('[data-etapa]')];
+const faltam = document.getElementById('gm-faltam');
+let emExecucao = false;
+let ultimaVez = '';
+const resumoMesa = estado => resumirVez(estado, nomeEntrada, elencoIniciativa, movimentosIniciativa);
+
+function localizarOrdem(pendentes) {
+    const painel = document.getElementById('gm-painel-iniciativa');
+    if (document.getElementById('gm-painel-visao').hidden) {
+        document.querySelector('.gm-dock-lever[data-gm-open="visao"]').click();
+    }
+    painel.open = true;
+    const alvo = pendentes && painel.querySelector('[data-aguardando]') || campoIniciativa('ordem');
+    alvo.scrollIntoView({ block: 'center' });
+}
+document.getElementById('gm-chamada').onclick = () => localizarOrdem(false);
+faltam.onclick = () => localizarOrdem(true);
+
+function exibirVez(estado) {
+    const resumo = resumoMesa(estado);
+    const { acao, atual, proximo, numero, total, aguardando } = resumo;
+    const rodada = estado.rodada;
+    estacao.hidden = false;
+    estacao.dataset.etapa = acao;
+    const mostrar = (id, texto) => {
+        const alvo = document.getElementById(id);
+        if (alvo.textContent !== texto) alvo.textContent = texto;
+        alvo.title = texto;
+    };
+    mostrar('gm-n-rodada', rodada ? 'Rodada ' + rodada : 'Preparação');
+    mostrar('gm-contagem', rodada ? 'Vez ' + numero + ' / ' + total : estado.entradas.length + ' na ordem');
+    mostrar('gm-vez', atual ? 'Vez de ' + atual : rodada ? 'Rodada encerrada' : 'Ordem de iniciativa');
+    mostrar('gm-proximo', atual ? (proximo ? 'A seguir: ' + proximo : 'Última vez da rodada')
+        : rodada ? 'A próxima rodada repõe a Movimentação' : 'Role a iniciativa dos participantes');
+    faltam.hidden = !aguardando.length;
+    mostrar('gm-faltam', 'Fora da fila (' + aguardando.length + ') · ' + aguardando.map(item => item.nome).join(', '));
+    estacao.style.setProperty('--angulo', (-58 + 116 * numero / Math.max(1, total)) + 'deg');
+    for (const botao of comandos) {
+        botao.hidden = botao.dataset.etapa !== acao;
+        if (botao.hidden) continue;
+        if (botao.textContent !== resumo.titulo) botao.textContent = resumo.titulo;
+        botao.disabled = emExecucao || !estado.entradas.length || Boolean(encerramentoPendente || salvandoCombate);
+    }
+    const vez = JSON.stringify([rodada, estado.fila[0]]);
+    if (ultimaVez !== vez) {
+        if (ultimaVez && atual) tocarSom(somLuz);
+        ultimaVez = vez;
+        estacao.classList.remove('sintonizando');
+        void estacao.offsetWidth;
+        estacao.classList.add('sintonizando');
+    }
+}
+
+async function comandarVez(acao) {
+    if (emExecucao || !iniciativaMesa || encerramentoPendente || salvandoCombate) return;
+    const resumo = resumoMesa(iniciativaMesa);
+    if (resumo.acao !== acao) return;
+    const chave = chaveDaVez(iniciativaMesa);
+    const combate = combateArsenal.id;
+    emExecucao = true;
+    exibirVez(iniciativaMesa);
+    const retorno = campoIniciativa('retorno');
+    retorno.textContent = '';
+    try {
+        const aviso = avisoDaVez(resumo);
+        if (aviso && !await confirmar(aviso)) return;
+        if (combateArsenal?.id !== combate) throw new Error('O combate mudou.');
+        await executarIniciativaMestre(acao, null, chave);
+    } catch (erro) {
+        retorno.textContent = erro.message;
+        retorno.dataset.erro = '';
+        localizarOrdem(false);
+    } finally {
+        // Também cobre o segundo toque que atingiria o próximo botão na mesma posição.
+        setTimeout(() => {
+            emExecucao = false;
+            if (!estacao.hidden && iniciativaMesa) exibirVez(iniciativaMesa);
+        }, 650);
+    }
+}
+for (const botao of comandos) botao.onclick = () => comandarVez(botao.dataset.etapa);
+
+function rolarAgora(item) {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.textContent = 'Rolar agora';
+    botao.setAttribute('aria-label', 'Rolar agora por ' + nomeEntrada(item));
+    ligarIniciativa(botao, () => executarIniciativaMestre(item.tipo === 'PDM' ? 'inscrever' : 'rolar-jogadores', item.id),
+        campoIniciativa('retorno'));
+    return botao;
+}
+
 function renderizarTabelaIniciativa(alvo, estado) {
     const tabela = document.createElement('table');
     tabela.className = 'iniciativa-tabela';
@@ -8369,15 +8464,20 @@ function renderizarTabelaIniciativa(alvo, estado) {
         const linha = corpo.insertRow();
         const naVez = atuais.includes(item.id);
         linha.toggleAttribute('data-vez', naVez);
+        linha.toggleAttribute('data-agiu', estado.agiram.includes(item.id));
+        linha.toggleAttribute('data-aguardando', !item.posicao);
+        const proxima = item.posicao && estado.rodada && estado.fila.length && !estado.agiram.includes(item.id)
+            && !estado.fila.some(grupo => grupo.includes(item.id));
         linha.insertCell().textContent = item.posicao || '—';
         const nome = linha.insertCell();
         const rotulo = document.createElement('strong');
         rotulo.textContent = nomeEntrada(item);
         const marcas = document.createElement('small');
         const perdeuVez = estado.rodada === 1 && item.surpreendido;
-        marcas.textContent = [item.tipo, naVez && 'Vez atual', item.empatado && 'Empate',
+        marcas.textContent = [item.tipo, naVez && 'Vez atual', proxima && 'Entra na próxima rodada', item.empatado && 'Empate',
             perdeuVez && 'Surpreendido', !perdeuVez && estado.agiram.includes(item.id) && 'Já agiu'].filter(Boolean).join(' · ');
         nome.append(rotulo, marcas);
+        if (!item.posicao && alvo === campoIniciativa('ordem')) nome.append(rolarAgora(item));
         linha.insertCell().textContent = !item.posicao ? 'Aguardando'
             : Number.isFinite(item.destreza) ? 'DES ' + item.destreza + ' + ' + item.dado + ' = ' + item.iniciativa
                 : String(item.iniciativa);
@@ -8424,7 +8524,12 @@ function renderizarIniciativa() {
     const aviso = document.getElementById('iniciativa-aviso-ficha');
     painelIniciativaFicha.hidden = !ativo || !estado;
     aviso.hidden = !painelIniciativaFicha.hidden;
+    if (!commEhMestre() || painelIniciativaFicha.hidden) {
+        estacao.hidden = true;
+        ultimaVez = '';
+    }
     if (painelIniciativaFicha.hidden) {
+        avisar('iniciativa', 'vez', null);
         avisar('iniciativa', 'ordem', null);
         aviso.textContent = ativo ? 'Aguardando a ordem de iniciativa…'
             : combateArsenal?.id ? 'Combate encerrado. Aguarde o Mestre iniciar um novo combate.'
@@ -8451,14 +8556,21 @@ function renderizarIniciativa() {
     if (commEhMestre()) renderizarTabelaIniciativa(campoIniciativa('ordem'), estado);
     renderizarTabelaIniciativa(campoIniciativaFicha('ordem'), estado);
     const aguardando = lista.options.length;
+    const rolagens = painelIniciativa.querySelector('.gm-combate-rolagens');
+    if (rolagens.dataset.combate !== combateArsenal.id) {
+        rolagens.open = !estado.rodada;
+        rolagens.dataset.combate = combateArsenal.id;
+    }
+    if (rolagens.dataset.fase !== String(Boolean(aguardando))) {
+        rolagens.dataset.fase = String(Boolean(aguardando));
+        if (!aguardando) rolagens.open = false;
+    }
     campoIniciativa('aviso').textContent = !estado.entradas.length
         ? 'Role ao menos uma iniciativa para iniciar a rodada.'
         : aguardando && !estado.fila.length
             ? 'Aguardando (' + aguardando + ') · Se iniciar agora, só quem já rolou terá vez. Os demais entram ao rolar, conforme a ordem.'
             : '';
-    campoIniciativa('avancar').textContent = estado.fila.length ? 'Avançar a vez'
-        : estado.rodada ? 'Próxima rodada' : 'Iniciar rodada';
-    campoIniciativa('avancar').disabled = !estado.entradas.length;
+    if (commEhMestre()) exibirVez(estado);
     for (const nome of ['observador', 'esgueira']) {
         const seletor = campoIniciativa(nome);
         const anterior = seletor.value;
@@ -8466,7 +8578,6 @@ function renderizarIniciativa() {
             ...elencoIniciativa.map(item => new Option(item.nome, item.id, false, anterior === item.id)));
     }
     campoIniciativa('percepcao').disabled = false;
-    campoIniciativa('desempatar').disabled = !estado.empatesPendentes.some(grupo => grupo.some(id => atuais.includes(id)));
 
     const propria = fichaEmEntrada(estado, fichaAtualId);
     const posicao = propria ? estado.ordem.findIndex(grupo => grupo.includes(propria.id)) + 1 : 0;
@@ -8487,6 +8598,8 @@ function renderizarIniciativa() {
     const pedido = !campoIniciativaFicha('entrar').disabled && elencoIniciativa.some(item => item.id === fichaAtualId)
         ? 'entrada' : !desempate.disabled ? 'desempate-' + estado.rodada : '';
     avisar('iniciativa', 'ordem', pedido && !commEhMestre() ? combateArsenal.id + pedido : null);
+    const vez = minhaVez && !commEhMestre() && fichaRegrasEditavel() && desempate.hidden;
+    avisar('iniciativa', 'vez', vez ? combateArsenal.id + ':' + estado.rodada + ':' + propria.id : null);
     const andar = campoIniciativaFicha('andar');
     const movimento = pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto);
     const motivo = motivoAguardarRodada(estado, fichaAtualId) || (movimento === 0 ? 'Sem Movimentação restante para andar.' : '');
@@ -8512,14 +8625,14 @@ function registrarIniciativasNoEstado(estado, fichas, grupo, emboscador, surpree
     }), estado);
 }
 
-async function executarIniciativaMestre(acao) {
+async function executarIniciativaMestre(acao, individual, chave) {
     if (!commEhMestre() || !combateArsenalAtivo()) return;
     const combate = combateArsenal;
     const inscrevendo = ['inscrever', 'rolar-jogadores'].includes(acao);
-    const ids = [...campoIniciativa('personagens').selectedOptions].map(opcao => opcao.value);
-    const grupo = acao === 'inscrever' && campoIniciativa('agrupar').checked;
-    const emboscador = campoIniciativa('surpresa').value === 'emboscador';
-    const surpreendido = campoIniciativa('surpresa').value === 'surpreendido';
+    const ids = individual ? [individual] : [...campoIniciativa('personagens').selectedOptions].map(opcao => opcao.value);
+    const grupo = !individual && acao === 'inscrever' && campoIniciativa('agrupar').checked;
+    const emboscador = !(individual && iniciativaMesa.rodada) && campoIniciativa('surpresa').value === 'emboscador';
+    const surpreendido = !(individual && iniciativaMesa.rodada) && campoIniciativa('surpresa').value === 'surpreendido';
     const dados = inscrevendo ? Array.from({ length: grupo ? 1 : ids.length }, d20Iniciativa) : [];
     const empateAtual = acao === 'desempatar' && iniciativaMesa?.empatesPendentes.find(grupo =>
         grupo.some(id => iniciativaMesa.fila[0]?.includes(id)));
@@ -8536,6 +8649,7 @@ async function executarIniciativaMestre(acao) {
         const ref = refElencoArsenal(combate.id);
         const estado = lerOrdemDeIniciativa((await tx.get(ref)).data()?.iniciativa);
         if (!estado) throw new Error('Inicie um combate com a nova ordem de iniciativa.');
+        if (!inscrevendo) validarEtapa(estado, chave, acao);
         let proximo;
         if (inscrevendo) {
             if (!ids.length) throw new Error('Selecione os personagens que vão rolar.');
@@ -8564,7 +8678,7 @@ async function executarIniciativaMestre(acao) {
             const valores = new Map(fichas.map(({ id, ficha }) => [id, calcularRegrasDaFicha(ficha).destreza.final]));
             proximo = entradas.reduce((resultado, entrada) => registrarDesempateDaVez(resultado, entrada.id,
                 iniciativaDoGrupo(entrada.membros.map(id => ({ id, destreza: valores.get(id) })), dadosDesempate.get(entrada.id))), estado);
-        } else if (estado.fila.length) {
+        } else if (acao === 'passar' || acao === 'encerrar') {
             proximo = avancarVez(estado);
         } else {
             proximo = iniciarRodada(estado);
@@ -8600,7 +8714,7 @@ function ligarIniciativa(botao, executar, retorno) {
     });
 }
 
-for (const acao of ['inscrever', 'rolar-jogadores', 'avancar', 'desempatar']) {
+for (const acao of ['inscrever', 'rolar-jogadores']) {
     ligarIniciativa(campoIniciativa(acao), () => executarIniciativaMestre(acao), campoIniciativa('retorno'));
 }
 campoIniciativaFicha('destino').addEventListener('change', () => renderizarIniciativa());
@@ -9121,6 +9235,7 @@ function renderizarEtapaCombate() {
     botaoIniciarCombate.disabled = bloqueado || ativo;
     botaoEncerrarCombate.disabled = bloqueado || !ativo || Boolean(encerramentoPendente);
     confirmarFim.hidden = !encerramentoPendente;
+    if (!estacao.hidden && iniciativaMesa) exibirVez(iniciativaMesa);
     botaoEncerrarCombate.setAttribute('aria-expanded', String(!confirmarFim.hidden));
 
     const rodada = iniciativaMesa?.rodada || 0;
@@ -10389,6 +10504,10 @@ function atualizarPosicaoRadio() {
 atualizarPosicaoRadio();
 walkieDesktopQuery.addEventListener?.('change', atualizarPosicaoRadio);
 
+const somLuz = new Audio('./sinal-estacao.wav');
+const somSintonia = new Audio('./sintonia.wav');
+somLuz.volume = .4;
+somSintonia.volume = .35;
 const somAtalhoCentral = new Audio('./Butons_painel.mp3');
 somAtalhoCentral.preload = 'auto';
 somAtalhoCentral.volume = 0.65;
@@ -10453,6 +10572,7 @@ function configurarNavegacaoCentralMestre() {
             || (destino === visao ? 'Visão geral' : 'Seção');
         if (status) status.textContent = `Sistema ativo · ${rotulo}`;
         if (animar) {
+            tocarSom(somSintonia);
             destino.classList.remove('gm-panel-enter');
             void destino.offsetWidth;
             destino.classList.add('gm-panel-enter');
@@ -10547,6 +10667,8 @@ function configurarControlesDockMestre() {
 const chaveVolumeSistema = 'gm-volume-sistema-v1';
 const canaisVolumeSistema = [
     ['cliques', 'Cliques do painel', [somCliqueCentral]],
+    ['sintonia', 'Chiado dos menus', [somSintonia]],
+    ['luzes', 'Sinal da vez', [somLuz]],
     ['alavancas', 'Alavancas', [somAtalhoCentral]],
     ['cliques-ficha', 'Cliques das fichas', [audioClique]],
     ['dados', 'Rolagem de dados', sonsDados],
@@ -10733,3 +10855,20 @@ new MutationObserver(() => {
 }).observe(mensagemAtaque, { childList:true, subtree:true, characterData:true });
 instalarAjuda();
 
+
+// O eixo e o punho giram juntos no espaço da alavanca.
+for (const trilho of document.querySelectorAll('.gm-lever-slot')) {
+    const eixo = document.createElement('span');
+    eixo.className = 'eixo-alavanca';
+    eixo.innerHTML = '<i></i><i></i><i></i><i></i>';
+    trilho.prepend(eixo);
+}
+const modoLeve = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 ||
+    !CSS.supports('transform-style', 'preserve-3d');
+document.documentElement.classList.toggle('simples', modoLeve);
+if ('IntersectionObserver' in window) {
+    const visibilidade = new IntersectionObserver(itens => {
+        for (const item of itens) item.target.classList.toggle('em-tela', item.isIntersecting);
+    });
+    document.querySelectorAll('.gm-dock-lever, .gm-radio').forEach(elemento => visibilidade.observe(elemento));
+}
