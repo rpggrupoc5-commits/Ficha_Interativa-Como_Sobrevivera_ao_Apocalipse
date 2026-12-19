@@ -5792,7 +5792,7 @@ function configurarPersonalizacaoDados() {
         for (const controle of opcoes.querySelectorAll('input')) controle.checked = controle.value === padrao;
         seletores.forEach((campo, i) => {
             campo.value = cores[i] || padrao;
-            aplicarTemaDados(campo.nextElementSibling, campo.value);
+            aplicarTemaDados(campo.closest('label').querySelector('.personalizar-amostra'), campo.value);
         });
         retorno.textContent = '';
         sincronizar();
@@ -5896,6 +5896,30 @@ function configurarAparenciaCentral() {
 }
 
 configurarAparenciaCentral();
+
+// O seletor nativo continua recebendo os toques e o foco. A legenda pode ocupar várias linhas.
+function prepararLegendasAparencia() {
+    const painel = document.getElementById('personalizar-aparencia');
+    const campos = painel.querySelectorAll('select');
+    function atualizar() {
+        for (const campo of campos) {
+            campo.previousElementSibling.textContent = campo.selectedOptions[0]?.textContent || '';
+        }
+    }
+    for (const campo of campos) {
+        const caixa = document.createElement('span');
+        caixa.className = 'aparencia-selecao';
+        const legenda = document.createElement('span');
+        legenda.setAttribute('aria-hidden', 'true');
+        campo.before(caixa);
+        caixa.append(legenda, campo);
+        campo.addEventListener('change', atualizar);
+    }
+    document.getElementById('personalizar-aparencia-restaurar').addEventListener('click', atualizar);
+    atualizar();
+}
+prepararLegendasAparencia();
+
 
 async function carregarDashboardMestre() {
     iniciarHistoricoMovimento();
