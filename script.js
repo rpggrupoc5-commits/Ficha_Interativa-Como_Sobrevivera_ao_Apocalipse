@@ -7833,8 +7833,8 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
 function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('./vendor/three.module.min.js?v=170'),
-        import('./dados-3d.js?v=mesa-226'),
-        import('./mesa-dados-3d.js?v=mesa-226')
+        import('./dados-3d.js?v=nitidez-227'),
+        import('./mesa-dados-3d.js?v=nitidez-227')
     ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;

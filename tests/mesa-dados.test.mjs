@@ -238,3 +238,29 @@ test('pausa fora da tela e retoma sem avançar o tempo oculto', t => {
     jogo.liberar();
     modelos.liberar();
 });
+
+test('celular conserva a escala leve no giro e recupera a resolução de leitura ao parar', t => {
+    const { quadros, avancarQuadro } = ambiente(t);
+    window.devicePixelRatio = 3;
+    window.matchMedia = consulta => ({ matches: consulta.includes('pointer: coarse') });
+    const { mesa, classes } = criarMesa();
+    mesa.clientWidth = 350;
+    mesa.clientHeight = 275;
+    const modelos = montarDados3D(THREE, [elemento(20, 17)]);
+    const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos);
+    const inicio = performance.now();
+    assert.equal(mesa.canvas.width, 525);
+    for (let i = 1; i <= 60; i++) avancarQuadro(inicio + 45 * i);
+    assert.ok(mesa.canvas.width < 525, 'reduz a carga quando há quadros lentos');
+    classes.delete('rolagem-aguardando-confirmacao');
+    jogo.atualizar();
+    for (let i = 1; i <= 20; i++) avancarQuadro(inicio + 2700 + 16 * i);
+    assert.equal(quadros.size, 0);
+    assert.equal(mesa.canvas.width, 1050);
+    assert.equal(mesa.canvas.height, 825);
+    assert.equal(mesa.canvas.ctx.imageSmoothingEnabled, true);
+    assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'high');
+    assert.equal(modelos.objetos[0].marcasEmRepouso.find(m => m.destaque).rotulo, '17');
+    jogo.liberar();
+    modelos.liberar();
+});

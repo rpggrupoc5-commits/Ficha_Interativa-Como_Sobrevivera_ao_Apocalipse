@@ -1,6 +1,6 @@
-import { planejarFaceEmRepouso } from './dados-3d.js?v=mesa-226';
+import { planejarFaceEmRepouso } from './dados-3d.js?v=nitidez-227';
 import { PASSO_MS, prepararLancamento, avancarLancamento } from './fisica-dados.js?v=mesa-226';
-import { criarMesaCanvas } from './mesa-canvas.js?v=mesa-226';
+import { criarMesaCanvas } from './mesa-canvas.js?v=nitidez-227';
 
 const TEMPO_DE_LANCAMENTO = 1340;
 let reservaGL;
@@ -128,9 +128,18 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido, aoImpact
         camara.lookAt(0, 0, profundidade);
     };
 
-    const dimensionar = () => {
-        const densidade = qualidade * Math.min(Math.max(window.devicePixelRatio || 1, leve ? 1 : 1.25), 2,
-            Math.sqrt(950_000 / (largura * altura)));
+    // O custo de alta resolução só é pago uma vez, ao repousar.
+    let pixelsX = 0, pixelsY = 0;
+    const dimensionar = (repouso = false) => {
+        const dpr = window.devicePixelRatio || 1;
+        const limite = repouso ? 1350000 : 950000;
+        const escala = repouso ? Math.max(2, Math.min(3, dpr)) :
+            qualidade * Math.min(Math.max(dpr, leve ? 1 : 1.25), 2);
+        const densidade = Math.min(escala, Math.sqrt(limite / (largura * altura)));
+        const w = Math.round(largura * densidade), h = Math.round(altura * densidade);
+        if (w === pixelsX && h === pixelsY) return;
+        pixelsX = w;
+        pixelsY = h;
         renderizador.dimensionar(largura, altura, densidade);
     };
 
@@ -277,7 +286,9 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido, aoImpact
             dado.resultado.visible = parou && !pendente && !girando;
             dado.numeros.visible = !dado.resultado.visible;
         }
-        renderizador.renderizar(cena, camara, dados);
+        const repouso = !pendente && !emMovimento;
+        if (repouso) dimensionar(true);
+        renderizador.renderizar(cena, camara, dados, repouso);
         if (alvo.classList.contains('rolagem-em-movimento') !== emMovimento) {
             alvo.classList.toggle('rolagem-em-movimento', emMovimento);
         }
@@ -317,6 +328,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido, aoImpact
         try {
             removerCanvas();
             renderizador = criarMesaCanvas(THREE);
+            pixelsX = pixelsY = 0;
             montarCanvas();
             dimensionar();
             rolarMesa();

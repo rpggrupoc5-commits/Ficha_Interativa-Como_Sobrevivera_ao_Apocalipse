@@ -161,7 +161,8 @@ function geometriaDoCorpo(THREE, faces, cores, texturizado) {
 function criarTexturaDosNumeros(THREE) {
     const numeros = [...Array.from({ length: 21 }, (_, i) => String(i)),
         '00', '20', '30', '40', '50', '60', '70', '80', '90'];
-    const tamanho = 128;
+    const tamanho = 192;
+    const escala = tamanho / 128;
     const atlas = document.createElement('canvas');
     atlas.width = 8 * tamanho;
     atlas.height = 4 * tamanho;
@@ -179,17 +180,22 @@ function criarTexturaDosNumeros(THREE) {
         const marcado = numero === '6' || numero === '9';
         pincel.save();
         pincel.translate(x + tamanho / 2, y + tamanho / 2);
+        pincel.scale(escala, escala);
         pincel.scale(106 / largura, (marcado ? 88 : 106) / altura);
         const linhaBase = (medidas.actualBoundingBoxAscent - medidas.actualBoundingBoxDescent) / 2;
         pincel.fillText(numero, (medidas.actualBoundingBoxLeft - medidas.actualBoundingBoxRight) / 2,
             linhaBase - (marcado ? 6 : 0));
         pincel.restore();
-        if (marcado) pincel.fillRect(x + 28, y + 116, 72, 6);
+        if (marcado) pincel.fillRect(x + 28 * escala, y + 116 * escala, 72 * escala, 6 * escala);
         coordenadas.set(numero, [x / atlas.width, 1 - (y + tamanho) / atlas.height]);
     }
 
     const textura = new THREE.CanvasTexture(atlas);
     textura.colorSpace = THREE.SRGBColorSpace;
+    textura.generateMipmaps = true;
+    textura.minFilter = THREE.LinearMipmapLinearFilter;
+    textura.magFilter = THREE.LinearFilter;
+    textura.anisotropy = 4;
     return { textura, coordenadas };
 }
 
@@ -369,7 +375,7 @@ export function montarDados3D(THREE, elementos, temaId) {
             });
         const corpo = corpos.length === 1 ? corpos[0] : corpos;
         const pintura = new THREE.MeshBasicMaterial({
-            color: tema.numeros, map: textura, alphaTest: 0.4, alphaToCoverage: true, toneMapped: false
+            color: tema.numeros, map: textura, transparent: true, depthWrite: false, toneMapped: false
         });
         const pinturaDasOutrasFaces = pintura.clone();
         const tintaEscura = pintura.color.r + pintura.color.g + pintura.color.b < 0.6;
@@ -417,6 +423,8 @@ export function montarDados3D(THREE, elementos, temaId) {
         const numeros = new THREE.Mesh(modelo.numeros, pintura);
         const repouso = modelo.resultados.get(rotuloFinal);
         const resultado = new THREE.Mesh(repouso.geometria, pinturasEmRepouso);
+        // Preserve a cobertura parcial dos pixels nas bordas, inclusive nos dados translúcidos.
+        numeros.renderOrder = resultado.renderOrder = 1;
         grupo.add(new THREE.Mesh(modelo.corpo, corpo), numeros, resultado);
         return {
             elemento, grupo, numeros, resultado, lados, apoio: modelo.apoio,
