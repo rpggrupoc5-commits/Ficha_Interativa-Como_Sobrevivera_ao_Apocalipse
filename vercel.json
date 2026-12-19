@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/radio-mestre-3d": false,
       "codex/aparencia-central-radio": false,
       "codex/numeros-dados-celular": false,
       "codex/imagens-dados-mesa": false,

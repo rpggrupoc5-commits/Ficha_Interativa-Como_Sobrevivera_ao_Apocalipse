@@ -1,0 +1,206 @@
+/* Frente do receptor. O metal, o osciloscópio e os cones são os da Central. */
+#dashboard-mestre #gm-radio-mestre {
+    --rc-ouro: #efcd88;
+    --rc-luz: .65;
+    --rc-angulo: 40.5deg;
+    --rc-volume: 85%;
+    --rc-chapa: linear-gradient(120deg,#77795377,#393e2bc9 55%,#29291ec2),var(--metal-antigo) center/420px;
+    container-type: inline-size;
+    background: linear-gradient(180deg,#4d54399c,#222619a8),var(--chapa);
+    border: 3px solid #232319;
+    border-radius: 14px;
+    padding: clamp(10px,1.3vw,20px);
+    box-shadow: inset 0 3px 1px #d5c89480,inset 0 0 0 6px #0f100b5c,inset 0 -9px 8px #17170fb3,0 6px 0 #171810,0 9px 12px #000a;
+    margin-bottom: 9px;
+    color: #efe4c7;
+}
+#gm-radio-mestre .rc-placa {
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    margin:0 0 13px; font: bold 13px/1.2 'Courier New',monospace;
+    text-transform:uppercase; letter-spacing:2px; text-shadow:0 2px 1px #000;
+}
+.rc-placa::before,.rc-placa::after { content:""; height:5px; background:linear-gradient(#1d1f16 50%,#b6ab8359 50%); flex:1; }
+.rc-placa b { padding:3px 7px; color:#2b2318; border-radius:2px; background:linear-gradient(#e0c485,#a68452); text-shadow:0 1px #ffeaba70; box-shadow:0 2px 2px #111; }
+.rc-placa i {
+    width:12px; height:12px; border-radius:50%; flex:none;
+    background:linear-gradient(135deg,transparent 41%,#221e15 44% 55%,transparent 59%),radial-gradient(at 40% 25%,#e1c89d,#847962 60%,#38332a 75%);
+    box-shadow:0 0 0 2px #23221d,0 2px 2px #000;
+}
+#gm-radio-mestre .gm-radio-unidades {
+    display:grid; grid-template-columns:86px 176px minmax(0,1fr) 148px 86px;
+    gap:12px; align-items:stretch;
+}
+#gm-radio-mestre :is(.gm-radio-instrumentos,.gm-radio-coluna,.gm-radio-controles,.rc-lateral) {
+    background:var(--rc-chapa);
+    border:1px solid #16150f; border-radius:9px;
+    box-shadow:inset 0 2px 1px #dbd6a661,inset 0 -3px 4px #12150ace,0 2px 3px #000b;
+}
+#gm-radio-mestre .gm-radio-instrumentos { display:grid; gap:14px; justify-items:center; align-content:center; padding:15px 6px 12px; }
+#gm-radio-mestre .gm-radio-sinal {
+    width:118px; border:6px solid #8a7f65; border-top-color:#c2b390; border-bottom-color:#55452b;
+    box-shadow:0 0 0 3px #171910,0 6px 6px #10100ce6,inset 0 0 0 3px #0a150b,inset 0 0 18px #020700;
+}
+#gm-radio-mestre .gm-radio-coluna { padding:16px 6px; align-content:space-evenly; justify-content:stretch; gap:12px; }
+#gm-radio-mestre .gm-radio-alto-falante {
+    width:min(100%,108px); border:5px solid #847861; border-top-color:#baaa85; border-bottom-color:#403827;
+    box-shadow:0 0 0 3px #1e2019,0 5px 6px #14130d,inset 0 0 12px #000;
+}
+#gm-radio-mestre .gm-radio-alto-falante::after {
+    background:repeating-linear-gradient(0deg,transparent 0 7px,#070907 7px 9px,#4e4e3d 10px 11px,#79745e 12px),
+        radial-gradient(circle,transparent 1px,var(--gm-grade-sombra,#12150dc9) 1.55px) 0 0/4px 4px;
+}
+#gm-radio-mestre .rc-centro { display:flex; flex-direction:column; min-width:0; gap:10px; }
+#gm-radio-mestre .rc-mostrador {
+    color:#342314; position:relative; flex:none;
+    background:linear-gradient(#32190188,transparent 27%,#ffe0a04a 49%,#c8792222 52%,#5e340570),
+        radial-gradient(ellipse at 50% 60%,#ffe6a0,#f6bb67 68%,#a8662d);
+    border:5px solid #211f17; border-top-color:#1a1b13; border-bottom-color:#7c7056; border-radius:9px;
+    box-shadow:inset 0 0 0 2px #150c03aa,inset 0 2px 9px #2b1500,0 0 0 1px #0d0f0b,0 2px 2px #0009;
+    padding:5px 6% 4px;
+}
+.rc-escala { display:flex; justify-content:space-between; position:relative; padding-bottom:18px; font: bold 14px/1.15 'Courier New',monospace; }
+.rc-escala::after {
+    content:""; position:absolute; bottom:0; left:0; right:0; height:16px;
+    background:repeating-linear-gradient(90deg,#37200e 0 2px,transparent 2px 10%) 0 0/100% 100%,
+        repeating-linear-gradient(90deg,#573511 0 1px,transparent 1px 2%) 0 100%/100% 50% no-repeat;
+    border-bottom:1px solid; border-right:2px solid;
+}
+.rc-escala i {
+    width:3px; background:#bd210c; position:absolute; z-index:1; left:var(--rc-volume); inset-block:-5px -7px;
+    box-shadow:1px 2px 2px #5c1909a3,0 0 0 1px #fff4; transition:left 90ms linear;
+}
+.rc-legenda { font: bold 10px/1.3 'Courier New',monospace; letter-spacing:3px; text-align:center; margin-top:2px; }
+#gm-radio-mestre .gm-radio-tela {
+    flex:1; min-height:174px; padding:16px;
+    border:6px solid #171c13; border-bottom-color:#716b53; border-right-color:#444433;
+    box-shadow:0 0 0 1px #0b0c08,0 2px 1px #d5c99470,inset 0 4px 18px #000b,inset 0 0 0 1px #637758;
+    background:repeating-linear-gradient(0deg,#c1ffa30b 0 1px,transparent 1px 4px),
+        radial-gradient(ellipse at 42% 20%,#203f2b,#0c1e15 70%,#070f0b);
+}
+#gm-radio-mestre .gm-radio-tela-cabecalho { flex-wrap:wrap; gap:6px; border-color:#78956485; }
+#gm-radio-mestre .gm-radio-tela-cabecalho h2 { font-size:clamp(17px,2cqw,24px); color:#defbc4; }
+#gm-radio-mestre .gm-radio-espera { color:#b5d397; font: 15px/1.4 monospace; text-align:center; margin-top:24px; }
+#gm-radio-mestre .gm-radio-espera::before {
+    content:""; display:block; height:24px; max-width:280px; margin:0 auto 10px;
+    background:repeating-linear-gradient(90deg,transparent 0 2px,#a5ed73 2px 4px);
+    clip-path:polygon(0 47%,21% 44%,25% 34%,28% 50%,32% 24%,35% 42%,40% 16%,44% 31%,50% 0,56% 30%,60% 24%,65% 42%,70% 26%,74% 46%,100% 48%,100% 55%,74% 56%,70% 72%,65% 59%,60% 74%,56% 67%,50% 100%,44% 70%,40% 85%,35% 59%,32% 76%,28% 51%,25% 65%,21% 56%,0 53%);
+    opacity:.7; animation:rc-escuta 2.9s ease-in-out infinite alternate;
+}
+@keyframes rc-escuta { to { transform:scaleY(.48); opacity:.44; } }
+#gm-radio-mestre[data-brilho="sim"] :is(.gm-radio-tela-cabecalho,.gm-radio-espera) { text-shadow:0 0 9px #b3ff745e; }
+#gm-radio-mestre[data-brilho="nao"] .rc-mostrador { filter:brightness(.72) saturate(.5); }
+#gm-radio-mestre[data-brilho="nao"] .gm-radio-tela { background:#0c140e; }
+#gm-radio-mestre[data-brilho="nao"] .gm-radio-sinal { filter:brightness(.6); }
+
+.rc-luminaria { display:grid; grid-template-columns:auto auto; justify-items:center; align-items:center; gap:6px 13px; }
+.rc-nivel { grid-column:1/-1; font:bold 12px monospace; letter-spacing:1px; color:var(--rc-ouro); text-shadow:0 1px #000; }
+#gm-radio-mestre:not([data-alerta]) .gm-radio-luz {
+    border-color:#b69b70 #706146 #524a36;
+    background:radial-gradient(at 35% 26%,#ffffe7,#ffce55 26%,#ec670c 52%,#742700 78%);
+    box-shadow:0 0 0 3px #201c12,0 0 16px #ffb531,0 0 38px #ffac2799;
+    filter:brightness(calc(.25 + var(--rc-luz) * 1.22));
+    transition:filter .12s;
+}
+#gm-radio-mestre[data-luz=nao]:not([data-alerta]) .gm-radio-luz { box-shadow:0 0 0 3px #171610; }
+.rc-regulador {
+    width:78px; height:78px; display:grid; place-items:center; perspective:300px;
+    touch-action:none; user-select:none; cursor:grab;
+    border-radius:50%; background:radial-gradient(circle,#11120d 58%,transparent 59%),
+        repeating-conic-gradient(from -136deg,#d2c194 0 2deg,transparent 2deg 15deg);
+}
+.rc-regulador:focus-visible { outline:2px solid var(--rc-ouro); }
+.rc-regulador:active { cursor:grabbing; }
+.rc-rotor {
+    position:relative; width:50px; height:50px; transform-style:preserve-3d;
+    transform:rotateX(21deg) rotateZ(var(--rc-angulo)); transition:transform .12s ease-out;
+}
+.rc-regulador:active .rc-rotor { transition-duration:45ms; }
+.rc-rotor i { position:absolute; top:19px; left:22px; width:6px; height:12px; background:linear-gradient(90deg,#100f0c,#635a4a,#23211d); }
+.rc-tampa {
+    position:absolute; inset:-1px; border-radius:50%; transform:translateZ(6px);
+    background:radial-gradient(circle,#37372f 15%,#27261f 58%,#927d58 59%,#e6d5ab 62%,#332f25 66%,transparent 68%),
+        repeating-conic-gradient(#181713 0 6deg,#766647 7deg 11.25deg);
+}
+.rc-tampa::after { content:""; position:absolute; top:2px; left:24px; height:18px; width:4px; background:#ffe59c; box-shadow:0 0 5px #fc9; }
+.rc-lateral { display:grid; gap:12px; padding:9px; align-items:center; min-width:0; }
+#dashboard-mestre #gm-radio-mestre button.rc-chave {
+    display:grid; padding:5px !important; width:100%; height:100%; max-height:104px; min-height:66px; min-width:0;
+    background:#10110c !important; border:1px solid #19180e !important; border-radius:7px;
+    box-shadow:0 1px 1px #e3d8a278,inset 0 4px 6px #000 !important; perspective:320px;
+}
+.rc-plunger {
+    width:100%; min-width:0; display:grid; align-content:center; justify-items:center; gap:6px;
+    font:bold 12px/1.1 'Arial Narrow',sans-serif; color:#e8dcbf; text-shadow:0 1px 2px black;
+    border-radius:5px; background:linear-gradient(#686557,#504f44 38%,#38382f);
+    box-shadow:inset 0 2px 1px #ede1bf70,inset 0 -2px 0 #1e1d16,0 5px 0 #1d1c15,0 6px 4px #000;
+    transform:translateZ(8px) rotateX(-7deg) translateY(-3px); transition:transform .15s,box-shadow .15s;
+}
+.rc-plunger small { font:bold 10px/1 monospace; letter-spacing:1px; color:#cec8b8; }
+.rc-plunger i { width:19px; height:7px; border-radius:3px; background:#302c1c; box-shadow:0 0 0 2px #17150d,0 2px 1px #b09b77; }
+.rc-chave[aria-pressed=true] .rc-plunger {
+    transform:translateZ(1px) rotateX(5deg) translateY(2px);
+    box-shadow:inset 0 2px 2px #151609,inset 0 -1px 0 #999071,0 -3px 0 #252218;
+}
+.rc-chave[aria-pressed=true] small { color:#ffda81; }
+.rc-chave[aria-pressed=true] i { background:linear-gradient(#fff6c8,#ffb829); box-shadow:0 0 0 2px #31220c,0 0 12px #ffb929; }
+.rc-chave:active .rc-plunger { transform:translateZ(-3px) translateY(3px); }
+#gm-radio-mestre .gm-radio-controles { grid-template-columns:minmax(0,1fr) auto auto auto; }
+#gm-radio-mestre .rc-dados { display:flex; align-items:center; justify-content:center; gap:6px; min-height:48px; }
+#gm-radio-mestre .gm-radio-lista { max-height:220px; overflow:auto; }
+#gm-radio-mestre:not(.em-tela) .gm-radio-espera::before,html.simples .gm-radio-espera::before { animation:none; }
+@media (prefers-reduced-motion:reduce) {
+    #gm-radio-mestre .gm-radio-espera::before { animation:none; }
+    #gm-radio-mestre :is(.rc-plunger,.rc-rotor,.rc-escala i) { transition:none; }
+}
+@container (max-width:890px) {
+    #gm-radio-mestre .gm-radio-unidades { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+    #gm-radio-mestre .gm-radio-instrumentos { display:flex; grid-column:1/4; grid-row:1; justify-content:space-evenly; align-items:center; padding:8px 4px; gap:5px; }
+    #gm-radio-mestre .gm-radio-sinal { width:min(26cqw,106px); border-width:4px; }
+    #gm-radio-mestre .gm-radio-coluna { grid-column:4; grid-row:1; grid-template-columns:1fr; gap:8px; padding:6px; justify-items:center; }
+    #gm-radio-mestre .gm-radio-alto-falante { width:min(100%,48px); border-width:3px; }
+    #gm-radio-mestre .rc-lateral { grid-column:span 2; grid-row:2; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; padding:5px; }
+    #gm-radio-mestre .rc-centro { grid-column:1/-1; grid-row:3; gap:6px; }
+    #gm-radio-mestre .gm-radio-tela { min-height:134px; padding:10px; }
+    #gm-radio-mestre .gm-radio-espera { margin-top:10px; font-size:13px; }
+    #gm-radio-mestre .gm-radio-controles { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; padding:10px; }
+    #gm-radio-mestre .gm-radio-volume { grid-column:1/-1; }
+    .rc-luminaria { column-gap:7px; }
+    .rc-plunger { gap:4px; text-transform:none; }
+}
+@container (max-width:460px) {
+    #gm-radio-mestre .rc-placa { gap:5px; font-size:11px; letter-spacing:1px; }
+    #gm-radio-mestre .gm-radio-controles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #gm-radio-mestre .rc-dados { grid-column:1/-1; }
+    .rc-plunger { font-size:clamp(10px,4cqw,12px); }
+    #gm-radio-mestre .gm-radio-luz { inline-size:22px; }
+}
+@container (max-width:265px) {
+    .rc-luminaria { column-gap:2px; }
+    #gm-radio-mestre .gm-radio-sinal { width:21cqw; }
+    #gm-radio-mestre .rc-placa i { display:none; }
+    #gm-radio-mestre .rc-lateral { gap:2px; padding:2px; }
+}
+#area-ficha .abrigo-radio .walkie-device .walkie-botoes .walkie-dados { font-size:clamp(8px,3.9cqw,11px); flex:0 0 53%; width:53%; }
+
+#area-ficha .abrigo-radio .walkie-device .walkie-botoes span { flex:0 0 21%; width:21%; }
+#dashboard-mestre #gm-radio-mestre button.rc-dados { padding-inline:12px; }
+.rc-escala span { width:0; display:flex; justify-content:center; }
+@container (max-width:560px) {
+    #dashboard-mestre #gm-radio-mestre :is(.gm-radio-alavanca,.gm-radio-atender,.rc-dados) {
+        padding:6px 3px !important; gap:5px; min-height:48px;
+        font-size:14px !important; overflow-wrap:normal; word-break:normal;
+    }
+    #gm-radio-mestre [data-radio-som-texto] { font-size:13px !important; line-height:1.25; }
+    #gm-radio-mestre .gm-radio-volume { font-size:14px; }
+    #gm-radio-mestre .rc-mostrador { padding-inline:8%; }
+}
+@container (max-width:305px) {
+    #dashboard-mestre #gm-radio-mestre .gm-radio-alavanca { flex-direction:column; }
+    #gm-radio-mestre .gm-radio-trilho { transform:scale(.85); }
+}
+
+/* Modo leve automático da Central: preserva o ponteiro sem compor as 32 faces. */
+html.simples .rc-rotor i { display:none; }
+html.simples .rc-rotor { transform-style:flat; }
+html.simples .rc-tampa { transform:none; }
+html.simples #gm-radio-mestre .gm-radio-luz { transition:none; }
