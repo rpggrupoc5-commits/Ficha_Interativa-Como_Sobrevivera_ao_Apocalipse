@@ -2,7 +2,7 @@ import { configurarMunicoes } from './painel-municoes.js';
 import { confirmar } from './confirmar.js';
 import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=municoes';
 import { resumirVez, chaveDaVez, validarEtapa, avisoDaVez } from './turnos.js';
-import { instalarAjuda, prepararAjudas, instalarAjudaSaude, instalarAjudaFerimentos } from './ajuda-interface.js?v=ferimentos';
+import { instalarAjuda, prepararAjudas, instalarAjudaSaude, instalarAjudaFerimentos, instalarAjudaCondicao } from './ajuda-interface.js?v=condicao';
 import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avisos-1';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=municoes';
@@ -1594,6 +1594,8 @@ function carregarCondicoesSaude(condicoes = []) {
     renderizarCondicoesSaude();
 }
 
+instalarAjudaCondicao(document.querySelector('#condicoes-saude-painel h4'), document.getElementById('condicoes-saude-lista'));
+
 document.getElementById('adicionar-condicao-saude')?.addEventListener('click', () => {
     lerCondicoesSaudeDaTela();
     condicoesSaude.push({ id: `condicao-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, nome: '', efeitos: [] });
@@ -2378,7 +2380,7 @@ function aplicarPermissoesNaTela() {
             el.disabled = true;
             el.classList.add('opacity-80', 'cursor-not-allowed');
         });
-        document.querySelectorAll('#condicoes-saude-painel button').forEach(el => { el.disabled = true; });
+        document.querySelectorAll('#condicoes-saude-painel button:not(.triangulo-saude)').forEach(el => { el.disabled = true; });
         document.querySelectorAll('#armas-lista button, #adicionar-arma-ficha').forEach(el => { el.disabled = true; });
         document.querySelectorAll('#modal-arma-ficha input, #modal-arma-ficha select, #modal-arma-ficha button').forEach(el => { el.disabled = true; });
         slots.forEach(el => { el.onclick = null; el.style.pointerEvents = 'none'; });
@@ -4883,7 +4885,7 @@ async function carregarFicha(d) {
         movimentoGasto = dados.movimentoGasto || 0;
         turnoArsenal = dados.movimentoReposicaoId || '';
         sincronizarEdicaoFicha();
-        area.querySelectorAll('input, textarea, #btn-salvar-ficha, .slot-vazio, .foto-personagem, #condicoes-saude-painel button, [data-saude-intensidade], #condicoes-saude-painel select, #adicionar-arma-ficha, #armas-lista button').forEach(elemento => {
+        area.querySelectorAll('input, textarea, #btn-salvar-ficha, .slot-vazio, .foto-personagem, #condicoes-saude-painel button:not(.triangulo-saude), [data-saude-intensidade], #condicoes-saude-painel select, #adicionar-arma-ficha, #armas-lista button').forEach(elemento => {
             elemento.inert = fichaBloqueada;
         });
     }, erro => {
@@ -5114,6 +5116,7 @@ function criarEditorSaudeMestre(idFicha) {
     });
     const bloquear = selecionar('[data-bloquear]');
     const condicoes = selecionar('[data-condicoes]');
+    instalarAjudaCondicao(condicoes.closest('details').querySelector('summary span'), condicoes);
     const historico = selecionar('[data-historico]');
     let dados = {};
     const medicinaMestre = criarPainelMedicina((tabela, indice) => rolarMedicina(ref, tabela, indice, usuarioAtual, true));

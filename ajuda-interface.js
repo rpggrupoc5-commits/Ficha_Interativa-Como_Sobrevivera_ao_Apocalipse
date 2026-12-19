@@ -207,3 +207,62 @@ export function instalarAjudaFerimentos(titulo, indicador, atual, maximo) {
     maximo.addEventListener('input', atualizar);
     return atualizar;
 }
+
+export function instalarAjudaCondicao(titulo, lista) {
+    const secao = titulo.closest('details');
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'triangulo-saude';
+    botao.setAttribute('aria-label', 'Como criar uma condição e aplicar penalidades');
+    titulo.classList.add('titulo-ajuda-condicao');
+    titulo.append(botao);
+
+    const ajuda = document.createElement('aside');
+    ajuda.className = 'ajuda-saude ajuda-condicao';
+    ajuda.id = 'ajuda-saude-' + ++proximaAjudaSaude;
+    botao.setAttribute('aria-controls', ajuda.id);
+    const passos = secao ? [
+        'Toque em + Adicionar condição. Troque o nome e saia do campo para salvar.',
+        'Toque em + Efeito, escolha o atributo e digite um valor negativo.',
+        'Toque em ✓ para salvar o efeito. Repita para cada atributo.'
+    ] : [
+        'Toque em + Adicionar e dê um nome à condição.',
+        'Escolha o atributo e digite um valor negativo. A ficha já mostra o efeito.',
+        'Para afetar outro atributo, toque em + Efeito em atributo. Toque em Salvar ficha para gravar.'
+    ];
+    const cabecalho = document.createElement('strong');
+    cabecalho.textContent = 'Condição personalizada';
+    ajuda.append(cabecalho);
+    passos.forEach((passo, indice) => {
+        const linha = document.createElement('p');
+        linha.textContent = (indice + 1) + '. ' + passo;
+        ajuda.append(linha);
+    });
+    const exemplo = document.createElement('p');
+    exemplo.className = 'exemplo-condicao';
+    exemplo.textContent = 'Exemplo · Torção no pé. Escolha Movimento e digite −2. Se tinha 8, fica com 6.';
+    const nota = document.createElement('p');
+    nota.textContent = 'Os efeitos se somam. Um valor positivo dá bônus. Configure Envenenado e Doente em Pontos de Vida para evitar aplicar a mesma penalidade duas vezes.';
+    ajuda.append(exemplo, nota);
+    lista.before(ajuda);
+
+    function mostrar(aberta) {
+        botao.setAttribute('aria-expanded', String(aberta));
+        ajuda.hidden = !aberta;
+        if (aberta) {
+            if (secao) secao.open = true;
+            ajuda.scrollIntoView({ block: 'nearest' });
+        }
+    }
+    mostrar(false);
+    botao.addEventListener('click', evento => {
+        evento.preventDefault();
+        mostrar(ajuda.hidden);
+    });
+    botao.addEventListener('keydown', evento => {
+        if (evento.key === 'Escape') mostrar(false);
+    });
+    secao?.addEventListener('toggle', () => {
+        if (!secao.open) mostrar(false);
+    });
+}
