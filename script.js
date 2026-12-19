@@ -1254,9 +1254,14 @@ function estadoSaudeAtivo(condicoes, id) {
 }
 
 function calcularEstadoPontosVida(atual, maximo, condicoes = []) {
-    return { ...estadoPontosVida(atual, maximo),
-        envenenado: estadoSaudeAtivo(condicoes, SAUDE_ID_VENENO),
-        doente: estadoSaudeAtivo(condicoes, SAUDE_ID_DOENTE) };
+    const envenenado = estadoSaudeAtivo(condicoes, SAUDE_ID_VENENO);
+    const doente = estadoSaudeAtivo(condicoes, SAUDE_ID_DOENTE);
+    const estado = { ...estadoPontosVida(atual, maximo), envenenado, doente };
+    // Só a apresentação muda. Percentual e ferimentos continuam vindo dos PV.
+    if (envenenado && doente) return { ...estado, classe: 'pv-status-misto', rotulo: 'Envenenado e doente' };
+    if (envenenado) return { ...estado, classe: 'pv-status-envenenado', rotulo: 'Envenenado' };
+    if (doente) return { ...estado, classe: 'pv-status-doente', rotulo: 'Doente' };
+    return estado;
 }
 
 function criarSeletorIntensidade(estado, aoAlterar) {
@@ -8381,7 +8386,7 @@ const campoIniciativaFicha = nome => painelIniciativaFicha.querySelector('[data-
 // Avisos de ação pulsam apenas ao mudar, mesmo que a presença seja atualizada a cada 10 s.
 for (const alvo of document.querySelectorAll(
     '[data-iniciativa$="retorno"], #gm-aviso-rodada, #gm-combate-erro, [data-iniciativa="central"], ' +
-    '#gm-testes-retorno, #gm-novo-turno-status, #comm-chat-retorno, [data-drive-retorno], [data-entrada-mensagem], [data-radio-aviso]'
+    '#loot-envio-status, #gm-testes-retorno, #gm-novo-turno-status, #comm-chat-retorno, [data-drive-retorno], [data-entrada-mensagem], [data-radio-aviso]'
 )) {
     alvo.classList.add('aviso-destaque');
     let anterior = '';

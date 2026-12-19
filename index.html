@@ -965,6 +965,8 @@
         .pv-status-perigo { --pv-color:#e8342c; --pv-speed:2s; }
         .pv-status-envenenado { --pv-color:#c04cff; --pv-speed:2.9s; }
         .pv-status-doente { --pv-color:#c48a44; --pv-speed:3.6s; }
+        #pv-status-percentual { white-space: nowrap; }
+        #area-ficha .abrigo-main :is(#pv-atual, #pv-maximo) { min-width: 4.5ch; padding-inline: 2px; }
         .pv-status-misto { --pv-color:#c48a44; --pv-speed:3.1s; }
         .pv-status-misto .pv-status-ecg { background:linear-gradient(90deg,#271336 0 50%,#2c1e0e 50%); }
         .pv-status-sem-dados { --pv-color:#a8a29e; --pv-speed:3.2s; }
@@ -2296,7 +2298,7 @@
     </style>
     <link rel="stylesheet" href="ataque-arsenal.css?v=dado-percentual-maior">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
-    <link rel="stylesheet" href="central-mestre.css?v=temas-mesa">
+    <link rel="stylesheet" href="central-mestre.css?v=saude-mista">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
@@ -4087,7 +4089,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=central-compacta-1"
+    <script type="module" src="script.js?v=saude-cofre"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

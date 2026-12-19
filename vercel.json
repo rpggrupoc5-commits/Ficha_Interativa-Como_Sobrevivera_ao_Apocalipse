@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/avisos-cofre-estado-misto": false,
       "codex/legendas-radio-celular": false,
       "codex/central-compacta-cofre": false,
       "codex/catalogo-municoes": false,
