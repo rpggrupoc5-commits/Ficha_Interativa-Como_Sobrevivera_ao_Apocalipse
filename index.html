@@ -2449,7 +2449,8 @@
     </style>
     <link rel="stylesheet" href="ficha-abrigo.css?v=iniciativa-1">
     <link rel="stylesheet" href="combate-ficha.css?v=2">
-    <link rel="stylesheet" href="acoes-avisos.css">
+    <link rel="stylesheet" href="acoes-avisos.css?v=estacao">
+    <link rel="stylesheet" href="estacao.css">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2538,6 +2539,24 @@
                         <button id="btn-sair-mestre" class="fonte-titulo text-xl px-4 py-2 rounded btn-metal w-full md:w-auto">SAIR</button>
                     </div>
                 </header>
+                <section id="gm-estacao" hidden aria-label="Controle de rodada">
+                    <button id="gm-chamada" type="button" title="Abrir lista de chamada" aria-label="Abrir lista de chamada">
+                        <span class="escala" aria-hidden="true"><i></i></span>
+                        <span>Ordem</span>
+                    </button>
+                    <div class="visor-vez" role="status" aria-atomic="true">
+                        <div><b id="gm-n-rodada"></b><span id="gm-contagem"></span></div>
+                        <strong id="gm-vez"></strong>
+                        <span id="gm-proximo"></span>
+                    </div>
+                    <div class="comandos-vez">
+                        <button type="button" data-etapa="iniciar" hidden>Iniciar rodada</button>
+                        <button type="button" data-etapa="passar" hidden>Passar a vez</button>
+                        <button type="button" data-etapa="encerrar" hidden>Encerrar rodada</button>
+                        <button type="button" data-etapa="desempatar" hidden>Desempatar a vez</button>
+                    </div>
+                    <button type="button" id="gm-faltam" hidden></button>
+                </section>
                 <section class="gm-radio" id="gm-radio-mestre" aria-labelledby="gm-radio-titulo">
                     <div class="gm-radio-unidades">
                         <div class="gm-radio-instrumentos" aria-hidden="true">
@@ -2621,12 +2640,9 @@
                                         <h3 data-iniciativa="rodada"></h3>
                                         <div data-iniciativa="ordem"></div>
                                         <p data-iniciativa="aviso" id="gm-aviso-rodada"></p>
-                                        <div class="reposicoes-acoes">
-                                            <button type="button" data-iniciativa="desempatar" class="btn-metal">Desempatar a vez</button>
-                                            <button type="button" data-iniciativa="avancar" aria-describedby="gm-aviso-rodada" class="btn-verde">Iniciar rodada</button>
-                                        </div>
                                     </div>
-                                    <div class="gm-combate-rolagens">
+                                    <details class="gm-combate-rolagens" open>
+                                        <summary>Rolagens em grupo e surpresa</summary>
                                         <label for="gm-personagens">Personagens</label>
                                         <p id="gm-ajuda-selecao">Selecione apenas PDMs para “Rolar PDMs” ou apenas jogadores para “Rolar pelos jogadores”. Para selecionar vários, use Ctrl ou ⌘ ao clicar.</p>
                                         <select id="gm-personagens" multiple size="3" data-iniciativa="personagens" aria-describedby="gm-ajuda-selecao"></select>
@@ -2636,7 +2652,7 @@
                                             <button type="button" data-iniciativa="inscrever" class="btn-verde">Rolar PDMs</button>
                                             <button type="button" data-iniciativa="rolar-jogadores" class="btn-metal">Rolar pelos jogadores</button>
                                         </div>
-                                    </div>
+                                    </details>
                                 </div>
                                 <p data-iniciativa="retorno" role="status"></p>
                                 <details>
@@ -3671,6 +3687,11 @@
                             <div class="iniciativa-painel">
                                 <h2 class="fonte-titulo"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> INICIATIVA</h2>
                                 <p id="iniciativa-aviso-ficha" role="status">Fora de combate. Quando o Mestre iniciar o combate, a ordem dos turnos aparecerá aqui.</p>
+                                <details class="alertas-ficha">
+                                    <summary>Som dos pedidos e da vez</summary>
+                                    <label>Volume <input type="range" min="0" max="100" value="100" id="nivel-pedidos"></label>
+                                    <label><input type="checkbox" id="silenciar-pedidos"> Silenciar</label>
+                                </details>
                                 <section id="ficha-iniciativa" class="iniciativa-jogo" hidden>
                                     <h3 data-iniciativa="rodada"></h3>
                                     <div data-ajuda-regra="posicao"><strong data-iniciativa="posicao"></strong></div>
@@ -4041,7 +4062,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=cores-avisos-1"
+    <script type="module" src="script.js?v=estacao-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

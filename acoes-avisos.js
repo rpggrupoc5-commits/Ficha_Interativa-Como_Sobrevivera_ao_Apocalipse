@@ -3,6 +3,29 @@ const pendencias = new Map();
 const abas = [...document.querySelectorAll('[data-abrigo-tab]')];
 const toque = new Audio('mensagens_para_testes.mp3?v=3');
 
+export const somTeste = new Audio(toque.getAttribute('src'));
+const nivel = document.getElementById('nivel-pedidos');
+const mudo = document.getElementById('silenciar-pedidos');
+const preferencia = 'alertas-ficha-v1';
+try {
+    const salvo = JSON.parse(localStorage.getItem(preferencia));
+    nivel.value = salvo?.volume ?? 100;
+    mudo.checked = salvo?.mudo === true;
+} catch {}
+
+function volumeAlertas() {
+    for (const audio of [toque, somTeste]) {
+        audio.volume = nivel.valueAsNumber / 100;
+        audio.muted = mudo.checked || !nivel.valueAsNumber;
+    }
+}
+function salvarVolume() {
+    volumeAlertas();
+    try { localStorage.setItem(preferencia, JSON.stringify({volume: nivel.value, mudo: mudo.checked})); } catch {}
+}
+nivel.oninput = mudo.onchange = salvarVolume;
+volumeAlertas();
+
 function pintarAbas() {
     for (const aba of abas) {
         const pendente = [...pendencias.values()].some(item => item.aba === aba.dataset.abrigoTab && !item.visto);
@@ -41,7 +64,7 @@ for (const aba of abas) aba.addEventListener('click', () => {
 function sentido(rotulo) {
     const nome = rotulo.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (/^(rolar depois|aguardar na ficha|cancelar|voltar|fechar|encerrar|recusar|excluir|apagar|remover|sair|descartar|desvincular|revogar|rejeitar|negar|banir|nao\b|[×✕✖])/.test(nome)) return 'recuar';
-    if (/^(iniciar|rolar|avancar|atacar|recarregar|andar|executar|novo turno|confirmar|salvar|aceitar|aprovar|enviar|preparar|proxima rodada|continuar|aplicar|autorizar|permitir|entrar|desempatar|sim\b|ok\b)/.test(nome)) return 'avancar';
+    if (/^(iniciar|rolar|passar a vez|avancar|atacar|recarregar|andar|executar|novo turno|confirmar|salvar|aceitar|aprovar|enviar|preparar|proxima rodada|continuar|aplicar|autorizar|permitir|entrar|desempatar|sim\b|ok\b)/.test(nome)) return 'avancar';
     return '';
 }
 

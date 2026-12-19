@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/radio-turnos": false,
       "codex/cores-alertas-abas": false,
       "codex/ajuda-compacta-regras": false,
       "codex/combate-unificado-ficha": false,
