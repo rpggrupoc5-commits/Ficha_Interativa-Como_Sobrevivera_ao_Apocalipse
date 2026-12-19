@@ -499,7 +499,6 @@ const audioTecla = new Audio('tecla.mp3');
 const audioClique = new Audio('clique.mp3');
 const audioBotaoFicha = new Audio('Button_da_ficha_Jogador.mp3');
 audioBotaoFicha.preload = 'auto';
-const audioSalvarAuto = new Audio('salvar_auto.mp3');
 const audioSalvarManual = new Audio('salvar_manual.mp3');
 const audioEntrarFicha = new Audio('entrar_ficha.mp3');
 const audioSairFicha = new Audio('sair_ficha.mp3');
@@ -510,7 +509,6 @@ const audioCancelarItem = new Audio('cancelar_item.mp3');
 audioTecla.volume = 0.4;
 audioClique.volume = 0.7;
 audioBotaoFicha.volume = 0.7;
-audioSalvarAuto.volume = 0.8;
 audioSalvarManual.volume = 0.9;
 audioEntrarFicha.volume = 0.8;
 audioSairFicha.volume = 0.8;
@@ -4516,7 +4514,6 @@ async function salvarFicha(opcoes = {}) {
             : 'Ficha salva com sucesso!');
         if (opcoes.silencioso) {
             mostrarIndicador('Salvo ✓', 'bg-green-700');
-            tocarSom(audioSalvarAuto);
         }
     } catch (e) {
         console.error(fichaGravada ? "Ficha salva com falha em uma etapa complementar:" : "Falha ao salvar ficha:", e);
@@ -10675,7 +10672,6 @@ const canaisVolumeSistema = [
     ['teclas', 'Teclas', [audioTecla]],
     ['alerta-radio', 'Alerta do rádio', []],
     ['mensagem-radio', 'Mensagem recebida', []],
-    ['salvar-auto', 'Salvamento automático', [audioSalvarAuto]],
     ['salvar-manual', 'Salvamento manual', [audioSalvarManual]],
     ['verificar-acesso', 'Verificação de acesso', [audioVerificacaoAcesso]],
     ['entrar-painel', 'Entrada do painel', [audioEntrarPainel]],

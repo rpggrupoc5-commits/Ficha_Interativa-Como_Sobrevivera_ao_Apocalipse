@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/remover-som-auto": false,
       "codex/radio-turnos": false,
       "codex/cores-alertas-abas": false,
       "codex/ajuda-compacta-regras": false,
