@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/central-compacta-cofre": false,
       "codex/catalogo-municoes": false,
       "codex/remover-som-auto": false,
       "codex/radio-turnos": false,

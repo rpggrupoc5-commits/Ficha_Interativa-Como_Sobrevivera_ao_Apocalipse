@@ -2,7 +2,7 @@ import { configurarMunicoes } from './painel-municoes.js';
 import { confirmar } from './confirmar.js';
 import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=municoes';
 import { resumirVez, chaveDaVez, validarEtapa, avisoDaVez } from './turnos.js';
-import { instalarAjuda, prepararAjudas } from './ajuda-interface.js?v=2';
+import { instalarAjuda, prepararAjudas } from './ajuda-interface.js?v=central-1';
 import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avisos-1';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=municoes';
@@ -3408,7 +3408,6 @@ function escaparTextoItem(valor) {
 }
 
 function renderizarItem(q, dados) {
-    const isCofre = Boolean(q.closest('#cofre-grid'));
     const isEquipamento = q.parentElement?.classList.contains('equip-grid');
 
     const qtd = parseFloat(dados.qtd) || 1;
@@ -3428,12 +3427,6 @@ function renderizarItem(q, dados) {
             ? `<div class="equipamento-legenda">
                 <span class="equipamento-legenda-nome" title="${escaparTextoItem(dados.nome)}">${escaparTextoItem(dados.nome)}</span>
                 <span class="equipamento-legenda-detalhes"><span>Qtd: ${escaparTextoItem(dados.qtd)}</span><span>${pesoTotal} kg</span>${pp}</span>
-            </div>`
-            : isCofre
-            ? `<div class="text-[10px] font-bold bg-black/40 text-white px-1 rounded leading-tight w-full absolute bottom-0 left-0 z-10 text-center opacity-100">
-                ${escaparTextoItem(dados.nome)} <br>
-                <span class="text-gray-300">Qtd: ${escaparTextoItem(dados.qtd)}</span> |
-                <span class="text-gray-300">${pesoTotal}kg</span> ${pp}
             </div>`
             : `<div class="item-legenda opacity-100">
                 <span class="item-legenda-nome">${escaparTextoItem(dados.nome)}</span>
@@ -4789,13 +4782,7 @@ async function carregarFicha(d) {
         el.removeAttribute('data-peso');
         el.removeAttribute('data-qtd');
 
-        if (el.id.startsWith('inv-')) {
-            el.innerHTML = '<span class="text-2xl text-black/20 group-hover:text-red-800 transition-colors">+</span>';
-        }
-        else if (el.classList.contains('slot-vazio')) {
-            const original = el.getAttribute('data-original') || '';
-            el.innerHTML = original + '<span class="text-lg text-black/30"><i class="fa-solid fa-upload"></i></span>';
-        }
+        if (el.classList.contains('slot-vazio')) esvaziarSlotItem(el);
     });
 
     if (d.itensMochila) {
@@ -6232,7 +6219,6 @@ async function carregarTransferenciasItensMestre() {
 
 async function renderizarTransferenciasItensMestre(documentos) {
     const lista = document.getElementById('transferencias-itens-lista');
-    const contador = document.getElementById('transferencias-itens-contador');
     if (!lista) return;
     const fichasSnap = await getDocs(collection(db, 'fichas'));
     const fichas = fichasSnap.docs.map(docFicha => ({ id: docFicha.id, ...docFicha.data() }));
@@ -6240,7 +6226,6 @@ async function renderizarTransferenciasItensMestre(documentos) {
         .filter(pedido => pedido.status === 'pendente')
         .sort((a, b) => (a.criadoEm?.toMillis?.() || 0) - (b.criadoEm?.toMillis?.() || 0));
     atualizarContagemPedidosCentral('transferencias', pendentes.length);
-    if (contador) contador.textContent = pendentes.length + (pendentes.length === 1 ? ' pendente' : ' pendentes');
     lista.replaceChildren();
     if (!pendentes.length) {
         const vazio = document.createElement('p');
@@ -10581,10 +10566,8 @@ atualizarPosicaoRadio();
 walkieDesktopQuery.addEventListener?.('change', atualizarPosicaoRadio);
 
 const somLuz = new Audio('./sinal-estacao.wav');
-const somSintonia = new Audio('./sintonia.wav');
 somLuz.volume = .4;
-somSintonia.volume = .35;
-const somAtalhoCentral = new Audio('./Butons_painel.mp3');
+const somAtalhoCentral = new Audio('./alavanca-metal.wav');
 somAtalhoCentral.preload = 'auto';
 somAtalhoCentral.volume = 0.65;
 function tocarSomAtalhoCentral() {
@@ -10597,18 +10580,21 @@ function tocarSomAtalhoCentral() {
     }
 }
 
-const somCliqueCentral = new Audio('./Butons_grandes_painel.mp3');
+const somCliqueCentral = new Audio('./clique-metal.wav');
 somCliqueCentral.preload = 'auto';
 
 document.getElementById('dashboard-mestre')?.addEventListener('click', evento => {
     if (!evento.isTrusted || evento.target.closest?.('.gm-dock-lever')) return;
+    if (!evento.target.closest?.('button, summary, input[type="checkbox"], input[type="radio"], select, a[href], [role="button"]')) return;
     const rotulo = evento.target.closest?.('label');
     // O controle associado ao rótulo recebe seu próprio clique.
     if (rotulo?.control && evento.target !== rotulo.control) return;
     cliqueCentralEmCurso = true;
     setTimeout(() => { cliqueCentralEmCurso = false; }, 0);
-    // Os controles novos da Central usam este som por padrão. O Gerador toca os dados.
-    if (!evento.target.closest?.('#gm-painel-loot')) tocarSom(somCliqueCentral);
+    // Um único efeito mecânico por ação. O sorteio conserva o som de dados.
+    if (evento.target.closest('[onclick^="gerarLoot"], #municao-gerar button')) return;
+    if (evento.target.closest('[role="switch"]')) tocarSomAtalhoCentral();
+    else tocarSom(somCliqueCentral);
 }, { capture: true });
 
 function configurarNavegacaoCentralMestre() {
@@ -10648,7 +10634,6 @@ function configurarNavegacaoCentralMestre() {
             || (destino === visao ? 'Visão geral' : 'Seção');
         if (status) status.textContent = `Sistema ativo · ${rotulo}`;
         if (animar) {
-            tocarSom(somSintonia);
             destino.classList.remove('gm-panel-enter');
             void destino.offsetWidth;
             destino.classList.add('gm-panel-enter');
@@ -10743,7 +10728,6 @@ function configurarControlesDockMestre() {
 const chaveVolumeSistema = 'gm-volume-sistema-v1';
 const canaisVolumeSistema = [
     ['cliques', 'Cliques do painel', [somCliqueCentral]],
-    ['sintonia', 'Chiado dos menus', [somSintonia]],
     ['luzes', 'Sinal da vez', [somLuz]],
     ['alavancas', 'Alavancas', [somAtalhoCentral]],
     ['cliques-ficha', 'Cliques das fichas', [audioClique]],
@@ -10850,6 +10834,13 @@ function atualizarContagemPedidosCentral(tipo, quantidade) {
     const selo = document.querySelector('#gm-painel-visao [data-gm-count]');
     if (!status || !selo) return;
 
+    const contador = document.querySelector('[data-contagem="' + tipo + '"]');
+    if (contador) {
+        contador.hidden = quantidade === 0;
+        contador.textContent = quantidade ? String(quantidade) : '';
+        contador.setAttribute('aria-label', quantidade + (quantidade === 1 ? ' pendente' : ' pendentes'));
+        contador.closest('.gm-caixa-compacta').toggleAttribute('data-pendente', quantidade > 0);
+    }
     status.dataset[tipo] = String(quantidade);
     const acessos = status.dataset.acessos;
     const transferencias = status.dataset.transferencias;

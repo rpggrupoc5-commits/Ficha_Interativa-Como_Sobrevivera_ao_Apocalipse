@@ -1,5 +1,9 @@
 // Esquiva e Defesa já possuem ajuda própria na ficha.
 const regras = {
+    abertura: ['Abertura das fichas', 'Marque para exigir sua aprovação na tela inicial. Autorize as entradas em Pedidos. Desmarque para liberar a abertura.'],
+    edicao: ['Edição das fichas', 'Bloquear todas deixa as fichas dos jogadores só para consulta. Desbloquear todas permite editar novamente.'],
+    acessos: ['Solicitações de acesso', 'Confira a ficha e quem pediu acesso. Aprove a abertura ou escolha se o convidado pode ver ou editar. Recuse pedidos desconhecidos.'],
+    transferencias: ['Transferências de itens', 'Confira o item e selecione quem vai receber. Aprovar move o item para o Cofre do destino. Recusar mantém o item na origem.'],
     movimento: ['Movimentação', 'O primeiro número mostra quantos pontos ainda restam. Andar um quadrado gasta um ponto. Atacar, recarregar e se defender também podem gastar pontos.'],
     posicao: ['Posição na iniciativa', 'O número indica a ordem em que você age. Aguarde o Mestre iniciar a rodada e a indicação “Sua vez” antes de agir.'],
     percepcao: ['Percepção', 'Some o D20 à Percepção. Se o total alcançar ou superar a dificuldade do ambiente ou o resultado da Furtividade, você percebe o perigo.'],
