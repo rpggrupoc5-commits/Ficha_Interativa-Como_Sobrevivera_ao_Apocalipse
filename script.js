@@ -54,6 +54,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
+import { instalarRadioCampanha } from './radio-campanha.js?v=1';
 import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
     GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=avisos-1';
@@ -1883,6 +1884,7 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('walkie-led').removeAttribute('data-mensagem-pendente');
         commLidasJogador.clear();
         radioMestre?.reiniciar();
+        radioCampanha.reiniciar();
         pararListenerSolicitacoesMestre();
         pararListenerTransferenciasMestre?.();
         pararListenerTransferenciasMestre = null;
@@ -10703,7 +10705,7 @@ function configurarNavegacaoCentralMestre() {
             atalho.classList.toggle('is-active', ativo);
         }
         const status = central.querySelector('[data-gm-dock-status]');
-        const atalhoAtivo = atalhos.find(botao => botao.getAttribute('aria-controls') === destino.id);
+        const atalhoAtivo = atalhos.find(botao => !botao.classList.contains('rc-dados') && botao.getAttribute('aria-controls') === destino.id);
         const rotulo = atalhoAtivo?.querySelector('strong')?.textContent?.trim()
             || atalhoAtivo?.innerText?.trim().split('\n')[0]
             || (destino === visao ? 'Visão geral' : 'Seção');
@@ -10800,10 +10802,12 @@ function configurarControlesDockMestre() {
     }
 }
 
+const radioCampanha = instalarRadioCampanha(document.getElementById('gm-radio-mestre'));
 const chaveVolumeSistema = 'gm-volume-sistema-v1';
 const canaisVolumeSistema = [
     ['cliques', 'Cliques do painel', [somCliqueCentral]],
     ['luzes', 'Sinal da vez', [somLuz]],
+    ['sintonia', 'Giro e chiado do rádio', []],
     ['alavancas', 'Alavancas', [somAtalhoCentral]],
     ['cliques-ficha', 'Cliques das fichas', [audioClique]],
     ['dados', 'Rolagem de dados', sonsDados],
@@ -10848,6 +10852,7 @@ function aplicarVolumeSistema(ativos) {
         const { nivel, mudo } = volumeCanalSistema(chave, ativos);
         return mudo ? 0 : nivel / 100;
     };
+    radioCampanha.volume(ativos ? fator('sintonia') : 0);
     radioMestre?.ajustarVolumesSistema(fator('alerta-radio'), fator('mensagem-radio'));
 }
 

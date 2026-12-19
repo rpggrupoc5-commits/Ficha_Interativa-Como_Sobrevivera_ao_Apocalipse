@@ -2468,6 +2468,7 @@
     <link rel="stylesheet" href="estacao.css">
     <link rel="stylesheet" href="municoes.css">
     <link rel="stylesheet" href="central-compacta.css?v=aparencia-228">
+    <link rel="stylesheet" href="radio-campanha.css?v=1">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2575,23 +2576,44 @@
                     <button type="button" id="gm-faltam" hidden></button>
                 </section>
                 <section class="gm-radio" id="gm-radio-mestre" aria-labelledby="gm-radio-titulo">
+                    <div class="rc-placa" aria-hidden="true"><i></i><span>Rádio de campanha</span><b>RC–04</b><i></i></div>
                     <div class="gm-radio-unidades">
-                        <div class="gm-radio-instrumentos" aria-hidden="true">
-                            <div class="gm-radio-sinal"><span class="gm-radio-onda"><span class="gm-radio-traco"></span></span></div>
-                            <span class="gm-radio-luz"></span>
+                        <div class="rc-lateral rc-esq">
+                            <button class="rc-chave" type="button" data-rc="brilho" aria-pressed="true" aria-label="Brilho"><span class="rc-plunger"><i></i><b>Brilho</b><small>LIG.</small></span></button>
+                            <button class="rc-chave" type="button" data-rc="luz" aria-pressed="true" aria-label="Luz"><span class="rc-plunger"><i></i><b>Luz</b><small>LIG.</small></span></button>
                         </div>
-                        <div class="gm-radio-tela">
-                            <header class="gm-radio-tela-cabecalho">
-                                <h2 id="gm-radio-titulo">Mensagens do rádio</h2>
-                                <p data-radio-status role="status">Canal de escuta</p>
-                            </header>
-                            <div class="gm-radio-lista" data-radio-lista>
-                                <p class="gm-radio-espera">Carregando mensagens…</p>
+                        <div class="gm-radio-instrumentos">
+                            <div class="gm-radio-sinal" aria-hidden="true"><span class="gm-radio-onda"><span class="gm-radio-traco"></span></span></div>
+                            <div class="rc-luminaria">
+                                <span class="gm-radio-luz" aria-hidden="true"></span>
+                                <div class="rc-regulador" role="slider" tabindex="0" aria-label="Intensidade da luz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" title="Intensidade da luz · Toque, arraste ou use as setas">
+                                    <span class="rc-rotor" aria-hidden="true"><span class="rc-tampa"></span></span>
+                                </div>
+                                <span class="rc-nivel">LUZ <output>65%</output></span>
+                            </div>
+                        </div>
+                        <div class="rc-centro">
+                            <div class="rc-mostrador" aria-hidden="true">
+                                <div class="rc-escala"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span><i></i></div>
+                                <div class="rc-legenda">VOLUME</div>
+                            </div>
+                            <div class="gm-radio-tela">
+                                <header class="gm-radio-tela-cabecalho">
+                                    <h2 id="gm-radio-titulo">Mensagens do rádio</h2>
+                                    <p data-radio-status role="status">Canal de escuta</p>
+                                </header>
+                                <div class="gm-radio-lista" data-radio-lista>
+                                    <p class="gm-radio-espera">Carregando mensagens…</p>
+                                </div>
                             </div>
                         </div>
                         <div class="gm-radio-coluna" aria-hidden="true">
                             <span class="gm-radio-alto-falante"></span>
                             <span class="gm-radio-alto-falante"></span>
+                        </div>
+                        <div class="rc-lateral rc-dir">
+                            <button class="rc-chave" type="button" data-rc="som" aria-pressed="true" aria-label="Som"><span class="rc-plunger"><i></i><b>Som</b><small>LIG.</small></span></button>
+                            <button class="rc-chave" type="button" data-rc="chiado" aria-pressed="false" aria-label="Chiado"><span class="rc-plunger"><i></i><b>Chiado</b><small>DESL.</small></span></button>
                         </div>
                     </div>
                     <div class="gm-radio-controles">
@@ -2606,6 +2628,7 @@
                         <button type="button" class="gm-radio-atender" data-radio-atender disabled>
                             <i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Atender
                         </button>
+                        <button type="button" class="rc-dados" data-gm-open="rolagens" aria-controls="gm-painel-rolagens" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 22 8 20 19 12 22 4 19 2 8Z M12 2 6 15 18 15Z M2 8 6 15 4 19 M22 8 18 15 20 19 M6 15 12 22 18 15"/></svg>DADOS</button>
                         <p class="gm-radio-aviso" data-radio-aviso role="status"></p>
                     </div>
                 </section>
@@ -3498,7 +3521,7 @@
                                     <button id="walkie-atender" class="walkie-atender" type="button">◉ ATENDER</button>
                                     <div class="walkie-botoes">
                                         <span>◀</span>
-                                        <a href="#rolagem-modal-jogador" class="walkie-dados" aria-label="Rolar dados" title="Rolar dados">D</a>
+                                        <a href="#rolagem-modal-jogador" class="walkie-dados" aria-label="Rolar dados" title="Rolar dados">DADOS</a>
                                         <span>▶</span>
                                     </div>
                                     <div class="walkie-grade"></div><div class="walkie-marca">SOBREVIVER AO APOCALIPSE</div>
@@ -4125,7 +4148,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=aparencia-228"
+    <script type="module" src="script.js?v=campanha-229"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
