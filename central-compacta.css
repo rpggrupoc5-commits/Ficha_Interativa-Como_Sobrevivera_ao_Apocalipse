@@ -74,3 +74,27 @@
 }
 #dashboard-mestre #gm-painel-loot #loot-conteudo p {color:#fff1db!important}
 #dashboard-mestre #gm-painel-loot #loot-conteudo p span {color:#e6cba7!important}
+
+/* A alavanca pode mudar de linha, mas sua legenda só quebra nos espaços. */
+@media (max-width: 1049px) {
+    #dashboard-mestre .gm-console-dock .gm-dock-levers {
+        display: flex;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+    #dashboard-mestre .gm-console-dock .gm-dock-lever {
+        flex: 1 1 clamp(30%, calc(8.5rem * var(--gm-escala-texto, 1)), 45%);
+        min-width: min-content;
+        padding-inline: 5px;
+        text-align: center;
+    }
+    #dashboard-mestre .gm-dock-lever > span:last-of-type {
+        display: grid;
+        place-items: center;
+        flex: 1;
+        overflow-wrap: normal;
+        word-break: normal;
+        hyphens: none;
+        text-wrap: balance;
+    }
+}
