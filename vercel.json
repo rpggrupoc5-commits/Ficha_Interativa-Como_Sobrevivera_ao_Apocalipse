@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/imagens-dados-mesa": false,
       "codex/ajuda-condicao-personalizada": false,
       "codex/ajuda-ferimentos-pv": false,
       "codex/ajuda-condicoes-saude": false,

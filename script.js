@@ -1,3 +1,4 @@
+import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
 import { configurarMunicoes } from './painel-municoes.js';
 import { confirmar } from './confirmar.js';
 import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=municoes';
@@ -96,6 +97,9 @@ let sincronizacaoPendente = false;
 let versaoFichaRemota = 0;
 let fichaBloqueada = false;
 let baseImagensFicha = {};
+// O mesmo espaço pode receber outro item antes de o ouvinte de imagens responder.
+// Uma nova arte recebe uma referência própria e nunca sobrescreve a anterior.
+const imagensDosSlots = criarReferenciasDeImagem();
 let salvarNovamente = false;
 const camposSaudeAoVivo = ['pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude'];
 const camposSimplesFicha = {
@@ -2469,14 +2473,16 @@ function salvarSaudeEmBreve() {
     else agendarAutosave(350);
 }
 
+let ocultarIndicador;
 function mostrarIndicador(texto, cor) {
+    clearTimeout(ocultarIndicador);
     const ind = document.getElementById('indicador-autosave');
     if (!ind) return;
     ind.textContent = texto;
     ind.className = `fixed bottom-4 right-4 z-50 px-4 py-2 rounded font-bold shadow-lg text-white transition-opacity ${cor}`;
     ind.style.opacity = '1';
     if (texto.startsWith('Salvo') || texto.startsWith('Erro')) {
-        setTimeout(() => { ind.style.opacity = '0'; }, 3000);
+        ocultarIndicador = setTimeout(() => { ind.style.opacity = '0'; }, 3000);
     }
 }
 
@@ -3159,6 +3165,7 @@ function preencherDestinosInternos(origem, dados, selecionado = '') {
 }
 
 function esvaziarSlotItem(slot) {
+    imagensDosSlots.liberar(slot);
     slot.classList.remove('item-adicionado');
     delete slot.dataset.itemData;
     delete slot.dataset.peso;
@@ -3422,7 +3429,8 @@ function escaparTextoItem(valor) {
         ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caractere]);
 }
 
-function renderizarItem(q, dados) {
+function renderizarItem(q, dados, imagemId) {
+    if (imagemId !== undefined) imagensDosSlots.carregar(q, imagemId, dados.img);
     const isEquipamento = q.parentElement?.classList.contains('equip-grid');
 
     const qtd = parseFloat(dados.qtd) || 1;
@@ -4331,18 +4339,17 @@ function capturarEdicaoFicha() {
     const itensMochila = document.querySelectorAll('#inventario .item-adicionado');
     for (const el of itensMochila) {
         const dados = JSON.parse(el.dataset.itemData);
-        const imagemId = `mochila_${el.id}`;
+        const imagemId = imagensDosSlots.obter(el, dados.img || '');
         if (dados.protecaoInventario) continue;
-        if (dados.img) imagensAtivas[imagemId] = dados.img;
+        if (imagemId && dados.img) imagensAtivas[imagemId] = dados.img;
         dadosFicha.itensMochila.push({
-            dados: { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: "",
+            dados: { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemId ? "" : dados.img || "",
                 ...(dados.tipoMunicao ? { tipoMunicao: dados.tipoMunicao } : {}),
                 ...(dados.protecaoCatalogoId ? { protecaoCatalogoId: dados.protecaoCatalogoId } : {}) },
             imagemId, posicao: el.id
         });
     }
 
-    const todosSlots = Array.from(document.querySelectorAll('.slot-vazio'));
     const itensEquipamento = Array.from(
         document.querySelectorAll('.slot-vazio.item-adicionado')
     ).filter(el => !el.closest('#inventario'));
@@ -4351,12 +4358,10 @@ function capturarEdicaoFicha() {
         if (el.id === 'foto-personagem') continue;
         const dados = JSON.parse(el.dataset.itemData);
         if (dados.protecaoInventario) continue;
-        const indice = todosSlots.indexOf(el);
         const entregaLootId = el.closest('#cofre-grid') ? dados.entregaLootId : '';
-        const imagemLootId = entregaLootId ? 'loot_' + entregaLootId : '';
-        const imagemEmbutida = entregaLootId && !baseImagensFicha[imagemLootId] && dados.img?.length <= 32000;
-        const imagemId = imagemEmbutida ? '' : imagemLootId || `equipamento_${indice}`;
-        if (!imagemEmbutida && dados.img) imagensAtivas[imagemId] = dados.img;
+        const imagemId = imagensDosSlots.obter(el, dados.img || '');
+        const imagemEmbutida = !imagemId && Boolean(dados.img);
+        if (imagemId && dados.img) imagensAtivas[imagemId] = dados.img;
 
         const dadosSalvar = { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemEmbutida ? dados.img : "" };
         if (dados.tipoMunicao) dadosSalvar.tipoMunicao = dados.tipoMunicao;
@@ -4422,7 +4427,7 @@ async function salvarFicha(opcoes = {}) {
         const fichaRef = doc(db, 'fichas', fichaAtualId);
         let dadosAuditoria = null;
         let erroAuditoria = null;
-        const { maximoEvolucao, nomeAlterado } = await runTransaction(db, async tx => {
+        const { maximoEvolucao, nomeAlterado, gravadas } = await runTransaction(db, async tx => {
             const snapshot = await tx.get(fichaRef);
             const remoto = snapshot.data() || {};
             const modoCombate = colecoesAlteradas.armas.size ? (await tx.get(refCombateArsenal())).data()?.ativo : false;
@@ -4435,6 +4440,13 @@ async function salvarFicha(opcoes = {}) {
                 if (campo !== 'armas') {
                     for (const entrada of anteriores) {
                         if (entradaProtecaoGerenciada(entrada)) alterados.delete(entrada.posicao);
+                        if (entrada.imagemId && alterados.has(entrada.posicao)) {
+                            const original = base.dadosFicha[campo].find(item => item.posicao === entrada.posicao);
+                            const edicao = dadosFicha[campo].find(item => item.posicao === entrada.posicao);
+                            if (original?.imagemId !== entrada.imagemId && edicao?.imagemId !== entrada.imagemId) {
+                                throw new Error('O item recebeu outra imagem. Confira a ficha antes de salvar novamente.');
+                            }
+                        }
                         if (entrada.entregaLootId && alterados.has(entrada.posicao) &&
                             !base.dadosFicha[campo].some(item => item.entregaLootId === entrada.entregaLootId)) {
                             throw new Error('Chegou um item em um espaço do Cofre que também foi editado. Confira o item antes de salvar novamente.');
@@ -4464,7 +4476,8 @@ async function salvarFicha(opcoes = {}) {
                     const verificar = posicao => {
                         const salvo = anteriores.find(item => item.posicao === posicao);
                         const inicial = baseMochila.find(item => item.posicao === posicao);
-                        if ((salvo?.dados?.tipoMunicao || inicial?.dados?.tipoMunicao) && !mesmaInformacao(salvo, inicial)) {
+                        if ((salvo?.dados?.tipoMunicao || inicial?.dados?.tipoMunicao) && !mesmaInformacao(salvo, inicial) &&
+                            !(imagensAlteradas.some(([id]) => id === salvo?.imagemId) && mesmaInformacao(salvo, locais.find(item => item.posicao === posicao)))) {
                             throw new Error('A reserva de munição mudou em outro aparelho. Confira a Mochila antes de salvar.');
                         }
                     };
@@ -4533,27 +4546,20 @@ async function salvarFicha(opcoes = {}) {
             const referencias = new Set(CAMPOS_INVENTARIO_PROTECAO.flatMap(campo =>
                 (fichaSalva[campo] || []).map(item => item.imagemId).filter(Boolean)));
             if (fichaSalva.fotoPersonagem) referencias.add('personagem');
-            for (const campo of CAMPOS_INVENTARIO_PROTECAO) {
-                for (const item of alteracoes[campo] || []) {
-                    const id = item.imagemId;
-                    if (!item.dados?.tipoMunicao || !colecoesAlteradas[campo].has(item.posicao) || !id || !imagensAtivas[id] || baseImagensFicha[id]) continue;
-                    if (!imagensAlteradas.some(([outro]) => outro === id)) {
-                        tx.set(doc(fichaRef, 'imagens', id), { imagem: imagensAtivas[id] });
-                    }
-                }
+            const gravadas = imagensAlteradas.filter(([id]) => referencias.has(id));
+            if (gravadas.length !== imagensAlteradas.length) {
+                throw new Error('A referência da imagem mudou. Confira o item antes de salvar.');
             }
-            for (const [id, imagem] of imagensAlteradas) {
-                if (referencias.has(id)) tx.set(doc(fichaRef, 'imagens', id), { imagem });
+            for (const [id, imagem] of gravadas) {
+                tx.set(doc(fichaRef, 'imagens', id), { imagem });
             }
-            if (modoAcesso === 'mestre') {
-                for (const id of Object.keys(base.imagensAtivas)) {
-                    if (!imagensAtivas[id] && !referencias.has(id)) tx.delete(doc(fichaRef, 'imagens', id));
-                }
-            }
-            return { maximoEvolucao: evolucaoPV ? alteracoes.pontosVidaMaximo : null, nomeAlterado: 'nome' in alteracoes };
+            return { gravadas, maximoEvolucao: evolucaoPV ? alteracoes.pontosVidaMaximo : null, nomeAlterado: 'nome' in alteracoes };
         });
         fichaGravada = true;
+        // Só avance a base após conferir os bytes no servidor, inclusive no autosave.
+        await confirmarImagens(gravadas, id => getDocFromServer(doc(fichaRef, 'imagens', id)));
         if (fichaAtualId === fichaEmEdicao && usuarioAtual === autor) {
+            for (const [id, imagem] of gravadas) baseImagensFicha[id] = imagem;
             if (alterouManuais) baseTalentosManuais = manuais;
             if (maximoEvolucao !== null) {
                 const campoPV = document.getElementById('pv-maximo');
@@ -4585,6 +4591,7 @@ async function salvarFicha(opcoes = {}) {
                 console.error('Ficha salva, mas não foi possível atualizar a lista de personagens:', erroDiretorio);
             }
         }
+        if (gravadas.length && !opcoes.silencioso) mostrarIndicador('Salvo ✓', 'bg-green-700');
         if (!opcoes.silencioso && !opcoes.semAlerta) alert(erroAuditoria
             ? 'Ficha salva, mas não foi possível registrar o histórico de edição. Avise o Mestre para conferir as regras do Firebase.'
             : 'Ficha salva com sucesso!');
@@ -4594,7 +4601,12 @@ async function salvarFicha(opcoes = {}) {
     } catch (e) {
         console.error(fichaGravada ? "Ficha salva com falha em uma etapa complementar:" : "Falha ao salvar ficha:", e);
         const codigoErro = e.code || 'desconhecido';
-        if (fichaGravada) {
+        if (imagensAlteradas.length && baseEdicaoFicha === base) {
+            const aviso = (fichaGravada ? 'Não foi possível confirmar a imagem.' : 'Falha ao salvar a ficha com imagem.') +
+                ' Mantenha a ficha aberta e toque em Salvar ficha para tentar novamente.';
+            mostrarIndicador(aviso, 'bg-red-800');
+            if (!opcoes.silencioso && !opcoes.semAlerta) alert(aviso + ' ' + e.message);
+        } else if (fichaGravada) {
             if (opcoes.silencioso) mostrarIndicador('Ficha salva; confira a imagem', 'bg-yellow-700');
             else alert(`A ficha foi salva, mas uma etapa complementar falhou (${codigoErro}): ${e.message}`);
         } else if (opcoes.silencioso) mostrarIndicador('Erro ao salvar', 'bg-red-800');
@@ -4702,12 +4714,15 @@ function sincronizarEdicaoFicha() {
         if (!mesmaInformacao(atual, anterior) || entradaProtecaoGerenciada(entrada)) continue;
         const imgAtual = local.imagensAtivas[atual?.imagemId];
         if (imgAtual !== base.imagensAtivas[anterior?.imagemId]) continue;
+        // A ficha e a subcoleção chegam em snapshots independentes.
+        if (aguardaImagem(entrada, baseImagensFicha)) continue;
         const dadosRemotos = entrada ? { ...entrada.dados, img: baseImagensFicha[entrada.imagemId] || entrada.dados?.img || '' } : null;
         if (dadosRemotos && entrada.entregaLootId) dadosRemotos.entregaLootId = entrada.entregaLootId;
         if (!mesmaInformacao(JSON.parse(slot.dataset.itemData || 'null'), dadosRemotos)) {
-            if (dadosRemotos) renderizarItem(slot, dadosRemotos);
+            if (dadosRemotos) renderizarItem(slot, dadosRemotos, entrada.imagemId || '');
             else esvaziarSlotItem(slot);
         }
+        if (entrada) imagensDosSlots.carregar(slot, entrada.imagemId || '', dadosRemotos.img);
         posicoesAceitas[campo].add(posicao);
         if (anterior?.imagemId) imagensAceitas.add(anterior.imagemId);
         if (entrada?.imagemId) imagensAceitas.add(entrada.imagemId);
@@ -4729,9 +4744,11 @@ function sincronizarEdicaoFicha() {
     }
     base.mochilaRemota = mesclarColecaoFicha(remota.itensMochila || [], base.mochilaRemota,
         'posicao', posicoesAceitas.itensMochila);
+    const emUso = new Set(CAMPOS_INVENTARIO_PROTECAO.flatMap(campo =>
+        [...base.dadosFicha[campo], ...(remota[campo] || [])].map(item => item.imagemId)));
     for (const id of imagensAceitas) {
         if (atualizada.imagensAtivas[id]) base.imagensAtivas[id] = atualizada.imagensAtivas[id];
-        else delete base.imagensAtivas[id];
+        else if (!emUso.has(id)) delete base.imagensAtivas[id];
     }
 }
 
@@ -4802,12 +4819,13 @@ async function carregarFicha(d) {
 
     if (d.itensMochila) {
         d.itensMochila.forEach(item => {
+            if (item.imagemId?.startsWith('item_') && aguardaImagem(item, imagensSeparadas)) return;
             const el = document.getElementById(item.posicao);
             if (el) {
                 const dados = { ...item.dados };
                 if (item.imagemId && imagensSeparadas[item.imagemId]) dados.img = imagensSeparadas[item.imagemId];
                 if (!dados.img && item.dados.img) dados.img = item.dados.img;
-                renderizarItem(el, dados);
+                renderizarItem(el, dados, item.imagemId || '');
             }
         });
     }
@@ -4818,6 +4836,7 @@ async function carregarFicha(d) {
         d.itensEquipamento.forEach(item => {
             if (!item || typeof item.posicao !== 'string' || !item.posicao.trim()) return;
             if (posicoesEquipamentoCarregadas.has(item.posicao)) return;
+            if (item.imagemId?.startsWith('item_') && aguardaImagem(item, imagensSeparadas)) return;
 
             const el = Array.from(
                 document.querySelectorAll('.slot-vazio')
@@ -4832,7 +4851,7 @@ async function carregarFicha(d) {
                     dados.entregaLootId = item.entregaLootId;
 
                 }
-                renderizarItem(el, dados);
+                renderizarItem(el, dados, item.imagemId || '');
             }
         });
     }
@@ -4842,9 +4861,13 @@ async function carregarFicha(d) {
     baseEdicaoFicha = { ...capturarEdicaoFicha(), armasRemotas: d.armas || [], mochilaRemota: d.itensMochila || [] };
     municoes.fichas([d]);
     const fichaRef = doc(db, 'fichas', fichaId);
-    pararImagensFicha = onSnapshot(collection(fichaRef, 'imagens'), snapshot => {
+    pararImagensFicha = onSnapshot(collection(fichaRef, 'imagens'), { includeMetadataChanges: true }, snapshot => {
         if (fichaAtualId !== fichaId || usuarioAtual !== autor) return;
-        baseImagensFicha = Object.fromEntries(snapshot.docs.map(imagem => [imagem.id, imagem.data().imagem || '']));
+        if (snapshot.metadata.hasPendingWrites) return;
+        for (const documento of snapshot.docs) {
+            const imagem = documento.data().imagem;
+            if (imagem) baseImagensFicha[documento.id] = imagem;
+        }
         sincronizarEdicaoFicha();
     }, erro => console.warn('Falha ao acompanhar as imagens da ficha:', erro));
     const cofre = ficha => (ficha.itensEquipamento || []).filter(item => item.posicao?.startsWith('COFRE:'));
@@ -6378,19 +6401,22 @@ async function mestreAceitarTransferenciaItem(transferenciaId, fichaDestinoId) {
         const posicao = posicaoLivreCofre(itensDestino, pedido.item);
 
         const imagemOrigemRef = pedido.imagemId ? doc(db, 'fichas', pedido.fichaOrigemId, 'imagens', pedido.imagemId) : null;
-        const imagemDestinoId = pedido.imagemId ? 'transferencia_' + transferenciaId : '';
-        const imagemDestinoRef = imagemDestinoId ? doc(db, 'fichas', fichaDestinoId, 'imagens', imagemDestinoId) : null;
         const imagemSnap = imagemOrigemRef ? await tx.get(imagemOrigemRef) : null;
-        const dadosDestino = { ...pedido.item, img: pedido.imagemId ? '' : registro.dados?.img || '' };
+        if (pedido.imagemId?.startsWith('item_') && !imagemSnap?.data()?.imagem) {
+            throw new Error('A imagem ainda não está disponível. Tente novamente antes de transferir o item.');
+        }
+        const imagemDestinoId = imagemSnap?.data()?.imagem ? 'transferencia_' + transferenciaId : '';
+        const imagemDestinoRef = imagemDestinoId ? doc(db, 'fichas', fichaDestinoId, 'imagens', imagemDestinoId) : null;
+        const dadosDestino = { ...pedido.item, img: imagemDestinoId ? '' : registro.dados?.img || '' };
         if (dadosDestino.tipo === 'mochila' || dadosDestino.mochilaCapacidade) dadosDestino.mochilaAtiva = false;
         const itemDestino = { dados: dadosDestino, posicao,
             ...(imagemDestinoId ? { imagemId: imagemDestinoId } : {}) };
 
         tx.update(origemRef, { [pedido.origemCampo]: listaOrigem.filter((_, i) => i !== indiceOrigem) });
         tx.update(destinoRef, { itensEquipamento: [...itensDestino, itemDestino] });
-        if (imagemOrigemRef && imagemSnap?.exists()) {
+        // A transferência copia a arte sem remover o arquivo da ficha de origem.
+        if (imagemDestinoRef) {
             tx.set(imagemDestinoRef, { imagem: imagemSnap.data().imagem });
-            tx.delete(imagemOrigemRef);
         }
         tx.update(transferenciaRef, {
             status: 'aceita', revisadoPor: usuarioAtual.uid, revisadoEm: serverTimestamp(),
@@ -7807,8 +7833,8 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
 function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('./vendor/three.module.min.js?v=170'),
-        import('./dados-3d.js?v=faces-1'),
-        import('./mesa-dados-3d.js?v=faces-2')
+        import('./dados-3d.js?v=mesa-226'),
+        import('./mesa-dados-3d.js?v=mesa-226')
     ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
@@ -7838,14 +7864,17 @@ async function rolagemAtivarDados3D(alvo, animacao) {
             return;
         }
 
-        mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D);
+        mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D, tocarSomDado);
         rolagemThreeAtivo = { limpar, atualizar: mesa.atualizar };
     } catch (erro) {
         if (rolagemAnimacaoAtual !== animacao) return;
         limpar();
         console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
     } finally {
-        if (rolagemAnimacaoAtual === animacao) alvo.classList.remove('rolagem-preparando-3d');
+        if (rolagemAnimacaoAtual === animacao) {
+            alvo.classList.remove('rolagem-preparando-3d');
+            if (!mesa) tocarSomDado();
+        }
     }
 }
 
@@ -7898,7 +7927,6 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
         rolagemMostrarResultado(rolagem, palco, resultado);
     }
     overlay.classList.remove('hidden');
-    tocarSomDado();
     void rolagemAtivarDados3D(palco, animacao);
     return animacao;
 }
@@ -10776,7 +10804,7 @@ try {
 function volumeCanalSistema(chave, ativos) {
     const sons = canaisVolumeSistema.find(([id]) => id === chave)[2];
     const original = Math.round((volumesOriginaisSistema.get(sons[0]) ?? 1) * 100);
-    const preferencia = ativos ? preferenciasVolumeSistema[chave] : null;
+    const preferencia = ativos || chave === 'dados' ? preferenciasVolumeSistema[chave] : null;
     const nivel = Number(preferencia?.nivel ?? original);
     return {
         nivel: Number.isFinite(nivel) ? Math.min(100, Math.max(0, nivel)) : original,
@@ -10818,6 +10846,12 @@ function configurarVolumeSistema() {
         function atualizarExibicao() {
             linha.querySelector('output').value = estado.nivel + '%';
             botao.setAttribute('aria-pressed', String(estado.mudo));
+            if (chave === 'dados') {
+                volumeDados.value = estado.nivel;
+                mudoDados.setAttribute('aria-pressed', String(estado.mudo));
+                document.getElementById('rolagem-ondas').setAttribute('d',
+                    estado.mudo || !estado.nivel ? 'M16 9l6 6m0-6l-6 6' : 'M16 8q4 4 0 8M19 5q7 7 0 14');
+            }
         }
 
         function salvar() {
@@ -10836,12 +10870,31 @@ function configurarVolumeSistema() {
             estado.mudo = !estado.mudo;
             salvar();
         });
+        if (chave === 'dados') {
+            volumeDados.oninput = () => {
+                estado.nivel = Number(volumeDados.value);
+                estado.mudo = false;
+                slider.value = estado.nivel;
+                salvar();
+            };
+            mudoDados.onclick = () => {
+                estado.mudo = !estado.mudo;
+                salvar();
+            };
+        }
         atualizarExibicao();
         lista.append(linha);
     }
 }
 
+const mudoDados = document.getElementById('rolagem-mudo');
+const volumeDados = document.getElementById('rolagem-volume');
 configurarVolumeSistema();
+const volumeInicialDados = volumeCanalSistema('dados', true);
+for (const audio of sonsDados) {
+    audio.volume = volumeInicialDados.nivel / 100;
+    audio.muted = volumeInicialDados.mudo || !volumeInicialDados.nivel;
+}
 document.getElementById('gm-restaurar-volume-sistema').addEventListener('click', () => {
     preferenciasVolumeSistema = {};
     try { localStorage.removeItem(chaveVolumeSistema); } catch {}

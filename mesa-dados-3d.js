@@ -1,8 +1,15 @@
-import { planejarFaceEmRepouso } from './dados-3d.js?v=faces-1';
-import { prepararLancamento, avancarLancamento } from './fisica-dados.js?v=faces-1';
-import { criarMesaCanvas } from './mesa-canvas.js?v=faces-1';
+import { planejarFaceEmRepouso } from './dados-3d.js?v=mesa-226';
+import { PASSO_MS, prepararLancamento, avancarLancamento } from './fisica-dados.js?v=mesa-226';
+import { criarMesaCanvas } from './mesa-canvas.js?v=mesa-226';
 
-const TEMPO_DE_LANCAMENTO = 1320;
+const TEMPO_DE_LANCAMENTO = 1340;
+let reservaGL;
+let aceleracao = false;
+// A consulta é assíncrona e nunca bloqueia o primeiro lançamento.
+if (!globalThis.window?.matchMedia('(pointer: coarse)').matches && globalThis.navigator?.gpu) globalThis.navigator.gpu.requestAdapter().then(adaptador => {
+    aceleracao = Boolean(adaptador && !adaptador.info?.isFallbackAdapter &&
+        !/swiftshader|llvmpipe|software/i.test(adaptador.info?.description || ''));
+}).catch(() => {});
 
 function texturaDaSombra(THREE) {
     const canvas = document.createElement('canvas');
@@ -17,7 +24,14 @@ function texturaDaSombra(THREE) {
     return new THREE.CanvasTexture(canvas);
 }
 
-function criarRenderizador(THREE) {
+function criarRenderizador(THREE, leve) {
+    if (leve || !aceleracao) return criarMesaCanvas(THREE);
+    if (reservaGL) {
+        const reutilizado = reservaGL;
+        reservaGL = null;
+        clearTimeout(reutilizado.descarte);
+        if (!reutilizado.perdido()) return reutilizado;
+    }
     const canvas = document.createElement('canvas');
     try {
         const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
@@ -27,9 +41,19 @@ function criarRenderizador(THREE) {
                 canvas,
                 dimensionar: (w, h, densidade) => renderer.setDrawingBufferSize(w, h, densidade),
                 renderizar: (cena, camara) => renderer.render(cena, camara),
+                perdido: () => context.isContextLost(),
                 liberar() {
-                    renderer.dispose();
-                    if (!context.isContextLost()) renderer.forceContextLoss();
+                    renderer.renderLists.dispose();
+                    if (context.isContextLost()) {
+                        renderer.dispose();
+                        return;
+                    }
+                    reservaGL = this;
+                    this.descarte = setTimeout(() => {
+                        if (reservaGL === this) reservaGL = null;
+                        renderer.dispose();
+                        renderer.forceContextLoss();
+                    }, 30000);
                 }
             };
         }
@@ -39,8 +63,13 @@ function criarRenderizador(THREE) {
     return criarMesaCanvas(THREE);
 }
 
-export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
-    let renderizador = criarRenderizador(THREE);
+export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido, aoImpacto) {
+    const leve = globalThis.navigator?.deviceMemory <= 4 || globalThis.navigator?.hardwareConcurrency <= 4 ||
+        window.matchMedia('(pointer: coarse)').matches || objetos.length > 12;
+    let renderizador = criarRenderizador(THREE, leve);
+    let qualidade = leve && window.devicePixelRatio > 1 ? 0.75 : 1;
+    let impactoTocado = false;
+    let primeiroImpacto = Infinity;
     const cena = new THREE.Scene();
     cena.add(new THREE.HemisphereLight(0xe9f0fc, 0x697273, 2.1));
     const luz = new THREE.DirectionalLight(0xfff4e8, 3.1);
@@ -55,9 +84,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     camara.position.set(0, 1800, 900);
     camara.lookAt(0, 0, 0);
 
-    const computador = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    const giroSolicitado = computador && alvo.classList.contains('rolagem-iniciada-aqui');
-    const movimentoReduzido = !giroSolicitado && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const movimentoReduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const intensidade = movimentoReduzido ? 0.22 : 1;
     const textura = texturaDaSombra(THREE);
     const geometria = new THREE.PlaneGeometry(2.3, 2.0);
@@ -70,7 +97,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         return {
             ...objeto, sombra, orientacao: new THREE.Quaternion(),
             entrada: Math.random() * 2 * Math.PI,
-            velocidade: 6.8 + Math.random() * 6.5,
+            velocidade: 7.6 + Math.random() * 5.5,
             posicaoEntrada: Math.random() - 0.5,
             forca: 0.7 + Math.random() * 0.6,
             giroVertical: (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 5),
@@ -102,8 +129,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
     };
 
     const dimensionar = () => {
-        const densidade = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2,
-            Math.sqrt(1_450_000 / (largura * altura)));
+        const densidade = qualidade * Math.min(Math.max(window.devicePixelRatio || 1, leve ? 1 : 1.25), 2,
+            Math.sqrt(950_000 / (largura * altura)));
         renderizador.dimensionar(largura, altura, densidade);
     };
 
@@ -126,16 +153,29 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         moverCamera();
         alturaTotal = alvo.scrollHeight;
 
-        const caixaDaMesa = alvo.getBoundingClientRect();
+
+        // Distribui as origens sem depender do tamanho das legendas ou do scroll.
+        const colunas = Math.min(dados.length, Math.max(1, Math.round(Math.sqrt(dados.length * largura / altura))));
+        const linhas = Math.ceil(dados.length / colunas);
+        const celulaX = largura / colunas;
+        const celulaY = altura / linhas;
+        let indice = 0;
         for (const dado of dados) {
             const caixa = dado.elemento.getBoundingClientRect();
-            const centroX = caixa.left - caixaDaMesa.left - alvo.clientLeft + caixa.width / 2;
-            const centroY = caixa.top - caixaDaMesa.top - alvo.clientTop + caixa.height / 2 + alvo.scrollTop;
             dado.escala = Math.min(Math.min(caixa.width, caixa.height) * 0.41,
                 (largura - 4) / (2 * dado.raioExterno),
                 (altura - 6) / (2.45 * dado.raioExterno + 0.56));
-            dado.colunaX = centroX - largura / 2;
-            dado.linhaZ = (centroY - altura / 2) / inclinacao;
+            dado.colunaX = 0;
+            dado.linhaZ = 0;
+            if (dados.length > 1) {
+                const fila = Math.floor(indice / colunas);
+                const n = Math.min(colunas, dados.length - fila * colunas);
+                dado.colunaX = (indice % colunas + 0.5 - n / 2) * celulaX;
+                dado.linhaZ = ((fila + 0.5) * celulaY - altura / 2) / inclinacao;
+                dado.escala = Math.min(dado.escala, celulaX * 0.35 / dado.raioExterno,
+                    celulaY * 0.285 / dado.raioExterno);
+                indice++;
+            }
             dado.grupo.scale.setScalar(dado.escala);
         }
 
@@ -143,26 +183,49 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             esquerda: -largura / 2,
             direita: largura / 2,
             cima: -altura / (2 * inclinacao),
-            baixo: (alturaTotal - altura / 2) / inclinacao
+            baixo: altura / (2 * inclinacao)
         };
         const copia = dados.map(dado => ({ ...dado, orientacao: new THREE.Quaternion() }));
         const previsao = prepararLancamento(THREE, copia, limites, intensidade);
-        avancarLancamento(previsao, 6500);
+        // Calcule a trajetória uma vez. Interpole entre amostras no relógio da tela.
+        const trilhas = dados.map(() => new Float32Array(7 * 815));
+        let amostra = 0;
+        do {
+            for (let i = 0; i < copia.length; i++) {
+                const corpo = copia[i], trilha = trilhas[i], k = amostra * 7;
+                trilha[k] = corpo.x;
+                trilha[k+1] = corpo.z;
+                trilha[k+2] = corpo.alturaFisica;
+                corpo.orientacao.toArray(trilha, k+3);
+            }
+            if (copia.every(corpo => corpo.parouEm !== null)) break;
+            avancarLancamento(previsao, ++amostra * PASSO_MS);
+        } while (amostra < 814);
+        lancamento = { trilhas, ultima: amostra };
+        primeiroImpacto = Math.min(...dados.map(dado => dado.atraso + dado.duracao * 0.25));
         dados.forEach((dado, i) => {
             const previsto = previsao.dados[i];
             const plano = planejarFaceEmRepouso(THREE, dado, previsto.orientacao);
+            dado.parouEm = previsto.parouEm ?? previsao.tempo;
             dado.simetria = plano.simetria;
             dado.ajuste = plano.ajuste;
             dado.fimDoAjuste = previsto.parouEm ?? previsao.tempo;
             dado.inicioDoAjuste = Math.max(dado.atraso,
                 dado.fimDoAjuste - (movimentoReduzido ? 250 : 470));
         });
-        lancamento = prepararLancamento(THREE, dados, limites, intensidade);
+
     };
 
     const desenhar = () => {
         if (!lancamento) return false;
-        avancarLancamento(lancamento, tempo);
+        const instante = Math.min(tempo / PASSO_MS, lancamento.ultima);
+        const atual = Math.floor(instante);
+        const k = atual * 7, proximo = Math.min(atual + 1, lancamento.ultima) * 7;
+        const t = instante - atual;
+        if (!impactoTocado && tempo >= primeiroImpacto) {
+            impactoTocado = true;
+            aoImpacto?.();
+        }
         const pendente = alvo.classList.contains('rolagem-aguardando-confirmacao');
         if (pendente) ultimoQuadroPendente = tempo;
         // Só suaviza a saída se a resposta demorou a ponto de alcançar o pouso.
@@ -172,8 +235,9 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         }
         let emMovimento = false;
 
-        for (const dado of dados) {
-            const parou = dado.parouEm !== null && tempo >= dado.fimDoAjuste;
+        for (let i = 0; i < dados.length; i++) {
+            const dado = dados[i], trilha = lancamento.trilhas[i];
+            const parou = tempo >= dado.fimDoAjuste;
             const repouso = THREE.MathUtils.smootherstep(tempo, dado.inicioDoAjuste, dado.fimDoAjuste);
             const girando = espera > 0 && ultimoQuadroPendente > dado.inicioDoAjuste;
             emMovimento ||= !parou || (girando && !movimentoReduzido);
@@ -182,7 +246,11 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             dado.sombra.visible = entrou;
             if (!entrou) continue;
 
-            const { x, z, alturaFisica: salto } = dado;
+            const x = THREE.MathUtils.lerp(trilha[k], trilha[proximo], t);
+            const z = THREE.MathUtils.lerp(trilha[k+1], trilha[proximo+1], t);
+            const salto = THREE.MathUtils.lerp(trilha[k+2], trilha[proximo+2], t);
+            dado.z = z;
+            dado.orientacao.fromArray(trilha, k+3).slerp(inclinacaoDaFace.fromArray(trilha, proximo+3), t);
             inclinacaoDaFace.identity().slerp(dado.ajuste, repouso);
             dado.grupo.quaternion.copy(inclinacaoDaFace).multiply(dado.orientacao).multiply(dado.simetria);
 
@@ -210,11 +278,14 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
             dado.numeros.visible = !dado.resultado.visible;
         }
         renderizador.renderizar(cena, camara, dados);
-        alvo.classList.toggle('rolagem-em-movimento', emMovimento);
+        if (alvo.classList.contains('rolagem-em-movimento') !== emMovimento) {
+            alvo.classList.toggle('rolagem-em-movimento', emMovimento);
+        }
         return emMovimento;
     };
 
     const redimensionar = () => {
+        if (encerrado || !visivel || document.hidden) return;
         const concluido = lancamento && !alvo.classList.contains('rolagem-em-movimento');
         medir();
         if (concluido) tempo = Math.max(tempo, ...dados.map(dado => dado.fimDoAjuste));
@@ -255,8 +326,37 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         }
     }
 
-    const liberar = () => {
+    let visivel = true, encerrado = false, anterior, lentos = 0;
+    function animar(agora) {
+        quadro = 0;
+        if (encerrado || !visivel || document.hidden) return;
+        const intervalo = Math.max(0, agora - (anterior ?? agora));
+        anterior = agora;
+        if (intervalo > 32 && ++lentos === 5 && qualidade > 0.6) {
+            qualidade *= 0.75;
+            dimensionar();
+        }
+        tempo += Math.min(intervalo, 48);
+        if (desenhar()) quadro = requestAnimationFrame(animar);
+    }
+    function retomar() {
         cancelAnimationFrame(quadro);
+        anterior = undefined;
+        if (visivel && !document.hidden && !encerrado) {
+            medir();
+            quadro = requestAnimationFrame(animar);
+        }
+    }
+    const intersecao = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entrada]) => {
+        if (visivel === entrada.isIntersecting) return;
+        visivel = entrada.isIntersecting;
+        retomar();
+    });
+    const liberar = () => {
+        encerrado = true;
+        cancelAnimationFrame(quadro);
+        intersecao?.disconnect();
+        document.removeEventListener?.('visibilitychange', retomar);
         observador?.disconnect();
         alvo.removeEventListener('scroll', rolarMesa);
         window.removeEventListener('resize', redimensionar);
@@ -270,14 +370,9 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, contextoPerdido) {
         montarCanvas();
         alvo.classList.add('rolagem-com-3d');
         medir();
-        let anterior = performance.now();
-        const animar = agora => {
-            // Mesmo após um quadro demorado, reserve tempo para mostrar o restante do lançamento.
-            tempo += Math.max(0, Math.min(agora - anterior, 85));
-            anterior = agora;
-            if (desenhar()) quadro = requestAnimationFrame(animar);
-        };
-        animar(anterior);
+        document.addEventListener?.('visibilitychange', retomar);
+        intersecao?.observe(alvo);
+        animar(performance.now());
         alvo.addEventListener('scroll', rolarMesa, { passive: true });
         window.addEventListener('resize', redimensionar);
         observador?.observe(alvo);

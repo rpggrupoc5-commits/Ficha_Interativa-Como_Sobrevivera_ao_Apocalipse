@@ -1,17 +1,19 @@
-const PASSO_MS = 8;
+export const PASSO_MS = 8;
 const PASSO_S = PASSO_MS / 1000;
 
 export function progressoDoDado(dado, tempo) {
     return Math.min(1, Math.max(0, (tempo - dado.atraso) / dado.duracao));
 }
 
+const QUIQUES = [[0.25, 0.48, 0.32], [0.48, 0.63, 0.12], [0.63, 0.73, 0.04]];
+const IMPACTOS = [0.25, ...QUIQUES.map(([, fim]) => fim)];
 function alturaDoSalto(progresso) {
     if (progresso < 0.25) {
         const queda = progresso / 0.25;
         return (1 - queda) * (0.85 + 1.55 * queda);
     }
 
-    for (const [inicio, fim, altura] of [[0.25, 0.48, 0.32], [0.48, 0.63, 0.12], [0.63, 0.73, 0.04]]) {
+    for (const [inicio, fim, altura] of QUIQUES) {
         if (progresso < fim) {
             const salto = (progresso - inicio) / (fim - inicio);
             return 4 * altura * salto * (1 - salto);
@@ -42,8 +44,8 @@ export function prepararLancamento(THREE, dados, limites, intensidade) {
         const baixo = Math.min(limites.baixo, dado.linhaZ + faixa);
         const deslocamento = dado.posicaoEntrada * escala * 3.5;
         const pelaLateral = Math.abs(eixoX) >= Math.abs(eixoZ);
-        const origemX = pelaLateral ? (eixoX > 0 ? limites.esquerda : limites.direita) : dado.colunaX + deslocamento;
-        const origemZ = pelaLateral ? dado.linhaZ + deslocamento : (eixoZ > 0 ? cima : baixo);
+        const origemX = dados.length > 1 ? dado.colunaX : pelaLateral ? (eixoX > 0 ? limites.esquerda : limites.direita) : dado.colunaX + deslocamento;
+        const origemZ = dados.length > 1 ? dado.linhaZ : pelaLateral ? dado.linhaZ + deslocamento : (eixoZ > 0 ? cima : baixo);
         dado.x = conterPosicao(dado.colunaX + (origemX - dado.colunaX) * intensidade, limites.esquerda, limites.direita, dado.margemLateral);
         dado.alturaFisica = alturaDoSalto(0) * dado.forca * intensidade * escala;
         dado.z = conterPosicao(dado.linhaZ + (origemZ - dado.linhaZ) * intensidade, limites.cima, limites.baixo,
@@ -54,6 +56,7 @@ export function prepararLancamento(THREE, dados, limites, intensidade) {
         dado.orientacao.copy(dado.fim).slerp(dado.orientacaoInicial, intensidade);
         dado.parouEm = null;
         dado.entrou = false;
+        dado.impacto = 0;
     }
     return {
         dados, limites, intensidade, tempo: 0,
@@ -79,10 +82,10 @@ function rebaterNasBordas(dado, limites) {
 function resolverImpacto(a, b) {
     const dx = b.x - a.x;
     const dz = b.z - a.z;
-    const alcance = a.raio + b.raio;
+    // Um pequeno espaço extra protege as quinas na projeção inclinada.
+    const alcance = (a.raio + b.raio) * 1.08;
     const distancia2 = dx * dx + dz * dz;
-    if (distancia2 >= alcance * alcance ||
-        Math.abs(a.alturaFisica - b.alturaFisica) > Math.min(a.raio, b.raio)) return;
+    if (distancia2 >= alcance * alcance - 1e-6) return false;
 
     const distancia = Math.sqrt(distancia2);
     const nx = distancia ? dx / distancia : 1;
@@ -99,7 +102,7 @@ function resolverImpacto(a, b) {
     b.z += penetracao * parteB * nz;
 
     const aproximacao = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
-    if (aproximacao <= 0) return;
+    if (aproximacao <= 0) return true;
 
     const impulso = aproximacao * 1.65;
     a.vx -= impulso * parteA * nx;
@@ -115,6 +118,7 @@ function resolverImpacto(a, b) {
     }
     a.rodopio += torque * parteA;
     b.rodopio -= torque * parteB;
+    return true;
 }
 
 export function avancarLancamento(lancamento, tempo) {
@@ -132,8 +136,15 @@ export function avancarLancamento(lancamento, tempo) {
 
             const progresso = progressoDoDado(dado, lancamento.tempo);
             dado.alturaFisica = alturaDoSalto(progresso) * dado.forca * intensidade * dado.escala;
-            const noAr = dado.alturaFisica > dado.escala * 0.12;
-            const atrito = noAr ? 0.994 : intensidade < 1 ? 0.923 : 0.964;
+            const noAr = dado.alturaFisica > dado.escala * 0.04;
+            const impacto = progresso >= IMPACTOS[dado.impacto];
+            if (impacto) dado.impacto++;
+            if (impacto) {
+                dado.vx *= 0.82;
+                dado.vz *= 0.82;
+                dado.rodopio *= 0.78;
+            }
+            const atrito = noAr ? 0.998 : intensidade < 1 ? 0.923 : 0.971;
             dado.vx *= atrito;
             dado.vz *= atrito;
             dado.x += dado.vx * PASSO_S;
@@ -141,13 +152,19 @@ export function avancarLancamento(lancamento, tempo) {
             rebaterNasBordas(dado, limites);
         }
 
-        for (let i = 0; i < dados.length; i += 1) {
-            const a = dados[i];
-            if (!a.entrou) continue;
-            for (let j = i + 1; j < dados.length; j += 1) {
-                const b = dados[j];
-                if (b.entrou && (a.parouEm === null || b.parouEm === null)) resolverImpacto(a, b);
+        // Resolva também contatos encadeados contra a borda antes de desenhar.
+        for (let passo = 0; passo < 6; passo++) {
+            let contato = false;
+            for (let i = 0; i < dados.length; i++) {
+                const a = dados[i];
+                if (!a.entrou) continue;
+                for (let j = i + 1; j < dados.length; j++) {
+                    const b = dados[j];
+                    if (b.entrou && resolverImpacto(a, b)) contato = true;
+                }
+                rebaterNasBordas(a, limites);
             }
+            if (!contato) break;
         }
 
         for (const dado of dados) {
@@ -155,7 +172,7 @@ export function avancarLancamento(lancamento, tempo) {
             rebaterNasBordas(dado, limites);
             if (dado.parouEm !== null) continue;
 
-            dado.rodopio *= dado.alturaFisica > 0 ? 0.994 : 0.963;
+            dado.rodopio *= dado.alturaFisica > 0 ? 0.998 : 0.964;
             eixo.set(dado.vz / dado.raio, dado.rodopio, -dado.vx / dado.raio);
             const velocidadeAngular = eixo.length();
             if (velocidadeAngular > 0) {

@@ -1231,6 +1231,24 @@
         }
         .rolagem-preparando-3d > :not(canvas) { visibility: hidden; }
         .rolagem-canvas-3d { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .rolagem-com-3d > :not(canvas) { position: absolute; top: 0; left: 0; visibility: hidden; max-width: 100%; max-height: 100%; overflow: hidden; }
+        .rolagem-com-3d { overflow: clip; }
+        @media (prefers-reduced-motion: no-preference) {
+            .rolagem-com-3d:not(.rolagem-em-movimento, .rolagem-aguardando-confirmacao) + .rolagem-resumo strong {
+                animation: revelar-total .23s ease-out both;
+            }
+            @keyframes revelar-total { from { opacity: 0; filter: brightness(1.8); } }
+        }
+        .rolagem-volume { position: absolute; left: 0; display: flex; align-items: center; gap: 3px; }
+        #rolagem-mudo { width: 38px; height: 38px; color: #ffe2a8; border: 1px solid #81643c; border-radius: 8px; background: #312416; }
+        #rolagem-mudo[aria-pressed=true] { color: #ff9d8b; }
+        #rolagem-volume { width: 78px; accent-color: #ddbc77; }
+        @media (min-width: 650px) { .rolagem-palco .rolagem-cabecalho { padding-left: 125px; } }
+        @media (max-width: 649px) {
+            #rolagem-volume { position: absolute; top: 43px; left: 0; z-index: 3; width: 114px; padding: 7px; border-radius: 6px; background: #231b12; visibility: hidden; }
+            .rolagem-volume:focus-within #rolagem-volume { visibility: visible; }
+        }
+        .rolagem-dados-animacao:is(.rolagem-preparando-3d, .rolagem-em-movimento):not(.rolagem-aguardando-confirmacao) + .rolagem-resumo { visibility: hidden; }
         .rolagem-com-3d .dado-animado { animation: none; filter: none; pointer-events: none; }
         .rolagem-com-3d .dado-animado::before, .rolagem-com-3d .dado-valor { visibility: hidden; }
         .rolagem-com-3d :is(.dado-tipo, .dado-papel, .dado-percentil-total) { visibility: hidden; }
@@ -1358,8 +1376,8 @@
         @media(max-width:640px) {
             .rolagem-overlay { padding: 8px; align-items: center; }
             .rolagem-palco { max-height: calc(100svh - 16px); padding: 12px 10px; gap: 10px; }
-            .rolagem-cabecalho { padding-left: 0; text-align: start; }
-            #rolagem-titulo { font-size: clamp(1rem, 5.6vw, 1.28rem); letter-spacing: .5px; }
+            .rolagem-cabecalho { padding-left: 46px; text-align: center; }
+            #rolagem-titulo { font-size: clamp(.9rem, 4.6vw, 1.15rem); letter-spacing: .3px; }
             .rolagem-dados-animacao { gap: 8px; padding: 10px 6px; }
             .rolagem-formula { font-size: 16px; }
         }
@@ -4060,6 +4078,10 @@
     <div id="rolagem-overlay" class="rolagem-overlay hidden" role="dialog" aria-modal="true" aria-label="Rolagem de dados">
         <div id="rolagem-palco" class="rolagem-palco">
             <div class="rolagem-cabecalho">
+                <div class="rolagem-volume">
+                    <button type="button" id="rolagem-mudo" aria-label="Silenciar dados" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" style="margin:auto" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="rolagem-ondas" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+                    <input type="range" min="0" max="100" id="rolagem-volume" aria-label="Volume dos dados">
+                </div>
                 <h2 id="rolagem-titulo" class="fonte-titulo text-amber-100">ROLAGEM DE DADOS</h2>
                 <button type="button" id="rolagem-fechar" aria-label="Fechar rolagem nesta tela">×</button>
             </div>
@@ -4089,7 +4111,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=ajuda-condicao"
+    <script type="module" src="script.js?v=mesa-226"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

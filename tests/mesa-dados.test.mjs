@@ -13,7 +13,8 @@ function ambiente(t, reduzirMovimento = false) {
         save() {}, restore() {}, fill() {}, stroke() {}, beginPath() {}, closePath() {},
         fillRect: gravar, scale: gravar, translate: gravar, transform: gravar, setTransform: gravar,
         clearRect() { pontos.length = numeros.length = 0; },
-        drawImage() {}, fillText(texto) { numeros.push(texto); }, lineTo(x, y) { pontos.push([x, y]); },
+        drawImage(imagem) { if (imagem.rotulo) numeros.push(imagem.rotulo); },
+        fillText(texto) { this.canvas.rotulo = texto; }, lineTo(x, y) { pontos.push([x, y]); },
         createRadialGradient() { return { addColorStop() {} }; },
         measureText() {
             return { actualBoundingBoxLeft: 0, actualBoundingBoxRight: 55,
@@ -22,7 +23,7 @@ function ambiente(t, reduzirMovimento = false) {
     };
     const globais = {
         document: { createElement: () => ({
-            getContext: tipo => tipo === '2d' ? desenho : null,
+            getContext(tipo) { return tipo === '2d' ? (this.ctx ??= { ...desenho, canvas: this }) : null; },
             style: {}, remove() {}, setAttribute() {}, addEventListener() {}, removeEventListener() {}
         }) },
         window: { devicePixelRatio: 2, matchMedia: consulta => ({ matches: reduzirMovimento && consulta.includes('reduced-motion') }),
@@ -177,5 +178,63 @@ test('fechar a mesa enquanto aguarda interrompe o giro sem revelar o resultado',
     jogo.liberar();
     assert.equal(quadros.size, 0);
     assert.equal(modelos.objetos[0].resultado.visible, false);
+    modelos.liberar();
+});
+
+test('grupo misto permanece na mesa, sem interpenetração e com um único som de impacto', t => {
+    const { quadros, avancarQuadro, pontos } = ambiente(t);
+    let semente = 218;
+    t.mock.method(Math, 'random', () => (semente = semente * 16807 % 2147483647) / 2147483647);
+    for (const [w, h] of [[280, 163], [360, 260], [984, 278]]) {
+        const { mesa, classes } = criarMesa();
+        classes.delete('rolagem-aguardando-confirmacao');
+        mesa.clientWidth = w;
+        mesa.clientHeight = h;
+        const modelos = montarDados3D(THREE, [4, 6, 8, 10, 12, 20, 100, 10].map(n => elemento(n, n === 100 ? 80 : n-1)));
+        let impactos = 0;
+        const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos, undefined, () => impactos++);
+        const inicio = performance.now();
+        for (let f = 1; f <= 250 && quadros.size; f++) {
+            avancarQuadro(inicio + f * 16);
+            for (const [x,y] of pontos) assert.ok(Math.abs(x) <= w/2 && Math.abs(y) <= h/2, 'fora da mesa');
+            const ativos = modelos.objetos.filter(d => d.grupo.visible);
+            for (const [i,a] of ativos.entries()) for (const b of ativos.slice(i+1)) {
+                const dist = a.grupo.position.distanceTo(b.grupo.position);
+                const min = a.raioExterno * a.grupo.scale.x + b.raioExterno * b.grupo.scale.x;
+                assert.ok(dist >= min - 0.05, 'colisão ' + [f,dist,min]);
+            }
+        }
+        assert.equal(impactos, 1);
+        assert.equal(quadros.size, 0);
+        for (const d of modelos.objetos) {
+            assert.ok(d.resultado.visible);
+            const y = d.faceDoResultado.normal.clone().applyQuaternion(d.grupo.quaternion).y;
+            assert.ok((d.lados === 4 ? -y : y) > 0.9999);
+        }
+        jogo.liberar();
+        modelos.liberar();
+    }
+});
+
+test('pausa fora da tela e retoma sem avançar o tempo oculto', t => {
+    const { quadros, avancarQuadro } = ambiente(t);
+    const { mesa, classes } = criarMesa();
+    classes.delete('rolagem-aguardando-confirmacao');
+    let visibilidade;
+    document.addEventListener = (tipo, fn) => { if (tipo === 'visibilitychange') visibilidade = fn; };
+    const modelos = montarDados3D(THREE, [elemento(20, 13)]);
+    const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos);
+    const inicio = performance.now();
+    avancarQuadro(inicio + 30);
+    const q = modelos.objetos[0].grupo.quaternion.clone();
+    document.hidden = true;
+    visibilidade();
+    assert.equal(quadros.size, 0);
+    document.hidden = false;
+    visibilidade();
+    avancarQuadro(inicio + 30000);
+    assert.ok(q.angleTo(modelos.objetos[0].grupo.quaternion) < 0.001);
+    assert.equal(quadros.size, 1);
+    jogo.liberar();
     modelos.liberar();
 });
