@@ -1,3 +1,5 @@
+import { estadoPontosVida } from './regras-saude.js?v=iniciativa-rodadas';
+
 // Esquiva e Defesa já possuem ajuda própria na ficha.
 const regras = {
     abertura: ['Abertura das fichas', 'Marque para exigir sua aprovação na tela inicial. Autorize as entradas em Pedidos. Desmarque para liberar a abertura.'],
@@ -140,5 +142,68 @@ export function instalarAjudaSaude(campo, seletor, nome, veneno) {
     botao.addEventListener('keydown', evento => {
         if (evento.key === 'Escape') mostrar(false);
     });
+    return atualizar;
+}
+
+// O traçado de saúde pode mostrar uma condição. A faixa de ferimentos depende só dos PV.
+export function instalarAjudaFerimentos(titulo, indicador, atual, maximo) {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'triangulo-saude';
+    botao.setAttribute('aria-label', 'Níveis e penalidades de ferimentos');
+    botao.setAttribute('aria-expanded', 'false');
+    titulo.classList.add('titulo-com-ajuda-pv');
+    titulo.append(botao);
+
+    const painel = document.createElement('aside');
+    painel.id = 'ajuda-saude-' + ++proximaAjudaSaude;
+    painel.className = 'ajuda-saude ajuda-ferimentos';
+    painel.hidden = true;
+    botao.setAttribute('aria-controls', painel.id);
+    indicador.before(painel);
+    const resumo = document.createElement('strong');
+    painel.append(resumo);
+    const linhas = [
+        ['Bem', 'Acima de 75%', 100],
+        ['Atenção', 'Acima de 50% até 75%', 75],
+        ['Cuidado', 'Acima de 25% até 50%', 50],
+        ['Perigo', 'De 0% até 25%', 25]
+    ].map(([nome, faixa, exemplo]) => {
+        const { classe, ferimentos } = estadoPontosVida(exemplo, 100);
+        const linha = document.createElement('p');
+        const cabecalho = document.createElement('b');
+        cabecalho.textContent = nome + ' · ' + faixa;
+        linha.append(cabecalho, ferimentos
+            ? 'Movimento −' + Math.abs(ferimentos.movimento) + ' e −' + Math.abs(ferimentos.atributos) + ' nos demais atributos básicos.'
+            : 'Sem penalidade por ferimentos.');
+        painel.append(linha);
+        return { classe, linha, nome };
+    });
+    const nota = document.createElement('p');
+    nota.textContent = 'Vale a proporção exata dos PV, sem arredondar. As penalidades se somam às das condições e do equipamento. O Movimento pode chegar a 0.';
+    painel.append(nota);
+
+    function atualizar() {
+        if (painel.hidden) return;
+        const estado = estadoPontosVida(atual.value, maximo.value);
+        resumo.textContent = estado.detalhe;
+        for (const { classe, linha, nome } of linhas) {
+            const ativo = classe === estado.classe;
+            linha.classList.toggle('nivel-ativo', ativo);
+            if (ativo) resumo.textContent = 'Nível atual · ' + nome;
+        }
+    }
+    function mostrar(aberto) {
+        painel.hidden = !aberto;
+        botao.setAttribute('aria-expanded', String(aberto));
+        atualizar();
+        if (aberto) painel.scrollIntoView({ block: 'nearest' });
+    }
+    botao.addEventListener('click', () => mostrar(painel.hidden));
+    botao.addEventListener('keydown', evento => {
+        if (evento.key === 'Escape') mostrar(false);
+    });
+    atual.addEventListener('input', atualizar);
+    maximo.addEventListener('input', atualizar);
     return atualizar;
 }
