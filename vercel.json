@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/aparencia-central-radio": false,
       "codex/numeros-dados-celular": false,
       "codex/imagens-dados-mesa": false,
       "codex/ajuda-condicao-personalizada": false,

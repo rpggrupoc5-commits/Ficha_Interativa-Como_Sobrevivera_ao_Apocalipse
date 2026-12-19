@@ -2280,7 +2280,6 @@
             text-shadow: none;
             text-decoration: underline;
         }
-        #dashboard-mestre .gm-volume-sistema { grid-column: 1 / -1; min-width: 0; }
         #dashboard-mestre .gm-ajuda-loot > summary { font-size: 1.125rem; line-height: 1.35; }
         #dashboard-mestre .gm-ajuda-loot > dl { font-size: 1.1rem; line-height: 1.5; }
         #dashboard-mestre .gm-ajuda-loot dt { font-size: 1.15rem; }
@@ -2289,10 +2288,6 @@
         .loot-resumo-medidas > div { padding: .4rem .3rem; background: #2b2016; border: 1px solid #775333; border-radius: .4rem; }
         .loot-resumo-medidas dt { font-size: .88rem; }
         .loot-resumo-medidas dd { margin: 0; color: #f5d397; font-size: 1.1rem; font-weight: 700; }
-        .gm-volume-sistema > summary { display: flex; align-items: center; justify-content: space-between; gap: .6rem; cursor: pointer; list-style: none; padding: .5rem .65rem; border: 1px solid #847854; border-radius: .4rem; background: #171b13; }
-        .gm-volume-sistema > summary::-webkit-details-marker { display: none; }
-        .gm-volume-sistema > summary::after { content: ''; width: .45rem; height: .45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
-        .gm-volume-sistema[open] > summary::after { transform: translateY(2px) rotate(225deg); }
         .gm-volume-sistema-lista { display: grid; gap: .55rem; max-height: 22rem; overflow: auto; padding: .55rem .2rem; }
         .gm-volume-sistema-canal { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .2rem .55rem; align-items: center; }
         .gm-volume-sistema-canal input { width: 100%; min-width: 0; accent-color: #b7dc80; }
@@ -2472,7 +2467,7 @@
     <link rel="stylesheet" href="acoes-avisos.css?v=estacao">
     <link rel="stylesheet" href="estacao.css">
     <link rel="stylesheet" href="municoes.css">
-    <link rel="stylesheet" href="central-compacta.css?v=condicao">
+    <link rel="stylesheet" href="central-compacta.css?v=aparencia-228">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2605,12 +2600,6 @@
                             <output for="gm-radio-volume" data-radio-valor aria-hidden="true">85%</output>
                             <input id="gm-radio-volume" data-radio-volume type="range" min="0" max="100" value="85">
                         </div>
-                        <details class="gm-volume-sistema" data-volume-sistema>
-                            <summary>Volume do sistema</summary>
-                            <div class="gm-volume-sistema-lista" data-volume-sistema-lista></div>
-                            <button id="gm-restaurar-volume-sistema" type="button" class="btn-metal mt-2 px-3 py-1">Restaurar padrão</button>
-                            <span id="gm-volume-sistema-status" role="status" class="block text-sm"></span>
-                        </details>
                         <button type="button" class="gm-radio-alavanca" data-radio-som role="switch" aria-label="Som do rádio" aria-checked="true">
                             <span class="gm-radio-trilho" aria-hidden="true"></span><span data-radio-som-texto>Som ligado</span>
                         </button>
@@ -3139,7 +3128,10 @@
                         <h2 id="personalizar-aparencia-titulo" class="fonte-titulo">Aparência da Central</h2>
                         <div class="personalizar-aparencia-campos">
                             <details class="ficha-recolhivel personalizar-recolhivel">
-                                <summary id="personalizar-botoes-titulo">Cor dos botões</summary>
+                                <summary id="personalizar-botoes-titulo">
+                                    <svg class="ajuste-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="5"/><circle cx="9" cy="12" r="3" fill="currentColor"/><path d="M15 12h3"/></svg>
+                                    <span>Cor dos botões</span>
+                                </summary>
                                 <select id="personalizar-cor-botoes" aria-labelledby="personalizar-botoes-titulo">
                                     <option value="padrao">Padrão do painel</option>
                                     <option value="preto">Preto</option>
@@ -3157,7 +3149,10 @@
                                 </select>
                             </details>
                             <details class="ficha-recolhivel personalizar-recolhivel">
-                                <summary id="personalizar-letras-titulo">Cor das letras</summary>
+                                <summary id="personalizar-letras-titulo">
+                                    <svg class="ajuste-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 16 11 3h2l6 13M7 12h10M3 21h18" /><path d="M3 20h18"/></svg>
+                                    <span>Cor das letras</span>
+                                </summary>
                                 <select id="personalizar-cor-letras" aria-labelledby="personalizar-letras-titulo">
                                     <option value="padrao">Padrão do painel</option>
                                     <option value="vermelho">Vermelho</option>
@@ -3170,7 +3165,10 @@
                                 </select>
                             </details>
                             <details class="ficha-recolhivel personalizar-recolhivel">
-                                <summary id="personalizar-fonte-titulo">Fonte da Central</summary>
+                                <summary id="personalizar-fonte-titulo">
+                                    <svg class="ajuste-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8V4h18v4M12 4v16M8 20h8M6 4l-3 4m15-4 3 4"/></svg>
+                                    <span>Fonte da Central</span>
+                                </summary>
                                 <select id="personalizar-fonte" aria-labelledby="personalizar-fonte-titulo">
                                     <option value="">Padrão do painel</option>
                                     <optgroup label="Sem serifa">
@@ -3190,7 +3188,10 @@
                                 </select>
                             </details>
                             <details class="ficha-recolhivel personalizar-recolhivel">
-                                <summary id="personalizar-peso-fonte-titulo">Peso das letras</summary>
+                                <summary id="personalizar-peso-fonte-titulo">
+                                    <svg class="ajuste-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path stroke-width="3.5" d="M6 12h8a4 4 0 0 0 0-8H6v16h9a4 4 0 0 0 0-8H6"/></svg>
+                                    <span>Peso das letras</span>
+                                </summary>
                                 <select id="personalizar-peso-fonte" aria-labelledby="personalizar-peso-fonte-titulo">
                                     <option value="">Padrão da Central</option>
                                     <option value="400">Normal</option>
@@ -3199,9 +3200,10 @@
                             </details>
                             <details id="tema-mesa" class="ficha-recolhivel personalizar-recolhivel">
                                 <summary>
-                                    <span><i class="fa-solid fa-film" aria-hidden="true"></i> Fundo animado da mesa</span>
-                                    <span id="tema-mesa-atual">Carregando…</span>
+                                    <svg class="ajuste-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 4v16M18 4v16M2 9h4m-4 6h4M18 9h4m-4 6h4M10 9l5 3-5 3z"/></svg>
+                                    <span>Fundo animado da mesa</span>
                                 </summary>
+                                <span id="tema-mesa-atual">Carregando…</span>
                                 <form>
                                     <fieldset disabled>
                                         <legend>Escolha um fundo para a Central e as fichas de todos os jogadores.</legend>
@@ -3217,35 +3219,47 @@
                                     </div>
                                 </form>
                             </details>
+                            <details class="ficha-recolhivel personalizar-recolhivel">
+                                <summary>
+                                    <svg class="ajuste-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/><path stroke-width="2.6" d="M12 7h.01M7.5 14h.01M15 17h.01M18 12h.01"/></svg>
+                                    <span>Cores dos dados</span>
+                                </summary>
+                                <form id="personalizar-dados-form">
+                                    <label for="personalizar-personagem">Mestre ou personagem</label>
+                                    <select id="personalizar-personagem" disabled><option value="">Carregando fichas…</option></select>
+                                    <fieldset id="personalizar-cores-campo" disabled>
+                                        <legend>Cor dos dados</legend>
+                                        <label for="personalizar-modo">Modo de cores</label>
+                                        <select id="personalizar-modo">
+                                            <option value="unica">Uma cor para todos</option>
+                                            <option value="tipos">Uma cor por tipo de dado</option>
+                                            <option value="aleatorio">Cores aleatórias a cada rolagem</option>
+                                        </select>
+                                        <div id="personalizar-por-tipo" class="personalizar-grade personalizar-tipos" hidden></div>
+                                        <p id="personalizar-aleatorio" hidden>As cores são sorteadas da paleta a cada rolagem. Os dois dados do d100 usam a mesma cor.</p>
+                                        <div id="personalizar-cores" class="personalizar-grade"></div>
+                                    </fieldset>
+                                    <div class="personalizar-acoes">
+                                        <button type="submit" class="btn-verde rounded px-5 py-2" id="personalizar-dados-salvar" disabled>Salvar cor</button>
+                                        <p id="personalizar-dados-retorno" role="status" aria-live="polite"></p>
+                                    </div>
+                                </form>
+                            </details>
+                            <details class="ficha-recolhivel personalizar-recolhivel" data-volume-sistema>
+                                <summary>
+                                    <svg class="ajuste-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+                                    <span>Volume do sistema</span>
+                                </summary>
+                                <div class="gm-volume-sistema-lista" data-volume-sistema-lista></div>
+                                <button id="gm-restaurar-volume-sistema" type="button" class="btn-metal mt-2 px-3 py-1">Restaurar padrão</button>
+                                <span id="gm-volume-sistema-status" role="status" class="block text-sm"></span>
+                            </details>
                         </div>
                         <div class="personalizar-acoes">
                             <button type="button" class="btn-metal px-4 py-2" id="personalizar-aparencia-restaurar">Restaurar padrão</button>
                             <p id="personalizar-aparencia-status" role="status">As escolhas são aplicadas na hora e salvas neste navegador.</p>
                         </div>
                     </section>
-                    <details class="gm-dashboard-card personalizar-painel ficha-recolhivel personalizar-recolhivel">
-                        <summary>Cores dos dados</summary>
-                        <form id="personalizar-dados-form">
-                            <label for="personalizar-personagem">Mestre ou personagem</label>
-                            <select id="personalizar-personagem" disabled><option value="">Carregando fichas…</option></select>
-                            <fieldset id="personalizar-cores-campo" disabled>
-                                <legend>Cor dos dados</legend>
-                                <label for="personalizar-modo">Modo de cores</label>
-                                <select id="personalizar-modo">
-                                    <option value="unica">Uma cor para todos</option>
-                                    <option value="tipos">Uma cor por tipo de dado</option>
-                                    <option value="aleatorio">Cores aleatórias a cada rolagem</option>
-                                </select>
-                                <div id="personalizar-por-tipo" class="personalizar-grade personalizar-tipos" hidden></div>
-                                <p id="personalizar-aleatorio" hidden>As cores são sorteadas da paleta a cada rolagem. Os dois dados do d100 usam a mesma cor.</p>
-                                <div id="personalizar-cores" class="personalizar-grade"></div>
-                            </fieldset>
-                            <div class="personalizar-acoes">
-                                <button type="submit" class="btn-verde rounded px-5 py-2" id="personalizar-dados-salvar" disabled>Salvar cor</button>
-                                <p id="personalizar-dados-retorno" role="status" aria-live="polite"></p>
-                            </div>
-                        </form>
-                    </details>
                 </section>
                 <section class="gm-tab-panel" id="gm-painel-loot" aria-label="Gerador de itens" hidden>
                     <p id="gm-cota-imagem" class="ai-image-status px-4 pt-3">Consultando imagens restantes…</p>
@@ -4111,7 +4125,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=nitidez-227"
+    <script type="module" src="script.js?v=aparencia-228"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
