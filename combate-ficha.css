@@ -36,9 +36,6 @@
     :is(#gm-iniciativa,#ficha-iniciativa) .iniciativa-tabela th:last-child{width:35%;font-size:.78rem}
     #acoes-combate .arma-ataque-acoes {grid-template-columns:1fr 1fr}
 }
-.ajuda-pino {position:fixed;z-index:56;display:grid;place-items:center;width:19px;height:19px;padding:0;border:1px solid #ad915d;
-    border-radius:50%;background:#252519;color:#ffdb8c;font:11px/1 sans-serif;cursor:help;box-shadow:0 1px 2px #0006}
-.ajuda-pino[aria-expanded=true],.ajuda-pino:focus-visible {background:#ffe4a0;color:#221a0e;outline:2px solid #fff}
 #ajuda-curta {position:fixed;inset:auto;margin:0;z-index:99999;max-width:min(18rem,92vw);padding:.7rem .9rem;
     background:#211e14;color:#fff2ce;border:1px solid #daaf66;border-radius:.55rem;box-shadow:0 .4rem 1.2rem #0009;
     font-size:1rem;line-height:1.35;overflow-wrap:anywhere}
@@ -54,19 +51,37 @@
 #ficha-iniciativa #defesas-combate .esquiva-ajuda {margin:0}
 #ficha-iniciativa #defesas-combate .esquiva-ajuda-balao {color:#231c14}
 
-body .ajuda-pino,body dialog .ajuda-pino {
-    position:fixed; z-index:10004; min-height:0; min-width:0; width:19px; height:19px;
-    padding:0; margin:0; border-radius:50%; color:#ffe2a7; font:11px/1 sans-serif;
-}
-body .ajuda-pino[aria-expanded=true] {color:#231e15}
-#teste-emboscada .ajuda-pino {display:grid;width:19px;min-height:0;margin:0;padding:0}
-#teste-emboscada #ajuda-curta {text-align:left}
 #ficha-iniciativa .ordem-combate summary {cursor:pointer}
 #defesas-combate #esquiva {width:3.2rem!important;flex-basis:3.2rem!important}
 #defesas-combate .esquiva-percentual {min-width:5.2rem}
 
-dialog[open] button.ajuda-pino {
-    display:grid!important; min-width:19px!important; max-width:19px!important;
-    min-height:19px!important; max-height:19px!important; border-radius:50%!important;
-    padding:0!important; margin:0!important; font-size:11px!important;
+/* Um triângulo pequeno com área de toque separada da ação. */
+[data-ajuda-regra] { display:inline-flex; align-items:center; min-width:0; }
+.arma-ataque-acoes [data-ajuda-regra], .testes-reserva [data-ajuda-regra] {
+    display:flex; flex:1 1 9rem; align-items:stretch;
 }
+[data-ajuda-regra]:has(> button[hidden]) { display:none; }
+[data-ajuda-regra] > button:first-child:not(.ajuda-regra) { min-width:0; flex:1; }
+#resumo-combate [data-ajuda-regra] { justify-content:center; }
+#resumo-combate:not([hidden]) { grid-template-columns:1.55fr .9fr 1fr; }
+#area-ficha [data-ajuda-regra] > button.ajuda-regra,
+#dashboard-mestre [data-ajuda-regra] > button.ajuda-regra,
+#area-ficha .esquiva-ajuda > summary {
+    display:inline-grid; place-items:center; flex:0 0 24px; width:24px; min-width:0; min-height:24px;
+    padding:0; margin:0; border:0; border-radius:4px; box-shadow:none; background:transparent;
+    color:#c4ac77; cursor:pointer; vertical-align:middle;
+}
+#area-ficha #abrigo-arsenal button.ajuda-regra { color:#76542a; }
+.ajuda-regra::before, .esquiva-ajuda > summary::before {
+    content:""; width:0; height:0; border-block:5px solid transparent;
+    border-left:7px solid currentColor;
+}
+.ajuda-regra[aria-expanded="true"]::before, .esquiva-ajuda[open] > summary::before { transform:rotate(90deg); }
+.ajuda-regra:focus-visible, .esquiva-ajuda > summary:focus-visible { outline:2px solid currentColor; }
+
+#resumo-combate > span { line-height:24px; }
+#resumo-combate > span > strong { line-height:1.18; }
+#area-ficha .esquiva-ajuda > summary::after { display:none; }
+#ataque-combate [data-ajuda-regra="recarregar"] { grid-column:1/-1; }
+#abrigo-arsenal .arma-ataque-acoes [data-ajuda-regra="recarregar"] { flex-basis:12rem; }
+#area-ficha .arma-ataque-acoes [data-ajuda-regra] > button:first-child { white-space:normal; overflow-wrap:normal; }

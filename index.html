@@ -2448,7 +2448,7 @@
         .iniciativa-tabela small { display: block; color: #e3cb9a; }
     </style>
     <link rel="stylesheet" href="ficha-abrigo.css?v=iniciativa-1">
-    <link rel="stylesheet" href="combate-ficha.css?v=1">
+    <link rel="stylesheet" href="combate-ficha.css?v=2">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2640,7 +2640,7 @@
                                 <p data-iniciativa="retorno" role="status"></p>
                                 <details>
                                     <summary>Percepção e emboscada</summary>
-                                    <p>Ao preparar o teste, o jogador recebe o pedido na tela atual da ficha.</p>
+                                    <p><span data-ajuda-regra="percepcao">Percepção</span> · Ao preparar o teste, o jogador recebe o pedido na tela atual da ficha.</p>
                                     <div class="grid grid-cols-1 gap-2 my-2">
                                         <label>Quem tenta perceber (Percepção + D20) <select data-iniciativa="observador"></select></label>
                                         <label>Quem está escondido (Destreza + D20) <select data-iniciativa="esgueira"></select></label>
@@ -3331,7 +3331,7 @@
 
         <div id="area-ficha" class="hidden">
                 <aside id="resumo-combate" aria-label="Estado em combate" hidden>
-                    <span>Movimentação<strong id="saldo-combate"></strong></span>
+                    <span><span data-ajuda-regra="movimento">Movimentação</span><strong id="saldo-combate"></strong></span>
                     <span>PV<strong id="vida-combate"></strong></span>
                     <span>Estado<strong id="estado-combate"></strong></span>
                 </aside>
@@ -3492,7 +3492,7 @@
                                         <summary class="fonte-titulo"><span><i class="fa-solid fa-person-running" aria-hidden="true"></i> Esquiva</span><i class="fa-solid fa-chevron-down teste-seta" aria-hidden="true"></i></summary>
                                         <div class="teste-corpo">
                                             <div class="esquiva-controles">
-                                                <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details>
+                                                <details class="esquiva-ajuda" id="ajuda-esquiva"><summary aria-label="Informações sobre a Esquiva Aprimorada" aria-controls="balao-ajuda-esquiva" aria-haspopup="dialog" title="Informações sobre a Esquiva"></summary><div class="esquiva-ajuda-balao" id="balao-ajuda-esquiva" role="dialog" aria-label="Regras da Esquiva Aprimorada"><div class="esquiva-ajuda-balao-cabecalho"><strong>ESQUIVA APRIMORADA</strong><button type="button" id="fechar-ajuda-esquiva" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div><p><strong>Vantagem:</strong> qualquer personagem pode tentar esquivar, mesmo sem o talento; personagens treinados são mais eficientes.</p><p><strong>Sem o talento:</strong> a chance de esquiva é igual à Destreza do personagem em porcentagem.</p><p><strong>Com o talento:</strong> metade da chance de acerto com ataques à distância (DES × 3 ÷ 2).</p><p><strong>Custo:</strong> cada tentativa consome 2 Movimentos, dê certo ou não. É possível tentar várias vezes no turno, desde que haja Movimentos suficientes.</p><p><strong>Teste:</strong> role 1d100. Se o resultado for igual ou menor que a chance, o personagem evita o ataque. Caso contrário, a esquiva falha e o ataque segue normalmente.</p><p><strong>Pré-requisito:</strong> possuir o Talento Artes Marciais.</p><p><strong>Exemplos:</strong></p><table class="esquiva-exemplos"><thead><tr><th scope="col">Destreza</th><th scope="col">Sem o Talento</th><th scope="col">Com o Talento</th></tr></thead><tbody><tr><td>10</td><td>10%</td><td>15%</td></tr><tr><td>12</td><td>12%</td><td>18%</td></tr><tr><td>15</td><td>15%</td><td>22,5%</td></tr><tr><td>18</td><td>18%</td><td>27%</td></tr><tr><td>20</td><td>20%</td><td>30%</td></tr></tbody></table><p>Para 22,5%, resultados de 1 a 22 no d100 são sucesso.</p></div></details>
                                                 <span class="esquiva-percentual"><input type="number" id="esquiva" aria-describedby="ajustes-saude-esquiva" class="input-campo" step="any" readonly aria-label="Valor calculado da Esquiva"><span>%</span></span>
                                                 <button type="button" class="rolagem-atributo-trigger" data-rolagem-atributo data-nome="ESQ" data-rotulo="Esquiva" data-dado="100" data-valor-id="esquiva" data-percentual="true" aria-label="Rolar d100 de Esquiva"><img src="dado-percentual-3d.png?v=branco-neve" alt="" width="24" height="23"><span>D100</span></button>
                                             </div>
@@ -3506,7 +3506,7 @@
                                         <div class="teste-corpo">
                                             <div class="defesa-informacoes">
                                                 <details class="esquiva-ajuda" id="ajuda-defesa">
-                                                    <summary aria-label="Informações sobre o Teste de Defesa" aria-controls="balao-ajuda-defesa" aria-haspopup="dialog" title="Informações sobre o Teste de Defesa"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></summary>
+                                                    <summary aria-label="Informações sobre o Teste de Defesa" aria-controls="balao-ajuda-defesa" aria-haspopup="dialog" title="Informações sobre o Teste de Defesa"></summary>
                                                     <div class="esquiva-ajuda-balao" id="balao-ajuda-defesa" role="dialog" aria-label="Regras do Teste de Defesa">
                                                         <div class="esquiva-ajuda-balao-cabecalho"><strong>TESTE DE DEFESA</strong><button type="button" id="fechar-ajuda-defesa" class="botao-fechar" aria-label="Fechar explicação" title="Fechar explicação"></button></div>
                                                         <p>Escolha a proteção equipada com PP disponíveis que o Mestre indicar. Role 1d100. O teste passa se o resultado for igual ou menor que a chance de Defesa exibida.</p>
@@ -3672,7 +3672,7 @@
                                 <p id="iniciativa-aviso-ficha" role="status">Fora de combate. Quando o Mestre iniciar o combate, a ordem dos turnos aparecerá aqui.</p>
                                 <section id="ficha-iniciativa" class="iniciativa-jogo" hidden>
                                     <h3 data-iniciativa="rodada"></h3>
-                                    <strong data-iniciativa="posicao"></strong>
+                                    <div data-ajuda-regra="posicao"><strong data-iniciativa="posicao"></strong></div>
                                     <p data-iniciativa="central" role="status"></p>
                                     <p data-iniciativa="retorno" role="status"></p>
                                     <button type="button" data-iniciativa="entrar" class="btn-verde">Rolar minha iniciativa</button>
@@ -3692,7 +3692,7 @@
                                     <select data-iniciativa="destino" aria-label="Depois de qual personagem"></select>
                                     <button type="button" data-iniciativa="atrasar" class="btn-metal">Atrasar a vez</button>
                                     <div class="testes-reserva">
-                                        <button type="button" class="btn-metal" data-iniciativa="perceber" disabled>Rolar Percepção</button>
+                                        <span data-ajuda-regra="percepcao"><button type="button" class="btn-metal" data-iniciativa="perceber" disabled>Rolar Percepção</button></span>
                                         <button type="button" class="btn-metal" data-iniciativa="esgueirar" disabled>Rolar Furtividade</button>
                                         <small>Disponíveis quando o Mestre pedir o teste.</small>
                                     </div>
@@ -4040,7 +4040,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=combate-unificado-1"
+    <script type="module" src="script.js?v=ajuda-regras-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
