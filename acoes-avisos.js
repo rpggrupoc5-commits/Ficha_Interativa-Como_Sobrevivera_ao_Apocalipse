@@ -1,0 +1,72 @@
+// O mesmo pedido pode chegar várias vezes pelo listener da mesa.
+const pendencias = new Map();
+const abas = [...document.querySelectorAll('[data-abrigo-tab]')];
+const toque = new Audio('mensagens_para_testes.mp3?v=3');
+
+function pintarAbas() {
+    for (const aba of abas) {
+        const pendente = [...pendencias.values()].some(item => item.aba === aba.dataset.abrigoTab && !item.visto);
+        aba.toggleAttribute('data-novidade', pendente);
+        if (pendente) aba.setAttribute('aria-description', 'Novidade nesta aba');
+        else aba.removeAttribute('aria-description');
+    }
+}
+
+export function avisar(aba, origem, id, comSom = true) {
+    if ((pendencias.get(origem)?.id ?? null) === id) return;
+    if (!id) pendencias.delete(origem);
+    else {
+        pendencias.set(origem, { aba, id, visto: false });
+        if (comSom) {
+            toque.currentTime = 0;
+            toque.play().catch(() => {}); // O navegador pode exigir interação antes do áudio.
+        }
+    }
+    pintarAbas();
+}
+
+export function limparAvisos() {
+    pendencias.clear();
+    toque.pause();
+    pintarAbas();
+}
+
+for (const aba of abas) aba.addEventListener('click', () => {
+    for (const item of pendencias.values()) {
+        if (item.aba === aba.dataset.abrigoTab) item.visto = true;
+    }
+    pintarAbas();
+});
+
+function sentido(rotulo) {
+    const nome = rotulo.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/^(rolar depois|aguardar na ficha|cancelar|voltar|fechar|encerrar|recusar|excluir|apagar|remover|sair|descartar|desvincular|revogar|rejeitar|negar|banir|nao\b|[×✕✖])/.test(nome)) return 'recuar';
+    if (/^(iniciar|rolar|avancar|atacar|recarregar|andar|executar|novo turno|confirmar|salvar|aceitar|aprovar|enviar|preparar|proxima rodada|continuar|aplicar|autorizar|permitir|entrar|desempatar|sim\b|ok\b)/.test(nome)) return 'avancar';
+    return '';
+}
+
+function classificar(botao) {
+    if (botao.matches('[data-abrigo-tab], [data-gm-open], [role="tab"]')) return;
+    const nome = botao.getAttribute('aria-label') || botao.title || '';
+    const valor = sentido(botao.textContent) || sentido(nome)
+        || (botao.matches('[data-rolagem-atributo]') ? 'avancar' : '');
+    if ((botao.dataset.sentido || '') === valor) return;
+    if (valor) botao.dataset.sentido = valor;
+    else delete botao.dataset.sentido;
+}
+
+// A Central recria cartões e troca os rótulos conforme a etapa do combate.
+document.querySelectorAll('button').forEach(classificar);
+new MutationObserver(mudancas => {
+    const botoes = new Set();
+    for (const { target, addedNodes } of mudancas) {
+        const dono = (target.parentElement && target.nodeType === 3 ? target.parentElement : target).closest?.('button');
+        if (dono) botoes.add(dono);
+        for (const no of addedNodes) {
+            if (no.nodeType !== 1) continue;
+            if (no.matches('button')) botoes.add(no);
+            else no.querySelectorAll('button').forEach(b => botoes.add(b));
+        }
+    }
+    botoes.forEach(classificar);
+}).observe(document.body, { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-label', 'title'] });

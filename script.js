@@ -1,12 +1,14 @@
+import { confirmar } from './confirmar.js';
+import { avisar, limparAvisos } from './acoes-avisos.js';
 import { instalarAjuda, prepararAjudas } from './ajuda-interface.js?v=2';
-import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=combate-1';
+import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avisos-1';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=revisao';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=iniciativa-rodadas';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=iniciativa-rodadas';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=iniciativa-rodadas';
-import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=iniciativa-rodadas';
+import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=avisos-1';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=dados-branco-neve';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=iniciativa-rodadas';
@@ -51,7 +53,7 @@ import {
 import { bancoDeItens } from './itens.js';
 import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=radio-fundo-2';
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=avisos-1';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { descreverLoot, imagemParaLoot, posicaoLivreCofre } from './loot-cofre.js?v=descricao-catalogo-v2';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
@@ -224,8 +226,8 @@ function renderizarArmasFicha() {
         remover.className = 'btn-perigo rounded px-2 py-1 text-xs font-bold';
         remover.textContent = '×';
         remover.setAttribute('aria-label', `Remover ${arma.nome || 'arma'}`);
-        remover.addEventListener('click', () => {
-            if (!confirm(`Remover ${arma.nome || 'esta arma'} do Arsenal?`)) return;
+        remover.addEventListener('click', async () => {
+            if (!await confirmar(`Remover ${arma.nome || 'esta arma'} do Arsenal?`)) return;
             armasFicha = armasFicha.filter(item => item.id !== arma.id);
             renderizarArmasFicha();
             agendarAutosave();
@@ -345,12 +347,12 @@ function atualizarModelosArsenal(selecao = '') {
     document.getElementById('arma-modal-tabela').textContent = '';
 }
 
-function sugerirModeloArsenal() {
+async function sugerirModeloArsenal() {
     const campo = document.getElementById('arma-modal-modelo');
     const modelo = MODELOS_ARMA[campo.value];
     const escrever = (id, valor) => { document.getElementById('arma-modal-' + id).value = valor; };
     if (!modelo) return;
-    if (armaEmEdicaoId && !confirm('Aplicar as sugestões da tabela aos campos desta arma?')) {
+    if (armaEmEdicaoId && !await confirmar('Aplicar as sugestões da tabela aos campos desta arma?')) {
         campo.value = campo.dataset.modeloMantido;
         return;
     }
@@ -390,7 +392,7 @@ function limitarMunicaoModal() {
     atualizarModalArmaMunicao();
 }
 
-function salvarArmaDoModal() {
+async function salvarArmaDoModal() {
     if (!armaPendente || !fichaRegrasEditavel()) return;
     const status = document.getElementById('arma-modal-tabela');
     const nome = document.getElementById('arma-modal-nome').value.trim();
@@ -440,7 +442,7 @@ function salvarArmaDoModal() {
     const faltas = faltasTabelaArsenal(arma);
     if (faltas.length) {
         status.textContent = 'Fora da tabela · ' + faltas.join(', ') + '. Somente o Mestre pode confirmar.';
-        if (!commEhMestre() || !confirm(status.textContent + ' Confirmar esta exceção?')) return;
+        if (!commEhMestre() || !await confirmar(status.textContent + ' Confirmar esta exceção?')) return;
     }
     if (combateArsenalAtivo() && !commEhMestre() && arma.municao !== (armaEmEdicaoId ? armaPendente.municao : 0)) {
         status.textContent = 'Durante o combate, somente o Mestre ajusta a munição manualmente.';
@@ -1464,8 +1466,8 @@ function criarLinhaEfeitoSaude(efeito = {}) {
     linha.querySelector('.efeito-saude-valor').value = Number.isFinite(Number(efeito.valor)) && efeito.valor !== undefined ? efeito.valor : '';
     linha.querySelector('.efeito-saude-atributo').addEventListener('change', atualizarCondicoesSaudeDaTela);
     linha.querySelector('.efeito-saude-valor').addEventListener('input', atualizarCondicoesSaudeDaTela);
-    linha.querySelector('.remover-efeito-saude').addEventListener('click', () => {
-        if (!confirm('Deseja realmente remover este modificador de saúde?')) return;
+    linha.querySelector('.remover-efeito-saude').addEventListener('click', async () => {
+        if (!await confirmar('Deseja realmente remover este modificador de saúde?')) return;
         linha.remove();
         atualizarCondicoesSaudeDaTela();
     });
@@ -1492,8 +1494,8 @@ function renderizarCondicoesSaude() {
         const removerCondicao = cartao.querySelector('.remover-condicao-saude');
         nome.value = condicao.nome || '';
         nome.addEventListener('input', atualizarCondicoesSaudeDaTela);
-        removerCondicao.addEventListener('click', () => {
-            if (!confirm('Deseja realmente excluir esta condição de saúde?')) return;
+        removerCondicao.addEventListener('click', async () => {
+            if (!await confirmar('Deseja realmente excluir esta condição de saúde?')) return;
             lerCondicoesSaudeDaTela();
             condicoesSaude = condicoesSaude.filter(item => item.id !== condicao.id);
             renderizarCondicoesSaude();
@@ -1717,9 +1719,9 @@ document.getElementById('btn-cadastrar').onclick = () => {
     });
 };
 
-document.getElementById('btn-sair').onclick = () => {
+document.getElementById('btn-sair').onclick = async () => {
     if (fichaSolicitada() && window.opener && !window.opener.closed) return voltarAoPainel();
-    if (sessaoEditorItem && !solicitarFechamentoEditorItem()) return;
+    if (sessaoEditorItem && !await solicitarFechamentoEditorItem()) return;
     tocarSom(audioSairFicha);
     signOut(auth).then(() => window.location.reload());
 };
@@ -1745,6 +1747,7 @@ onAuthStateChanged(auth, async (user) => {
     pararPainelIniciativa?.();
     combateArsenal = null;
     dialogoTeste.atualizar();
+    limparAvisos();
     combateCarregado = false;
     encerramentoPendente = null;
     erroCombate.textContent = '';
@@ -2036,7 +2039,7 @@ async function alterarPoliticaEntradaFicha(exigir) {
     const mestre = usuarioAtual;
     const opcao = document.querySelector('[data-entrada-exigir]');
     const status = document.querySelector('[data-entrada-status]');
-    if (exigir && !confirm('Exigir aprovação do Mestre antes de abrir qualquer ficha de jogador?')) {
+    if (exigir && !await confirmar('Exigir aprovação do Mestre antes de abrir qualquer ficha de jogador?')) {
         atualizarControlesEntradaMestre();
         return;
     }
@@ -2459,9 +2462,9 @@ function atualizarPreviewFoto() {
             <button id="btn-remover-img-foto" class="absolute top-1 right-1 bg-red-800 text-white rounded-full w-5 h-5 flex items-center justify-center cursor-pointer z-20 text-[10px] font-bold">X</button>`;
         previewFoto.classList.remove('border-dashed');
         previewFoto.classList.add('border-solid');
-        document.getElementById('btn-remover-img-foto').onclick = (e) => {
+        document.getElementById('btn-remover-img-foto').onclick = async (e) => {
             e.preventDefault();
-            if (!confirm('Deseja realmente remover esta foto da edição?')) return;
+            if (!await confirmar('Deseja realmente remover esta foto da edição?')) return;
             imagemFotoBase64 = null;
             atualizarPreviewFoto();
         };
@@ -2770,14 +2773,14 @@ function fecharEditorItem() {
     queueMicrotask(sincronizarEdicaoFicha);
 }
 
-function solicitarFechamentoEditorItem() {
-    if (editorItemDeveAvisarAoSair() && !confirm('Se você sair sem salvar, perderá as configurações!')) return false;
+async function solicitarFechamentoEditorItem() {
+    if (editorItemDeveAvisarAoSair() && !await confirmar('Se você sair sem salvar, perderá as configurações!')) return false;
     tocarSom(audioCancelarItem);
     fecharEditorItem();
     return true;
 }
 
-window.addEventListener('popstate', () => {
+window.addEventListener('popstate', async () => {
     voltandoDoEditorItem = false;
     if (!sessaoEditorItem) {
         if (history.state?.editorItemAberto) {
@@ -2792,7 +2795,7 @@ window.addEventListener('popstate', () => {
         adicionarEstadoEditorItem();
         return;
     }
-    if (!solicitarFechamentoEditorItem()) adicionarEstadoEditorItem();
+    if (!await solicitarFechamentoEditorItem()) adicionarEstadoEditorItem();
 });
 document.addEventListener('keydown', evento => {
     if (evento.key !== 'Escape' || !sessaoEditorItem || visualizadorImagemItem.open) return;
@@ -2880,8 +2883,8 @@ const controladorImagemLoot = configurarGeradorImagemIA('loot', {
         if (itemLoot && !itemLoot.enviado && !enviandoLoot) anexarImagemLoot(itemLoot, imagem);
     }
 });
-btnExcluirFoto.onclick = () => {
-    if (!quadradoFotoAtual || !confirm('Deseja realmente excluir a foto do personagem?')) return;
+btnExcluirFoto.onclick = async () => {
+    if (!quadradoFotoAtual || !await confirmar('Deseja realmente excluir a foto do personagem?')) return;
     tocarSom(audioSairPainel);
     quadradoFotoAtual.innerHTML = '<i class="fa-solid fa-camera text-4xl text-black/20 mb-2"></i><span>FOTO DO<br>PERSONAGEM</span><div class="texto-proporcao">PROPORÇÃO IDEAL: 9x16</div>';
     quadradoFotoAtual.removeAttribute('data-nome-foto');
@@ -2909,9 +2912,9 @@ function atualizarPreviewModal() {
         `;
         modalPreview.classList.remove('border-dashed');
         modalPreview.classList.add('border-solid');
-        document.getElementById('btn-remover-img-modal').onclick = (e) => {
+        document.getElementById('btn-remover-img-modal').onclick = async (e) => {
             e.preventDefault();
-            if (!confirm('Deseja realmente remover esta imagem da edição?')) return;
+            if (!await confirmar('Deseja realmente remover esta imagem da edição?')) return;
             imagemAtualBase64 = null;
             arquivoOriginalItem = null;
             atualizarPreviewModal();
@@ -3011,7 +3014,7 @@ btnUpload.onclick = () => {
     }, LIMITE_UPLOAD_IMAGEM, true);
 };
 
-btnExcluir.onclick = () => {
+btnExcluir.onclick = async () => {
     if (!quadradoAtual) return;
     if (quadradoAtual.dataset.itemData) {
         const dadosItem = JSON.parse(quadradoAtual.dataset.itemData);
@@ -3024,7 +3027,7 @@ btnExcluir.onclick = () => {
         }
     }
 
-    if (!confirm('Deseja realmente excluir este item da ficha?')) return;
+    if (!await confirmar('Deseja realmente excluir este item da ficha?')) return;
     tocarSom(audioSairPainel);
     esvaziarSlotItem(quadradoAtual);
 
@@ -4771,10 +4774,19 @@ async function carregarFicha(d) {
         baseImagensFicha = Object.fromEntries(snapshot.docs.map(imagem => [imagem.id, imagem.data().imagem || '']));
         sincronizarEdicaoFicha();
     }, erro => console.warn('Falha ao acompanhar as imagens da ficha:', erro));
+    const cofre = ficha => (ficha.itensEquipamento || []).filter(item => item.posicao?.startsWith('COFRE:'));
+    let anteriores = cofre(d);
     pararListenerLoot = onSnapshot(fichaRef, snapshot => {
         if (fichaAtualId !== fichaId || usuarioAtual !== autor) return;
         const dados = snapshot.data();
         if (!dados) return;
+        const itens = cofre(dados);
+        if (!snapshot.metadata.hasPendingWrites && !commEhMestre()) {
+            const novos = itens.filter(item => !anteriores.some(antigo => item.entregaLootId
+                ? antigo.entregaLootId === item.entregaLootId : antigo.posicao === item.posicao));
+            if (novos.length) avisar('equipamento', 'cofre', novos);
+        }
+        anteriores = itens;
         fichaRemotaAoVivo = dados;
         versaoFichaRemota++;
         fichaBloqueada = modoAcesso !== 'mestre' && dados.edicaoBloqueada === true;
@@ -4867,7 +4879,7 @@ async function carregarContasJogadores() {
 }
 
 async function banirConta(uid) {
-    if (!confirm("Tem certeza que deseja BANIR esta conta? O jogador perderá o acesso e o perfil será deletado do banco de dados.")) return;
+    if (!await confirmar("Tem certeza que deseja BANIR esta conta? O jogador perderá o acesso e o perfil será deletado do banco de dados.")) return;
     try {
         await deleteDoc(doc(db, 'usuarios', uid));
         alert('Conta banida e removida do banco de dados.');
@@ -5104,9 +5116,9 @@ function criarEditorSaudeMestre(idFicha) {
         const id = crypto.randomUUID();
         void alterarCondicoes(lista => [...lista, { id, nome: 'Nova condição', efeitos: [] }]);
     };
-    bloquear.onclick = () => {
+    bloquear.onclick = async () => {
         const bloqueada = !dados.edicaoBloqueada;
-        if (bloqueada && !confirm('Bloquear a edição desta ficha para os jogadores?')) return;
+        if (bloqueada && !await confirmar('Bloquear a edição desta ficha para os jogadores?')) return;
         void executar(() => updateDoc(ref, { edicaoBloqueada: bloqueada }));
     };
 
@@ -5172,8 +5184,8 @@ function criarEditorSaudeMestre(idFicha) {
                     evento.preventDefault();
                     confirmar.click();
                 });
-                const remover = botao('✕', () => {
-                    if (confirm('Remover este efeito?')) void editarCondicao(condicao.id, item => ({
+                const remover = botao('✕', async () => {
+                    if (await confirmar('Remover este efeito?')) void editarCondicao(condicao.id, item => ({
                         ...item, efeitos: item.efeitos.filter((_, posicao) => posicao !== indice)
                     }));
                 });
@@ -5185,8 +5197,8 @@ function criarEditorSaudeMestre(idFicha) {
             caixa.append(botao('+ Efeito', () => void editarCondicao(condicao.id, item => ({
                 ...item, efeitos: [...(item.efeitos || []), { atributo: '', valor: 0 }]
             }))));
-            caixa.append(botao('Excluir condição', () => {
-                if (confirm('Excluir esta condição?')) void alterarCondicoes(itens => itens.filter(item => item.id !== condicao.id));
+            caixa.append(botao('Excluir condição', async () => {
+                if (await confirmar('Excluir esta condição?')) void alterarCondicoes(itens => itens.filter(item => item.id !== condicao.id));
             }));
             condicoes.append(caixa);
         }
@@ -5208,8 +5220,8 @@ function criarEditorSaudeMestre(idFicha) {
             });
         }, () => { retorno.textContent = 'Não foi possível consultar o histórico.'; });
     };
-    selecionar('[data-apagar-historico]').onclick = () => {
-        if (!confirm('Excluir todo o histórico de edições desta ficha?')) return;
+    selecionar('[data-apagar-historico]').onclick = async () => {
+        if (!await confirmar('Excluir todo o histórico de edições desta ficha?')) return;
         void executar(async () => {
             const registros = (await getDocs(historicoRef)).docs;
             for (let indice = 0; indice < registros.length; indice += 400) {
@@ -5337,7 +5349,7 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
 
     if (modoMestre) {
         acoes.append(criarBotaoPainel(ficha.edicaoBloqueada ? 'DESBLOQUEAR EDIÇÃO' : 'BLOQUEAR EDIÇÃO', ficha.edicaoBloqueada ? 'btn-verde' : 'btn-cinza', async () => {
-            if (!ficha.edicaoBloqueada && !confirm('Bloquear a edição desta ficha para o jogador?')) return;
+            if (!ficha.edicaoBloqueada && !await confirmar('Bloquear a edição desta ficha para o jogador?')) return;
             try {
                 await updateDoc(doc(db, 'fichas', idFicha), { edicaoBloqueada: !ficha.edicaoBloqueada });
                 await carregarDashboardMestre();
@@ -5814,7 +5826,7 @@ async function carregarDashboardMestre() {
 }
 
 document.getElementById('btn-gm-novo-turno').addEventListener('click', async evento => {
-    if (!commEhMestre() || combateArsenalAtivo() || !confirm('Repor a Movimentação de todas as fichas, incluindo PDMs?')) return;
+    if (!commEhMestre() || combateArsenalAtivo() || !await confirmar('Repor a Movimentação de todas as fichas, incluindo PDMs?')) return;
     const botao = evento.currentTarget;
     const status = document.getElementById('gm-novo-turno-status');
     botao.disabled = true;
@@ -5837,8 +5849,8 @@ document.getElementById('btn-gm-novo-turno').addEventListener('click', async eve
 
 async function atualizarPainelMestre() { return carregarDashboardMestre(); }
 
-function voltarAoPainel() {
-    if (sessaoEditorItem && !solicitarFechamentoEditorItem()) return;
+async function voltarAoPainel() {
+    if (sessaoEditorItem && !await solicitarFechamentoEditorItem()) return;
     tocarSom(audioSairFicha);
     if (autosaveHabilitado) {
         salvarFicha({ silencioso: true, semAlerta: true }).finally(() => {
@@ -5864,7 +5876,7 @@ async function alterarEdicaoDasFichasEmLote(bloqueada) {
     const desbloquear = document.getElementById('btn-desbloquear-fichas');
     const status = document.getElementById('edicao-fichas-lote-status');
     if (bloquear.disabled || desbloquear.disabled) return;
-    if (!confirm(bloqueada ? 'Bloquear a edição de todas as fichas dos jogadores?'
+    if (!await confirmar(bloqueada ? 'Bloquear a edição de todas as fichas dos jogadores?'
         : 'Desbloquear a edição de todas as fichas dos jogadores?')) return;
     bloquear.disabled = desbloquear.disabled = true;
     status.textContent = 'Atualizando fichas…';
@@ -6080,7 +6092,7 @@ async function mudarPermissao(fichaId, uidConvidado, permissaoAtual) {
 }
 
 async function revogarAcesso(fichaId, uidConvidado) {
-    if (!confirm("Tem certeza que deseja revogar o acesso deste convidado? A ficha fechará para ele.")) return;
+    if (!await confirmar("Tem certeza que deseja revogar o acesso deste convidado? A ficha fechará para ele.")) return;
     try {
         await deleteDoc(doc(db, 'fichas', fichaId, 'acessos', uidConvidado));
         if (politicaEntradaFicha) await definirEntradaFicha(fichaId, uidConvidado, 'bloqueado');
@@ -6236,7 +6248,7 @@ async function renderizarTransferenciasItensMestre(documentos) {
         recusar.className = 'rounded bg-red-800 px-4 py-2 font-bold text-white hover:bg-red-900';
         recusar.textContent = 'RECUSAR';
         recusar.addEventListener('click', async () => {
-            if (!confirm('Recusar a transferência de "' + (pedido.item?.nome || 'item') + '"?')) return;
+            if (!await confirmar('Recusar a transferência de "' + (pedido.item?.nome || 'item') + '"?')) return;
             recusar.disabled = true;
             try {
                 await updateDoc(doc(db, 'transferenciasItens', pedido.id), {
@@ -6329,7 +6341,7 @@ async function criarPDM() {
 }
 
 async function excluirFicha(idFicha, ficha) {
-    if (!confirm(`Tem certeza de que deseja excluir ${ficha.nome || 'esta ficha'}? Esta ação não pode ser desfeita.`)) return;
+    if (!await confirmar(`Tem certeza de que deseja excluir ${ficha.nome || 'esta ficha'}? Esta ação não pode ser desfeita.`)) return;
     try {
         const imagens = await getDocs(collection(db, 'fichas', idFicha, 'imagens'));
         const acessos = await getDocs(collection(db, 'fichas', idFicha, 'acessos'));
@@ -6397,7 +6409,7 @@ async function vincularJogador(idFicha, ficha) {
 
 async function desvincularJogador(idFicha, ficha) {
     if (!ficha.proprietarioUid) return alert('Esta ficha não possui jogador vinculado.');
-    if (!confirm(`Desvincular o jogador desta ficha (${ficha.nome || 'Sem nome'})?`)) return;
+    if (!await confirmar(`Desvincular o jogador desta ficha (${ficha.nome || 'Sem nome'})?`)) return;
     try {
         await alterarFichaComPrevia(doc(db, 'fichas', idFicha), { proprietarioUid: null, proprietarioNome: '', proprietarioEmail: '', tipo: 'pdm' });
         const restantes = await getDocs(query(collection(db, 'fichas'), where('proprietarioUid', '==', ficha.proprietarioUid)));
@@ -6421,6 +6433,7 @@ function commPararAlerta() {
 function commIniciarAlerta(mensagem) {
     const fim = Number(mensagem.alertaAteMs || (Number(mensagem.criadoEmMs || Date.now()) + 30000));
     if (!Number.isFinite(fim) || fim <= Date.now()) return;
+    avisar('radio', 'mensagens', mensagem.id, false);
     commMensagemAlerta = mensagem;
     const tela = document.getElementById('walkie-screen-main');
     const arquivo = lerArquivoDrive(mensagem);
@@ -6863,7 +6876,7 @@ async function commExcluirMensagens(selecionadas) {
     for (const mensagem of commMensagens.values()) {
         if (grupos.has(commChaveGrupoGeral(mensagem))) ids.add(mensagem.id);
     }
-    if (!confirm(`Excluir ${porExcluir.length} mensagem(ns) do histórico de todos os destinatários?`)) return;
+    if (!await confirmar(`Excluir ${porExcluir.length} mensagem(ns) do histórico de todos os destinatários?`)) return;
 
     const retorno = document.getElementById('comm-chat-retorno');
     const conversa = commConversaSelecionadaUid;
@@ -7134,6 +7147,7 @@ function commAbrirModalJogador() {
     for (const mensagem of commMensagens.values()) {
         if (mensagem.recipientUid === usuarioAtual?.uid) commLidasJogador.add(mensagem.id);
     }
+    avisar('radio', 'mensagens', null);
     commMensagemAlerta = null;
     delete document.getElementById('walkie-led').dataset.mensagemPendente;
     if (modoAcesso !== 'mestre') {
@@ -7180,6 +7194,7 @@ function commProcessarMensagensJogador(lista) {
     if (pendente && !modalAberto && pendente.id !== anterior?.id) {
         commIniciarAlerta(pendente);
     }
+    if (!commMensagemAlerta || modalAberto) avisar('radio', 'mensagens', null);
     led.toggleAttribute('data-mensagem-pendente', Boolean(commMensagemAlerta));
 
     rolagemReceberPeloRadio(lista);
@@ -7326,11 +7341,18 @@ function iniciarComunicacaoJogador() {
             }
         }
     };
+    let sinaisAnteriores;
     const consultaRecebidas = query(collection(db, 'comunicacoes'), where('recipientUid', '==', uidDaFicha));
     commUnsubscribers.push(onSnapshot(consultaRecebidas, { includeMetadataChanges: true }, snap => {
         recebidas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         atualizar();
         if (!simulando && snap.metadata?.fromCache !== true) {
+            // Playlists e estações usam o áudio do próprio Rádio.
+            const sinais = recebidas.filter(m => ehRegistroDaTrilha(m) || ehSinalRadioAoVivo(m));
+            const novos = sinais.filter(m => sinaisAnteriores && sinaisAnteriores.get(m.id) !== m.criadoEmMs);
+            if (novos.length) avisar('radio', 'midia', novos, false);
+            else if (!sinais.length) avisar('radio', 'midia', null);
+            sinaisAnteriores = new Map(sinais.map(m => [m.id, m.criadoEmMs]));
             try { trilhaJogador.atualizar(recebidas, usuarioAtual?.uid); }
             catch (erro) { console.error('Falha ao atualizar mídia do jogador:', erro); }
         }
@@ -7452,7 +7474,10 @@ function rolagemReceberPeloRadio(mensagens) {
     }
 
     rolagemAtualizarLista();
-    if (recente) rolagemMostrarAnimacao(recente);
+    if (recente) {
+        avisar('radio', 'dados', recente.id, false);
+        rolagemMostrarAnimacao(recente);
+    }
 }
 
 function rolagemAtualizarDestinatariosMestre() {
@@ -8056,7 +8081,7 @@ async function rolagemExcluirSelecionadas() {
         return;
     }
 
-    if (!confirm(`Deseja excluir ${ids.length} rolagem(ns)? Elas desaparecerão do histórico de todos.`)) return;
+    if (!await confirmar(`Deseja excluir ${ids.length} rolagem(ns)? Elas desaparecerão do histórico de todos.`)) return;
 
     const botao = document.getElementById('comm-excluir-rolagens');
     if (botao) {
@@ -8271,6 +8296,7 @@ const dialogoTeste = criarDialogoTeste({
             campoIniciativaFicha('retorno').textContent = 'Não foi possível receber os testes. Reabra a ficha.';
             console.warn('Avisos de teste:', erro);
         }),
+    sinalizar: (acao, id) => avisar('iniciativa', acao, id, false),
     enviar: executarIniciativaFicha,
     naFila: acao => pedidosDaFicha.has(fichaAtualId + ':' + acao),
     reservas: Object.fromEntries(['perceber', 'esgueirar'].map(acao =>
@@ -8399,6 +8425,7 @@ function renderizarIniciativa() {
     painelIniciativaFicha.hidden = !ativo || !estado;
     aviso.hidden = !painelIniciativaFicha.hidden;
     if (painelIniciativaFicha.hidden) {
+        avisar('iniciativa', 'ordem', null);
         aviso.textContent = ativo ? 'Aguardando a ordem de iniciativa…'
             : combateArsenal?.id ? 'Combate encerrado. Aguarde o Mestre iniciar um novo combate.'
             : 'Fora de combate. Quando o Mestre iniciar o combate, a ordem dos turnos aparecerá aqui.';
@@ -8457,6 +8484,9 @@ function renderizarIniciativa() {
     const desempate = campoIniciativaFicha('desempatar');
     desempate.hidden = !(minhaVez && estado.empatesPendentes.some(grupo => grupo.includes(propria.id)));
     desempate.disabled = desempate.hidden || !fichaRegrasEditavel() || Object.hasOwn(estado.resultadosDesempate || {}, propria?.id);
+    const pedido = !campoIniciativaFicha('entrar').disabled && elencoIniciativa.some(item => item.id === fichaAtualId)
+        ? 'entrada' : !desempate.disabled ? 'desempate-' + estado.rodada : '';
+    avisar('iniciativa', 'ordem', pedido && !commEhMestre() ? combateArsenal.id + pedido : null);
     const andar = campoIniciativaFicha('andar');
     const movimento = pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto);
     const motivo = motivoAguardarRodada(estado, fichaAtualId) || (movimento === 0 ? 'Sem Movimentação restante para andar.' : '');
@@ -10213,7 +10243,7 @@ dialogoAtaqueArsenal.addEventListener('close', () => {
     ataqueArsenalPendente?.botao.focus();
     ataqueArsenalPendente = null;
 });
-formAtaqueArsenal.addEventListener('submit', evento => {
+formAtaqueArsenal.addEventListener('submit', async evento => {
     evento.preventDefault();
     if (!ataqueArsenalPendente || !formAtaqueArsenal.reportValidity()) return;
     const { armaId, fichaId, autoria, botao, modo, combateId } = ataqueArsenalPendente;
@@ -10222,7 +10252,7 @@ formAtaqueArsenal.addEventListener('submit', evento => {
         return;
     }
     const alvosExplosao = [...document.querySelectorAll('#alvos-explosao input:checked')].map(campo => campo.value);
-    if (modo === 'dano-explosao' && (!alvosExplosao.length || !confirm('Aplicar o mesmo dano rolado aos PV dessas fichas?'))) {
+    if (modo === 'dano-explosao' && (!alvosExplosao.length || !await confirmar('Aplicar o mesmo dano rolado aos PV dessas fichas?'))) {
         if (!alvosExplosao.length) document.getElementById('ataque-arsenal-retorno').textContent = 'Selecione as fichas atingidas na área.';
         return;
     }
