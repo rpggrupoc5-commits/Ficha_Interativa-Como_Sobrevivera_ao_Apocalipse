@@ -2451,6 +2451,7 @@
     <link rel="stylesheet" href="combate-ficha.css?v=2">
     <link rel="stylesheet" href="acoes-avisos.css?v=estacao">
     <link rel="stylesheet" href="estacao.css">
+    <link rel="stylesheet" href="municoes.css">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -3250,6 +3251,26 @@
                         <button class="btn-metal font-bold px-4 py-2 rounded text-lg" onclick="gerarLoot('arma_de_fogo')">🔫 ARMA DE FOGO</button>
                     </div>
                     
+                    <section class="municao-oficina" aria-labelledby="titulo-municoes">
+                        <h3 id="titulo-municoes">Munição</h3>
+                        <form id="municao-gerar">
+                            <label>Tipo de munição<select id="loot-municao" required></select></label>
+                            <label>Quantidade<input id="loot-unidades" type="number" min="1" step="1" value="1" required></label>
+                            <label>Peso unitário (kg)<input id="loot-peso-municao" type="number" min="0" step="any" placeholder="kg" required></label>
+                            <button type="submit" class="btn-verde">Gerar munição</button>
+                        </form>
+                        <details id="municao-oficina">
+                            <summary>Munições personalizadas</summary>
+                            <p>Escolha uma antiga para definir o dano ou crie uma nova. O dano salvo vale para todas as armas desse tipo.</p>
+                            <form id="municao-salvar">
+                                <label>Cadastro<select id="municao-edicao"></select></label>
+                                <label>Nome<input id="municao-nome" required maxlength="40" placeholder="Ex. Cartucho de cobre"></label>
+                                <label>Dano base<input id="municao-dano" required maxlength="50" placeholder="Ex. 1d6+2"></label>
+                                <button type="submit" class="btn-verde">Salvar munição</button>
+                            </form>
+                        </details>
+                        <p id="municao-retorno" role="status"></p>
+                    </section>
                     <div id="resultado-loot" class="hidden bg-[#1a110a] text-[#d8c3a5] p-4 rounded-lg font-papel text-center text-xl border-4 border-[#5c3a21] shadow-lg relative">
                         <button type="button" class="botao-fechar" aria-label="Fechar resultado" title="Fechar resultado" onclick="document.getElementById('resultado-loot').classList.add('hidden')"></button>
                         <div id="loot-conteudo"></div>
@@ -3820,7 +3841,7 @@
                                 <div class="arma-municao-controle"><button id="arma-modal-municao-menos" type="button" class="btn-perigo" aria-label="Diminuir munição">−</button><input id="arma-modal-municao" type="number" min="0" step="1" inputmode="numeric" value="0"><button id="arma-modal-municao-mais" type="button" class="btn-verde" aria-label="Adicionar munição">+</button></div>
                             </label>
                             <label>Capacidade do pente<input id="arma-modal-capacidade" type="number" min="1" step="1" inputmode="numeric"></label>
-                            <label class="sm:col-span-2">Tipo de munição<input id="arma-modal-tipo-municao" maxlength="40" placeholder="Use o mesmo tipo do item na Mochila"></label>
+                            <label class="sm:col-span-2">Tipo de munição<select id="arma-modal-tipo-municao"></select></label>
                         </div>
                         <p class="mt-2 text-xs text-[#5a432b]">Use + e − para ajustar rapidamente. A capacidade é opcional.</p>
                     </div>
@@ -4062,7 +4083,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=estacao-2"
+    <script type="module" src="script.js?v=municoes-1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

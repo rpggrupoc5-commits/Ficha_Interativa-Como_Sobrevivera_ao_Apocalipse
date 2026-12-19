@@ -1,10 +1,11 @@
+import { configurarMunicoes } from './painel-municoes.js';
 import { confirmar } from './confirmar.js';
-import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=estacao';
+import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=municoes';
 import { resumirVez, chaveDaVez, validarEtapa, avisoDaVez } from './turnos.js';
 import { instalarAjuda, prepararAjudas } from './ajuda-interface.js?v=2';
 import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avisos-1';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
-import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=revisao';
+import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=municoes';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=iniciativa-rodadas';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=iniciativa-rodadas';
@@ -263,6 +264,10 @@ function renderizarArmasFicha() {
             controles.append(menos, mais);
             faixaMunicao.append(rotulo, controles);
             card.appendChild(faixaMunicao);
+            const reserva = document.createElement('small');
+            reserva.className = 'municao-info';
+            reserva.dataset.reservaArma = '';
+            card.appendChild(reserva);
         }
 
         card.appendChild(criarAreaAtaqueArsenal(arma, detalhesAbertos.has(arma.id)));
@@ -289,12 +294,12 @@ function abrirModalArmaFicha(id = null, configurarAtaque = false) {
     document.getElementById('arma-modal-movimentos-ataque').value = armaPendente.movimentosAtaque;
     document.getElementById('arma-modal-municao').value = armaPendente.municao;
     document.getElementById('arma-modal-capacidade').value = armaPendente.capacidade || '';
-    document.getElementById('arma-modal-tipo-municao').value = armaPendente.tipoMunicao;
     document.getElementById('arma-modal-usa-municao').checked = armaPendente.usaMunicao;
     atualizarModalArmaTipo(armaPendente.familiaAtaque);
     atualizarModelosArsenal(modeloArsenal(armaPendente));
     document.getElementById('arma-modal-area').value = armaPendente.area || MODELOS_ARMA[modeloArsenal(armaPendente)]?.area || '';
     document.getElementById('arma-modal-atributo').value = armaPendente.atributoAtaque;
+    municoes.abrirArma(armaPendente.tipoMunicao);
     atualizarModalArmaMunicao();
     modal.classList.remove('hidden');
     const cartao = modal.querySelector('.arma-modal-card');
@@ -362,7 +367,7 @@ async function sugerirModeloArsenal() {
     document.getElementById('arma-modal-tabela').textContent = [
         modelo.pente && 'Pente ' + (modelo.pente.length > 2 ? modelo.pente.join(', ') : modelo.pente.join(' a ')),
         modelo.limite && 'Limite ' + modelo.limite.join(' a '),
-        'Dano ' + modelo.danos.join(' ou ')
+        modelo.usaMunicao ? 'Dano conforme a munição ou o arco/besta' : 'Dano ' + modelo.danos.join(' ou ')
     ].filter(Boolean).join(' · ');
     escrever('dano', modelo.danos[0]);
     escrever('movimentos-gastos', modelo.movimento);
@@ -370,6 +375,10 @@ async function sugerirModeloArsenal() {
     if (modelo.pente) escrever('capacidade', modelo.pente[0]);
     document.getElementById('arma-modal-usa-municao').checked = modelo.usaMunicao;
     document.getElementById('arma-modal-municao-area').classList.toggle('hidden', !modelo.usaMunicao);
+    const padrao = campo.value.startsWith('arco-') ? 'Flecha' : campo.value.startsWith('besta-') ? 'Virote'
+        : campo.value === 'lanca-granadas' ? 'Granada de 40 mm' : campo.value.startsWith('lanca-misseis-') ? 'Míssil' : '';
+    if (padrao && !document.getElementById('arma-modal-tipo-municao').value) municoes.abrirArma(padrao);
+    municoes.atualizarDano();
     atualizarModalArmaMunicao();
 }
 
@@ -440,7 +449,12 @@ async function salvarArmaDoModal() {
         status.textContent = 'Use números inteiros não negativos para Movimentação e limite por turno.';
         return;
     }
-    const faltas = faltasTabelaArsenal(arma);
+    const tipoEscolhido = municaoDaArma(arma);
+    if (tipoEscolhido?.antiga && !commEhMestre() && armaPendente.tipoMunicao !== arma.tipoMunicao) {
+        status.textContent = 'O Mestre precisa definir o dano desta munição antiga antes de usá-la em outra arma.';
+        return;
+    }
+    const faltas = faltasTabelaArsenal(arma, tipoEscolhido);
     if (faltas.length) {
         status.textContent = 'Fora da tabela · ' + faltas.join(', ') + '. Somente o Mestre pode confirmar.';
         if (!commEhMestre() || !await confirmar(status.textContent + ' Confirmar esta exceção?')) return;
@@ -626,6 +640,10 @@ formularioEnvioLoot.addEventListener('submit', async evento => {
         const { img, credito } = await imagemParaLoot(item, LIMITE_IMAGEM_FIRESTORE);
         const imagemId = item.imagemAnexada ? `loot_${item.id}` : '';
         const dados = { nome: item.nome, qtd: item.qtd, peso: item.peso, desc: credito, img: imagemId ? '' : img };
+        if (item.tipoMunicao) {
+            dados.tipoMunicao = item.tipoMunicao;
+            dados.desc = [item.desc, credito].filter(Boolean).join(' · ');
+        }
         const destinoRef = doc(db, 'fichas', fichaId);
         const entrega = await runTransaction(db, async tx => {
             const snapshot = await tx.get(destinoRef);
@@ -652,11 +670,12 @@ formularioEnvioLoot.addEventListener('submit', async evento => {
     }
 });
 
-window.gerarLoot = function(categoria) {
+window.gerarLoot = function(categoria, municao) {
     if (enviandoLoot) return;
     tocarSomDado();
 
     const listasCategorias = {
+        municao: municao ? [municao] : [],
         comida: bancoDeItens.comida,
         bebida: bancoDeItens.bebida,
         remedio: bancoDeItens.remedio,
@@ -665,6 +684,7 @@ window.gerarLoot = function(categoria) {
     };
     const nomesCategorias = {
         item_aleatorio: "ITEM ALEATÓRIO",
+        municao: "MUNIÇÃO",
         comida: "COMIDA",
         bebida: "BEBIDA",
         remedio: "REMÉDIO",
@@ -686,7 +706,7 @@ window.gerarLoot = function(categoria) {
     const qtdMax = Number.isFinite(Number(itemSorteado.qtdMax)) ? Number(itemSorteado.qtdMax) : qtdMin;
     const qtdSorteada = Math.floor(Math.random() * (Math.max(qtdMin, qtdMax) - qtdMin + 1)) + qtdMin;
     const pesoUnitario = Number(itemSorteado.peso) || 0;
-    const pesoTotal = (qtdSorteada * pesoUnitario).toFixed(2);
+    const pesoTotal = (qtdSorteada * pesoUnitario).toFixed(municao ? 3 : 2);
 
     let categoriaReal = categoria;
     if (categoria === 'item_aleatorio') {
@@ -708,22 +728,24 @@ window.gerarLoot = function(categoria) {
     const tituloCategoria = nomesCategorias[categoria] || nomesCategorias[categoriaReal] || categoria.replaceAll('_', ' ').toUpperCase();
     conteudoLoot.innerHTML = `
         <div class="text-2xl font-bold text-[#d8a45c] mb-2 border-b-2 border-[#5c3a21] pb-2 uppercase">${tituloCategoria}</div>
-        <p class="mb-1 text-3xl font-bold">${itemSorteado.nome}</p>
+        <p class="mb-1 text-3xl font-bold"></p>
         ${estado ? `<p class="mb-2 text-base text-[#d8c3a5]">Estado: <span class="font-bold text-[#fbbf24]">${estado}</span></p>` : ''}
         <dl class="loot-resumo-medidas">
             <div><dt>Quantidade</dt><dd>${qtdSorteada}</dd></div>
-            <div><dt>Peso unitário</dt><dd>${pesoUnitario.toFixed(2)} kg</dd></div>
+            <div><dt>Peso unitário</dt><dd>${municao ? pesoUnitario : pesoUnitario.toFixed(2)} kg</dd></div>
             <div><dt>Peso total</dt><dd>${pesoTotal} kg</dd></div>
         </dl>
     `;
 
+    conteudoLoot.querySelector('p').textContent = itemSorteado.nome;
     const descricao = descreverLoot({
         nome: itemSorteado.nome, qtd: qtdSorteada, estado,
         detalhe: itemSorteado.desc || itemSorteado.descricao
     });
     itemLoot = {
         id: doc(collection(db, 'fichas')).id,
-        nome: itemSorteado.nome, qtd: qtdSorteada, peso: pesoUnitario.toFixed(2),
+        nome: itemSorteado.nome, qtd: qtdSorteada, peso: municao ? String(pesoUnitario) : pesoUnitario.toFixed(2),
+        ...(municao ? {tipoMunicao:municao.tipoMunicao} : {}),
         desc: descricao,
         imagem: itemSorteado.imagem || itemSorteado.img, categoria: categoriaReal
     };
@@ -1737,6 +1759,8 @@ function fichaSolicitada() {
 
 let pararTemaMesa;
 onAuthStateChanged(auth, async (user) => {
+    pararMunicoes?.();
+    municoes.limpar();
     pararTemaMesa?.();
     pararTemaMesa = null;
     pararCombateArsenal?.();
@@ -1775,6 +1799,9 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         usuarioAtual = user;
+        pararMunicoes = onSnapshot(collection(db,'municoesMesa'), { includeMetadataChanges:true }, snapshot => {
+            if (usuarioAtual === user && !snapshot.metadata.hasPendingWrites) municoes.receber(snapshot.docs.map(d => d.data()));
+        }, () => municoes.falha());
         pararTemaMesa = acompanharTemaMesa(emailEhDoMestre);
         iniciarCombateArsenal(user);
         aplicarVolumeSistema(emailEhDoMestre);
@@ -2553,7 +2580,7 @@ const modalHTML = `
             <div class="item-editor-corpo">
                 <section class="item-editor-secao" aria-label="Dados do item">
                     <label>Nome do item<input type="text" id="modal-nome" class="input-campo"></label>
-                    <label>Tipo de munição (se este item for munição)<input type="text" id="modal-tipo-municao" maxlength="40" class="input-campo"></label>
+                    <label>Tipo de munição (opcional)<select id="modal-tipo-municao" class="input-campo"></select></label>
                     <div class="item-editor-medidas">
                         <label>Quantidade<input type="number" id="modal-qtd" value="1" class="input-campo"></label>
                         <label>Peso unitário (kg)<input type="text" id="modal-peso" class="input-campo" inputmode="decimal" placeholder="Ex.: 0,5"></label>
@@ -2681,6 +2708,30 @@ new MutationObserver(() => {
 const modalPreview = document.getElementById('modal-preview');
 const inputNome = document.getElementById('modal-nome');
 const inputTipoMunicao = document.getElementById('modal-tipo-municao');
+let pararMunicoes;
+const municoes = configurarMunicoes({
+    mestre: commEhMestre,
+    gerar: entrada => window.gerarLoot('municao', entrada),
+    atualizarArsenal() {
+        if (armasFicha.length) atualizarBotoesAtaqueArsenal();
+    },
+    async gravar(chave, dados, anterior) {
+        const ref = doc(db, 'municoesMesa', 'tipo-' + encodeURIComponent(chave));
+        await runTransaction(db, async tx => {
+            const registrado = (await tx.get(ref)).data();
+            if (registrado?.dano !== anterior?.dano) throw new Error('O cadastro mudou. Selecione a munição novamente.');
+            tx.set(ref, dados);
+        });
+    }
+});
+function municaoDaArma(arma) {
+    return arma.usaMunicao ? municoes.tipo(arma.tipoMunicao) : null;
+}
+const danoDaArma = arma => {
+    const tipo = municaoDaArma(arma);
+    if (tipo && !tipo.personalizada && !tipo.dano) return MODELOS_ARMA[arma.modelo]?.danos[0] || arma.dano;
+    return tipo?.dano || arma.dano;
+};
 const inputQtd = document.getElementById('modal-qtd');
 const inputPeso = document.getElementById('modal-peso');
 const inputDesc = document.getElementById('modal-desc');
@@ -2977,16 +3028,16 @@ function abrirModal(q, dados = null) {
 
     if (dados && dados.nome) {
         inputNome.value = dados.nome;
-        inputTipoMunicao.value = dados.tipoMunicao || '';
+        municoes.abrirItem(dados.tipoMunicao || '');
         inputQtd.value = dados.qtd;
         inputPeso.value = dados.peso;
         inputDesc.value = dados.desc || "";
         imagemAtualBase64 = dados.img || null;
 
         btnExcluir.classList.remove('hidden');
-        document.querySelector('#modal-item h3').innerText = "EDITAR ITEM";
+        document.querySelector('#modal-item h3').innerText = "EDITAR ITEM" + (isCofreItem ? " · COFRE" : q.closest("#inventario") ? " · MOCHILA" : "");
     } else {
-        inputNome.value = ""; inputQtd.value = 1; inputPeso.value = ""; inputDesc.value = ""; inputTipoMunicao.value = '';
+        inputNome.value = ""; inputQtd.value = 1; inputPeso.value = ""; inputDesc.value = ""; municoes.abrirItem('');
         imagemAtualBase64 = null;
 
         btnExcluir.classList.add('hidden');
@@ -4326,7 +4377,11 @@ function capturarEdicaoFicha() {
 async function salvarFicha(opcoes = {}) {
     if (!usuarioAtual || !fichaAtualId) return;
     if (modoAcesso === "convidado-visualizar" || fichaBloqueada) return;
-    if (salvandoEmProgresso) { salvarNovamente = true; return; }
+    if (salvandoEmProgresso) {
+        if (opcoes.exigirGravacao) throw new Error('Aguarde a ficha terminar de salvar.');
+        salvarNovamente = true;
+        return;
+    }
 
     const { dadosFicha, imagensAtivas } = capturarEdicaoFicha();
     const base = baseEdicaoFicha;
@@ -4385,7 +4440,7 @@ async function salvarFicha(opcoes = {}) {
                     for (const arma of locais) {
                         const previa = anteriores.find(anterior => String(anterior?.id) === arma.id);
                         const antes = Number(previa?.municao) || 0;
-                        if (modoAcesso !== 'mestre' && faltasTabelaArsenal(arma).length) {
+                        if (modoAcesso !== 'mestre' && faltasTabelaArsenal(arma, municaoDaArma(arma)).length) {
                             throw new Error('Somente o Mestre pode salvar um modelo fora da tabela.');
                         }
                         if (arma.municao !== antes) {
@@ -4395,7 +4450,9 @@ async function salvarFicha(opcoes = {}) {
                     }
                 }
                 if (campo === 'itensMochila') {
-                    const baseMochila = base.dadosFicha.itensMochila;
+                    // Compare com o registro lido, pois o editor preenche campos ausentes
+                    // e separa imagens que fichas antigas ainda guardam no item.
+                    const baseMochila = base.mochilaRemota;
                     const verificar = posicao => {
                         const salvo = anteriores.find(item => item.posicao === posicao);
                         const inicial = baseMochila.find(item => item.posicao === posicao);
@@ -4468,6 +4525,15 @@ async function salvarFicha(opcoes = {}) {
             const referencias = new Set(CAMPOS_INVENTARIO_PROTECAO.flatMap(campo =>
                 (fichaSalva[campo] || []).map(item => item.imagemId).filter(Boolean)));
             if (fichaSalva.fotoPersonagem) referencias.add('personagem');
+            for (const campo of CAMPOS_INVENTARIO_PROTECAO) {
+                for (const item of alteracoes[campo] || []) {
+                    const id = item.imagemId;
+                    if (!item.dados?.tipoMunicao || !colecoesAlteradas[campo].has(item.posicao) || !id || !imagensAtivas[id] || baseImagensFicha[id]) continue;
+                    if (!imagensAlteradas.some(([outro]) => outro === id)) {
+                        tx.set(doc(fichaRef, 'imagens', id), { imagem: imagensAtivas[id] });
+                    }
+                }
+            }
             for (const [id, imagem] of imagensAlteradas) {
                 if (referencias.has(id)) tx.set(doc(fichaRef, 'imagens', id), { imagem });
             }
@@ -4487,7 +4553,9 @@ async function salvarFicha(opcoes = {}) {
                 dadosFicha.pontosVidaMaximo = maximoEvolucao;
                 calcular();
             }
-            baseEdicaoFicha = { dadosFicha, imagensAtivas, armasRemotas: base.armasRemotas };
+            baseEdicaoFicha = { dadosFicha, imagensAtivas, armasRemotas: base.armasRemotas,
+                mochilaRemota: mesclarColecaoFicha(dadosFicha.itensMochila, base.mochilaRemota,
+                    'posicao', colecoesAlteradas.itensMochila) };
         }
         if (dadosAuditoria) {
             try {
@@ -4523,6 +4591,7 @@ async function salvarFicha(opcoes = {}) {
             else alert(`A ficha foi salva, mas uma etapa complementar falhou (${codigoErro}): ${e.message}`);
         } else if (opcoes.silencioso) mostrarIndicador('Erro ao salvar', 'bg-red-800');
         else alert(`Erro ao salvar ficha (${codigoErro}): ${e.message}`);
+        if (!fichaGravada && opcoes.exigirGravacao) throw new Error('Confira as alterações da ficha antes de usar a arma. ' + e.message);
     } finally {
         salvandoEmProgresso = false;
         if (salvarNovamente) {
@@ -4650,6 +4719,8 @@ function sincronizarEdicaoFicha() {
     for (const campo of CAMPOS_INVENTARIO_PROTECAO) {
         base.dadosFicha[campo] = mesclarColecaoFicha(atualizada.dadosFicha[campo], base.dadosFicha[campo], 'posicao', posicoesAceitas[campo]);
     }
+    base.mochilaRemota = mesclarColecaoFicha(remota.itensMochila || [], base.mochilaRemota,
+        'posicao', posicoesAceitas.itensMochila);
     for (const id of imagensAceitas) {
         if (atualizada.imagensAtivas[id]) base.imagensAtivas[id] = atualizada.imagensAtivas[id];
         else delete base.imagensAtivas[id];
@@ -4766,7 +4837,8 @@ async function carregarFicha(d) {
 
     atualizarEstadoMochila();
     recalcularPesoGeral();
-    baseEdicaoFicha = { ...capturarEdicaoFicha(), armasRemotas: d.armas || [] };
+    baseEdicaoFicha = { ...capturarEdicaoFicha(), armasRemotas: d.armas || [], mochilaRemota: d.itensMochila || [] };
+    municoes.fichas([d]);
     const fichaRef = doc(db, 'fichas', fichaId);
     pararImagensFicha = onSnapshot(collection(fichaRef, 'imagens'), snapshot => {
         if (fichaAtualId !== fichaId || usuarioAtual !== autor) return;
@@ -5809,6 +5881,7 @@ async function carregarDashboardMestre() {
         const docs = [...snapshot.docs].sort((a,b) => (a.data().nome || '').localeCompare(b.data().nome || '', 'pt-BR'));
         void carregarSolicitacoesPendentes(docs);
         preencherDestinosLoot(docs);
+        municoes.fichas(docs.map(d => d.data()));
         const dadosMestre = await getDoc(dadosMestreRef).catch(erro => console.error('Cor do Mestre indisponível:', erro));
         preencherFichasDaPersonalizacao(docs, dadosMestre?.data()?.temaDados);
         const pdms = docs.filter(d => d.data().tipo === 'pdm').length;
@@ -9343,7 +9416,7 @@ async function alterarMunicaoArsenal(id, ajuste = 0) {
     atualizarBotoesAtaqueArsenal();
     try {
         if (salvandoEmProgresso) throw new Error('Aguarde a ficha terminar de salvar.');
-        await salvarFicha({ silencioso: true, semAlerta: true });
+        await salvarFicha({ silencioso: true, semAlerta: true, exigirGravacao: true });
         if (fichaAtualId !== fichaId || usuarioAtual !== autor) throw new Error('A ficha ativa mudou.');
         const ref = doc(db, 'fichas', fichaId);
         const mensagem = await runTransaction(db, async tx => {
@@ -9455,7 +9528,7 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
         penalidade = penalidadeCobertura(cobertura, combate,
             !cobertura?.encerrada && Boolean(cobertura?.aliados.includes(contexto.alvoPressionado)));
     }
-    const perfil = perfilJogadaArsenal(arma, atributos, ficha.talentosAdquiridos, modo, extra + penalidade, inspirado);
+    const perfil = perfilJogadaArsenal(arma, atributos, ficha.talentosAdquiridos, modo, extra + penalidade, inspirado, municaoDaArma(arma));
     if (!perfil) throw new Error('Esta arma ou os talentos atuais não permitem esta ação.');
     const movimentoAntes = pontosMovimentoRestantes(atributos.movimentacao.final, ficha.movimentoGasto);
     const gastos = planejarAtaqueArsenal(arma, perfil, movimentoAntes, ficha.movimentoReposicaoId);
@@ -9490,11 +9563,11 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
     }
     const acerto = dado <= perfil.chance;
     let danoPendente = '';
-    if (acerto && modo === 'normal' && !perfil.explosao && arma.dano) {
-        try { danoPendente = interpretarDanoArsenal(arma.dano, () => 1).formula; }
+    if (acerto && modo === 'normal' && !perfil.explosao && danoDaArma(arma)) {
+        try { danoPendente = interpretarDanoArsenal(danoDaArma(arma), () => 1).formula; }
         catch { /* Uma arma antiga pode ter dano preenchido como texto. */ }
     }
-    const rajada = acerto && modo === 'rajada' ? { municao: perfil.municao, dados: perfil.dados, lados: perfil.lados, bonus: perfil.bonus || 0 } : null;
+    const rajada = acerto && modo === 'rajada' ? { municao: perfil.municao, dados: perfil.dados, lados: perfil.lados, bonus: perfil.bonus || 0, danoBase: perfil.danoBase || null } : null;
     const explosao = acerto ? perfil.explosao || null : null;
     arma.ultimoAtaque = { id: idRolagem, sucesso: acerto, dado, chance: perfil.chance,
         danoPendente, visibilidade: registro.visibilidade, modo, rajada, explosao };
@@ -9966,7 +10039,6 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
     const detalhes = painel.querySelector('.arma-ficha-detalhes');
     detalhes.open = detalhesAbertos;
     detalhes.querySelector('summary').setAttribute('aria-label', 'Detalhes de ' + (arma.nome || 'arma sem nome'));
-    painel.querySelector('[data-ataque-formula]').textContent = arma.dano ? 'Dano · ' + arma.dano : '';
     painel.querySelector('[data-ataque-configurar]').onclick = () => abrirModalArmaFicha(arma.id, true);
     painel.querySelector('[data-ataque-rolar]').onclick = evento => abrirAtaqueArsenal(arma.id, evento.currentTarget);
     painel.querySelector('[data-ataque-rajada]').onclick = evento => abrirAtaqueArsenal(arma.id, evento.currentTarget, 'rajada');
@@ -9988,7 +10060,7 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
 function atualizarAreaAtaqueArsenal(arma, painel) {
     const campo = nome => painel.querySelector('[data-ataque-' + nome + ']');
     atualizarBotaoNovoTurno(campo('novo-turno'));
-    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos);
+    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, 'normal', 0, false, municaoDaArma(arma));
     const movimento = pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto);
     const turno = usosArmaTurno(arma, turnoArsenal);
     const motivoLimite = custo => turno.restantes !== null && turno.restantes < custo.usos ? 'Limite de tiros ou ataques deste turno atingido.' : '';
@@ -9996,6 +10068,7 @@ function atualizarAreaAtaqueArsenal(arma, painel) {
     const configurada = perfil.familia && perfil.movimento !== null;
     campo('chance').textContent = configurada && perfil.chance !== null ? perfil.chance + '%' : 'D100';
     campo('familia').textContent = perfil.familia?.nome || 'Ataque por configurar';
+    campo('formula').textContent = danoDaArma(arma) ? 'Dano · ' + danoDaArma(arma) : '';
     campo('calculo').textContent = perfil.familia && perfil.chance !== null
         ? (perfil.atributo === 'forca' ? 'Força' : 'Destreza') + ' ' + numeroPercentualArsenal.format(perfil.base) + '% · ' + textoTreinamentoArsenal(perfil)
         : '';
@@ -10073,6 +10146,12 @@ function atualizarBotoesAtaqueArsenal() {
         const arma = armas.get(cartao.dataset.armaId);
         if (!arma) continue;
         atualizarAreaAtaqueArsenal(arma, cartao.querySelector('.arma-ataque'));
+        const tipo = municaoDaArma(arma);
+        const info = cartao.querySelector('[data-reserva-arma]');
+        if (info && tipo) {
+            const qtd = reservaArsenal(arsenalMochilaLocal(), tipo.nome);
+            info.textContent = tipo.nome + ' · ' + (danoDaArma(arma) || 'Dano a definir') + ' · Mochila: ' + qtd;
+        }
         for (const botao of cartao.querySelectorAll('[data-ajuste-municao]')) {
             const nova = arma.municao + Number(botao.dataset.ajusteMunicao);
             botao.disabled = !fichaRegrasEditavel() || executandoAtaqueArsenal || (combateArsenalAtivo() && !commEhMestre()) ||
@@ -10143,7 +10222,7 @@ function atualizarResumoAtaqueArsenal() {
     const efeito = coberturasArsenal.get(fichaAtualId);
     const penalidade = modo === 'cobertura' ? 0 : penalidadeCobertura(efeito, combateArsenal, Boolean(efeito?.aliados.includes(alvo)));
     const extra = Number(formAtaqueArsenal.elements.ajuste.value);
-    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, modo, extra + penalidade, inspirado);
+    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, modo, extra + penalidade, inspirado, municaoDaArma(arma));
     if (!perfil) return;
     document.getElementById('ataque-arsenal-chance').textContent = perfil.chance === null ? '—' : perfil.chance + '%';
     document.getElementById('ataque-arsenal-custos').textContent = textoCustoArsenal(perfil) +
@@ -10299,7 +10378,7 @@ async function executarAtaqueArsenal(id, opcoes, botaoOrigem) {
         const dadosDano = opcoes.dano ? interpretarDanoArsenal(formulaDano) : null;
         const ref = doc(collection(db, 'rolagens'));
         const registrar = async () => {
-            await salvarFicha({ silencioso: true, semAlerta: true });
+            await salvarFicha({ silencioso: true, semAlerta: true, exigirGravacao: true });
             if (fichaId !== fichaAtualId || usuarioAtual !== autor) throw new Error('A ficha ativa mudou.');
             return gravarRolagem(ref, registro, fichaId, [], { arsenal: { arma, dado, dadosDano, ...opcoes } });
         };

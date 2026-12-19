@@ -523,6 +523,18 @@ service cloud.firestore {
         || tema.matches('^tipos:' + cores + '(,' + cores + '){6}$'));
     }
 
+    // O catálogo é compartilhado. Apenas o Mestre verificado define os danos.
+    match /municoesMesa/{tipo} {
+      allow read: if logado();
+      allow create, update: if mestre()
+        && request.resource.data.keys().hasOnly(['nome', 'dano'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 40
+        && request.resource.data.dano is string
+        && request.resource.data.dano.size() > 0 && request.resource.data.dano.size() <= 50
+        && (resource == null || request.resource.data.nome == resource.data.nome);
+    }
+
     match /configuracoes/temaMesa {
       allow get: if logado();
       allow create, update: if mestre()

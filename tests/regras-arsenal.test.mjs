@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile } from 'node:fs/promises';
-
-const fonte = await readFile(new URL('../regras-ataque-arsenal.js', import.meta.url));
-const {
+import {
     FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, perfilJogadaArsenal,
     especialArsenal, distribuirRajada, usosArmaTurno, planejarAtaqueArsenal, reservaArsenal,
     planejarRecargaArsenal, planejarAjusteMunicao, interpretarDanoArsenal, faltasTabelaArsenal, adicionarCobertura, penalidadeCobertura
-} = await import('data:text/javascript;base64,' + fonte.toString('base64'));
+} from '../regras-ataque-arsenal.js';
 
 const atributos = { 'destreza-acao': { final: 45 }, 'forca-acao': { final: 45 } };
 const talentos = (...ids) => ids.map(talentoId => ({ talentoId }));

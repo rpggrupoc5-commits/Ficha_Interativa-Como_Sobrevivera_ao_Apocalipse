@@ -1,3 +1,5 @@
+import { chaveMunicao, oficial, danoPorTiros } from './municoes.js';
+
 export const FAMILIAS_ARSENAL = [
     { id: 1, nome: 'Pistolas e Revólveres', semTreino: 10, tipo: 'fogo' },
     { id: 2, nome: 'Submetralhadoras', semTreino: 10, tipo: 'fogo' },
@@ -87,14 +89,15 @@ export const MODELOS_ARMA = {
 };
 
 export function normalizarTipoMunicao(valor) {
-    return String(valor || '').trim().toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').slice(0, 40);
+    return oficial(valor)?.nome || String(valor || '').trim();
 }
 
-export function faltasTabelaArsenal(arma) {
+export function faltasTabelaArsenal(arma, municao = oficial(arma.tipoMunicao)) {
     const modelo = MODELOS_ARMA[modeloArsenal(arma)];
     if (!modelo || (modelo.familia !== arma.familiaAtaque && !(modelo.familia === 18 && arma.familiaAtaque === 13))) return ['modelo'];
     const faltas = [];
-    if (!modelo.danos.includes(String(arma.dano).toLowerCase().replace(/\s/g, ''))) faltas.push('dano');
+    const danos = arma.usaMunicao && municao?.dano ? [municao.dano] : modelo.danos;
+    if (!danos.includes(String(arma.dano).toLowerCase().replace(/\s/g, ''))) faltas.push('dano');
     if (String(arma.movimentosGastos).trim() === '' || Number(arma.movimentosGastos) !== modelo.movimento) faltas.push('Movimentação');
     if (modelo.usaMunicao !== arma.usaMunicao) faltas.push('uso de munição');
     if (arma.area && arma.area !== (modelo.area || '')) faltas.push('área');
@@ -126,17 +129,17 @@ export function planejarAtaqueArsenal(arma, perfil, movimento, turno) {
 }
 
 export function reservaArsenal(mochila, tipo) {
-    const chave = normalizarTipoMunicao(tipo);
+    const chave = chaveMunicao(tipo);
     return chave ? mochila.reduce((total, entrada) => total + quantidadeReserva(entrada, chave), 0) : 0;
 }
 
 function quantidadeReserva(entrada, tipo) {
     const qtd = Number(entrada.dados?.qtd);
-    return normalizarTipoMunicao(entrada.dados?.tipoMunicao) === tipo && Number.isSafeInteger(qtd) && qtd > 0 ? qtd : 0;
+    return chaveMunicao(entrada.dados?.tipoMunicao) === tipo && Number.isSafeInteger(qtd) && qtd > 0 ? qtd : 0;
 }
 
 export function planejarRecargaArsenal(arma, mochila, movimento) {
-    const tipo = normalizarTipoMunicao(arma.tipoMunicao);
+    const tipo = chaveMunicao(arma.tipoMunicao);
     if (!arma.usaMunicao || !tipo || arma.capacidade <= 0) throw new Error('Configure a capacidade e o tipo de munição.');
     if (arma.municao >= arma.capacidade) throw new Error('O pente já está cheio.');
     const reserva = reservaArsenal(mochila, tipo);
@@ -238,7 +241,7 @@ export function modosEspeciaisArsenal(arma, talentos = []) {
     return modos;
 }
 
-export function perfilJogadaArsenal(arma, atributos, talentos, modo = 'normal', extra = 0, inspirado = false) {
+export function perfilJogadaArsenal(arma, atributos, talentos, modo = 'normal', extra = 0, inspirado = false, municaoBase = oficial(arma.tipoMunicao)) {
     const perfil = calcularAtaqueArsenal(arma, atributos, talentos, extra, inspirado);
     if (modo === 'normal') {
         if (arma.tipo !== 'fogo' || ![8, 9].includes(arma.familiaAtaque)) return { ...perfil, usos: 1 };
@@ -248,10 +251,11 @@ export function perfilJogadaArsenal(arma, atributos, talentos, modo = 'normal', 
         if (!granadas && !misseis) return { ...perfil, requisito: 'Escolha o modelo do lança-mísseis.' };
         const municao = modelo === 'lanca-misseis-4' ? Math.max(1, Math.min(4, arma.municao)) : 1;
         return { ...perfil, municao, usos: 1,
-            explosao: { area: granadas ? '4 × 4' : '9 × 9', formula: granadas ? '5d4' : (municao * 5) + 'd6' } };
+            explosao: { area: granadas ? '4 × 4' : '9 × 9', formula: municaoBase?.dano ? danoPorTiros(municaoBase.dano, municao) : granadas ? '5d4' : (municao * 5) + 'd6' } };
     }
     const especial = modosEspeciaisArsenal(arma, talentos)[modo];
-    return especial ? { ...perfil, ...especial } : null;
+    return especial ? { ...perfil, ...especial,
+        ...(modo === 'rajada' && municaoBase?.dano ? { danoBase:municaoBase.dano } : {}) } : null;
 }
 
 export function distribuirRajada(rajada, alvos) {
@@ -270,7 +274,7 @@ export function distribuirRajada(rajada, alvos) {
         usados += tiros;
         nomes.add(chave);
         const dados = tiros * (rajada.dados ?? 2);
-        const formula = dados + 'd' + rajada.lados + (rajada.bonus ? '+' + (tiros * rajada.bonus) : '');
+        const formula = rajada.danoBase ? danoPorTiros(rajada.danoBase, tiros) : dados + 'd' + rajada.lados + (rajada.bonus ? '+' + (tiros * rajada.bonus) : '');
         return { nome, tiros, formula };
     });
     if (usados > rajada.municao) throw new Error('A distribuição excede os tiros da rajada.');
