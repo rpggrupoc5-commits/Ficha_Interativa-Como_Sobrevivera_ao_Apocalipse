@@ -1,4 +1,4 @@
-import { dimensoesDaMarca } from './dados-3d.js?v=faces-1';
+import { dimensoesDaMarca } from './dados-3d.js?v=mesa-226';
 
 // Usa a mesma câmera ortográfica, orientação e geometria da mesa WebGL.
 // Os sólidos são convexos, então basta desenhar as faces voltadas para a câmera.
@@ -13,6 +13,36 @@ export function criarMesaCanvas(THREE) {
     const branco = new THREE.Color(0xffffff);
     const luz = new THREE.Vector3(-0.45, 0.7, 0.65).normalize();
     const dimensoes = new WeakMap();
+    // Reutilize a tinta rasterizada. Girar texto vetorial a cada quadro é caro em celulares.
+    const carimbos = new Map();
+    function carimbo(rotulo, cor, largura) {
+        const chave = cor + ':' + rotulo;
+        if (!carimbos.has(chave)) {
+            const imagem = document.createElement('canvas');
+            imagem.width = Math.ceil(largura) + 8;
+            imagem.height = 104;
+            const tinta = imagem.getContext('2d');
+            tinta.font = 'bold 100px Arial, sans-serif';
+            tinta.textAlign = 'center';
+            tinta.fillStyle = cor;
+            tinta.fillText(rotulo, imagem.width / 2, 87, largura);
+            if (rotulo === '6' || rotulo === '9') tinta.fillRect(imagem.width / 2 - largura * 0.4, 94, largura * 0.8, 5);
+            carimbos.set(chave, imagem);
+        }
+        return carimbos.get(chave);
+    }
+    const porFace = new WeakMap();
+    function marcasPorFace(marcas) {
+        if (!porFace.has(marcas)) {
+            const mapa = new Map();
+            for (const marca of marcas) {
+                if (!mapa.has(marca.normal)) mapa.set(marca.normal, []);
+                mapa.get(marca.normal).push(marca);
+            }
+            porFace.set(marcas, mapa);
+        }
+        return porFace.get(marcas);
+    }
     const projetar = v => ponto.copy(v).applyMatrix4(local);
 
     function desenharMarca(marca, escalaDoDado) {
@@ -28,8 +58,8 @@ export function criarMesaCanvas(THREE) {
         const escala = altura * h * escalaDoDado / 70;
         ctx.scale(escala, escala);
         const w = largura * 1.7 * 70 / (altura * h);
-        ctx.fillText(marca.rotulo, 0, 35, w);
-        if (sublinhar) ctx.fillRect(-w * 0.4, 42, w * 0.8, 5);
+        const numero = carimbo(marca.rotulo, ctx.fillStyle, w);
+        ctx.drawImage(numero, -numero.width / 2, -52);
         ctx.restore();
     }
 
@@ -39,6 +69,7 @@ export function criarMesaCanvas(THREE) {
         rotacao.copy(camara.quaternion).invert().multiply(dado.grupo.quaternion);
         const { tema } = dado;
         const marcas = dado.resultado.visible ? dado.marcasEmRepouso : dado.numeros.visible ? dado.marcas : [];
+        const mapa = marcasPorFace(marcas);
         for (const [i, face] of dado.faces.entries()) {
             normal.copy(face.normal).transformDirection(local);
             if (normal.z <= 0) continue;
@@ -56,10 +87,10 @@ export function criarMesaCanvas(THREE) {
             ctx.strokeStyle = cor.lerp(branco, 0.075).getStyle();
             ctx.lineWidth = Math.max(0.8, dado.escala * 0.024);
             ctx.stroke();
-            if (normal.z < 0.04) continue;
+            if (normal.z < (dado.resultado.visible ? 0.04 : 0.19)) continue;
             ctx.fillStyle = tema.numeros;
-            for (const marca of marcas) {
-                if (marca.normal === face.normal) desenharMarca(marca, dado.escala);
+            for (const marca of mapa.get(face.normal) || []) {
+                desenharMarca(marca, dado.escala);
             }
         }
     }

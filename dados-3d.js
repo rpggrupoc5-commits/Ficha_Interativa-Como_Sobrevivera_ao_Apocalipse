@@ -342,8 +342,9 @@ function pontosDeApoio(THREE, geometria) {
     return [...pontos.values()];
 }
 
+let atlasNumeros;
 export function montarDados3D(THREE, elementos, temaId) {
-    const { textura, coordenadas } = criarTexturaDosNumeros(THREE);
+    const { textura, coordenadas } = atlasNumeros ??= criarTexturaDosNumeros(THREE);
     const estilos = new Map();
     function materiais(id) {
         if (estilos.has(id)) return estilos.get(id);
@@ -439,7 +440,7 @@ export function montarDados3D(THREE, elementos, temaId) {
                 estilo.pinturaDasOutrasFaces.dispose();
                 estilo.pintura.dispose();
             }
-            textura.dispose();
+            // O atlas de números é único e compartilhado entre lançamentos.
         }
     };
 }
