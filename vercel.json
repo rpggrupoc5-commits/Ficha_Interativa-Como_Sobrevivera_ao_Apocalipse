@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/legendas-radio-celular": false,
       "codex/central-compacta-cofre": false,
       "codex/catalogo-municoes": false,
       "codex/remover-som-auto": false,
