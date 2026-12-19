@@ -2454,7 +2454,7 @@
     <link rel="stylesheet" href="acoes-avisos.css?v=estacao">
     <link rel="stylesheet" href="estacao.css">
     <link rel="stylesheet" href="municoes.css">
-    <link rel="stylesheet" href="central-compacta.css?v=ferimentos">
+    <link rel="stylesheet" href="central-compacta.css?v=condicao">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -3606,7 +3606,7 @@
                                         <h4 class="fonte-titulo text-lg md:text-xl uppercase tracking-wide">Condição de Saúde</h4>
                                         <button type="button" id="adicionar-condicao-saude" class="px-3 py-2 text-xs md:text-sm btn-verde">+ ADICIONAR</button>
                                     </div>
-                                    <p class="mt-1 mb-3 text-base md:text-lg leading-relaxed">Os efeitos ativos afetam os atributos e as rolagens. Ao editar um atributo, o campo mostra o valor base. Para configurar Envenenado ou Doente, marque o estado em Pontos de Vida e adicione seus efeitos aqui.</p>
+                                    <p class="mt-1 mb-3 text-base md:text-lg leading-relaxed">Os efeitos alteram atributos e rolagens. Ao editar um atributo, você vê o valor base.</p>
                                     <div id="condicoes-saude-lista" class="space-y-3"></div>
                                 </div>
                             </section>
@@ -4089,7 +4089,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=ajuda-ferimentos"
+    <script type="module" src="script.js?v=ajuda-condicao"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
