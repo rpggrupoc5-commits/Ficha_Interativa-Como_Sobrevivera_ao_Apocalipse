@@ -2,7 +2,7 @@ import { configurarMunicoes } from './painel-municoes.js';
 import { confirmar } from './confirmar.js';
 import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=municoes';
 import { resumirVez, chaveDaVez, validarEtapa, avisoDaVez } from './turnos.js';
-import { instalarAjuda, prepararAjudas } from './ajuda-interface.js?v=central-1';
+import { instalarAjuda, prepararAjudas, instalarAjudaSaude } from './ajuda-interface.js?v=saude';
 import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avisos-1';
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=municoes';
@@ -1335,15 +1335,17 @@ const seletoresIntensidadeFicha = ESTADOS_SAUDE.map(estado => {
     document.getElementById('pv-intensidades').append(controle.rotulo);
     controle.seletor.dataset.saudeIntensidade = estado.id;
     campo.addEventListener('change', atualizarCondicoesSaudeDaTela);
-    return { estado, campo, ...controle };
+    const atualizarAjuda = instalarAjudaSaude(campo, controle.seletor, estado.nome, estado.id === SAUDE_ID_VENENO);
+    return { estado, campo, atualizarAjuda, ...controle };
 });
 
 function renderizarIntensidadesFicha() {
-    for (const { estado, campo, rotulo, seletor } of seletoresIntensidadeFicha) {
+    for (const { estado, campo, rotulo, seletor, atualizarAjuda } of seletoresIntensidadeFicha) {
         rotulo.hidden = !campo.checked;
         seletor.value = configuracaoEstadoSaude(condicoesSaude.find(condicao => condicao.id === estado.id));
         seletor.disabled = campo.disabled;
         seletor.inert = fichaBloqueada;
+        atualizarAjuda();
     }
 }
 
@@ -5097,7 +5099,8 @@ function criarEditorSaudeMestre(idFicha) {
             void alterarCondicoes(lista => ajustarEstadoSaude(lista, estado, { configuracao }));
         });
         intensidades.append(controle.rotulo);
-        return { estado, campo, ...controle };
+        const atualizarAjuda = instalarAjudaSaude(campo, controle.seletor, estado.nome, estado.id === SAUDE_ID_VENENO);
+        return { estado, campo, atualizarAjuda, ...controle };
     });
     const bloquear = selecionar('[data-bloquear]');
     const condicoes = selecionar('[data-condicoes]');
@@ -5303,10 +5306,11 @@ function criarEditorSaudeMestre(idFicha) {
         atualizarIndicadorPontosVidaCard(painel, dados);
         medicinaMestre.renderizar(dados.talentosAdquiridos || [], commEhMestre());
         const lista = dados.condicoesSaude || [];
-        for (const { estado, campo, rotulo, seletor } of controles) {
+        for (const { estado, campo, rotulo, seletor, atualizarAjuda } of controles) {
             campo.checked = estadoSaudeAtivo(lista, estado.id);
             rotulo.hidden = !campo.checked;
             seletor.value = configuracaoEstadoSaude(lista.find(condicao => condicao?.id === estado.id));
+            atualizarAjuda();
         }
         bloquear.disabled = false;
         bloquear.querySelector('span').textContent = dados.edicaoBloqueada ? 'Desbloquear edição' : 'Bloquear edição';

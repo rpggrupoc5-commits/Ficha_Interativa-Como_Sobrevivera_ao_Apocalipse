@@ -72,3 +72,73 @@ export function instalarAjuda() {
     document.addEventListener('scroll', posicionar, true);
     window.addEventListener('resize', fechar);
 }
+
+// Uma explicação por grupo de controles, sem alterar a condição ao consultar.
+let proximaAjudaSaude = 0;
+export function instalarAjudaSaude(campo, seletor, nome, veneno) {
+    const rotulo = campo.closest('label');
+    const grupo = rotulo.parentElement;
+    const par = document.createElement('div');
+    par.className = 'condicao-com-ajuda';
+    rotulo.before(par);
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'triangulo-saude';
+    botao.setAttribute('aria-label', 'Penalidades de ' + nome);
+    botao.setAttribute('aria-expanded', 'false');
+    par.append(rotulo, botao);
+
+    const painel = document.createElement('aside');
+    painel.className = 'ajuda-saude';
+    painel.id = 'ajuda-saude-' + ++proximaAjudaSaude;
+    painel.hidden = true;
+    botao.setAttribute('aria-controls', painel.id);
+    grupo.append(painel);
+    const titulo = document.createElement('strong');
+    titulo.textContent = nome;
+    const leve = document.createElement('p');
+    const grave = document.createElement('p');
+    const nota = document.createElement('p');
+    nota.textContent = 'As penalidades se somam às de ferimentos, da outra condição, de condições personalizadas e de equipamento. O Movimento pode chegar a 0.';
+    painel.append(titulo, leve, grave, nota);
+
+    function atualizar() {
+        if (painel.hidden) return;
+        const nivel = campo.checked ? seletor.value : '';
+        const escolha = nivel === 'inteligencia' ? 'Inteligência' : nivel === 'vontade' ? 'Vontade' : '';
+        for (const [linha, grau, ativo, efeito] of [
+            [leve, 'Leve', nivel === 'leve', veneno ? 'Destreza −1, Percepção −1.' : 'Força −1, Constituição −1.'],
+            [grave, 'Grave', Boolean(nivel && nivel !== 'leve'), veneno
+                ? 'Destreza −2, Constituição −2, Movimento −1.'
+                : 'Força −2, Constituição −2, Movimento −1 e −1 em Inteligência ou Vontade, conforme a escolha registrada.']
+        ]) {
+            linha.classList.toggle('nivel-ativo', ativo);
+            const cabecalho = document.createElement('b');
+            cabecalho.textContent = grau + (ativo ? ' · Ativo' : '');
+            linha.replaceChildren(cabecalho, efeito);
+        }
+        if (escolha) {
+            const registro = document.createElement('b');
+            registro.textContent = 'Escolha atual · ' + escolha + ' −1';
+            grave.append(registro);
+        }
+    }
+    function mostrar(aberto) {
+        painel.hidden = !aberto;
+        botao.setAttribute('aria-expanded', String(aberto));
+        atualizar();
+    }
+    botao.addEventListener('click', () => {
+        const outro = grupo.querySelector('.triangulo-saude[aria-expanded="true"]');
+        if (outro && outro !== botao) {
+            outro.setAttribute('aria-expanded', 'false');
+            grupo.querySelector('.ajuda-saude:not([hidden])').hidden = true;
+        }
+        mostrar(painel.hidden);
+        if (!painel.hidden) painel.scrollIntoView({ block: 'nearest' });
+    });
+    botao.addEventListener('keydown', evento => {
+        if (evento.key === 'Escape') mostrar(false);
+    });
+    return atualizar;
+}
