@@ -64,7 +64,7 @@ for (const aba of abas) aba.addEventListener('click', () => {
 function sentido(rotulo) {
     const nome = rotulo.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (/^(rolar depois|aguardar na ficha|cancelar|voltar|fechar|encerrar|recusar|excluir|apagar|remover|sair|descartar|desvincular|revogar|rejeitar|negar|banir|nao\b|[×✕✖])/.test(nome)) return 'recuar';
-    if (/^(iniciar|rolar|passar a vez|avancar|atacar|recarregar|andar|executar|novo turno|confirmar|salvar|aceitar|aprovar|enviar|preparar|proxima rodada|continuar|aplicar|autorizar|permitir|entrar|desempatar|sim\b|ok\b)/.test(nome)) return 'avancar';
+    if (/^(gerar municao|iniciar|rolar|passar a vez|avancar|atacar|recarregar|andar|executar|novo turno|confirmar|salvar|aceitar|aprovar|enviar|preparar|proxima rodada|continuar|aplicar|autorizar|permitir|entrar|desempatar|sim\b|ok\b)/.test(nome)) return 'avancar';
     return '';
 }
 

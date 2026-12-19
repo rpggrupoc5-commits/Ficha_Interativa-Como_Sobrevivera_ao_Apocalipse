@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/catalogo-municoes": false,
       "codex/remover-som-auto": false,
       "codex/radio-turnos": false,
       "codex/cores-alertas-abas": false,
