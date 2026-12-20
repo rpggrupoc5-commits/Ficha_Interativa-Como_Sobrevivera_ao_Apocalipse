@@ -1,5 +1,5 @@
-import { sons } from './ambiente/catalogo.js?v=3';
-import { criarMixer } from './mixer-ambiente.js?v=243';
+import { sons } from './ambiente/catalogo.js?v=244';
+import { criarMixer } from './mixer-ambiente.js?v=244';
 
 export const GRUPO_AMBIENTE = 'ambiente_v1';
 export const ehAmbiente = m => m.senderUid === 'MESTRE' && m.grupoId === GRUPO_AMBIENTE;
@@ -117,7 +117,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         previa.setAttribute('aria-pressed', String(tocando));
         for (const linha of grade.children) {
             const id = linha.dataset.id;
-            if (!id) continue;
+            if (!id || catalogo.get(id).faltando) continue;
             const play = linha.querySelector('.sp-play'), add = linha.querySelector('.sp-add');
             const ativo = mixer.ativos.has(id), incluido = mix.has(id);
             play.textContent = ativo ? '■' : '▶';
@@ -166,6 +166,16 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                 <small>${som.tipo === 'Evento' ? '1 toque' : '↻ ' + som.tipo}</small>
                 <input type="range" min="0" max="100" aria-label="Volume de ${som.nome}"></div>
                 <button type="button" class="sp-add"></button>`;
+            if (som.faltando) {
+                linha.querySelector('small').textContent = 'Faltando · gravação indisponível';
+                linha.querySelector('input').hidden = true;
+                for (const botao of linha.querySelectorAll('button')) {
+                    botao.disabled = true;
+                    botao.textContent = '–';
+                }
+                grade.append(linha);
+                continue;
+            }
             const nivel = linha.querySelector('input');
             nivel.value = niveis.get(id) ?? 70;
             nivel.oninput = () => {
@@ -216,12 +226,14 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         const cena = cenas[salvas.value];
         nome.value = cena?.nome || '';
         for (const [id, valor] of cena?.mix || []) {
+            if (catalogo.get(id).faltando) continue;
             niveis.set(id, valor);
             mix.set(id, valor);
         }
         mostrarMix();
         desenhar();
-        status('Use Prévia para ouvir só neste aparelho.');
+        const faltando = cena?.mix.filter(([id]) => catalogo.get(id).faltando).map(([id]) => catalogo.get(id).nome);
+        status(faltando?.length ? 'Faixas indisponíveis · ' + faltando.join(', ') : 'Use Prévia para ouvir só neste aparelho.');
     };
     obter('salvar').onclick = () => {
         if (!chave) return status('Aguarde a conexão com a Central.');
@@ -303,7 +315,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                 if (ultimo === msg.id) return;
                 const idade = Date.now() - (msg.criadoEm?.toMillis?.() ?? msg.criadoEmMs);
                 if (idade > 28800000) continue;
-                const faixas = cena.mix.filter(([id]) => aoVivo || idade < 15000 || catalogo.get(id).tipo !== 'Evento');
+                const faixas = cena.mix.filter(([id]) => !catalogo.get(id).faltando).filter(([id]) => aoVivo || idade < 15000 || catalogo.get(id).tipo !== 'Evento');
                 if (!faixas.length) continue;
                 clearTimeout(validade);
                 ultimo = msg.id;
