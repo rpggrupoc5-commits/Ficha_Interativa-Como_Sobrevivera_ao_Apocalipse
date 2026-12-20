@@ -110,7 +110,7 @@
             font-family: 'Barlow Condensed', sans-serif; 
             color: var(--texto-claro); 
             padding-bottom: 40px; 
-            background-image: var(--fundo-mesa, url('fundo.gif'));
+            background-image: var(--fundo-mesa, var(--fundo-padrao, none));
             background-size: cover; 
             background-position: center; 
             background-attachment: fixed;
@@ -2315,7 +2315,7 @@
     </style>
     <link rel="stylesheet" href="ataque-arsenal.css?v=dado-percentual-maior">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
-    <link rel="stylesheet" href="central-mestre.css?v=saude-mista">
+    <link rel="stylesheet" href="central-mestre.css?v=desempenho">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
@@ -2474,7 +2474,8 @@
     <link rel="stylesheet" href="central-compacta.css?v=aparencia-228">
     <link rel="stylesheet" href="radio-campanha.css?v=ajustes-233">
     <link rel="stylesheet" href="fichas-mestre.css?v=cores-234">
-    <link rel="stylesheet" href="walkie.css?v=1">
+    <link rel="stylesheet" href="walkie.css?v=desempenho">
+    <link rel="stylesheet" href="desempenho.css?v=1">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -3163,6 +3164,14 @@
                     <section class="gm-dashboard-card personalizar-painel" id="personalizar-aparencia" aria-labelledby="personalizar-aparencia-titulo">
                         <h2 id="personalizar-aparencia-titulo" class="fonte-titulo">Aparência da Central</h2>
                         <div class="personalizar-aparencia-campos">
+                            <div class="modo-desempenho" role="group" aria-labelledby="modo-desempenho-titulo">
+                                <svg class="ajuste-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18a10 10 0 1 1 18 0H3ZM12 5v2M5 10l2 1m12-1-2 1m-5 4 4-6"/><circle cx="12" cy="15" r="1"/></svg>
+                                <span id="modo-desempenho-titulo">Modo de desempenho</span>
+                                <div class="modo-opcoes">
+                                    <button type="button" data-modo="leve" aria-pressed="false">LEVE</button>
+                                    <button type="button" data-modo="completo" aria-pressed="true">COMPLETO</button>
+                                </div>
+                            </div>
                             <details class="ficha-recolhivel personalizar-recolhivel">
                                 <summary id="personalizar-botoes-titulo">
                                     <svg class="ajuste-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="5"/><circle cx="9" cy="12" r="3" fill="currentColor"/><path d="M15 12h3"/></svg>
@@ -3531,15 +3540,15 @@
                                 <div class="walkie-device" id="wt-portatil" role="group" aria-label="Rádio comunicador portátil">
                                     <div class="wt-corpo">
                                         <div class="wt-metal" aria-hidden="true"></div>
-                                        <div class="wt-placa" aria-hidden="true">RT–08</div>
+                                        <div class="wt-placa" aria-hidden="true">MODO ↗</div>
                                         <div class="walkie-led" id="walkie-led" aria-hidden="true"></div>
-                                        <div class="wt-knob" tabindex="0" role="slider" aria-label="Intensidade da luz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" title="Intensidade da luz · Toque, arraste ou use as setas">
-                                            <div class="wt-eixo" aria-hidden="true"><i></i></div>
-                                        </div>
+                                        <button type="button" class="wt-knob" aria-label="Modo leve" aria-pressed="false" title="Modo de desempenho · Clique ou gire para trocar">
+                                            <span class="wt-eixo" aria-hidden="true"><i></i></span>
+                                        </button>
                                         <div class="wt-lcd" id="walkie-tela">
                                             <div class="wt-cab">
                                                 <svg viewBox="0 0 30 16" aria-hidden="true"><path d="M2 14v-4m7 4V7m7 7V4m7 10V1" stroke-width="4"/></svg>
-                                                <b>RECEPÇÃO</b>
+                                                <output class="wt-modo" aria-live="polite">COMPLETO</output>
                                                 <svg viewBox="0 0 30 16" aria-hidden="true"><path d="M1 2h24v12H1zM28 5v6M5 5v6m4 0V5m4 0v6m4 0V5m4 0v6" stroke-width="2"/></svg>
                                             </div>
                                             <div class="wt-textos" aria-live="polite">
@@ -3568,7 +3577,10 @@
                                     </div>
                                     <div class="wt-audio">
                                         <button type="button" class="wt-mudo" aria-pressed="false" aria-label="Silenciar walkie-talkie">Mudo</button>
-                                        <label>Volume do portátil <output>85%</output><input type="range" min="0" max="100" value="85" aria-label="Volume do portátil"></label>
+                                        <div class="wt-ajustes">
+                                            <label>Volume do portátil <output>85%</output><input type="range" min="0" max="100" value="85" aria-label="Volume do portátil"></label>
+                                            <label>Luz do portátil <output>65%</output><input type="range" class="wt-luz" min="0" max="100" step="5" value="65" aria-label="Intensidade da luz"></label>
+                                        </div>
                                     </div>
                                 </div>
                             </section>
@@ -4193,7 +4205,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=walkie-231"
+    <script type="module" src="script.js?v=desempenho"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

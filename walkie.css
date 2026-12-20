@@ -58,7 +58,8 @@
 @keyframes wt-chamada { from {opacity:.38} to {opacity:1} }
 
 /* O eixo gira de lado. As ranhuras passam atrás do marcador de latão. */
-.wt-knob {
+#area-ficha #wt-portatil .wt-knob {
+    min-height:0; min-width:0; padding:0; border:0; background:none; box-shadow:none; filter:none;
     position:absolute; left:56%; top:17.2%; width:21.6%; height:10.5%;
     transform:translateZ(1cqw); touch-action:none; user-select:none; cursor:grab; perspective:65cqw;
 }
@@ -99,7 +100,7 @@
 }
 .wt-cab { padding-bottom:1.6cqw; border-bottom:1px solid #87c8fa52; }
 .wt-cab svg { width:6cqw; height:3.4cqw; }
-.wt-cab b { margin-left:1.4cqw; margin-right:auto; }
+.wt-cab .wt-modo { font-size:max(11px,3.85cqw); color:#fff1be; }
 .wt-rodape { padding-top:1.45cqw; border-top:1px solid #87c8fa52; }
 .wt-rodape span { display:flex; align-items:center; gap:1cqw; }
 .wt-rodape svg { width:3.8cqw; height:3.8cqw; }
@@ -123,7 +124,7 @@
 .wt-recado .wt-onda { height:3cqw; }
 
 /* Teclas recortadas da própria pele, com área de toque maior que a peça. */
-#area-ficha #wt-portatil .wt-corpo :is(button,a) {
+#area-ficha #wt-portatil .wt-corpo :is(button,a):not(.wt-knob) {
     position:absolute; display:flex; align-items:center; justify-content:center;
     min-width:0!important; min-height:0!important; padding:0!important; margin:0;
     color:#f5e5c3; text-shadow:0 1px 2px #000; cursor:pointer;
@@ -175,6 +176,7 @@
     box-shadow:inset 0 1.25cqw 1.6cqw #100b08da,inset 0 -.4cqw .7cqw #ffffff35!important;
 }
 #wt-portatil .wt-audio { display:flex; align-items:center; gap:12px; padding:9px 4px; color:#f1dfb7; }
+#wt-portatil .wt-ajustes { display:grid; flex:1; min-width:0; gap:6px; }
 #wt-portatil .wt-audio label { display:grid; grid-template-columns:1fr auto; flex:1; min-width:0; gap:3px; text-align:left; font:700 14px/1.25 Bahnschrift,Arial,sans-serif; }
 #wt-portatil .wt-audio input { grid-column:1/-1; width:100%; min-width:0; height:24px; accent-color:#e4b464; }
 #area-ficha #wt-portatil .wt-mudo {
@@ -198,4 +200,5 @@
 #wt-portatil:not(.wt-trilha) #walkie-trilha-status { max-width:70%; margin-inline:auto; text-wrap:balance; }
 #wt-portatil .wt-tecla:active { transition-duration:40ms; }
 #wt-portatil .wt-corpo:has(.wt-lateral:active) .wt-metal { filter:brightness(1.06); }
-#wt-portatil .wt-lcd { transform:translateZ(.1cqw); }
+#wt-portatil.wt-leve .wt-corpo { transform:none; }
+#wt-portatil.wt-leve .wt-lcd::after { display:none; }

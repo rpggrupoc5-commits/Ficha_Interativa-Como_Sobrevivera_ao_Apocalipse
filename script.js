@@ -54,17 +54,18 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
-import { instalarWalkie } from './walkie.js?v=1';
+import { instalarWalkie } from './walkie.js?v=desempenho';
+import { acompanharDesempenho, escolherDesempenho, identificarDesempenho, modoLeve } from './desempenho.js';
 import { instalarRadioCampanha } from './radio-campanha.js?v=1';
 import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=avisos-1';
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=desempenho';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { descreverLoot, imagemParaLoot, posicaoLivreCofre } from './loot-cofre.js?v=descricao-catalogo-v2';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=iluminacao-clara';
 import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
-import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=radio-fundo-2';
+import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=desempenho';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -1781,6 +1782,7 @@ function fichaSolicitada() {
 
 let pararTemaMesa;
 onAuthStateChanged(auth, async (user) => {
+    identificarDesempenho(user?.uid);
     pararMunicoes?.();
     municoes.limpar();
     pararTemaMesa?.();
@@ -5846,6 +5848,15 @@ function configurarAparenciaCentral() {
 
     const chave = 'central-mestre-aparencia';
     const campos = { botoes, letras, fonte, peso };
+    const modos = central.querySelectorAll('.modo-opcoes [data-modo]');
+    for (const botao of modos) {
+        botao.addEventListener('click', () => escolherDesempenho(botao.dataset.modo));
+    }
+    acompanharDesempenho(leve => {
+        for (const botao of modos) {
+            botao.setAttribute('aria-pressed', String((botao.dataset.modo === 'leve') === leve));
+        }
+    });
     const folhaFonte = document.createElement('link');
     folhaFonte.rel = 'stylesheet';
     function aplicar() {
@@ -5892,6 +5903,7 @@ function configurarAparenciaCentral() {
     aplicar();
     for (const campo of Object.values(campos)) campo.addEventListener('change', salvar);
     restaurar.addEventListener('click', () => {
+        escolherDesempenho('completo');
         botoes.value = 'padrao';
         letras.value = 'padrao';
         fonte.value = peso.value = '';
@@ -7882,7 +7894,7 @@ async function rolagemAtivarDados3D(alvo, animacao) {
 
     try {
         const modulos = await rolagemCarregarModulos3D();
-        if (rolagemAnimacaoAtual !== animacao) return;
+        if (rolagemAnimacaoAtual !== animacao || !alvo.classList.contains('rolagem-preparando-3d')) return;
         const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = modulos;
 
         const dados = [...alvo.querySelectorAll('.dado-animado')];
@@ -7893,7 +7905,7 @@ async function rolagemAtivarDados3D(alvo, animacao) {
             return;
         }
 
-        mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D, tocarSomDado);
+        mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, rolagemLimparDados3D, animacao.impacto);
         rolagemThreeAtivo = { limpar, atualizar: mesa.atualizar };
     } catch (erro) {
         if (rolagemAnimacaoAtual !== animacao) return;
@@ -7902,7 +7914,7 @@ async function rolagemAtivarDados3D(alvo, animacao) {
     } finally {
         if (rolagemAnimacaoAtual === animacao) {
             alvo.classList.remove('rolagem-preparando-3d');
-            if (!mesa) tocarSomDado();
+            if (!mesa) animacao.impacto();
         }
     }
 }
@@ -7926,7 +7938,14 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
     if (rolagensAnimadas.size > 150) rolagensAnimadas.delete(rolagensAnimadas.values().next().value);
 
     rolagemLimparDados3D();
-    const animacao = Symbol(rolagem.id);
+    // Mesmo se outra aba trocar o modo durante a importação, há um só impacto.
+    let tocou = false;
+    const animacao = {
+        impacto() {
+            if (!tocou) tocarSomDado();
+            tocou = true;
+        }
+    };
     rolagemAnimacaoAtual = animacao;
     palco.classList.toggle('rolagem-aguardando-confirmacao', pendente);
     // O espaço da mesa é definido antes de medir o desenho e não muda na confirmação.
@@ -7942,7 +7961,7 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
 
     palco.innerHTML = '';
     palco.scrollTop = 0;
-    palco.classList.add('rolagem-preparando-3d');
+    palco.classList.toggle('rolagem-preparando-3d', !modoLeve());
     palco.classList.toggle('rolagem-iniciada-aqui', Boolean(usuarioAtual?.uid && rolagem.remetenteUid === usuarioAtual.uid));
 
     rolagemMostrarDadosVisuais(palco, rolagem);
@@ -7956,7 +7975,8 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
         rolagemMostrarResultado(rolagem, palco, resultado);
     }
     overlay.classList.remove('hidden');
-    void rolagemAtivarDados3D(palco, animacao);
+    if (modoLeve()) animacao.impacto();
+    else void rolagemAtivarDados3D(palco, animacao);
     return animacao;
 }
 
@@ -8283,7 +8303,7 @@ function rolagemIniciarListener() {
 
     rolagemPararListener();
     // Começa a baixar o 3D antes que a primeira rolagem seja aberta.
-    void rolagemCarregarModulos3D().catch(() => {});
+    if (!modoLeve()) void rolagemCarregarModulos3D().catch(() => {});
 
     const ehMestre = (usuarioAtual.email || '').trim().toLowerCase()
         === emailMestre.toLowerCase();
@@ -10716,7 +10736,7 @@ function configurarNavegacaoCentralMestre() {
         if (animar) {
             destino.classList.remove('gm-panel-enter');
             void destino.offsetWidth;
-            destino.classList.add('gm-panel-enter');
+            if (!modoLeve()) destino.classList.add('gm-panel-enter');
         }
     }
 
@@ -11037,9 +11057,17 @@ for (const trilho of document.querySelectorAll('.gm-lever-slot')) {
     eixo.innerHTML = '<i></i><i></i><i></i><i></i>';
     trilho.prepend(eixo);
 }
-const modoLeve = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 ||
+const alavancasSimples = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 ||
     !CSS.supports('transform-style', 'preserve-3d');
-document.documentElement.classList.toggle('simples', modoLeve);
+acompanharDesempenho(leve => {
+    document.documentElement.classList.toggle('simples', leve || alavancasSimples);
+    if (leve) document.querySelectorAll('.gm-panel-enter').forEach(painel => painel.classList.remove('gm-panel-enter'));
+    if (leve && rolagemAnimacaoAtual) {
+        rolagemLimparDados3D();
+        document.getElementById('rolagem-dados-animacao').classList.remove('rolagem-preparando-3d');
+        rolagemAnimacaoAtual.impacto();
+    }
+});
 if ('IntersectionObserver' in window) {
     const visibilidade = new IntersectionObserver(itens => {
         for (const item of itens) item.target.classList.toggle('em-tela', item.isIntersecting);

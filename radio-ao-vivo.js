@@ -1,5 +1,5 @@
 import { acompanharAudio } from './sessao-radio.js?v=2';
-import { acompanharSomDasCaixas } from './caixas-mestre.js?v=batidas';
+import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
 export const LIMITE_OUVINTES_RADIO = 200;
