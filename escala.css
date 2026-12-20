@@ -1,0 +1,112 @@
+/* Tipografia nativa e proporções da ficha e da Central. */
+@media (min-width: 1600px) {
+    /* Amplia as unidades rem sem rasterizar a página e respeita a fonte do navegador. */
+    html:has(:is(#area-ficha, #dashboard-mestre):not(.hidden)) {
+        font-size: clamp(100%, calc(60% + .4vw), 150%);
+    }
+    #dashboard-mestre { max-width: 94rem; }
+    #area-ficha :is(.abrigo-barra, .abrigo-main) { max-width: 96rem; }
+    #area-ficha .abrigo-tabs button > :is(i, svg) {
+        width: 2.25rem;
+        height: 2.25rem;
+        flex-basis: 2.25rem;
+        padding: .4rem;
+    }
+    #dashboard-mestre .gm-console-dock .gm-dock-lever {
+        padding: .4rem;
+        gap: .3rem;
+    }
+    #dashboard-mestre .gm-dock-lever .gm-lever-slot {
+        width: 1.625rem;
+        height: 2.75rem;
+        padding: .25rem;
+        border-radius: 1rem;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #dashboard-mestre .gm-lever-slot::before {
+        width: .375rem;
+        margin-left: -.1875rem;
+        inset-block: .625rem;
+    }
+    #dashboard-mestre .gm-lever-slot .gm-lever-knob { width: 1rem; height: 1.25rem; }
+    #dashboard-mestre .gm-dock-lever.is-active .gm-lever-knob { transform: translateY(.875rem); }
+    #dashboard-mestre .gm-dock-lever .gm-dock-led { width: .6875rem; height: .6875rem; }
+}
+
+/* Deixa as colunas encolherem sem sobrepor os controles vizinhos. */
+.abrigo-lateral {
+    grid-template-columns: minmax(0, 1fr);
+    container: lateral / inline-size;
+}
+#area-ficha .pv-card > div:has(#pv-atual) { gap: .5rem; }
+#area-ficha .pv-card #pv-status > div:first-child { flex-wrap: wrap; gap: .3rem; }
+#area-ficha .pv-estados-saude {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+@container lateral (max-width: 22rem) {
+    #area-ficha .pv-card label:has(:is(#pv-atual, #pv-maximo)) {
+        flex-direction: column;
+        gap: .25rem;
+    }
+    #area-ficha .abrigo-main .pv-card :is(#pv-atual, #pv-maximo) { width: 4rem; }
+}
+@container atributos (max-width: 20rem) {
+    #area-ficha .painel-atributos span:has(+ #movimentacao) {
+        flex-direction: column;
+        gap: .125rem;
+    }
+}
+#dashboard-mestre .gm-dock-lever > span:last-of-type {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+}
+#dashboard-mestre .comandos-vez button {
+    max-height: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+#area-ficha .abrigo-main :is(.titulo-painel, .fonte-titulo),
+#dashboard-mestre :is(.gm-dashboard-header h1, .gm-navigation-heading h2, .gm-overview-link strong) {
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px #0008;
+}
+
+/* O nome acompanha o espaço do retrato, inclusive na grade de equipamento. */
+#area-ficha .abrigo-nome { container-type: inline-size; }
+#area-ficha .abrigo-main .abrigo-nome #nome {
+    width: 100%;
+    font-size: clamp(1rem, 10cqi, 3.5rem);
+    line-height: 1.3;
+    height: 1.75em;
+    text-shadow: none;
+}
+/* Nos campos de leitura, evita os contornos desgastados da fonte de papel. */
+#area-ficha .pv-card,
+:is(#area-ficha, #dashboard-mestre) .input-campo:not(#nome) {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-shadow: none;
+}
+#area-ficha #wt-portatil .wt-dados b {
+    font-family: 'Barlow Condensed', sans-serif;
+    transform: none;
+}
+@media (max-width: 767px) {
+    body:has(#area-ficha:not(.hidden)) {
+        --abrigo-nav-reserva: max(9.5rem, 152px);
+    }
+}
+
+/* Reserva espaço para a estrela e para o play na mesma escala do texto. */
+@media (min-width: 1600px) {
+    .radio-vivo-linha-estacao {
+        grid-template-columns: minmax(0, 1fr) repeat(2, 2.75rem);
+    }
+    #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button:is(.radio-vivo-estrela, .radio-vivo-play) {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+}

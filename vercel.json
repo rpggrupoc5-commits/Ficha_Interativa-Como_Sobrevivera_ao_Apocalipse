@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/nitidez-responsiva": false,
       "codex/ajustes-dados-radio": false,
       "codex/modo-desempenho": false,
       "codex/brilho-medicina": false,
