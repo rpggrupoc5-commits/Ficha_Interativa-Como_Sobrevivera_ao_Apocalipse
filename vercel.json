@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/brilho-medicina": false,
       "codex/cores-dificuldades": false,
       "codex/ajustes-central-medicina": false,
       "codex/barra-ficha-1024": false,
