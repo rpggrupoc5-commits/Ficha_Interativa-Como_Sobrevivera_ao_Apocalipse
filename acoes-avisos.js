@@ -68,10 +68,40 @@ function sentido(rotulo) {
     return '';
 }
 
+// A mesma tecla pode mudar de função quando a permissão da ficha muda.
+const acoesFichas = new Map([
+    ['novo turno para todos', ['turno', 'avancar']],
+    ['+ criar pdm', ['novo', 'avancar']],
+    ['bloquear todas', ['bloquear', 'recuar']],
+    ['desbloquear todas', ['liberar', 'avancar']],
+    ['limpar histórico', ['lixo', 'recuar']],
+    ['cancelar', ['nao', 'recuar']],
+    ['confirmar limpeza', ['sim', 'avancar']],
+    ['novo turno', ['passos', 'avancar']],
+    ['bloquear edição', ['bloquear', 'recuar']],
+    ['desbloquear edição', ['liberar', 'avancar']],
+    ['liberar por 8 horas', ['tempo', 'avancar']],
+    ['liberar sempre', ['liberar', 'avancar']],
+    ['revogar entrada', ['bloquear', 'recuar']],
+    ['liberar tentativas', ['mais', 'avancar']],
+    ['+ adicionar condição', ['mais', 'avancar']],
+    ['excluir histórico', ['lixo', 'recuar']],
+    ['convidar por link', ['link', 'avancar']],
+    ['copiar uid', ['copiar', '']],
+    ['duplicar', ['copiar', 'avancar']],
+    ['vincular jogador', ['link', 'avancar']],
+    ['desvincular', ['nao', 'recuar']],
+    ['excluir', ['lixo', 'recuar']]
+]);
+
 function classificar(botao) {
     if (botao.matches('[data-abrigo-tab], [data-gm-open], [role="tab"]')) return;
     const nome = botao.getAttribute('aria-label') || botao.title || '';
-    const valor = sentido(botao.textContent) || sentido(nome)
+    const acao = botao.closest('#gm-painel-jogadores')
+        ? acoesFichas.get(botao.textContent.trim().toLowerCase()) : null;
+    if (acao) botao.dataset.iconeFicha = acao[0];
+    else if (botao.hasAttribute('data-icone-ficha')) delete botao.dataset.iconeFicha;
+    const valor = acao?.[1] || sentido(botao.textContent) || sentido(nome)
         || (botao.matches('[data-rolagem-atributo]') ? 'avancar' : '');
     if ((botao.dataset.sentido || '') === valor) return;
     if (valor) botao.dataset.sentido = valor;
