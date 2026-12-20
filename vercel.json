@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/barra-ficha-1024": false,
       "codex/walkie-portatil-3d": false,
       "codex/padrao-fichas-pdms": false,
       "codex/radio-mestre-3d": false,
