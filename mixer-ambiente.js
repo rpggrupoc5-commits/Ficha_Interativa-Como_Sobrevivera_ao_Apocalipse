@@ -16,7 +16,22 @@ async function carregar(id, contexto, signal) {
     return contexto.decodeAudioData(await resposta.arrayBuffer());
 }
 
-export function criarMixer(catalogo, atualizar, avisar) {
+// O fim se mistura com o início. A repetição prossegue após a parte já ouvida.
+export function suavizarLoop(buffer) {
+    const n = Math.min(Math.floor(buffer.length / 6), Math.round(buffer.sampleRate * 0.45));
+    if (n < 2) return 0;
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+        const dados = buffer.getChannelData(c);
+        const fim = dados.length - n;
+        for (let i = 0; i < n; i++) {
+            const peso = (1 - Math.cos(Math.PI * i / (n - 1))) / 2;
+            dados[fim + i] += peso * (dados[i] - dados[fim + i]);
+        }
+    }
+    return n / buffer.sampleRate;
+}
+
+export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}) {
     const ativos = new Map();
     let ctx, saida, nivel = 0.65;
     const saindo = new Set();
@@ -29,15 +44,20 @@ export function criarMixer(catalogo, atualizar, avisar) {
     }
     prioridade.addEventListener('change', ajustar);
 
+    function verificar() {
+        bloqueio(ativos.size > 0 && ctx?.state !== 'running');
+    }
+
     function liberar() {
         try {
             if (!ctx) {
                 ctx = new AudioContext();
                 saida = ctx.createGain();
                 saida.connect(ctx.destination);
+                ctx.addEventListener('statechange', verificar);
                 ajustar();
             }
-            if (ctx.state !== 'running') ctx.resume().catch(() => avisar('Toque para liberar o áudio.'));
+            if (ctx.state !== 'running') ctx.resume().then(verificar, verificar);
         } catch { avisar('Áudio indisponível neste navegador.'); }
     }
     for (const evento of ['pointerup', 'keydown']) document.addEventListener(evento, liberar, { once: true });
@@ -46,13 +66,14 @@ export function criarMixer(catalogo, atualizar, avisar) {
         const faixa = ativos.get(id);
         if (!faixa) return;
         ativos.delete(id);
+        verificar();
         faixa.pedido.abort();
         if (faixa.fonte) {
             const agora = ctx.currentTime;
             faixa.fonte.onended = () => saindo.delete(faixa.fonte);
             saindo.add(faixa.fonte);
             faixa.ganho.gain.setTargetAtTime(0, agora, suave ? 0.135 : 0.01);
-            faixa.fonte.stop(agora + (suave ? 0.7 : modoLeve() ? 0 : 0.05));
+            faixa.fonte.stop(ctx.state !== 'running' ? agora : agora + (suave ? 0.7 : modoLeve() ? 0 : 0.05));
         }
         ajustar();
         atualizar();
@@ -71,6 +92,7 @@ export function criarMixer(catalogo, atualizar, avisar) {
         if (!ctx) return;
         const faixa = { volume, pedido: new AbortController() };
         ativos.set(id, faixa);
+        verificar();
         ajustar();
         atualizar();
         try {
@@ -80,11 +102,13 @@ export function criarMixer(catalogo, atualizar, avisar) {
             const ganho = faixa.ganho = ctx.createGain();
             fonte.buffer = buffer;
             fonte.loop = catalogo.get(id).tipo !== 'Evento';
+            if (fonte.loop) fonte.loopStart = suavizarLoop(buffer);
             ganho.gain.value = faixa.volume / 100;
             fonte.connect(ganho).connect(saida);
             fonte.onended = () => {
                 if (ativos.get(id) !== faixa) return;
                 ativos.delete(id);
+                verificar();
                 ajustar();
                 atualizar();
             };
@@ -96,7 +120,7 @@ export function criarMixer(catalogo, atualizar, avisar) {
                 }
             }
             fonte.start();
-            if (ctx.state !== 'running') avisar('Toque para liberar o áudio.');
+            verificar();
         } catch {
             if (ativos.get(id) !== faixa) return;
             remover(id);

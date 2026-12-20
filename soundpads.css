@@ -110,3 +110,24 @@
     #soundpads .sp-linha > :first-child { grid-column: 1/-1; }
     #dashboard-mestre #soundpads .sp-linha button { font-size: 14px; padding: 4px; }
 }
+
+#sp-ativar[hidden], #sp-recibos[hidden] { display:none; }
+#sp-ativar {
+    position:fixed;
+    top:max(16px,env(safe-area-inset-top));
+    left:50%;
+    transform:translateX(-50%);
+    width:max-content;
+    max-width:92vw;
+    z-index:10003;
+    background:#242717;
+    color:#ffe8ac;
+    padding:13px 18px;
+    border:2px solid #ffc45d;
+    border-radius:8px;
+    font-weight:700;
+    animation:sp-piscar 1.4s ease-in-out infinite;
+}
+@keyframes sp-piscar { 50% { background:#624510; box-shadow:0 0 12px #ffbb44aa; } }
+@media (prefers-reduced-motion:reduce) { #sp-ativar { animation:none; } }
+#dashboard-mestre #sp-recibos { color:#d5e9a8; overflow-wrap:anywhere; white-space:pre-line; }
