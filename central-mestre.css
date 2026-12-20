@@ -1744,8 +1744,8 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 #dashboard-mestre .gm-dock-power.is-on .gm-power-switch i{transform:translateX(21px);background:linear-gradient(#d8ff96,#589130);box-shadow:0 0 8px #9dff57,inset 0 1px #fff8}
 #dashboard-mestre .gm-dock-power.is-on .gm-dock-led-power{background:#a4ff59;border-color:#d6ffa9;box-shadow:0 0 8px #9bff55,0 0 16px #8df44b;opacity:1}
 #dashboard-mestre .gm-dock-power:not(.is-on) .gm-dock-led-power{background:#512523;border-color:#74443f;box-shadow:inset 0 1px 2px #000}
-#dashboard-mestre .gm-tab-panel.gm-panel-enter{animation:gm-panel-focus .34s cubic-bezier(.2,.75,.25,1) both}
-@keyframes gm-panel-focus{from{opacity:.58;transform:translateY(10px) scale(.995);filter:brightness(.82)}to{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}}
+#dashboard-mestre .gm-tab-panel.gm-panel-enter{animation:gm-panel-focus .34s cubic-bezier(.2,.75,.25,1)}
+@keyframes gm-panel-focus{from{opacity:.58;transform:translateY(10px) scale(.995);filter:brightness(.82)}to{opacity:1;transform:none;filter:none}}
 @keyframes gm-led-pulse{50%{box-shadow:0 0 3px #8eff40,0 0 8px #66f22b66}}
 @media(max-width:760px){#dashboard-mestre .gm-console-dock{grid-template-columns:1fr 1.5fr}#dashboard-mestre .gm-dock-levers{grid-column:1/-1;grid-row:1}#dashboard-mestre .gm-dock-power-panel{grid-column:1/-1;grid-template-columns:1fr auto;align-items:center}}
 @media(max-width:480px){#dashboard-mestre .gm-console-dock{grid-template-columns:1fr}#dashboard-mestre .gm-dock-levers{gap:5px}#dashboard-mestre .gm-dock-lever{min-height:94px;font-size:.76rem}#dashboard-mestre .gm-dock-power-panel{grid-template-columns:1fr}}

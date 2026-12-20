@@ -1,7 +1,10 @@
+import { acompanharDesempenho, escolherDesempenho, modoLeve } from './desempenho.js';
+
 // Isolado da Central, da trilha e das rolagens.
 export function instalarWalkie(raiz, alerta) {
     const obter = seletor => raiz.querySelector(seletor);
-    const volume = obter('input');
+    const volume = obter('.wt-audio input');
+    const intensidade = obter('.wt-luz');
     const mudo = obter('.wt-mudo');
     const knob = obter('.wt-knob');
     const chave = nome => obter('[data-wt="' + nome + '"]');
@@ -10,11 +13,12 @@ export function instalarWalkie(raiz, alerta) {
     const mensagem = new Audio('clique.mp3');
     const efeitos = criarEfeitos();
     const reduzido = matchMedia('(prefers-reduced-motion: reduce)');
-    const leve = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 || navigator.connection?.saveData;
+    const aparelhoSimples = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 || navigator.connection?.saveData;
     const preferencias = 'walkie-portatil-v1';
     let visivel = false, arrasto;
     let luz = 65, memoria = 65;
-    const graus = () => luz * 1.16 - 58;
+    const graus = () => modoLeve() ? -44 : 44;
+    let leve = aparelhoSimples;
 
     function indicar(botao, estado) {
         botao.setAttribute('aria-pressed', String(estado));
@@ -58,19 +62,19 @@ export function instalarWalkie(raiz, alerta) {
         luz = Math.min(100, Math.max(0, valor));
         if (luz) memoria = luz;
         indicar(chave('luz'), luz > 0);
-        knob.setAttribute('aria-valuenow', luz);
-        knob.setAttribute('aria-valuetext', luz + '%');
+        intensidade.value = luz;
+        intensidade.previousElementSibling.textContent = luz + '%';
         obter('.wt-nivel output').textContent = luz + '%';
         raiz.style.setProperty('--luz-wt', luz/100);
-        raiz.style.setProperty('--giro-wt', graus()+'deg');
 
         if (som) efeitos.giro();
     }
+    intensidade.addEventListener('input', () => ajustar(intensidade.valueAsNumber));
     volume.addEventListener('input', salvar);
     volume.addEventListener('change', () => tocar(clique));
     raiz.addEventListener('click', e => {
         const botao = e.target.closest('button, a');
-        if (!botao) return;
+        if (!botao || botao === knob) return;
         const ligar = !ativa(botao);
         const nome = botao.dataset.wt;
         if (botao === mudo || nome) indicar(botao, ligar);
@@ -86,44 +90,53 @@ export function instalarWalkie(raiz, alerta) {
         if (nome || botao === mudo) salvar();
         tocar(clique);
     });
+    function alternar() {
+        escolherDesempenho(modoLeve() ? 'completo' : 'leve');
+        tocar(clique);
+    }
+    function posicionar(angulo = graus()) {
+        raiz.style.setProperty('--giro-wt', angulo + 'deg');
+    }
+    // O clique nativo também cobre Enter, espaço e leitores de tela.
+    let girou = false;
     knob.addEventListener('pointerdown', e => {
         if (!e.isPrimary || e.button !== 0) return;
+        girou = false;
         knob.setPointerCapture(e.pointerId);
-        arrasto = { id:e.pointerId, x:e.clientX, y:e.clientY, base:luz, moveu:false };
+        arrasto = { id:e.pointerId, x:e.clientX, y:e.clientY };
     });
     knob.addEventListener('pointermove', e => {
         if (e.pointerId !== arrasto?.id) return;
-        const delta = e.clientX-arrasto.x + arrasto.y-e.clientY;
-        if (!arrasto.moveu && Math.abs(delta)<4) return;
-        arrasto.moveu = true;
-        const alvo = Math.max(0,Math.min(100,arrasto.base + Math.round(delta/6)*5));
-        if (luz !== alvo) ajustar(alvo);
+        const dx = e.clientX - arrasto.x, dy = arrasto.y - e.clientY;
+        const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+        if (Math.abs(delta) < 6) return;
+        girou = true;
+        posicionar(Math.max(-55, Math.min(55, graus() + delta * 2)));
     });
-    const passo = () => ajustar(luz === 100 ? 5 : luz+10);
     knob.addEventListener('pointerup', e => {
-        if (arrasto?.id !== e.pointerId) return;
-        if (!arrasto.moveu) passo();
-        arrasto = null;
+        if (arrasto?.id === e.pointerId && girou) alternar();
     });
-    knob.addEventListener('lostpointercapture', () => { arrasto=null; });
-    knob.addEventListener('click', e => { if (!e.detail) passo(); });
+    knob.addEventListener('lostpointercapture', () => {
+        arrasto = null;
+        posicionar();
+    });
+    knob.addEventListener('click', e => {
+        if (!girou || !e.detail) alternar();
+    });
     knob.addEventListener('keydown', e => {
-        const valores = {ArrowUp:luz+5,ArrowRight:luz+5,ArrowDown:luz-5,ArrowLeft:luz-5,Home:0,End:100};
-        if (e.key === 'Enter' || e.key === ' ') passo();
-        else if (Object.hasOwn(valores,e.key)) ajustar(valores[e.key]);
-        else return;
+        if (!['ArrowLeft','ArrowDown','ArrowRight','ArrowUp'].includes(e.key)) return;
         e.preventDefault();
+        if (!e.repeat) alternar();
     });
 
     const eixo = obter('.wt-eixo');
-    if (!leve) {
+    if (!aparelhoSimples) {
         for (let i=1; i<18; i++) {
             const friso = document.createElement('span');
             friso.style.setProperty('--face', i * 20 + 'deg');
             eixo.append(friso);
         }
     }
-    raiz.classList.toggle('wt-leve', !!leve);
     ajustar(luz,false);
 
     const corpo = obter('.wt-corpo');
@@ -149,6 +162,19 @@ export function instalarWalkie(raiz, alerta) {
         quadro=0;
         inclinar(0,0);
     }
+    acompanharDesempenho(economizar => {
+        leve = economizar || aparelhoSimples;
+        if (leve) {
+            repousar();
+            corpo.style.removeProperty('--angulo');
+            corpo.style.removeProperty('--altura');
+            corpo.style.removeProperty('--reflexo');
+        }
+        raiz.classList.toggle('wt-leve', !!leve);
+        indicar(knob, economizar);
+        obter('.wt-modo').textContent = economizar ? 'LEVE' : 'COMPLETO';
+        posicionar();
+    });
     corpo.addEventListener('pointerdown',apontar);
     corpo.addEventListener('pointermove',apontar);
     corpo.addEventListener('pointerleave',repousar);

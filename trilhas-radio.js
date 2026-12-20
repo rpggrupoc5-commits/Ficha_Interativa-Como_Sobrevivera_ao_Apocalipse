@@ -1,7 +1,7 @@
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=2';
-import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-fundo-2';
-import { acompanharSomDasCaixas } from './caixas-mestre.js?v=batidas';
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=desempenho';
+import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
 export const GRUPO_TRILHA = 'trilha_radio_v1';

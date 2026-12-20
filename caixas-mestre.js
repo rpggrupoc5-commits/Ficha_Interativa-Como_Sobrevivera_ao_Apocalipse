@@ -1,3 +1,6 @@
+import { acompanharDesempenho, modoLeve } from './desempenho.js';
+
+const midias = new Map();
 const fontes = new Map();
 const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
 let contexto;
@@ -103,6 +106,9 @@ function conectar(midia) {
 }
 
 export function acompanharSomDasCaixas(chave, midia) {
+    if (midia) midias.set(chave, midia);
+    else midias.delete(chave);
+    if (modoLeve()) midia = null;
     const anterior = fontes.get(chave);
     if (anterior?.midia === midia) return;
     if (anterior) {
@@ -120,6 +126,11 @@ export function acompanharSomDasCaixas(chave, midia) {
     }
     atualizarMedicao();
 }
+
+// Desconecta só a medição dos cones. O áudio original continua tocando.
+acompanharDesempenho(() => {
+    for (const [chave, midia] of midias) acompanharSomDasCaixas(chave, midia);
+});
 
 movimentoReduzido.addEventListener('change', atualizarMedicao);
 document.addEventListener('pointerdown', acordarContexto, true);
