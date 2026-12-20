@@ -1,9 +1,10 @@
+import { nivelar } from './nivel-ambiente.js';
 import { observarSaida } from './onda-portatil.js';
 import { modoLeve, acompanharDesempenho } from './desempenho.js';
 import { prioridade, haPrioridade } from './prioridade-audio.js';
 
 async function carregar(id, contexto, signal) {
-    const url = new URL('./ambiente/' + id + '.mp3?v=3', import.meta.url);
+    const url = new URL('./ambiente/' + id + '.mp3?v=244', import.meta.url);
     let cache, resposta;
     try {
         cache = await caches.open('soundpads-v1');
@@ -121,9 +122,13 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
             if (ativos.get(id) !== faixa) return;
             const fonte = faixa.fonte = ctx.createBufferSource();
             const ganho = faixa.ganho = ctx.createGain();
-            fonte.buffer = buffer;
+            const som = catalogo.get(id);
             fonte.loop = catalogo.get(id).tipo !== 'Evento';
             if (fonte.loop) fonte.loopStart = suavizarLoop(buffer);
+            for (let c = 0; c < buffer.numberOfChannels; c++) {
+                nivelar(buffer.getChannelData(c), som.ganhoDb, som.limitador, buffer.sampleRate);
+            }
+            fonte.buffer = buffer;
             ganho.gain.value = faixa.volume / 100;
             fonte.connect(ganho).connect(saida);
             fonte.onended = () => {

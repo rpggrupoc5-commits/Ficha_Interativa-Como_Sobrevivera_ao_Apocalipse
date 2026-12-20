@@ -67,7 +67,7 @@ test('o registro de origem cobre os arquivos locais e as 25 categorias', () => {
     assert.equal(new Set(sons.map(s => s.id)).size, sons.length);
     assert.equal(registros.length, sons.length);
     const arquivos = readdirSync(new URL('../ambiente/', import.meta.url)).filter(f => f.endsWith('.mp3'));
-    assert.deepEqual(arquivos.sort(), sons.map(s => s.id + '.mp3').sort());
+    assert.deepEqual(arquivos.sort(), sons.filter(s => !s.faltando).map(s => s.id + '.mp3').sort());
     const hashes = new Set();
     for (const categoria of categorias) {
         const lista = sons.filter(s => s.categoria === categoria);
@@ -79,6 +79,14 @@ test('o registro de origem cobre os arquivos locais e as 25 categorias', () => {
             const origem = registros.find(r => r.id === id);
             assert.equal(origem.nome, nome);
             assert.equal(origem.categoria, categoria);
+            const pad = sons.find(s => s.id === id);
+            if (pad.faltando) {
+                assert.equal(origem.status, 'Faltando');
+                assert.ok(!arquivos.includes(id + '.mp3'));
+                continue;
+            }
+            assert.ok(Number.isFinite(pad.ganhoDb));
+            assert.equal(typeof pad.limitador, 'boolean');
             assert.ok(origem.autor && origem.original);
             assert.equal(origem.licenca, 'CC0 1.0');
             assert.equal(origem.fonte, 'Freesound');
@@ -90,7 +98,7 @@ test('o registro de origem cobre os arquivos locais e as 25 categorias', () => {
             hashes.add(createHash('sha256').update(mp3).digest('hex'));
         }
     }
-    assert.equal(hashes.size, sons.length);
+    assert.equal(hashes.size, arquivos.length);
 });
 
 test('apenas o canal de ambiente do Mestre é tratado como comando', () => {
