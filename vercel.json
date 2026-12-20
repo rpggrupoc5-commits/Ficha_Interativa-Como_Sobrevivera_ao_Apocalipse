@@ -1,6 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/cores-dificuldades": false,
+      "codex/ajustes-central-medicina": false,
       "codex/barra-ficha-1024": false,
       "codex/walkie-portatil-3d": false,
       "codex/padrao-fichas-pdms": false,
