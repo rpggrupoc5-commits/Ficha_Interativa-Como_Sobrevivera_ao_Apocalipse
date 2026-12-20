@@ -54,6 +54,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
+import { instalarWalkie } from './walkie.js?v=1';
 import { instalarRadioCampanha } from './radio-campanha.js?v=1';
 import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
@@ -574,6 +575,7 @@ window.addEventListener('click', evento => {
     if (!evento.isTrusted || !document.getElementById('area-ficha')?.matches(':not(.hidden)')) return;
     const botao = evento.target.closest?.(seletorBotoesFicha);
     if (!botao?.closest(seletorPaineisFicha) || botao.matches(':disabled, [aria-disabled="true"]')) return;
+    if (botao.closest('#wt-portatil')) return; // O portátil tem volume e clique próprios.
     if (botao.matches('.slot-vazio, .foto-personagem') && !botao.onclick) return;
     if (botao.matches('[data-trilha-liberar], #comm-jogador-reconectar, [data-defesa-testar]')) return;
 
@@ -6559,6 +6561,7 @@ function commLimparListeners() { commUnsubscribers.forEach(fn => { try { fn(); }
 const alertaMensagens = criarAlertaRadio(commRadioAudio, () => {
     document.getElementById('walkie-led')?.classList.remove('ativo');
 });
+const walkie = instalarWalkie(document.getElementById('wt-portatil'), commRadioAudio);
 function commPararAlerta() {
     alertaMensagens.parar();
 }
@@ -7309,7 +7312,7 @@ function commProcessarMensagensJogador(lista) {
     const novasRecebidas = recebidas.filter(m => !anteriores.has(m.id));
 
     if (modalAberto && novasRecebidas.length > 0) {
-        tocarSom(audioClique);
+        walkie.mensagem();
     }
 
     if (modalAberto) recebidas.forEach(m => commLidasJogador.add(m.id));
