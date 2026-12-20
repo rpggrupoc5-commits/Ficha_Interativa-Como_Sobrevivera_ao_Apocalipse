@@ -2470,6 +2470,7 @@
     <link rel="stylesheet" href="central-compacta.css?v=aparencia-228">
     <link rel="stylesheet" href="radio-campanha.css?v=1">
     <link rel="stylesheet" href="fichas-mestre.css?v=1">
+    <link rel="stylesheet" href="walkie.css?v=1">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -3523,16 +3524,48 @@
                             <div id="walkie-desktop-slot"></div>
                             <div id="walkie-area-home">
                             <section id="walkie-area" class="max-w-[1500px] mx-auto px-2 mt-4 mb-8 flex justify-end">
-                                <div class="walkie-device" aria-label="Rádio comunicador portátil">
-                                    <div class="walkie-skin" aria-hidden="true"></div><div class="walkie-antena"></div><div class="walkie-led" id="walkie-led"></div>
-                                    <div class="walkie-tela" id="walkie-tela"><div class="walkie-status">▮▮▮　BATERIA ▰</div><div class="walkie-screen-main" id="walkie-screen-main">SEM NOVAS<br>COMUNICAÇÕES</div><div class="walkie-screen-foot" id="walkie-trilha-status">CANAL SEGURO</div></div>
-                                    <button id="walkie-atender" class="walkie-atender" type="button">◉ ATENDER</button>
-                                    <div class="walkie-botoes">
-                                        <span>◀</span>
-                                        <a href="#rolagem-modal-jogador" class="walkie-dados" aria-label="Rolar dados" title="Rolar dados">DADOS</a>
-                                        <span>▶</span>
+                                <div class="walkie-device" id="wt-portatil" role="group" aria-label="Rádio comunicador portátil">
+                                    <div class="wt-corpo">
+                                        <div class="wt-metal" aria-hidden="true"></div>
+                                        <div class="wt-placa" aria-hidden="true">RT–08</div>
+                                        <div class="walkie-led" id="walkie-led" aria-hidden="true"></div>
+                                        <div class="wt-knob" tabindex="0" role="slider" aria-label="Intensidade da luz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" title="Intensidade da luz · Toque, arraste ou use as setas">
+                                            <div class="wt-eixo" aria-hidden="true"><i></i></div>
+                                        </div>
+                                        <div class="wt-lcd" id="walkie-tela">
+                                            <div class="wt-cab">
+                                                <svg viewBox="0 0 30 16" aria-hidden="true"><path d="M2 14v-4m7 4V7m7 7V4m7 10V1" stroke-width="4"/></svg>
+                                                <b>RECEPÇÃO</b>
+                                                <svg viewBox="0 0 30 16" aria-hidden="true"><path d="M1 2h24v12H1zM28 5v6M5 5v6m4 0V5m4 0v6m4 0V5m4 0v6" stroke-width="2"/></svg>
+                                            </div>
+                                            <div class="wt-textos" aria-live="polite">
+                                                <div id="walkie-screen-main">SEM NOVAS COMUNICAÇÕES</div>
+                                                <div id="walkie-trilha-status">CANAL SEGURO</div>
+                                            </div>
+                                            <div class="wt-onda" aria-hidden="true"></div>
+                                            <div class="wt-rodape">
+                                                <span class="wt-nivel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0"/></svg><output>65%</output></span>
+                                                <span class="wt-som"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg><output>LIG</output></span>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="wt-lateral" data-wt="brilho" aria-pressed="true" aria-label="Brilho da tela" title="Brilho da tela"><i></i></button>
+                                        <button type="button" class="wt-lateral" data-wt="som" aria-pressed="true" aria-label="Som de comunicação" title="Som de comunicação"><i></i></button>
+                                        <button id="walkie-atender" class="wt-tecla" type="button">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V10m-4 5q-5-5 0-10m8 0q5 5 0 10M5 18Q-3 10 5 2m14 0q8 8 0 16M14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>ATENDER
+                                        </button>
+                                        <button type="button" class="wt-tecla" data-wt="luz" aria-pressed="true" aria-label="Luz" title="Luz">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M9 15C8 12 5 12 5 8a7 6 0 1 1 14 0c0 4-3 4-4 7z"/></svg>
+                                        </button>
+                                        <a href="#rolagem-modal-jogador" class="wt-tecla wt-dados" aria-label="Rolar dados" title="Rolar dados"><b>DADOS</b></a>
+                                        <button type="button" class="wt-tecla" data-wt="chiado" aria-pressed="false" aria-label="Chiado" title="Chiado">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11v2m4-6v10m4-14v18m4-15v12m4-9v6m4-4v2"/></svg>
+                                        </button>
+                                        <div class="wt-serie" aria-hidden="true">SOBREVIVER AO APOCALIPSE</div>
                                     </div>
-                                    <div class="walkie-grade"></div><div class="walkie-marca">SOBREVIVER AO APOCALIPSE</div>
+                                    <div class="wt-audio">
+                                        <button type="button" class="wt-mudo" aria-pressed="false" aria-label="Silenciar walkie-talkie">Mudo</button>
+                                        <label>Volume do portátil <output>85%</output><input type="range" min="0" max="100" value="85" aria-label="Volume do portátil"></label>
+                                    </div>
                                 </div>
                             </section>
                             </div>
@@ -4156,7 +4189,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=fichas-230"
+    <script type="module" src="script.js?v=walkie-231"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
