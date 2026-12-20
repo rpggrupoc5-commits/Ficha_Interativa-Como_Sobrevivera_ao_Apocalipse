@@ -113,15 +113,8 @@
 #wt-portatil:not(.wt-recado) #walkie-screen-main,
 #wt-portatil.wt-recado:not(.wt-trilha) #walkie-trilha-status { display:none; }
 #wt-portatil.wt-trilha #walkie-trilha-status { font-size:max(10px,3.4cqw); }
-.wt-onda {
-    width:100%; height:6cqw; flex:none;
-    background:repeating-linear-gradient(90deg,#76d9ff 0 .4cqw,transparent .4cqw .85cqw);
-    clip-path:polygon(0 44%,12% 41%,18% 20%,23% 46%,29% 30%,33% 42%,40% 9%,45% 36%,51% 0,55% 26%,60% 12%,65% 45%,73% 27%,79% 42%,85% 28%,91% 40%,100% 44%,100% 56%,91% 60%,85% 72%,79% 58%,73% 73%,65% 55%,60% 88%,55% 74%,51% 100%,45% 64%,40% 91%,33% 58%,29% 70%,23% 54%,18% 80%,12% 59%,0 56%);
-}
-@keyframes wt-sinal { to { transform:scaleY(.32); opacity:.64; } }
-.wt-visivel .wt-onda { animation:wt-sinal 1.25s infinite alternate ease-in-out; }
-.wt-visivel:has([data-wt=chiado][aria-pressed=true]) .wt-onda { animation-duration:.22s; }
-.wt-recado .wt-onda { height:3cqw; }
+.wt-onda { display:block; width:100%; height:7cqw; flex:none; }
+.wt-recado .wt-onda { height:5cqw; }
 
 /* Teclas recortadas da própria pele, com área de toque maior que a peça. */
 #area-ficha #wt-portatil .wt-corpo :is(button,a):not(.wt-knob) {
@@ -157,7 +150,7 @@
 #wt-portatil .wt-tecla { top:70.2%; height:5.6%; width:13.6%; left:27.6%; }
 #wt-portatil .wt-tecla::before { content:""; position:absolute; inset:-14% 0; }
 #wt-portatil .wt-tecla svg { width:5.5cqw; height:5.5cqw; }
-#wt-portatil .wt-tecla[data-wt=chiado] { left:60%; }
+#wt-portatil .wt-tecla[data-wt=ajustes] { left:60%; }
 #wt-portatil .wt-tecla[data-wt]::after {
     content:""; position:absolute; bottom:6%; width:27%; height:.7cqw; border-radius:2cqw;
     background:#100e0c; box-shadow:0 1px #fff3;
@@ -190,7 +183,7 @@
 #wt-portatil.wt-leve .wt-corpo::before { filter:brightness(.45); }
 #wt-portatil.wt-leve .wt-eixo span { display:none; }
 @media(prefers-reduced-motion:reduce) {
-    #area-ficha #wt-portatil #walkie-led.ativo,.wt-visivel .wt-onda { animation:none; opacity:1; }
+    #area-ficha #wt-portatil #walkie-led.ativo { animation:none; opacity:1; }
     #area-ficha #wt-portatil .wt-corpo * { transition:none; }
 }
 
@@ -204,21 +197,27 @@
 #wt-portatil.wt-leve .wt-lcd::after { display:none; }
 
 #wt-portatil { position:relative; }
-#wt-portatil .wt-painel {
-    position:absolute; top:80%; left:9%; width:82%; z-index:4;
+#wt-portatil #wt-ajustes {
+    position:fixed; inset:0; margin:auto; box-sizing:border-box;
+    width:min(380px,calc(100vw - 24px)); max-height:calc(100dvh - 32px);
+    padding:16px; overflow:auto; overscroll-behavior:contain;
+    background:linear-gradient(155deg,#333428,#171a15 65%); color:#f1dfb7;
+    border:1px solid #99794a; border-radius:12px;
+    box-shadow:inset 0 1px #fff2,0 12px 48px #000b;
+    font:700 16px/1.3 Bahnschrift,Arial,sans-serif;
 }
-#wt-portatil .wt-painel summary {
-    width:36%; margin:auto; text-align:center; cursor:pointer; list-style:none;
-    font:bold max(11px,3.5cqw)/8cqw Bahnschrift,Arial,sans-serif;
-    letter-spacing:.1em; color:#ffe2a4; border:1px solid #956b39;
-    border-radius:1.6cqw; background:linear-gradient(#423627,#1c1914);
-    box-shadow:0 2px 3px #000b;
+#wt-ajustes::backdrop { background:#060806ad; }
+#wt-ajustes header {
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid #81714b; padding-bottom:8px; margin-bottom:8px;
 }
-#wt-portatil summary::-webkit-details-marker { display:none; }
-#wt-portatil .wt-painel[open] summary { color:white; border-color:#ffc559; }
-#wt-portatil .wt-controles {
-    position:absolute; bottom:105%; width:100%; background:#191c16; padding:2cqw;
-    border:1px solid #99794a; border-radius:2cqw; box-shadow:0 4px 12px #000a;
+#wt-ajustes h2 { margin:0; font:bold 20px Bahnschrift,Arial,sans-serif; color:#ffdc98; }
+#area-ficha #wt-portatil #wt-ajustes header button {
+    background:#39382b; color:#ffdfa1; border:1px solid #87724e;
+    border-radius:6px; width:44px; height:44px; font-size:26px; padding:0;
 }
-#wt-portatil .wt-audio { padding:0 0 1cqw; }
-#wt-portatil #sp-walkie { padding:1cqw; }
+#wt-portatil #wt-ajustes input { height:34px; width:100%; min-width:0; accent-color:#e4b464; }
+#wt-portatil #wt-ajustes .wt-audio { flex-direction:row-reverse; }
+#wt-portatil #wt-ajustes .wt-ajustes { gap:10px; }
+#wt-portatil #wt-ajustes #sp-walkie { margin-top:6px; }
+#wt-portatil #wt-ajustes :is(.wt-mudo,#sp-mudo) { min-height:44px; }

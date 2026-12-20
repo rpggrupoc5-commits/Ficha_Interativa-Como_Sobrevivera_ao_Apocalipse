@@ -1,3 +1,4 @@
+import { instalarOnda, observarMidia } from './onda-portatil.js';
 import { acompanharDesempenho, escolherDesempenho, modoLeve } from './desempenho.js';
 
 // Isolado da Central, da trilha e das rolagens.
@@ -12,6 +13,15 @@ export function instalarWalkie(raiz, alerta) {
     const clique = new Audio('clique-metal.wav');
     const mensagem = new Audio('clique.mp3');
     const efeitos = criarEfeitos();
+    const painel = obter('.wt-painel');
+    painel.querySelector('header button').onclick = () => painel.close();
+    painel.addEventListener('click', e => {
+        if (e.target !== painel) return;
+        const r = painel.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) painel.close();
+    });
+    observarMidia(alerta);
+    observarMidia(mensagem);
     const reduzido = matchMedia('(prefers-reduced-motion: reduce)');
     const aparelhoSimples = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 || navigator.connection?.saveData;
     const preferencias = 'walkie-portatil-v1';
@@ -33,7 +43,7 @@ export function instalarWalkie(raiz, alerta) {
         clique.muted = silencio;
         obter('.wt-audio output').textContent = volume.value + '%';
         obter('.wt-som output').textContent = semAlerta ? 'MUDO' : 'LIG';
-        efeitos.volume(silencio ? 0 : nivel, visivel && !document.hidden && ativa(chave('chiado')));
+        efeitos.volume(silencio ? 0 : nivel);
     }
     function salvar() {
         sincronizar();
@@ -77,16 +87,18 @@ export function instalarWalkie(raiz, alerta) {
         if (!botao || botao === knob) return;
         const ligar = !ativa(botao);
         const nome = botao.dataset.wt;
+        if (nome === 'ajustes') {
+            painel.showModal();
+            tocar(clique);
+            return;
+        }
         if (botao === mudo || nome) indicar(botao, ligar);
         if (nome === 'luz') ajustar(ligar ? memoria : 0, false);
         if (nome === 'brilho') {
             raiz.classList.toggle('wt-escuro', !ligar);
             obter('.wt-nivel').setAttribute('aria-label', ligar ? 'Brilho ligado' : 'Brilho desligado');
         }
-        if (nome === 'chiado' && ligar && !efeitos.preparar()) {
-            indicar(botao, false);
-            botao.title = 'Chiado indisponível neste navegador';
-        }
+
         if (nome || botao === mudo) salvar();
         tocar(clique);
     });
@@ -190,7 +202,9 @@ export function instalarWalkie(raiz, alerta) {
     }
     new MutationObserver(atualizarTela).observe(obter('.wt-textos'),{childList:true,subtree:true,characterData:true});
     atualizarTela();
+    const onda = instalarOnda(obter('.wt-onda'), () => leve || reduzido.matches);
     function exibir() {
+        onda(visivel && !document.hidden);
         sincronizar();
         raiz.classList.toggle('wt-visivel', visivel && !document.hidden);
     }
@@ -202,9 +216,8 @@ export function instalarWalkie(raiz, alerta) {
     return { mensagem:() => tocar(mensagem) };
 }
 
-// O ruído só existe com a chave acionada e o portátil na tela.
 function criarEfeitos() {
-    let ctx, ganho, ruido, fonte, ultimo=-1, nivel=0;
+    let ctx, ganho, ultimo=-1, nivel=0;
     function preparar() {
         try {
             if (!ctx) {
@@ -217,28 +230,9 @@ function criarEfeitos() {
             return true;
         } catch { return false; }
     }
-    function volume(valor, chiado) {
+    function volume(valor) {
         nivel = valor;
         if (ganho) ganho.gain.value = nivel;
-        if (!chiado || !nivel) {
-            fonte?.stop();
-            fonte = null;
-            return;
-        }
-        if (fonte || !preparar()) return;
-        if (!ruido) {
-            ruido = ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
-            const dados = ruido.getChannelData(0);
-            for(let i=0;i<dados.length;i++) dados[i]=(Math.random()-.5)*.14;
-        }
-        fonte = ctx.createBufferSource();
-        fonte.loop = true;
-        fonte.buffer = ruido;
-        const filtro=ctx.createBiquadFilter();
-        filtro.type='bandpass';
-        filtro.frequency.value=1550;
-        fonte.connect(filtro).connect(ganho);
-        fonte.start();
     }
     function giro() {
         if (!nivel || !preparar()) return;
@@ -255,5 +249,5 @@ function criarEfeitos() {
         som.start(t);
         som.stop(t+.045);
     }
-    return {preparar,volume,giro};
+    return {volume,giro};
 }

@@ -1,3 +1,4 @@
+import { observarMidia, observarRadio } from './onda-portatil.js';
 import { priorizar } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
@@ -338,6 +339,8 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
     let mudo = false;
 
     priorizar(audio);
+    observarMidia(audio);
+    observarMidia(video);
     const sessaoAudio = acompanharAudio(audio, {
         titulo: () => sinal?.nome || 'Trilha da mesa',
         permitido: () => Boolean(permitir && url && midia === audio && faixa === sinal?.audio &&
@@ -742,6 +745,7 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
     const radio = painel.querySelector('[data-radio-vivo-recepcao]');
     const nomeRadio = radio?.querySelector('[data-radio-vivo-nome]');
     const playerRadio = radio && criarReprodutorRadioAoVivo({
+        aoReproduzir: observarRadio,
         status: radio.querySelector('[data-radio-vivo-status]'),
         liberar: painel.querySelector('.radio-vivo-liberar'),
         entradaVolume: volume,
