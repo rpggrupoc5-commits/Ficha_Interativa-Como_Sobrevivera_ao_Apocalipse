@@ -5,7 +5,40 @@ import { createHash } from 'node:crypto';
 import { sons } from '../ambiente/catalogo.js';
 import { haPrioridade, priorizar } from '../prioridade-audio.js';
 globalThis.window = new EventTarget();
-const { ehAmbiente, GRUPO_AMBIENTE } = await import('../soundpads.js');
+const { ehAmbiente, GRUPO_AMBIENTE, recebimentos, RECIBO } = await import('../soundpads.js');
+const { suavizarLoop } = await import('../mixer-ambiente.js');
+
+test('Pessoas e Vozes contém os 32 sons, incluindo as seis novas vozes', () => {
+    const nomes = sons.filter(s => s.categoria === 'Pessoas e Vozes').map(s => s.nome);
+    assert.equal(nomes.length, 32);
+    for (const nome of ['Risada de criança', 'Soluço', 'Suspiro', 'Engasgo', 'Murmúrio de oração', 'Canto ao longe']) {
+        assert.ok(nomes.includes(nome));
+    }
+});
+
+test('recebimento exige o comando, a ficha e a conta certos e separa a simulação', () => {
+    const comandos = new Map([
+        ['a', { uid: 'j', id: '1', nome: 'TESTE PR181 A' }],
+        ['b', { uid: 'm', id: '2', nome: 'TESTE PR181 B' }]
+    ]);
+    const recibo = (comando, ficha, senderUid, recipientUid = 'MESTRE') => ({
+        grupoId: RECIBO, senderUid, recipientUid, texto: JSON.stringify({ comando, ficha })
+    });
+    const lista = [recibo('antigo', '1', 'j'), recibo('a', '2', 'j'), recibo('a', '1', 'x'),
+        recibo('a', '1', 'MESTRE', 'm'), recibo('b', '2', 'MESTRE', 'm')];
+    assert.deepEqual(recebimentos(comandos, lista), {
+        nomes: ['TESTE PR181 B'], pendentes: ['TESTE PR181 A'], simulacoes: ['TESTE PR181 A']
+    });
+    lista.push(recibo('a', '1', 'j'), recibo('a', '1', 'j'));
+    assert.equal(recebimentos(comandos, lista).nomes.length, 2);
+});
+
+test('a transição do loop termina na amostra anterior ao ponto de retorno nos dois canais', () => {
+    const canais = [1, -1].map(sinal => Float32Array.from({ length: 600 }, (_, i) => sinal * i / 600));
+    const inicio = suavizarLoop({ sampleRate: 1000, length: 600, numberOfChannels: 2, getChannelData: i => canais[i] });
+    assert.equal(inicio, 0.1);
+    for (const canal of canais) assert.equal(canal.at(-1), canal[99]);
+});
 
 test('o registro de origem cobre os arquivos locais e as 25 categorias', () => {
     const registros = JSON.parse(readFileSync(new URL('../ambiente/registro.json', import.meta.url)));

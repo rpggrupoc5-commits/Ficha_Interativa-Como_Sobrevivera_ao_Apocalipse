@@ -1,8 +1,32 @@
-import { sons } from './ambiente/catalogo.js';
-import { criarMixer } from './mixer-ambiente.js';
+import { sons } from './ambiente/catalogo.js?v=2';
+import { criarMixer } from './mixer-ambiente.js?v=2';
 
 export const GRUPO_AMBIENTE = 'ambiente_v1';
 export const ehAmbiente = m => m.senderUid === 'MESTRE' && m.grupoId === GRUPO_AMBIENTE;
+export const RECIBO = 'ambiente_recibo_v1';
+export const registroAmbiente = m => ehAmbiente(m) || m.grupoId === RECIBO;
+
+export function recebimentos(comandos, registros) {
+    const recebidas = new Set(), simuladas = new Set();
+    for (const m of registros) {
+        if (m.grupoId !== RECIBO) continue;
+        let dados;
+        try { dados = JSON.parse(m.texto); } catch { continue; }
+        const ficha = comandos.get(dados?.comando);
+        if (!ficha || dados.ficha !== ficha.id) continue;
+        if (m.senderUid === 'MESTRE') {
+            if (m.recipientUid === ficha.uid) recebidas.add(ficha.id);
+            else simuladas.add(ficha.id);
+        } else if (m.senderUid === ficha.uid && m.recipientUid === 'MESTRE') recebidas.add(ficha.id);
+    }
+    const lista = [...comandos.values()];
+    return {
+        nomes: lista.filter(f => recebidas.has(f.id)).map(f => f.nome),
+        simulacoes: lista.filter(f => simuladas.has(f.id)).map(f => f.nome),
+        pendentes: lista.filter(f => !recebidas.has(f.id)).map(f => f.nome)
+    };
+}
+
 const catalogo = new Map(sons.map(s => [s.id, s]));
 const normalizar = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const obter = id => document.getElementById('sp-' + id);
@@ -19,12 +43,25 @@ function ler(chave, padrao) {
     catch { return padrao; }
 }
 
-export function criarSoundPads(publicar) {
+export function criarSoundPads(publicar, confirmar, recarregar) {
     const grade = obter('grade'), cat = obter('cat'), busca = obter('busca');
     const nome = obter('nome'), salvas = obter('salvas'), previa = obter('previa');
     const alvo = obter('alvo'), fichas = obter('fichas'), enviar = obter('enviar'), parar = obter('parar');
     const volume = obter('volume'), mudo = obter('mudo'), aviso = obter('aviso');
     let destinos = [], chave, cenas = [], ultimo, timer, validade, ocupado = false;
+    const ativar = obter('ativar'), retorno = obter('recibos');
+    let comandos = new Map(), registrosAtuais = [], carregando = false;
+    function recibos(registros) {
+        registrosAtuais = registros.filter(r => r.grupoId === RECIBO);
+        retorno.hidden = !comandos.size;
+        if (retorno.hidden) return;
+        const { nomes, pendentes, simulacoes } = recebimentos(comandos, registrosAtuais);
+        retorno.textContent = [
+            'Receberam ' + nomes.length + ' de ' + comandos.size + (nomes.length ? ' · ' + nomes.join(', ') : ''),
+            simulacoes.length ? 'Simulação do Mestre · ' + simulacoes.join(', ') : '',
+            pendentes.length ? 'Aguardando · ' + pendentes.join(', ') : ''
+        ].filter(Boolean).join('\n');
+    }
     const mix = new Map(), niveis = new Map();
     const status = texto => { obter('estado').textContent = texto; };
     function avisar(texto) {
@@ -33,7 +70,11 @@ export function criarSoundPads(publicar) {
         clearTimeout(timer);
         timer = setTimeout(() => { aviso.hidden = true; }, 4600);
     }
-    const mixer = criarMixer(catalogo, atualizar, texto => chave ? status(texto) : avisar(texto));
+    const mixer = criarMixer(catalogo, atualizar, texto => chave ? status(texto) : avisar(texto), bloqueado => {
+        ativar.hidden = !bloqueado;
+        if (bloqueado) aviso.hidden = true;
+    });
+    ativar.onclick = mixer.liberar;
     document.addEventListener('pointerup', () => { if (ultimo) mixer.liberar(); });
     const preferencias = ler('volume-ambiente-v1', {});
     volume.value = preferencias.volume ?? 65;
@@ -130,7 +171,20 @@ export function criarSoundPads(publicar) {
     for (const categoria of new Set(sons.map(s => s.categoria))) cat.add(new Option(categoria, categoria));
     cat.onchange = () => { busca.value = ''; desenhar(); };
     busca.oninput = desenhar;
-    document.querySelector('[data-trilha-categoria="ambiente"]').addEventListener('click', desenhar);
+    document.querySelector('[data-trilha-categoria="ambiente"]').addEventListener('click', async () => {
+        desenhar();
+        if (carregando) return;
+        carregando = enviar.disabled = true;
+        try { await recarregar(); }
+        catch {
+            destinos = [];
+            fichas.replaceChildren();
+            status('Falha ao atualizar fichas. Abra os SoundPads de novo.');
+        } finally {
+            carregando = false;
+            enviar.disabled = ocupado;
+        }
+    });
     function listar() {
         salvas.replaceChildren(new Option('Cenas salvas', ''), new Option('Nova cena', 'nova'));
         cenas.forEach((c, i) => salvas.add(new Option(c.nome, i)));
@@ -185,10 +239,11 @@ export function criarSoundPads(publicar) {
         ocupado = enviar.disabled = parar.disabled = true;
         status(fim ? 'Encerrando…' : 'Transmitindo…');
         try {
-            await publicar(fim ? [] : lista, cena);
+            comandos = await publicar(fim ? [] : lista, cena);
+            recibos(registrosAtuais);
             status(fim ? 'Ambiente encerrado.' : cena.nome + ' · Enviado para ' + lista.length + (lista.length === 1 ? ' ficha.' : ' fichas.'));
         } catch (erro) { status('Falha no envio. ' + erro.message); }
-        finally { ocupado = enviar.disabled = parar.disabled = false; }
+        finally { ocupado = parar.disabled = false; enviar.disabled = carregando; }
     }
     enviar.onclick = () => transmitir(false);
     parar.onclick = () => transmitir(true);
@@ -201,11 +256,13 @@ export function criarSoundPads(publicar) {
         obter('cena').textContent = 'Sem ambiente';
     }
     return {
+        recibos,
         destinos(lista, uid) {
+            const mudou = chave !== 'cenas-ambiente-v1:' + uid;
             chave = 'cenas-ambiente-v1:' + uid;
             const locais = ler(chave, []);
             cenas = Array.isArray(locais) ? locais.filter(cenaValida) : [];
-            listar();
+            if (mudou) listar();
             destinos = lista.sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
             const marcadas = new Set([...fichas.querySelectorAll(':checked')].map(el => el.value));
             fichas.replaceChildren();
@@ -234,12 +291,15 @@ export function criarSoundPads(publicar) {
                 obter('cena').textContent = cena.nome;
                 avisar('Ambiente · ' + cena.nome);
                 mixer.reproduzir(faixas);
+                confirmar(msg, ficha).catch(() => avisar('Falha ao confirmar o recebimento.'));
                 return;
             }
             if (ultimo) encerrar();
         },
         limpar() {
             encerrar();
+            comandos.clear();
+            recibos([]);
             chave = null;
             destinos = [];
             cenas = [];

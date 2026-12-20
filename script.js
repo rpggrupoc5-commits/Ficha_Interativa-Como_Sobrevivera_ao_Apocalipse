@@ -1,4 +1,4 @@
-import { criarSoundPads, ehAmbiente, GRUPO_AMBIENTE } from './soundpads.js';
+import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=2';
 import { priorizar } from './prioridade-audio.js';
 import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
 import { configurarMunicoes } from './painel-municoes.js';
@@ -512,26 +512,53 @@ let trilhaMestre = null;
 async function publicarAmbiente(fichas, cena) {
     if (!commEhMestre()) throw Error('Apenas o Mestre pode transmitir.');
     const mestre = usuarioAtual;
-    const antigos = await getDocs(query(collection(db, 'comunicacoes'), where('grupoId', '==', GRUPO_AMBIENTE)));
+    const antigos = await getDocs(query(collection(db, 'comunicacoes'), where('grupoId', 'in', [GRUPO_AMBIENTE, RECIBO])));
     if (mestre !== usuarioAtual) throw Error('Sessão alterada.');
     const lote = writeBatch(db);
     const hora = Date.now();
     const alvos = new Set(fichas.map(f => f.id));
     const remover = antigos.docs.filter(d => {
         const mensagem = d.data();
-        if (!ehAmbiente(mensagem)) return false;
+        if (!registroAmbiente(mensagem)) return false;
         if (!alvos.size || hora - mensagem.criadoEmMs > 28800000) return true;
         try { return alvos.has(JSON.parse(mensagem.texto).ficha); }
         catch { return true; }
     });
     if (remover.length + fichas.length > 500) throw Error('Selecione menos fichas.');
     for (const item of remover) lote.delete(item.ref);
-    for (const { uid, id } of fichas) {
-        await commEnviarPara(uid, '', JSON.stringify({ ficha: id, ...cena }), GRUPO_AMBIENTE, lote, hora, null, false);
+    const comandos = new Map();
+    for (const ficha of fichas) {
+        const comando = doc(collection(db, 'comunicacoes')).id;
+        comandos.set(comando, ficha);
+        await commEnviarPara(ficha.uid, '', JSON.stringify({ ficha: ficha.id, ...cena }), GRUPO_AMBIENTE, lote, hora, comando, false);
     }
     await lote.commit();
+    return comandos;
 }
-const ambiente = criarSoundPads(publicarAmbiente);
+
+async function confirmarAmbiente(msg, ficha) {
+    const mestre = commEhMestre();
+    await commEnviarPara(mestre ? usuarioAtual.uid : 'MESTRE', '',
+        JSON.stringify({ ficha, comando: msg.id }), RECIBO, null, Date.now(), null, false);
+}
+
+function destinosAmbiente(docs, mestre) {
+    return docs.map(d => {
+        const { nome, tipo, proprietarioUid } = d.data();
+        const pdm = tipo === 'pdm';
+        const uid = pdm ? mestre.uid : proprietarioUid || d.id;
+        const teste = pdm || uid === mestre.uid;
+        return { id: d.id, uid, nome: (nome || 'Sem nome') + (teste ? (pdm ? ' · Teste (PDM)' : ' · Teste (Mestre)') : '') };
+    });
+}
+
+async function atualizarDestinosAmbiente() {
+    const mestre = usuarioAtual;
+    if (!commEhMestre()) return;
+    const snap = await getDocsFromServer(collection(db, 'fichas'));
+    if (usuarioAtual === mestre) ambiente.destinos(destinosAmbiente(snap.docs, mestre), mestre.uid);
+}
+const ambiente = criarSoundPads(publicarAmbiente, confirmarAmbiente, atualizarDestinosAmbiente);
 let trilhaJogador = null;
 let radioAoVivoMestre = null;
 const commRadioAudio = new Audio('radio_alerta.mp3');
@@ -6929,9 +6956,7 @@ async function commCarregarJogadores() {
     }
     if (fichas.status === 'fulfilled') {
         commFichasPorConta = new Map();
-        ambiente.destinos(fichas.value.docs.map(d => ({
-            id: d.id, nome: d.data().nome || 'Sem nome', uid: d.data().proprietarioUid, tipo: d.data().tipo
-        })).filter(f => f.uid && f.uid !== mestre.uid && f.tipo !== 'pdm'), mestre.uid);
+        ambiente.destinos(destinosAmbiente(fichas.value.docs, mestre), mestre.uid);
         for (const docFicha of fichas.value.docs) {
             const { proprietarioUid: uid, proprietarioNome, nome, tipo } = docFicha.data();
             if (!uid || uid === mestre.uid || tipo === 'pdm') continue;
@@ -7448,7 +7473,8 @@ function iniciarComunicacaoMestre() {
     const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
         const registros = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         estado.textContent = snap.metadata?.fromCache === true ? 'Conectando ao histórico…' : '';
-        const mensagens = registros.filter(mensagem => !ehAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
+        if (!snap.metadata.fromCache) ambiente.recibos(registros);
+        const mensagens = registros.filter(mensagem => !registroAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
         commAtualizarContatos();
         commRenderizarHistoricoMestre();
@@ -7478,7 +7504,7 @@ function iniciarComunicacaoMestre() {
 function iniciarComunicacaoJogador() {
     if (!usuarioAtual || !fichaAtualId) return;
     const simulando = modoAcesso === 'mestre';
-    const uidDaFicha = simulando ? fichaAtualProprietarioUid : usuarioAtual.uid;
+    const uidDaFicha = simulando ? (fichaAtualTipo === 'pdm' ? usuarioAtual.uid : fichaAtualProprietarioUid || usuarioAtual.uid) : usuarioAtual.uid;
     const texto = document.getElementById('comm-jogador-texto');
     const enviar = document.getElementById('comm-jogador-enviar');
     texto.disabled = simulando;
@@ -7508,7 +7534,7 @@ function iniciarComunicacaoJogador() {
     const atualizar = () => {
         if (!falhas.size) estado.textContent = simulando ? avisoSimulacao : '';
         const mensagens = [...new Map([...recebidas, ...enviadas].map(m => [m.id, m])).values()]
-            .filter(mensagem => !ehAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
+            .filter(mensagem => !registroAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
         if (primeiraAtualizacao || mensagens.length !== commMensagens.size || mensagens.some(m => !commMensagens.has(m.id))) {
             primeiraAtualizacao = false;
             if (simulando) {
@@ -7524,8 +7550,8 @@ function iniciarComunicacaoJogador() {
     commUnsubscribers.push(onSnapshot(consultaRecebidas, { includeMetadataChanges: true }, snap => {
         recebidas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         atualizar();
+        if (!snap.metadata.fromCache) ambiente.receber(recebidas, fichaAtualId);
         if (!simulando && snap.metadata?.fromCache !== true) {
-            ambiente.receber(recebidas, fichaAtualId);
             // Playlists e estações usam o áudio do próprio Rádio.
             const sinais = recebidas.filter(m => ehRegistroDaTrilha(m) || ehSinalRadioAoVivo(m));
             const novos = sinais.filter(m => sinaisAnteriores && sinaisAnteriores.get(m.id) !== m.criadoEmMs);

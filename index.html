@@ -2473,7 +2473,7 @@
     <link rel="stylesheet" href="walkie.css?v=desempenho">
     <link rel="stylesheet" href="desempenho.css?v=237">
     <link rel="stylesheet" href="escala.css?v=238">
-    <link rel="stylesheet" href="soundpads.css">
+    <link rel="stylesheet" href="soundpads.css?v=2">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2821,6 +2821,7 @@
                                 <button type="button" id="sp-parar">■ Parar tudo</button>
                             </div>
                             <div id="sp-fichas" hidden></div>
+                            <p id="sp-recibos" role="status" hidden></p>
                             <p role="status" id="sp-estado">A prévia toca só aqui. Use + para montar a cena.</p>
                         </section>
                         <section id="trilha-editor-drives" class="trilha-radio trilha-mestre drive-painel" aria-labelledby="drive-titulo" hidden>
@@ -4236,8 +4237,9 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=soundpads1"
+    <script type="module" src="script.js?v=soundpads2"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
+    <button type="button" id="sp-ativar" hidden>Toque para ativar o som do ambiente</button>
     <div id="sp-aviso" role="status" hidden></div>
 </body>
 </html>
