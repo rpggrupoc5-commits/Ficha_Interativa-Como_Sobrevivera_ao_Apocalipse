@@ -334,9 +334,26 @@
 
 .abrigo-vista { display: grid; gap: 12px; min-width: 0; }
 .abrigo-vista[hidden] { display: none; }
-@media (min-width: 1024px) and (max-width: 1360px) {
-    .abrigo-tabs { gap: 4px; }
-    .abrigo-tabs button { padding-inline: clamp(4px, calc(4vw - 36px), 16px); gap: 6px; }
+@media (min-width: 1024px) {
+    /* Distribui o espaço livre depois de reservar o ícone e o nome completo de cada aba. */
+    .abrigo-tabs {
+        flex-wrap: wrap;
+        gap: clamp(2px, calc(2vw - 18px), 14px);
+        padding-inline: 6px;
+    }
+    .abrigo-tabs button {
+        flex: 1 1 auto;
+        min-width: max-content;
+        padding-inline: 4px;
+        gap: 6px;
+        font-size: clamp(1.0625rem, 1.65vw, 1.25rem);
+        white-space: nowrap;
+    }
+    #area-ficha .abrigo-tabs button > :is(i, svg) {
+        box-sizing: border-box;
+        width: clamp(32px, 3.25vw, 48px);
+        height: clamp(32px, 3.25vw, 48px);
+    }
 }
 @media (min-width: 701px) and (max-width: 1023px) {
     .abrigo-tabs button span { font-size: min(1.05rem, 1.85vw); }
