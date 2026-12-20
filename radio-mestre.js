@@ -1,3 +1,4 @@
+import { priorizar } from './prioridade-audio.js';
 const DURACAO_ALERTA = 30000;
 const INTERVALO_ALERTA = 3000;
 
@@ -7,6 +8,7 @@ export function criarRadioMestre(painel, abrirConversa, {
     audioChat = new Audio('clique.mp3')
 } = {}) {
     const status = painel.querySelector('[data-radio-status]');
+    priorizar(audio);
     const aviso = painel.querySelector('[data-radio-aviso]');
     const lista = painel.querySelector('[data-radio-lista]');
     const atender = painel.querySelector('[data-radio-atender]');

@@ -1,3 +1,4 @@
+import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
@@ -111,6 +112,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         const audivel = reproduzindo && !mudo && volume > 0;
         if (reproduzindoAudivel !== audivel) {
             reproduzindoAudivel = audivel;
+            definirPrioridade(audio, audivel);
             aoReproduzir(audivel, audivel ? audio : null);
         }
         if (avisarVolume) avisarVolume.hidden = volume <= 1 || amplificando || Boolean(reforco && !reforco.ganho);

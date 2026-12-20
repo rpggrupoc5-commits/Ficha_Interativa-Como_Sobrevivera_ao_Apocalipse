@@ -1,9 +1,12 @@
+import { priorizar } from './prioridade-audio.js';
 // O mesmo pedido pode chegar várias vezes pelo listener da mesa.
 const pendencias = new Map();
 const abas = [...document.querySelectorAll('[data-abrigo-tab]')];
 const toque = new Audio('mensagens_para_testes.mp3?v=3');
 
 export const somTeste = new Audio(toque.getAttribute('src'));
+priorizar(toque);
+priorizar(somTeste);
 const nivel = document.getElementById('nivel-pedidos');
 const mudo = document.getElementById('silenciar-pedidos');
 const preferencia = 'alertas-ficha-v1';
