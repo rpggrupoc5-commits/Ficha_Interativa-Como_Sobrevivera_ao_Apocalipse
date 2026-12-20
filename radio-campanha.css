@@ -27,7 +27,7 @@
     box-shadow:0 0 0 2px #23221d,0 2px 2px #000;
 }
 #gm-radio-mestre .gm-radio-unidades {
-    display:grid; grid-template-columns:86px 176px minmax(0,1fr) 148px 86px;
+    display:grid; grid-template-columns:86px 11rem minmax(0,1fr) 148px 86px;
     gap:12px; align-items:stretch;
 }
 #gm-radio-mestre :is(.gm-radio-instrumentos,.gm-radio-coluna,.gm-radio-controles,.rc-lateral) {
@@ -37,7 +37,7 @@
 }
 #gm-radio-mestre .gm-radio-instrumentos { display:grid; gap:14px; justify-items:center; align-content:center; padding:15px 6px 12px; }
 #gm-radio-mestre .gm-radio-sinal {
-    width:118px; border:6px solid #8a7f65; border-top-color:#c2b390; border-bottom-color:#55452b;
+    width:7.375rem; border:6px solid #8a7f65; border-top-color:#c2b390; border-bottom-color:#55452b;
     box-shadow:0 0 0 3px #171910,0 6px 6px #10100ce6,inset 0 0 0 3px #0a150b,inset 0 0 18px #020700;
 }
 #gm-radio-mestre .gm-radio-coluna { padding:16px 6px; align-content:space-evenly; justify-content:stretch; gap:12px; }
@@ -93,7 +93,7 @@
 #gm-radio-mestre[data-brilho="nao"] .gm-radio-sinal { filter:brightness(.6); }
 
 .rc-luminaria { display:grid; grid-template-columns:auto auto; justify-items:center; align-items:center; gap:6px 13px; }
-.rc-nivel { grid-column:1/-1; font:bold 12px monospace; letter-spacing:1px; color:var(--rc-ouro); text-shadow:0 1px #000; }
+.rc-nivel { grid-column:1/-1; font:bold 1rem/1.25 monospace; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--rc-ouro); text-shadow:0 1px #000; }
 #gm-radio-mestre:not([data-nao-lidas]) .gm-radio-luz {
     border-color:#b69b70 #706146 #524a36;
     background:radial-gradient(at 35% 26%,#ffffe7,#ffce55 26%,#ec670c 52%,#742700 78%);
@@ -103,16 +103,29 @@
 }
 #gm-radio-mestre[data-luz=nao]:not([data-nao-lidas]) .gm-radio-luz { box-shadow:0 0 0 3px #171610; }
 .rc-regulador {
-    width:78px; height:78px; display:grid; place-items:center; perspective:300px;
+    position:relative; width:5rem; height:5rem; display:grid; place-items:center; perspective:300px;
     touch-action:none; user-select:none; cursor:grab;
-    border-radius:50%; background:radial-gradient(circle,#11120d 58%,transparent 59%),
-        repeating-conic-gradient(from -136deg,#d2c194 0 2deg,transparent 2deg 15deg);
+    border-radius:50%; background:radial-gradient(circle,#11120d 55%,transparent 57%);
+}
+.rc-marcas {
+    position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+    stroke:#e3cc99; stroke-width:6; fill:none;
 }
 .rc-regulador:focus-visible { outline:2px solid var(--rc-ouro); }
 .rc-regulador:active { cursor:grabbing; }
 .rc-rotor {
     position:relative; width:50px; height:50px; transform-style:preserve-3d;
-    transform:rotateX(21deg) rotateZ(var(--rc-angulo)); transition:transform .12s ease-out;
+    transform:rotateX(12deg) rotateZ(var(--rc-angulo)); transition:transform .12s ease-out;
+}
+/* A tampa e as 32 faces do eixo de 50px crescem como uma peça. */
+@media (min-width:2000px) {
+    .rc-rotor { scale:1.125; }
+}
+@media (min-width:2500px) {
+    .rc-rotor { scale:1.25; }
+}
+@media (min-width:3400px) {
+    .rc-rotor { scale:1.5; }
 }
 .rc-regulador:active .rc-rotor { transition-duration:45ms; }
 .rc-rotor i { position:absolute; top:19px; left:22px; width:6px; height:12px; background:linear-gradient(90deg,#100f0c,#635a4a,#23211d); }
@@ -176,6 +189,7 @@
 }
 @container (max-width:265px) {
     .rc-luminaria { column-gap:2px; }
+    .rc-nivel { font-size:.875rem; }
     #gm-radio-mestre .gm-radio-sinal { width:21cqw; }
     #gm-radio-mestre .rc-placa i { display:none; }
     #gm-radio-mestre .rc-lateral { gap:2px; padding:2px; }
