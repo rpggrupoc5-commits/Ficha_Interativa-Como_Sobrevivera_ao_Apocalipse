@@ -1184,7 +1184,7 @@
             width: min(1120px, 100%); height: min(550px, 100%);
             max-height: calc(100svh - 32px);
             display: grid; grid-template-columns: minmax(0, 1fr);
-            grid-template-rows: 52px minmax(0, 2fr) minmax(0, 1fr);
+            grid-template-rows: minmax(52px, auto) minmax(0, 2fr) minmax(0, 1fr);
             gap: clamp(8px, 2vh, 16px); padding: clamp(12px, 2.6vh, 22px); box-sizing: border-box;
             border: 2px solid #9a7444; border-radius: 16px;
             background: radial-gradient(ellipse at center, #303b2b 0%, #111811 65%, #080b08 100%);
@@ -1196,12 +1196,8 @@
             min-height: 0; padding-inline: 50px;
         }
         #rolagem-titulo {
-            margin: 0; min-width: 0; line-height: 1.15;
+            margin: 0; min-width: 0; line-height: 1.35; overflow-wrap: anywhere;
             font-size: clamp(1.15rem, 2.4vw, 1.8rem);
-        }
-        #rolagem-titulo span {
-            display: inline-block; max-width: 50%; overflow: hidden; text-overflow: ellipsis;
-            vertical-align: bottom; white-space: nowrap;
         }
         #rolagem-fechar {
             position: absolute; right: 0; width: 44px; height: 44px; padding: 0;
@@ -1347,8 +1343,8 @@
             .dado-percentil-total { font-size: 14px; }
         }
         @media (max-width: 819px) {
-            .rolagem-palco { grid-template-rows: 52px minmax(0, 1.6fr) minmax(0, 1fr); }
-            .rolagem-com-teste { grid-template-rows: 52px minmax(0, .75fr) minmax(0, 1fr); }
+            .rolagem-palco { grid-template-rows: minmax(52px, auto) minmax(0, 1.6fr) minmax(0, 1fr); }
+            .rolagem-com-teste { grid-template-rows: minmax(52px, auto) minmax(0, .75fr) minmax(0, 1fr); }
             #rolagem-titulo span { display: block; max-width: 100%; }
             .rolagem-resumo { gap: 8px; }
             #rolagem-resultado-animacao:has(.rolagem-detalhes-defesa) :is(.rolagem-teste-tipo, .rolagem-teste-regra, .rolagem-detalhes-defesa) {
@@ -1359,14 +1355,14 @@
         @media (min-width: 820px), (min-width: 540px) and (max-height: 470px) {
             .rolagem-palco.rolagem-com-teste {
                 grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-                grid-template-rows: 52px minmax(0, 1fr);
+                grid-template-rows: minmax(52px, auto) minmax(0, 1fr);
             }
             .rolagem-com-teste .rolagem-resumo { text-align: start; align-items: flex-start; padding-inline: 8px; }
         }
         @media (min-width: 540px) and (max-height: 470px) {
             .rolagem-palco {
                 grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-                grid-template-rows: 52px minmax(0, 1fr);
+                grid-template-rows: minmax(52px, auto) minmax(0, 1fr);
             }
             .rolagem-dados-animacao { padding: 6px; }
             .rolagem-status-animacao { font-size: 1.35rem; padding: 6px 14px; }
@@ -2308,7 +2304,7 @@
         .radio-vivo-favoritos > summary::after { content: ''; width: .45rem; height: .45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
         .radio-vivo-favoritos[open] > summary::after { transform: translateY(2px) rotate(225deg); }
         .radio-vivo-favoritos > .radio-vivo-estacoes { margin-top: .4rem; max-height: 15rem; }
-        .radio-vivo-linha-estacao { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: .35rem; }
+        .radio-vivo-linha-estacao { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; align-items: center; gap: .35rem; }
         #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; color: #e1d9bd; font-size: 1.9rem; line-height: 1; }
         #dashboard-mestre .gm-dashboard-shell #gm-painel-radio-ao-vivo button.radio-vivo-estrela[aria-pressed="true"] { color: #ffd65c !important; text-shadow: 0 0 .45rem #ffc83d !important; }
         .radio-vivo-estrela:focus-visible { outline: 2px solid #ffd65c; outline-offset: -2px; }
@@ -2316,7 +2312,7 @@
     <link rel="stylesheet" href="ataque-arsenal.css?v=dado-percentual-maior">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
     <link rel="stylesheet" href="central-mestre.css?v=desempenho">
-    <link rel="stylesheet" href="radio-ao-vivo.css?v=voltar-vermelho-central">
+    <link rel="stylesheet" href="radio-ao-vivo.css?v=237">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
         #modal-item .item-editor-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -2469,13 +2465,13 @@
     <link rel="stylesheet" href="ficha-abrigo.css?v=barra-232">
     <link rel="stylesheet" href="combate-ficha.css?v=2">
     <link rel="stylesheet" href="acoes-avisos.css?v=estacao">
-    <link rel="stylesheet" href="estacao.css">
+    <link rel="stylesheet" href="estacao.css?v=237">
     <link rel="stylesheet" href="municoes.css">
     <link rel="stylesheet" href="central-compacta.css?v=aparencia-228">
     <link rel="stylesheet" href="radio-campanha.css?v=ajustes-233">
     <link rel="stylesheet" href="fichas-mestre.css?v=cores-234">
     <link rel="stylesheet" href="walkie.css?v=desempenho">
-    <link rel="stylesheet" href="desempenho.css?v=1">
+    <link rel="stylesheet" href="desempenho.css?v=237">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -4205,7 +4201,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=desempenho"
+    <script type="module" src="script.js?v=ajustes-237"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>

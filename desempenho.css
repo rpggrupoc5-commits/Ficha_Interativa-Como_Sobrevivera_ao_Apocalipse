@@ -79,20 +79,11 @@ html[data-desempenho="leve"] :is(.gm-radio-onda, .pv-status-linha use, .gm-pv-st
     filter: none;
 }
 html[data-desempenho="leve"] .dado-animado { transform-style: flat; }
-html[data-desempenho="leve"] .rolagem-dados-animacao:not(.rolagem-aguardando-confirmacao) .dado-tipo {
-    top: 78%;
-    border-radius: 4px;
-    padding: 3px 6px;
-    color: #fff2cc;
-    background: #10170f;
-    font-size: max(12px, .36em);
-}
-@media (prefers-reduced-motion: no-preference) {
-    html[data-desempenho="leve"] .dado-animado:nth-child(-n+12) {
-        animation: dado-leve .26s ease-out !important;
-    }
-    @keyframes dado-leve {
-        from { opacity: .4; transform: translateY(-14px) rotate(-15deg); }
-        68% { transform: translateY(2px) rotate(3deg); }
-    }
+.dado-animado:has(canvas) { margin-bottom: 22px; animation: none; filter: none; }
+.dado-animado:has(canvas)::before, .dado-animado:has(canvas) .dado-valor { display: none; }
+.dado-animado canvas { display: block; width: 100%; height: 100%; }
+.rolagem-aguardando-confirmacao .dado-animado canvas { visibility: hidden; }
+.rolagem-dados-animacao:not(.rolagem-aguardando-confirmacao) .dado-animado:has(canvas) .dado-tipo {
+    top: 100%; white-space: nowrap; border-radius: 4px; padding: 3px 6px;
+    color: #fff2cc; background: #10170f; font-size: max(12px, .38em);
 }

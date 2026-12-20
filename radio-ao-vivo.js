@@ -1,4 +1,5 @@
-import { acompanharAudio } from './sessao-radio.js?v=2';
+import { confirmar } from './confirmar.js';
+import { acompanharAudio } from './sessao-radio.js?v=237';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
@@ -218,13 +219,14 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         ajustarReforco();
     }
 
-    liberar.onclick = () => {
+    function retomarEscuta() {
         if (!estacao) return;
         if (!bloqueado && (audio.error || audio.ended)) audio.load();
         reforcoFalhou = false;
         void tocar();
         ajustarReforco();
-    };
+    }
+    liberar.onclick = retomarEscuta;
     audio.addEventListener('playing', () => {
         if (!estacao) return;
         if (audio.paused) return;
@@ -259,6 +261,11 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
 
     return {
         atualizar,
+        alternarEscuta() {
+            if (audio.paused || audio.error) retomarEscuta();
+            else sessao.pausar();
+        },
+        ouvindo: () => !audio.paused && !audio.ended && !audio.error,
         ouvirComInteracao() {
             if (!bloqueado) return;
             reforcoFalhou = false;
@@ -396,6 +403,15 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         if (ativa) destinos.push(transmissao.size === 1 ? '1 jogador' : transmissao.size + ' jogadores');
         quantidade.textContent = destinos.join(' e ');
         selecionadaNome.textContent = estacao?.nome || 'Escolha uma estação na lista';
+        for (const controle of painel.querySelectorAll('.radio-vivo-play')) atualizarPlay(controle);
+    }
+
+    function atualizarPlay(controle) {
+        const ouvindo = controle.dataset.estacaoId === estacaoLocal?.id && player.ouvindo();
+        controle.disabled = ocupado;
+        controle.setAttribute('aria-pressed', String(ouvindo));
+        controle.title = (ouvindo ? 'Pausar ' : 'Ouvir ') + controle.dataset.nome + ' só neste aparelho';
+        controle.setAttribute('aria-label', controle.title);
     }
 
     function renderizarEstacoes(destino = lista) {
@@ -441,7 +457,23 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
                 }
                 atualizarControles();
             };
-            linha.append(botao, estrela);
+            const play = document.createElement('button');
+            play.type = 'button';
+            play.className = 'radio-vivo-play';
+            play.dataset.estacaoId = item.id;
+            play.dataset.nome = item.nome;
+            atualizarPlay(play);
+            play.onclick = () => {
+                botao.click();
+                // O atalho controla apenas o monitor. Só Transmitir altera o Walk Talk.
+                if (estacaoLocal?.url === item.url) player.alternarEscuta();
+                else {
+                    guardarEscutaLocal(item);
+                    ouvirLocalmente(item);
+                }
+                atualizarControles();
+            };
+            linha.append(botao, play, estrela);
             destino.append(linha);
         }
     }
@@ -469,6 +501,10 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
 
     async function alternarFavorito(item) {
         const marcar = !favoritos.has(item.id);
+        if (!marcar) {
+            const aceitou = await confirmar('Remover “' + item.nome + '” dos favoritos?');
+            if (!aceitou || !favoritos.has(item.id)) return;
+        }
         const existente = favoritosPendentes.get(item.id);
         const pendente = existente || { item, marcar };
         pendente.marcar = marcar;

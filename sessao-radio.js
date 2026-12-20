@@ -100,7 +100,7 @@ export function acompanharAudio(audio, { titulo, permitido, aoBloquear, fundo })
         if (principal === canal && sessao) sessao.playbackState = 'paused';
     });
     audio.addEventListener('ended', liberar);
-    return { liberar, pausado: () => pausado, tocar: canal.tocar };
+    return { liberar, pausado: () => pausado, tocar: canal.tocar, pausar: canal.pausar };
 }
 
 function visibilidade() {
