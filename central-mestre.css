@@ -100,23 +100,22 @@
     inset: 28% 8%;
     overflow: hidden;
     mask-image: linear-gradient(90deg, transparent, #000 16% 86%, transparent);
-    filter: drop-shadow(0 0 3px #98ff59);
+    filter: drop-shadow(0 0 2px #98ff59);
 }
 .gm-radio-traco {
     position: absolute;
     inset: 0 auto 0 0;
+    /* Dois ciclos contínuos para a translação de meia largura. */
     width: 200%;
+    max-width: none;
+    height: 100%;
+    fill: none;
+    stroke: #c4ff8a;
+    stroke-width: 2.3;
+    stroke-linejoin: round;
     animation: gm-radio-traco 3.3s linear infinite;
 }
-.gm-radio-traco::before, .gm-radio-traco::after {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 50%;
-    background: #c4ff8a;
-    clip-path: polygon(0 48%, 13% 48%, 19% 38%, 25% 56%, 33% 24%, 41% 71%, 48% 6%, 56% 82%, 64% 26%, 71% 61%, 79% 42%, 85% 48%, 100% 48%, 100% 53%, 85% 53%, 79% 47%, 71% 68%, 65% 34%, 56% 93%, 49% 18%, 42% 80%, 33% 33%, 25% 63%, 18% 46%, 13% 53%, 0 53%);
-}
-.gm-radio-traco::after { left: 50%; }
+.gm-radio-traco path { vector-effect: non-scaling-stroke; }
 .gm-radio-luz {
     display: block;
     inline-size: clamp(19px, 3vw, 34px);

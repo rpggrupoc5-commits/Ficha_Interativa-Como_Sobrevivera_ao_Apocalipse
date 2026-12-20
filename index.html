@@ -2311,7 +2311,7 @@
     </style>
     <link rel="stylesheet" href="ataque-arsenal.css?v=dado-percentual-maior">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
-    <link rel="stylesheet" href="central-mestre.css?v=desempenho">
+    <link rel="stylesheet" href="central-mestre.css?v=239">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=237">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
@@ -2468,7 +2468,7 @@
     <link rel="stylesheet" href="estacao.css?v=237">
     <link rel="stylesheet" href="municoes.css">
     <link rel="stylesheet" href="central-compacta.css?v=aparencia-228">
-    <link rel="stylesheet" href="radio-campanha.css?v=ajustes-233">
+    <link rel="stylesheet" href="radio-campanha.css?v=239">
     <link rel="stylesheet" href="fichas-mestre.css?v=cores-234">
     <link rel="stylesheet" href="walkie.css?v=desempenho">
     <link rel="stylesheet" href="desempenho.css?v=237">
@@ -2587,10 +2587,15 @@
                             <button class="rc-chave" type="button" data-rc="luz" aria-pressed="true" aria-label="Luz"><span class="rc-plunger"><i></i><b>Luz</b><small>LIG.</small></span></button>
                         </div>
                         <div class="gm-radio-instrumentos">
-                            <div class="gm-radio-sinal" aria-hidden="true"><span class="gm-radio-onda"><span class="gm-radio-traco"></span></span></div>
+                            <div class="gm-radio-sinal" aria-hidden="true"><span class="gm-radio-onda"><svg class="gm-radio-traco" viewBox="0 0 200 50" preserveAspectRatio="none" focusable="false">
+                                <path d="M0 25 H13 L19 21 25 30 33 14 41 38 49 6 56 44 65 15 71 32 79 22 85 25 H113 L119 21 125 30 133 14 141 38 149 6 156 44 165 15 171 32 179 22 185 25 H200"/>
+                            </svg></span></div>
                             <div class="rc-luminaria">
                                 <span class="gm-radio-luz" aria-hidden="true"></span>
                                 <div class="rc-regulador" role="slider" tabindex="0" aria-label="Intensidade da luz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" title="Intensidade da luz · Toque, arraste ou use as setas">
+                                    <svg class="rc-marcas" viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+                                        <circle cx="40" cy="40" r="36" pathLength="24" stroke-dasharray=".16 .84"/>
+                                    </svg>
                                     <span class="rc-rotor" aria-hidden="true"><span class="rc-tampa"></span></span>
                                 </div>
                                 <span class="rc-nivel">LUZ <output>65%</output></span>
