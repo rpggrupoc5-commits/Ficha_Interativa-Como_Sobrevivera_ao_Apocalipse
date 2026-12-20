@@ -91,10 +91,8 @@ html:has(#dashboard-mestre:not(.hidden) #gm-estacao:not([hidden])) {scroll-paddi
     #gm-painel-iniciativa #gm-combate-passos {display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.88rem}
 }
 @media(prefers-reduced-motion:no-preference) {
-    #dashboard-mestre .gm-lever-slot {perspective:180px;transform-style:preserve-3d}
-    #dashboard-mestre .gm-dock-lever .gm-lever-knob {rotate:x 28deg;translate:0 0 6px;transform-style:preserve-3d;transition:rotate .28s,transform .3s,translate .3s}
-    #dashboard-mestre .gm-lever-knob::after {content:"";position:absolute;inset:1px;border-radius:50%;background:inherit;transform:translateZ(-4px);filter:brightness(.58)}
-    #dashboard-mestre .gm-dock-lever.is-active .gm-lever-knob {rotate:x -30deg;translate:0 0 11px}
+    /* Isole o punho do eixo para que as superfícies não se cruzem. */
+    #dashboard-mestre .gm-dock-lever .gm-lever-knob { transform-origin:center; transition:transform .28s; }
     #dashboard-mestre :is(button,.gm-dock-lever):active:enabled,button[data-sentido]:active:enabled {transform:perspective(260px) translateZ(-5px) rotateX(-6deg);translate:0 2px}
     #dashboard-mestre .sintonizando .visor-vez {animation:acender-visor .42s ease-out}
     @keyframes acender-visor {from{filter:brightness(1.65)}to{filter:brightness(1)}}
@@ -117,20 +115,15 @@ html.simples #dashboard-mestre .visor-vez {animation:none}
 }
 .abrigo-tabs button[data-abrigo-tab="radio"][data-novidade] .abrigo-aviso {visibility:hidden}
 #dashboard-mestre .gm-radio:not(.em-tela) :is(.gm-radio-onda,.gm-radio-traco,.gm-radio-luz) {animation-play-state:paused}
-@media(prefers-reduced-motion:no-preference) {
-    html:not(.simples) #dashboard-mestre .gm-lever-slot {position:relative;overflow:visible}
-    html:not(.simples) .eixo-alavanca {
-        position:absolute;top:50%;left:50%;transform:rotateX(48deg);transform-style:preserve-3d;
-        transition:transform .3s cubic-bezier(.2,.86,.26,1.12);pointer-events:none;
-    }
-    html:not(.simples) .is-active .eixo-alavanca {transform:rotateX(-48deg)}
-    .eixo-alavanca i {position:absolute;left:-3px;top:-8px;width:6px;height:16px;
-        background:linear-gradient(90deg,#594431,#f1d8aa,#735936);transform:translateZ(8px) rotateZ(var(--face,0deg)) translateY(-3px) rotateX(90deg)}
-    .eixo-alavanca i:nth-child(2){--face:90deg}
-    .eixo-alavanca i:nth-child(3){--face:180deg}
-    .eixo-alavanca i:nth-child(4){--face:270deg}
-    #dashboard-mestre .gm-lever-knob {position:relative}
+#dashboard-mestre .gm-dock-lever .gm-lever-slot {
+    flex:none; overflow:visible; justify-content:center; isolation:isolate;
 }
+#dashboard-mestre .gm-lever-slot::before {
+    content:""; position:absolute; inset:10px auto 10px 50%; width:6px; margin-left:-3px;
+    background:linear-gradient(90deg,#62482f,#edcd92 48%,#745432); border-radius:4px;
+    box-shadow:0 1px 3px #000;
+}
+#dashboard-mestre .gm-lever-knob { position:relative; z-index:1; }
 @media(max-height:490px) {
     #dashboard-mestre #gm-estacao {grid-template-columns:1.4fr 1fr;padding:5px 8px}
     #dashboard-mestre #gm-chamada {display:none}

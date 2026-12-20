@@ -1,6 +1,6 @@
 import { confirmar } from './confirmar.js';
-import { acompanharAudio } from './sessao-radio.js?v=2';
-import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=desempenho';
+import { acompanharAudio } from './sessao-radio.js?v=237';
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=237';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 

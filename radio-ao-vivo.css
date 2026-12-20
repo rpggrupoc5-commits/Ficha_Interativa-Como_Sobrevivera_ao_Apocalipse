@@ -188,3 +188,21 @@
     .radio-vivo-busca { grid-template-columns: minmax(0, 1fr) minmax(120px, .85fr); }
     .radio-vivo-busca button { grid-column: 1 / -1; }
 }
+
+#dashboard-mestre #gm-painel-radio-ao-vivo button.radio-vivo-play {
+    display:grid; place-items:center; width:44px; height:44px; padding:0;
+    color:#f5ffe8; background:linear-gradient(#476a37,#203e23) !important;
+    border:1px solid #99bb71 !important; border-radius:50%;
+}
+.radio-vivo-play::before {
+    content:""; margin-left:3px; border:9px solid transparent;
+    border-right:0; border-left:14px solid currentColor;
+}
+#dashboard-mestre #gm-painel-radio-ao-vivo button.radio-vivo-play[aria-pressed=true] {
+    background:linear-gradient(#387932,#16441c) !important;
+    box-shadow:inset 0 2px 5px #102310,0 0 6px #a8ef6a60;
+}
+.radio-vivo-play[aria-pressed=true]::before {
+    margin:0; width:14px; height:17px; border:0; border-inline:5px solid currentColor;
+}
+.radio-vivo-play:focus-visible { outline:2px solid #ffdb83; outline-offset:1px; }

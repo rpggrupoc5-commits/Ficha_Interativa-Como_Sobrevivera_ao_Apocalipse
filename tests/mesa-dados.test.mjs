@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from '../vendor/three.module.min.js';
-import { montarDados3D, planejarFaceEmRepouso } from '../dados-3d.js';
+import { dadoEmRepouso, montarDados3D, planejarFaceEmRepouso } from '../dados-3d.js';
 import { jogarDadosNaMesa } from '../mesa-dados-3d.js';
 
 function ambiente(t, reduzirMovimento = false) {
@@ -62,6 +62,11 @@ test('todas as faces pousam com o valor sorteado, incluindo 00 e 0 do D100', t =
     for (const dado of modelos.objetos) {
         const marca = dado.marcasEmRepouso.find(m => m.destaque);
         const numero = dado.elemento.dataset.valor;
+        const leve = dadoEmRepouso(THREE, dado.elemento);
+        assert.deepEqual(leve.marcasEmRepouso, dado.marcasEmRepouso);
+        assert.deepEqual(leve.faces, dado.faces);
+        assert.equal(leve.tema, dado.tema);
+        assert.deepEqual(leve.grupo.quaternion.toArray(), dado.fim.toArray());
         assert.equal(marca.rotulo, String(numero).padStart(dado.lados === 100 ? 2 : 1, '0'));
         for (let i = 0; i < 12; i++) {
             const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(i * 0.9, -i * 0.42, i * 0.55));

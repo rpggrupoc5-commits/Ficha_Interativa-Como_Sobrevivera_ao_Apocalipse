@@ -59,13 +59,13 @@ import { acompanharDesempenho, escolherDesempenho, identificarDesempenho, modoLe
 import { instalarRadioCampanha } from './radio-campanha.js?v=1';
 import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=desempenho';
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=237';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { descreverLoot, imagemParaLoot, posicaoLivreCofre } from './loot-cofre.js?v=descricao-catalogo-v2';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=iluminacao-clara';
 import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
-import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=desempenho';
+import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=237';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -7871,10 +7871,23 @@ function rolagemMostrarDadosVisuais(alvo, rolagem) {
     });
 }
 
+async function desenharRepouso(palco, animacao) {
+    try {
+        const [THREE, { desenharDadosLeves }] = await Promise.all([
+            import('./vendor/three.module.min.js?v=170'),
+            import('./mesa-canvas.js?v=237')
+        ]);
+        if (animacao !== rolagemAnimacaoAtual) return;
+        desenharDadosLeves(THREE, palco.querySelectorAll('.dado-animado:not(:has(canvas))'));
+    } catch (erro) {
+        console.warn('Imagem do dado indisponível. Mantendo o valor em texto.', erro);
+    }
+}
+
 function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('./vendor/three.module.min.js?v=170'),
-        import('./dados-3d.js?v=nitidez-227'),
+        import('./dados-3d.js?v=237'),
         import('./mesa-dados-3d.js?v=nitidez-227')
     ]).catch(erro => {
         rolagemThreePromise = null;
@@ -7975,8 +7988,10 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
         rolagemMostrarResultado(rolagem, palco, resultado);
     }
     overlay.classList.remove('hidden');
-    if (modoLeve()) animacao.impacto();
-    else void rolagemAtivarDados3D(palco, animacao);
+    if (modoLeve()) {
+        animacao.impacto();
+        void desenharRepouso(palco, animacao);
+    } else void rolagemAtivarDados3D(palco, animacao);
     return animacao;
 }
 
@@ -11050,13 +11065,6 @@ new MutationObserver(() => {
 instalarAjuda();
 
 
-// O eixo e o punho giram juntos no espaço da alavanca.
-for (const trilho of document.querySelectorAll('.gm-lever-slot')) {
-    const eixo = document.createElement('span');
-    eixo.className = 'eixo-alavanca';
-    eixo.innerHTML = '<i></i><i></i><i></i><i></i>';
-    trilho.prepend(eixo);
-}
 const alavancasSimples = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 ||
     !CSS.supports('transform-style', 'preserve-3d');
 acompanharDesempenho(leve => {
@@ -11066,6 +11074,7 @@ acompanharDesempenho(leve => {
         rolagemLimparDados3D();
         document.getElementById('rolagem-dados-animacao').classList.remove('rolagem-preparando-3d');
         rolagemAnimacaoAtual.impacto();
+        void desenharRepouso(document.getElementById('rolagem-dados-animacao'), rolagemAnimacaoAtual);
     }
 });
 if ('IntersectionObserver' in window) {

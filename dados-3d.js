@@ -349,6 +349,39 @@ function pontosDeApoio(THREE, geometria) {
 }
 
 let atlasNumeros;
+// O mesmo mapeamento de faces alimenta a mesa animada e a imagem estática.
+function identificarFace(modelo, lados, numero) {
+    const valor = lados === 100 ? numero / 10 : lados === 10 ? numero % 10 : numero;
+    const face = modelo.faces.find(face => face.valor === valor);
+    if (!face) return null;
+    const marca = modelo.marcas.find(marca => marca.valor === valor);
+    const rotuloFinal = lados === 10 && numero === 10 ? '10' : marca.rotulo;
+    return { face, marca, rotuloFinal };
+}
+
+function destacarResultado(modelo, lados, marca, rotuloFinal) {
+    const centro = lados === 4 ? marca.centro.clone().lerp(marca.centroDaFace, 0.42) : marca.centro;
+    const final = { ...marca, centro, rotulo: rotuloFinal, destaque: true };
+    return modelo.marcas.map(outra => outra === marca ? final : outra);
+}
+
+const formasLeves = new Map();
+export function dadoEmRepouso(THREE, elemento) {
+    const lados = Number(elemento.dataset.lados);
+    if (!formasLeves.has(lados)) {
+        const faces = montarFaces(THREE, lados);
+        formasLeves.set(lados, { faces, marcas: marcasDoDado(faces, lados) });
+    }
+    const modelo = formasLeves.get(lados);
+    const { face, marca, rotuloFinal } = identificarFace(modelo, lados, Number(elemento.dataset.valor));
+    const grupo = new THREE.Object3D();
+    grupo.quaternion.copy(orientacaoNaMesa(THREE, face, marca, lados));
+    return {
+        grupo, faces: modelo.faces, tema: TEMAS_DADOS[normalizarTemaDados(elemento.dataset.temaDados)],
+        resultado: { visible: true }, marcasEmRepouso: destacarResultado(modelo, lados, marca, rotuloFinal)
+    };
+}
+
 export function montarDados3D(THREE, elementos, temaId) {
     const { textura, coordenadas } = atlasNumeros ??= criarTexturaDosNumeros(THREE);
     const estilos = new Map();
@@ -403,17 +436,11 @@ export function montarDados3D(THREE, elementos, temaId) {
             });
         }
         const modelo = modelos.get(chave);
-        const numero = Number(elemento.dataset.valor);
-        const valorFace = lados === 100 ? numero / 10 : lados === 10 ? numero % 10 : numero;
-        const face = modelo.faces.find(face => face.valor === valorFace);
-        if (!face) return null;
-
-        const marca = modelo.marcas.find(marca => marca.valor === valorFace);
-        const rotuloFinal = lados === 10 && numero === 10 ? '10' : marca.rotulo;
+        const resultadoFace = identificarFace(modelo, lados, Number(elemento.dataset.valor));
+        if (!resultadoFace) return null;
+        const { face, marca, rotuloFinal } = resultadoFace;
         if (!modelo.resultados.has(rotuloFinal)) {
-            const centro = lados === 4 ? marca.centro.clone().lerp(marca.centroDaFace, 0.42) : marca.centro;
-            const marcaFinal = { ...marca, centro, rotulo: rotuloFinal, destaque: true };
-            const marcasEmRepouso = modelo.marcas.map(outra => outra === marca ? marcaFinal : outra);
+            const marcasEmRepouso = destacarResultado(modelo, lados, marca, rotuloFinal);
             modelo.resultados.set(rotuloFinal, {
                 marcas: marcasEmRepouso,
                 geometria: geometriaDosNumeros(THREE, marcasEmRepouso, coordenadas)

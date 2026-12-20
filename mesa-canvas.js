@@ -1,4 +1,4 @@
-import { dimensoesDaMarca } from './dados-3d.js?v=nitidez-227';
+import { dimensoesDaMarca, dadoEmRepouso } from './dados-3d.js?v=237';
 
 // Usa a mesma câmera ortográfica, orientação e geometria da mesa WebGL.
 // Os sólidos são convexos, então basta desenhar as faces voltadas para a câmera.
@@ -101,7 +101,7 @@ export function criarMesaCanvas(THREE) {
     }
 
     return {
-        canvas,
+        canvas, desenharDado,
         dimensionar(w, h, densidade) {
             canvas.width = Math.round(w * densidade);
             canvas.height = Math.round(h * densidade);
@@ -130,4 +130,30 @@ export function criarMesaCanvas(THREE) {
             canvas.width = canvas.height = 0;
         }
     };
+}
+
+// Uma única pintura em 2D por dado, sem WebGL, física ou ciclo de animação.
+export function desenharDadosLeves(THREE, elementos) {
+    const camara = new THREE.OrthographicCamera();
+    camara.position.set(0, 2, 1);
+    camara.lookAt(0, 0, 0);
+    camara.updateMatrixWorld();
+    const mesa = criarMesaCanvas(THREE);
+    const tamanho = 288;
+    mesa.dimensionar(tamanho, tamanho, 1);
+    const ctx = mesa.canvas.getContext('2d');
+    for (const elemento of elementos) {
+        const dado = dadoEmRepouso(THREE, elemento);
+        const raio = Math.max(...dado.faces.flatMap(face => face.contorno.map(p => p.length())));
+        dado.escala = tamanho * .48 / raio;
+        dado.grupo.scale.setScalar(dado.escala);
+        ctx.clearRect(-tamanho/2, -tamanho/2, tamanho, tamanho);
+        mesa.desenharDado(dado, camara, true);
+        const imagem = document.createElement('canvas');
+        imagem.width = imagem.height = tamanho;
+        imagem.setAttribute('aria-hidden', 'true');
+        imagem.getContext('2d').drawImage(mesa.canvas, 0, 0);
+        elemento.prepend(imagem);
+    }
+    mesa.liberar();
 }
