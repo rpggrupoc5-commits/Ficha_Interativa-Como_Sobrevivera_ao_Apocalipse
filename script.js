@@ -1,3 +1,5 @@
+import { criarSoundPads, ehAmbiente, GRUPO_AMBIENTE } from './soundpads.js';
+import { priorizar } from './prioridade-audio.js';
 import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
 import { configurarMunicoes } from './painel-municoes.js';
 import { confirmar } from './confirmar.js';
@@ -59,7 +61,7 @@ import { acompanharDesempenho, escolherDesempenho, identificarDesempenho, modoLe
 import { instalarRadioCampanha } from './radio-campanha.js?v=1';
 import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=237';
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=soundpads1';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { descreverLoot, imagemParaLoot, posicaoLivreCofre } from './loot-cofre.js?v=descricao-catalogo-v2';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
@@ -506,9 +508,34 @@ let commMensagemAlerta = null;
 const commLidasJogador = new Set();
 let radioMestre = null;
 let trilhaMestre = null;
+
+async function publicarAmbiente(fichas, cena) {
+    if (!commEhMestre()) throw Error('Apenas o Mestre pode transmitir.');
+    const mestre = usuarioAtual;
+    const antigos = await getDocs(query(collection(db, 'comunicacoes'), where('grupoId', '==', GRUPO_AMBIENTE)));
+    if (mestre !== usuarioAtual) throw Error('Sessão alterada.');
+    const lote = writeBatch(db);
+    const hora = Date.now();
+    const alvos = new Set(fichas.map(f => f.id));
+    const remover = antigos.docs.filter(d => {
+        const mensagem = d.data();
+        if (!ehAmbiente(mensagem)) return false;
+        if (!alvos.size || hora - mensagem.criadoEmMs > 28800000) return true;
+        try { return alvos.has(JSON.parse(mensagem.texto).ficha); }
+        catch { return true; }
+    });
+    if (remover.length + fichas.length > 500) throw Error('Selecione menos fichas.');
+    for (const item of remover) lote.delete(item.ref);
+    for (const { uid, id } of fichas) {
+        await commEnviarPara(uid, '', JSON.stringify({ ficha: id, ...cena }), GRUPO_AMBIENTE, lote, hora, null, false);
+    }
+    await lote.commit();
+}
+const ambiente = criarSoundPads(publicarAmbiente);
 let trilhaJogador = null;
 let radioAoVivoMestre = null;
 const commRadioAudio = new Audio('radio_alerta.mp3');
+priorizar(commRadioAudio);
 commRadioAudio.preload = 'auto';
 commRadioAudio.volume = 0.85;
 const COMM_LIMITE_ARQUIVO = 10 * 1024 * 1024;
@@ -1893,6 +1920,7 @@ onAuthStateChanged(auth, async (user) => {
         pararListenerTransferenciasMestre?.();
         pararListenerTransferenciasMestre = null;
         trilhaMestre?.reiniciar();
+        ambiente.limpar();
         radioAoVivoMestre?.reiniciar();
         ultimoArquivoGrandeTrilha = null;
         trilhaJogador?.atualizar(null);
@@ -6901,6 +6929,9 @@ async function commCarregarJogadores() {
     }
     if (fichas.status === 'fulfilled') {
         commFichasPorConta = new Map();
+        ambiente.destinos(fichas.value.docs.map(d => ({
+            id: d.id, nome: d.data().nome || 'Sem nome', uid: d.data().proprietarioUid, tipo: d.data().tipo
+        })).filter(f => f.uid && f.uid !== mestre.uid && f.tipo !== 'pdm'), mestre.uid);
         for (const docFicha of fichas.value.docs) {
             const { proprietarioUid: uid, proprietarioNome, nome, tipo } = docFicha.data();
             if (!uid || uid === mestre.uid || tipo === 'pdm') continue;
@@ -7417,7 +7448,7 @@ function iniciarComunicacaoMestre() {
     const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
         const registros = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         estado.textContent = snap.metadata?.fromCache === true ? 'Conectando ao histórico…' : '';
-        const mensagens = registros.filter(mensagem => !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
+        const mensagens = registros.filter(mensagem => !ehAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
         commAtualizarContatos();
         commRenderizarHistoricoMestre();
@@ -7477,7 +7508,7 @@ function iniciarComunicacaoJogador() {
     const atualizar = () => {
         if (!falhas.size) estado.textContent = simulando ? avisoSimulacao : '';
         const mensagens = [...new Map([...recebidas, ...enviadas].map(m => [m.id, m])).values()]
-            .filter(mensagem => !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
+            .filter(mensagem => !ehAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
         if (primeiraAtualizacao || mensagens.length !== commMensagens.size || mensagens.some(m => !commMensagens.has(m.id))) {
             primeiraAtualizacao = false;
             if (simulando) {
@@ -7494,6 +7525,7 @@ function iniciarComunicacaoJogador() {
         recebidas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         atualizar();
         if (!simulando && snap.metadata?.fromCache !== true) {
+            ambiente.receber(recebidas, fichaAtualId);
             // Playlists e estações usam o áudio do próprio Rádio.
             const sinais = recebidas.filter(m => ehRegistroDaTrilha(m) || ehSinalRadioAoVivo(m));
             const novos = sinais.filter(m => sinaisAnteriores && sinaisAnteriores.get(m.id) !== m.criadoEmMs);

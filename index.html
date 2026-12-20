@@ -2473,6 +2473,7 @@
     <link rel="stylesheet" href="walkie.css?v=desempenho">
     <link rel="stylesheet" href="desempenho.css?v=237">
     <link rel="stylesheet" href="escala.css?v=238">
+    <link rel="stylesheet" href="soundpads.css">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2729,7 +2730,7 @@
                     </details>
                     <div class="gm-overview-grid">
                         <button type="button" class="gm-overview-link" data-gm-open="comunicacao" aria-controls="gm-painel-comunicacao"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span><strong>Comunicação</strong><small>Canal geral e conversas privadas</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-                        <button type="button" class="gm-overview-link" data-gm-open="trilhas" aria-controls="gm-painel-trilhas"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span><strong>Compartilhar mídia</strong><small>Áudios, vídeos, imagens, textos e playlists</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="gm-overview-link" data-gm-open="trilhas" aria-controls="gm-painel-trilhas"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span><strong>Compartilhar mídia</strong><small>Áudios, vídeos, links e SoundPads</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="radio-ao-vivo" aria-controls="gm-painel-radio-ao-vivo"><i class="fa-solid fa-radio" aria-hidden="true"></i><span><strong>Rádio ao vivo</strong><small>Emissoras para ouvir pelo Walk Talk</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="jogadores" aria-controls="gm-painel-jogadores"><i class="fa-solid fa-users" aria-hidden="true"></i><span><strong>Jogadores</strong><small>Fichas, contas e PDMs</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
                         <button type="button" class="gm-overview-link" data-gm-open="pedidos" aria-controls="gm-painel-pedidos"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span><strong>Pedidos <span class="gm-tab-count" data-gm-count hidden></span></strong><small>Acessos e transferências de itens</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
@@ -2788,6 +2789,7 @@
                                     <div><dt>Áudios</dt><dd>Envie músicas do computador ou celular, organize playlists e toque efeitos sonoros avulsos sobre a trilha.</dd></div>
                                     <div><dt>Vídeos</dt><dd>Envie vídeos do aparelho e organize a ordem em que serão exibidos nas fichas.</dd></div>
                                     <div><dt>Links do YouTube</dt><dd>Cole links de vídeos do YouTube, monte playlists e escolha quem vai assistir.</dd></div>
+                                    <div><dt>SoundPads de ambiente</dt><dd>Combine fundos e camadas em repetição com eventos de um toque. Use + para incluir sons de várias categorias, ajuste cada volume e ouça em Prévia só no seu aparelho. Dê um nome e use Salvar cena para guardá-la neste navegador. Escolha Todas as fichas ou marque as desejadas e use Transmitir. Parar tudo encerra o ambiente suavemente em todas as fichas.</dd></div>
                                     <div><dt>Links de Drives</dt><dd>Cole o link público de um arquivo. Use <strong>Compartilhar no Walk Talk</strong> para enviar fotos, textos, PDFs e outros arquivos pelo chat. Use <strong>Reproduzir ao vivo</strong> para transmitir áudio ou vídeo aos jogadores.</dd></div>
                                 </dl>
                             </details>
@@ -2798,7 +2800,29 @@
                             <button type="button" data-trilha-categoria="video" aria-expanded="false"><i class="fa-solid fa-film" aria-hidden="true"></i> Vídeos</button>
                             <button type="button" data-trilha-categoria="youtube" aria-expanded="false"><i class="fa-solid fa-play" aria-hidden="true"></i> Links do YouTube</button>
                             <button type="button" data-trilha-categoria="drives" aria-expanded="false"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Links de Drives</button>
+                            <button type="button" data-trilha-categoria="ambiente" aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> SoundPads de ambiente</button>
                         </nav>
+                        <section id="soundpads" class="trilha-radio trilha-mestre" aria-label="SoundPads de ambiente" hidden>
+                            <div class="sp-linha">
+                                <select id="sp-cat" aria-label="Categoria de ambiente"></select>
+                                <input id="sp-busca" type="search" placeholder="Buscar som" aria-label="Buscar na categoria">
+                                <select id="sp-salvas" aria-label="Cenas salvas"></select>
+                            </div>
+                            <div id="sp-grade"></div>
+                            <div id="sp-mix" aria-label="Sons na cena"></div>
+                            <div class="sp-linha">
+                                <input id="sp-nome" maxlength="60" placeholder="Nome da cena" aria-label="Nome da cena">
+                                <button type="button" id="sp-salvar">Salvar cena</button>
+                                <button type="button" id="sp-previa" aria-pressed="false">▶ Prévia</button>
+                            </div>
+                            <div class="sp-linha">
+                                <select id="sp-alvo" aria-label="Destinatários"><option value="todas">Todas as fichas</option><option value="algumas">Escolher fichas</option></select>
+                                <button type="button" id="sp-enviar">Transmitir</button>
+                                <button type="button" id="sp-parar">■ Parar tudo</button>
+                            </div>
+                            <div id="sp-fichas" hidden></div>
+                            <p role="status" id="sp-estado">A prévia toca só aqui. Use + para montar a cena.</p>
+                        </section>
                         <section id="trilha-editor-drives" class="trilha-radio trilha-mestre drive-painel" aria-labelledby="drive-titulo" hidden>
                             <h3 id="drive-titulo">Links de Drives</h3>
                             <p>Cole o link público de um arquivo para compartilhar no chat do Walk Talk. Para músicas e vídeos, você também pode iniciar uma reprodução ao vivo.</p>
@@ -3584,6 +3608,11 @@
                                             <label>Luz do portátil <output>65%</output><input type="range" class="wt-luz" min="0" max="100" step="5" value="65" aria-label="Intensidade da luz"></label>
                                         </div>
                                     </div>
+                                    <div id="sp-walkie">
+                                        <label>Ambiente <output>65%</output><input id="sp-volume" aria-label="Volume do ambiente" type="range" min="0" max="100" value="65"></label>
+                                        <button type="button" id="sp-mudo" aria-pressed="false">Silenciar</button>
+                                        <span id="sp-cena" role="status">Sem ambiente</span>
+                                    </div>
                                 </div>
                             </section>
                             </div>
@@ -4207,8 +4236,9 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=ajustes-237"
+    <script type="module" src="script.js?v=soundpads1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
+    <div id="sp-aviso" role="status" hidden></div>
 </body>
 </html>
 

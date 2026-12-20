@@ -1,3 +1,4 @@
+import { priorizar } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
 import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=237';
@@ -336,6 +337,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
     let ultimoVolumeAudivel = volume || Number(controleVolume.defaultValue);
     let mudo = false;
 
+    priorizar(audio);
     const sessaoAudio = acompanharAudio(audio, {
         titulo: () => sinal?.nome || 'Trilha da mesa',
         permitido: () => Boolean(permitir && url && midia === audio && faixa === sinal?.audio &&
@@ -1514,6 +1516,7 @@ export function configurarCentralTrilhasMestre(central, opcoes) {
 
     const painelDrives = central.querySelector('#trilha-editor-drives');
     paineis.set('drives', painelDrives);
+    paineis.set('ambiente', central.querySelector('#soundpads'));
     const drives = configurarLinksDrives(painelDrives, {
         compartilhar: opcoes.compartilharArquivo,
         detectarGoogle: opcoes.detectarGoogle,

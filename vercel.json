@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/soundpads-ambiente": false,
       "codex/revisao-osciloscopio": false,
       "codex/nitidez-responsiva": false,
       "codex/ajustes-dados-radio": false,
