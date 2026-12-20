@@ -202,3 +202,23 @@
 #wt-portatil .wt-corpo:has(.wt-lateral:active) .wt-metal { filter:brightness(1.06); }
 #wt-portatil.wt-leve .wt-corpo { transform:none; }
 #wt-portatil.wt-leve .wt-lcd::after { display:none; }
+
+#wt-portatil { position:relative; }
+#wt-portatil .wt-painel {
+    position:absolute; top:80%; left:9%; width:82%; z-index:4;
+}
+#wt-portatil .wt-painel summary {
+    width:36%; margin:auto; text-align:center; cursor:pointer; list-style:none;
+    font:bold max(11px,3.5cqw)/8cqw Bahnschrift,Arial,sans-serif;
+    letter-spacing:.1em; color:#ffe2a4; border:1px solid #956b39;
+    border-radius:1.6cqw; background:linear-gradient(#423627,#1c1914);
+    box-shadow:0 2px 3px #000b;
+}
+#wt-portatil summary::-webkit-details-marker { display:none; }
+#wt-portatil .wt-painel[open] summary { color:white; border-color:#ffc559; }
+#wt-portatil .wt-controles {
+    position:absolute; bottom:105%; width:100%; background:#191c16; padding:2cqw;
+    border:1px solid #99794a; border-radius:2cqw; box-shadow:0 4px 12px #000a;
+}
+#wt-portatil .wt-audio { padding:0 0 1cqw; }
+#wt-portatil #sp-walkie { padding:1cqw; }

@@ -2470,10 +2470,10 @@
     <link rel="stylesheet" href="central-compacta.css?v=aparencia-228">
     <link rel="stylesheet" href="radio-campanha.css?v=239">
     <link rel="stylesheet" href="fichas-mestre.css?v=cores-234">
-    <link rel="stylesheet" href="walkie.css?v=desempenho">
+    <link rel="stylesheet" href="walkie.css?v=3">
     <link rel="stylesheet" href="desempenho.css?v=237">
     <link rel="stylesheet" href="escala.css?v=238">
-    <link rel="stylesheet" href="soundpads.css?v=2">
+    <link rel="stylesheet" href="soundpads.css?v=3">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -3573,6 +3573,7 @@
                                             <span class="wt-eixo" aria-hidden="true"><i></i></span>
                                         </button>
                                         <div class="wt-lcd" id="walkie-tela">
+                                            <button type="button" id="sp-ativar" hidden>Toque para ativar o som do ambiente</button>
                                             <div class="wt-cab">
                                                 <svg viewBox="0 0 30 16" aria-hidden="true"><path d="M2 14v-4m7 4V7m7 7V4m7 10V1" stroke-width="4"/></svg>
                                                 <output class="wt-modo" aria-live="polite">COMPLETO</output>
@@ -3580,6 +3581,7 @@
                                             </div>
                                             <div class="wt-textos" aria-live="polite">
                                                 <div id="walkie-screen-main">SEM NOVAS COMUNICAÇÕES</div>
+                                                <div id="sp-cena" role="status"></div>
                                                 <div id="walkie-trilha-status">CANAL SEGURO</div>
                                             </div>
                                             <div class="wt-onda" aria-hidden="true"></div>
@@ -3602,18 +3604,22 @@
                                         </button>
                                         <div class="wt-serie" aria-hidden="true">SOBREVIVER AO APOCALIPSE</div>
                                     </div>
-                                    <div class="wt-audio">
-                                        <button type="button" class="wt-mudo" aria-pressed="false" aria-label="Silenciar walkie-talkie">Mudo</button>
-                                        <div class="wt-ajustes">
-                                            <label>Volume do portátil <output>85%</output><input type="range" min="0" max="100" value="85" aria-label="Volume do portátil"></label>
-                                            <label>Luz do portátil <output>65%</output><input type="range" class="wt-luz" min="0" max="100" step="5" value="65" aria-label="Intensidade da luz"></label>
+                                    <details class="wt-painel">
+                                        <summary aria-label="Ajustes do walkie-talkie">AJUSTES</summary>
+                                        <div class="wt-controles">
+                                            <div class="wt-audio">
+                                                <button type="button" class="wt-mudo" aria-pressed="false" aria-label="Silenciar walkie-talkie">Mudo</button>
+                                                <div class="wt-ajustes">
+                                                    <label>Rádio <output>85%</output><input type="range" min="0" max="100" value="85" aria-label="Volume do portátil"></label>
+                                                    <label>Luz <output>65%</output><input type="range" class="wt-luz" min="0" max="100" step="5" value="65" aria-label="Intensidade da luz"></label>
+                                                </div>
+                                            </div>
+                                            <div id="sp-walkie">
+                                                <label>Ambiente <output>65%</output><input id="sp-volume" aria-label="Volume do ambiente" type="range" min="0" max="100" value="65"></label>
+                                                <button type="button" id="sp-mudo" aria-pressed="false">Silenciar</button>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div id="sp-walkie">
-                                        <label>Ambiente <output>65%</output><input id="sp-volume" aria-label="Volume do ambiente" type="range" min="0" max="100" value="65"></label>
-                                        <button type="button" id="sp-mudo" aria-pressed="false">Silenciar</button>
-                                        <span id="sp-cena" role="status">Sem ambiente</span>
-                                    </div>
+                                    </details>
                                 </div>
                             </section>
                             </div>
@@ -4237,9 +4243,8 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=soundpads2"
+    <script type="module" src="script.js?v=soundpads3"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
-    <button type="button" id="sp-ativar" hidden>Toque para ativar o som do ambiente</button>
     <div id="sp-aviso" role="status" hidden></div>
 </body>
 </html>
