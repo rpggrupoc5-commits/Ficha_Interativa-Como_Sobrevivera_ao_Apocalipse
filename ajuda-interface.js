@@ -2,6 +2,7 @@ import { estadoPontosVida } from './regras-saude.js?v=iniciativa-rodadas';
 
 // Esquiva e Defesa já possuem ajuda própria na ficha.
 const regras = {
+    reposicoes: ['Reposições de movimento', 'Abra para ver quando a Movimentação foi reposta. Limpar o histórico apaga os registros para toda a mesa e mantém os pontos de Movimentação.'],
     abertura: ['Abertura das fichas', 'Marque para exigir sua aprovação na tela inicial. Autorize as entradas em Pedidos. Desmarque para liberar a abertura.'],
     edicao: ['Edição das fichas', 'Bloquear todas deixa as fichas dos jogadores só para consulta. Desbloquear todas permite editar novamente.'],
     acessos: ['Solicitações de acesso', 'Confira a ficha e quem pediu acesso. Aprove a abertura ou escolha se o convidado pode ver ou editar. Recuse pedidos desconhecidos.'],

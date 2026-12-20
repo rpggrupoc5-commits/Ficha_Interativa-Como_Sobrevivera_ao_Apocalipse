@@ -2469,6 +2469,7 @@
     <link rel="stylesheet" href="municoes.css">
     <link rel="stylesheet" href="central-compacta.css?v=aparencia-228">
     <link rel="stylesheet" href="radio-campanha.css?v=1">
+    <link rel="stylesheet" href="fichas-mestre.css?v=1">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2980,7 +2981,11 @@
                     </div>
                 </section>
                 <section class="gm-tab-panel" id="gm-painel-jogadores" aria-label="Jogadores" hidden>
-                <div class="gm-dashboard-cards-title gm-players-title"><h2 class="fonte-titulo">Fichas e PDMs</h2><button type="button" id="btn-gm-novo-turno" class="btn-metal rounded px-4 py-2">Novo turno para todos</button><button id="btn-criar-pdm-dashboard" class="fonte-titulo text-xl px-4 py-2 rounded btn-perigo w-full md:w-auto">+ CRIAR PDM</button></div>
+                <div class="gm-dashboard-cards-title gm-players-title">
+                    <h2 class="fonte-titulo">Fichas e PDMs</h2>
+                    <button type="button" id="btn-gm-novo-turno" class="btn-metal rounded px-4 py-2">Novo turno para todos</button>
+                    <button id="btn-criar-pdm-dashboard" class="fonte-titulo text-xl px-4 py-2 rounded btn-verde w-full md:w-auto">+ CRIAR PDM</button>
+                </div>
                 <section id="gm-controles-entrada" class="gm-dashboard-card gm-caixa-compacta" aria-labelledby="entrada-fichas-titulo" hidden>
                     <details class="gm-compacto">
                         <summary id="entrada-fichas-titulo"><span>Permitir abertura das fichas na tela inicial</span></summary>
@@ -3004,24 +3009,27 @@
                 </section>
                 <p id="gm-turno-por-rodada" hidden>Durante o combate, a Movimentação é reposta no início de cada rodada.</p>
                 <p id="gm-novo-turno-status" role="status"></p>
-                <details class="reposicoes-mesa" id="reposicoes-mestre" hidden>
-                    <summary><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i><span>Reposições de movimento da mesa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
-                    <div class="reposicoes-corpo">
-                        <p class="reposicoes-estado" data-reposicoes-estado role="status"></p>
-                        <div class="reposicoes-acoes">
-                            <button type="button" class="btn-perigo" id="reposicoes-limpar" aria-controls="reposicoes-confirmacao" aria-expanded="false" disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Limpar histórico</button>
-                        </div>
-                        <div class="reposicoes-confirmacao" id="reposicoes-confirmacao" hidden>
-                            <p>Limpar os registros exibidos para toda a mesa? Os pontos de movimentação permanecem iguais.</p>
+                <div class="gm-caixa-compacta gm-reposicoes">
+                    <details class="reposicoes-mesa gm-compacto" id="reposicoes-mestre" hidden>
+                        <summary><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i><span>Reposições de movimento da mesa</span><i class="fa-solid fa-chevron-down reposicoes-seta" aria-hidden="true"></i></summary>
+                        <div class="reposicoes-corpo">
+                            <p class="reposicoes-estado" data-reposicoes-estado role="status"></p>
                             <div class="reposicoes-acoes">
-                                <button type="button" class="btn-metal" id="reposicoes-cancelar">Cancelar</button>
-                                <button type="button" class="btn-perigo" id="reposicoes-confirmar">Confirmar limpeza</button>
+                                <button type="button" class="btn-perigo" id="reposicoes-limpar" aria-controls="reposicoes-confirmacao" aria-expanded="false" disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Limpar histórico</button>
                             </div>
+                            <div class="reposicoes-confirmacao" id="reposicoes-confirmacao" hidden>
+                                <p>Limpar os registros exibidos para toda a mesa? Os pontos de movimentação permanecem iguais.</p>
+                                <div class="reposicoes-acoes">
+                                    <button type="button" class="btn-metal" id="reposicoes-cancelar">Cancelar</button>
+                                    <button type="button" class="btn-perigo" id="reposicoes-confirmar">Confirmar limpeza</button>
+                                </div>
+                            </div>
+                            <p class="reposicoes-estado" id="reposicoes-retorno" role="status"></p>
+                            <ul class="reposicoes-lista" data-movimentos-mesa></ul>
                         </div>
-                        <p class="reposicoes-estado" id="reposicoes-retorno" role="status"></p>
-                        <ul class="reposicoes-lista" data-movimentos-mesa></ul>
-                    </div>
-                </details>
+                    </details>
+                    <span class="gm-compacto-ajuda" data-ajuda-regra="reposicoes"></span>
+                </div>
                 <div id="cards-mestre" class="gm-dashboard-cards"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando fichas...</p></div>
                 <section class="gm-dashboard-card gm-dashboard-accounts mb-8 rounded-lg border-2 border-[#3a2517] bg-black/5 p-3 md:p-4">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-3 border-b border-[#3a2517] pb-2">
@@ -4148,7 +4156,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=campanha-229"
+    <script type="module" src="script.js?v=fichas-230"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
 </body>
 </html>
