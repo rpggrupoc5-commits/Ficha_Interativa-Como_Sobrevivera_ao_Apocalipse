@@ -1,5 +1,5 @@
 import { sons } from './ambiente/catalogo.js?v=3';
-import { criarMixer } from './mixer-ambiente.js?v=3';
+import { criarMixer } from './mixer-ambiente.js?v=243';
 
 export const GRUPO_AMBIENTE = 'ambiente_v1';
 export const ehAmbiente = m => m.senderUid === 'MESTRE' && m.grupoId === GRUPO_AMBIENTE;
@@ -90,7 +90,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         ativar.hidden = !bloqueado;
         if (bloqueado) {
             aviso.hidden = true;
-            document.querySelector('.wt-painel').open = false;
+            document.querySelector('.wt-painel').close();
         }
     }, estado => relatar(estado));
     ativar.onclick = mixer.liberar;

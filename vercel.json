@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/walkie-onda-ajustes": false,
       "codex/soundpads-recepcao-walkie": false,
       "codex/corrigir-transmissao-soundpads": false,
       "codex/soundpads-ambiente": false,

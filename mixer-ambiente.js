@@ -1,3 +1,4 @@
+import { observarSaida } from './onda-portatil.js';
 import { modoLeve, acompanharDesempenho } from './desempenho.js';
 import { prioridade, haPrioridade } from './prioridade-audio.js';
 
@@ -70,6 +71,7 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
                 ctx = new (window.AudioContext || window.webkitAudioContext)();
                 saida = ctx.createGain();
                 saida.connect(ctx.destination);
+                observarSaida(saida);
                 ctx.addEventListener('statechange', verificar);
                 ajustar();
             }
