@@ -33,6 +33,20 @@ test('recebimento exige o comando, a ficha e a conta certos e separa a simulaç�
     assert.equal(recebimentos(comandos, lista).nomes.length, 2);
 });
 
+test('recibo de entrega não confirma reprodução e simulação não conta como jogador', () => {
+    const comandos = new Map([['a', { uid: 'j', id: '1', nome: 'TESTE PR181' }]]);
+    const registro = (estado, senderUid = 'j', recipientUid = 'MESTRE') => ({
+        senderUid, recipientUid, grupoId: RECIBO, texto: JSON.stringify({ comando: 'a', ficha: '1', estado })
+    });
+    const estados = new Map();
+    const lista = [registro('recebido'), registro('toque'), registro('iniciou', 'MESTRE', 'm')];
+    assert.equal(recebimentos(comandos, lista, estados).nomes.length, 1);
+    assert.equal(estados.get('1').has('iniciou'), false);
+    lista.push(registro('iniciou'));
+    assert.equal(recebimentos(comandos, lista, estados).nomes.length, 1);
+    assert.equal(estados.get('1').has('iniciou'), true);
+});
+
 test('a transição do loop termina na amostra anterior ao ponto de retorno nos dois canais', () => {
     const canais = [1, -1].map(sinal => Float32Array.from({ length: 600 }, (_, i) => sinal * i / 600));
     const inicio = suavizarLoop({ sampleRate: 1000, length: 600, numberOfChannels: 2, getChannelData: i => canais[i] });
@@ -70,7 +84,7 @@ test('o registro de origem cobre os arquivos locais e as 25 categorias', () => {
             assert.equal(origem.fonte, 'Freesound');
             const url = new URL(origem.link);
             assert.equal(url.origin, 'https://freesound.org');
-            assert.equal(decodeURIComponent(url.pathname), '/people/' + origem.autor + '/sounds/' + id + '/');
+            assert.equal(decodeURIComponent(url.pathname), '/people/' + origem.autor + '/sounds/' + (origem.fonteId || id) + '/');
             const mp3 = readFileSync(new URL('../ambiente/' + id + '.mp3', import.meta.url));
             assert.ok(mp3.length > 500 && mp3.length < 260000);
             hashes.add(createHash('sha256').update(mp3).digest('hex'));

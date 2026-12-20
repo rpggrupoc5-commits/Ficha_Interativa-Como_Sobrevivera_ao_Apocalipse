@@ -1,4 +1,4 @@
-import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=2';
+import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=3';
 import { priorizar } from './prioridade-audio.js';
 import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
 import { configurarMunicoes } from './painel-municoes.js';
@@ -536,10 +536,10 @@ async function publicarAmbiente(fichas, cena) {
     return comandos;
 }
 
-async function confirmarAmbiente(msg, ficha) {
+async function confirmarAmbiente(msg, ficha, estado) {
     const mestre = commEhMestre();
     await commEnviarPara(mestre ? usuarioAtual.uid : 'MESTRE', '',
-        JSON.stringify({ ficha, comando: msg.id }), RECIBO, null, Date.now(), null, false);
+        JSON.stringify({ ficha, comando: msg.id, estado }), RECIBO, null, Date.now(), null, false);
 }
 
 function destinosAmbiente(docs, mestre) {
@@ -1947,6 +1947,7 @@ onAuthStateChanged(auth, async (user) => {
         pararListenerTransferenciasMestre?.();
         pararListenerTransferenciasMestre = null;
         trilhaMestre?.reiniciar();
+        cancelarAmbiente?.();
         ambiente.limpar();
         radioAoVivoMestre?.reiniciar();
         ultimoArquivoGrandeTrilha = null;
@@ -2278,6 +2279,8 @@ async function abrirRotaFicha(fichaId, veioDeConvite) {
             ehConvidado = Boolean(permissao);
             mostrarAreaFicha();
             if (mestreLogado) document.getElementById('walkie-screen-main').textContent = 'CENTRAL DO MESTRE';
+            // A recepção não depende do carregamento das imagens ou do histórico do rádio.
+            iniciarRecepcaoAmbiente(ficha, user);
             await carregarFicha(ficha.data());
             aplicarPermissoesNaTela();
             if (modoAcesso !== 'convidado-visualizar') configurarAutosave();
@@ -7501,6 +7504,23 @@ function iniciarComunicacaoMestre() {
     commUnsubscribers.push(cancelar);
 }
 
+let cancelarAmbiente;
+function iniciarRecepcaoAmbiente(ficha, user) {
+    cancelarAmbiente?.();
+    const destino = modoAcesso === 'mestre' ? destinosAmbiente([ficha], user)[0].uid : user.uid;
+    const consulta = query(collection(db, 'comunicacoes'),
+        where('recipientUid', '==', destino), where('grupoId', '==', GRUPO_AMBIENTE));
+    let sincronizado = false;
+    cancelarAmbiente = onSnapshot(consulta, { includeMetadataChanges: true }, snap => {
+        if (usuarioAtual !== user || fichaAtualId !== ficha.id || snap.metadata.fromCache) return;
+        ambiente.receber(snap.docs.map(d => ({ ...d.data(), id: d.id })), ficha.id, sincronizado);
+        sincronizado = true;
+    }, erro => {
+        console.error('Falha ao receber o ambiente:', erro);
+        document.getElementById('sp-cena').textContent = 'Ambiente desconectado · recarregue';
+    });
+}
+
 function iniciarComunicacaoJogador() {
     if (!usuarioAtual || !fichaAtualId) return;
     const simulando = modoAcesso === 'mestre';
@@ -7550,7 +7570,6 @@ function iniciarComunicacaoJogador() {
     commUnsubscribers.push(onSnapshot(consultaRecebidas, { includeMetadataChanges: true }, snap => {
         recebidas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         atualizar();
-        if (!snap.metadata.fromCache) ambiente.receber(recebidas, fichaAtualId);
         if (!simulando && snap.metadata?.fromCache !== true) {
             // Playlists e estações usam o áudio do próprio Rádio.
             const sinais = recebidas.filter(m => ehRegistroDaTrilha(m) || ehSinalRadioAoVivo(m));

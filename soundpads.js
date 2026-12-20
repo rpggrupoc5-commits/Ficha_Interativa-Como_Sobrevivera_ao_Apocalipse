@@ -1,12 +1,12 @@
-import { sons } from './ambiente/catalogo.js?v=2';
-import { criarMixer } from './mixer-ambiente.js?v=2';
+import { sons } from './ambiente/catalogo.js?v=3';
+import { criarMixer } from './mixer-ambiente.js?v=3';
 
 export const GRUPO_AMBIENTE = 'ambiente_v1';
 export const ehAmbiente = m => m.senderUid === 'MESTRE' && m.grupoId === GRUPO_AMBIENTE;
 export const RECIBO = 'ambiente_recibo_v1';
 export const registroAmbiente = m => ehAmbiente(m) || m.grupoId === RECIBO;
 
-export function recebimentos(comandos, registros) {
+export function recebimentos(comandos, registros, estados = new Map()) {
     const recebidas = new Set(), simuladas = new Set();
     for (const m of registros) {
         if (m.grupoId !== RECIBO) continue;
@@ -14,10 +14,14 @@ export function recebimentos(comandos, registros) {
         try { dados = JSON.parse(m.texto); } catch { continue; }
         const ficha = comandos.get(dados?.comando);
         if (!ficha || dados.ficha !== ficha.id) continue;
-        if (m.senderUid === 'MESTRE') {
-            if (m.recipientUid === ficha.uid) recebidas.add(ficha.id);
-            else simuladas.add(ficha.id);
-        } else if (m.senderUid === ficha.uid && m.recipientUid === 'MESTRE') recebidas.add(ficha.id);
+        if ((m.senderUid === ficha.uid && m.recipientUid === 'MESTRE') ||
+            (m.senderUid === 'MESTRE' && m.recipientUid === ficha.uid)) {
+            recebidas.add(ficha.id);
+            if (!estados.has(ficha.id)) estados.set(ficha.id, new Set());
+            estados.get(ficha.id).add(dados.estado);
+        } else if (m.senderUid === 'MESTRE') {
+            simuladas.add(ficha.id);
+        }
     }
     const lista = [...comandos.values()];
     return {
@@ -55,9 +59,20 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         registrosAtuais = registros.filter(r => r.grupoId === RECIBO);
         retorno.hidden = !comandos.size;
         if (retorno.hidden) return;
-        const { nomes, pendentes, simulacoes } = recebimentos(comandos, registrosAtuais);
+        const estados = new Map();
+        const { nomes, pendentes, simulacoes } = recebimentos(comandos, registrosAtuais, estados);
+        const detalhes = [];
+        for (const f of comandos.values()) {
+            const e = estados.get(f.id);
+            if (!e) continue;
+            const situacao = e.has('iniciou') ? 'Reprodução iniciada' : e.has('falhou') ? 'Falha no áudio'
+                : e.has('mudo') ? 'Sem volume' : e.has('toque') ? 'Aguardando toque' : 'Carregando';
+            detalhes.push(situacao + ' · ' + f.nome);
+            if (e.has('falhou') && e.has('iniciou')) detalhes.push('Falha em parte da cena · ' + f.nome);
+        }
         retorno.textContent = [
             'Receberam ' + nomes.length + ' de ' + comandos.size + (nomes.length ? ' · ' + nomes.join(', ') : ''),
+            ...detalhes,
             simulacoes.length ? 'Simulação do Mestre · ' + simulacoes.join(', ') : '',
             pendentes.length ? 'Aguardando · ' + pendentes.join(', ') : ''
         ].filter(Boolean).join('\n');
@@ -70,10 +85,14 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         clearTimeout(timer);
         timer = setTimeout(() => { aviso.hidden = true; }, 4600);
     }
+    let relatar = () => {};
     const mixer = criarMixer(catalogo, atualizar, texto => chave ? status(texto) : avisar(texto), bloqueado => {
         ativar.hidden = !bloqueado;
-        if (bloqueado) aviso.hidden = true;
-    });
+        if (bloqueado) {
+            aviso.hidden = true;
+            document.querySelector('.wt-painel').open = false;
+        }
+    }, estado => relatar(estado));
     ativar.onclick = mixer.liberar;
     document.addEventListener('pointerup', () => { if (ultimo) mixer.liberar(); });
     const preferencias = ler('volume-ambiente-v1', {});
@@ -251,9 +270,10 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
     function encerrar() {
         clearTimeout(validade);
         ultimo = null;
+        relatar = () => {};
         mixer.parar();
         aviso.hidden = true;
-        obter('cena').textContent = 'Sem ambiente';
+        obter('cena').textContent = '';
     }
     return {
         recibos,
@@ -275,7 +295,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                 fichas.append(label);
             }
         },
-        receber(registros, ficha) {
+        receber(registros, ficha, aoVivo = false) {
             for (const msg of registros.filter(ehAmbiente).sort((a, b) => b.criadoEmMs - a.criadoEmMs)) {
                 let cena;
                 try { cena = JSON.parse(msg.texto); } catch { continue; }
@@ -283,15 +303,26 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                 if (ultimo === msg.id) return;
                 const idade = Date.now() - (msg.criadoEm?.toMillis?.() ?? msg.criadoEmMs);
                 if (idade > 28800000) continue;
-                const faixas = cena.mix.filter(([id]) => idade < 15000 || catalogo.get(id).tipo !== 'Evento');
+                const faixas = cena.mix.filter(([id]) => aoVivo || idade < 15000 || catalogo.get(id).tipo !== 'Evento');
                 if (!faixas.length) continue;
                 clearTimeout(validade);
                 ultimo = msg.id;
                 validade = setTimeout(encerrar, 28800000 - Math.max(idade, 0));
                 obter('cena').textContent = cena.nome;
                 avisar('Ambiente · ' + cena.nome);
+                relatar = () => {};
+                mixer.parar(false);
+                const enviados = new Set();
+                relatar = estado => {
+                    if (enviados.has(estado)) return;
+                    enviados.add(estado);
+                    confirmar(msg, ficha, estado).catch(() => {
+                        enviados.delete(estado);
+                        avisar('Falha ao confirmar o recebimento.');
+                    });
+                };
+                relatar('recebido');
                 mixer.reproduzir(faixas);
-                confirmar(msg, ficha).catch(() => avisar('Falha ao confirmar o recebimento.'));
                 return;
             }
             if (ultimo) encerrar();

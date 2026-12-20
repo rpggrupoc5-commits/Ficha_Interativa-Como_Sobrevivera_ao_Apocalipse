@@ -2,18 +2,30 @@ import { modoLeve, acompanharDesempenho } from './desempenho.js';
 import { prioridade, haPrioridade } from './prioridade-audio.js';
 
 async function carregar(id, contexto, signal) {
-    const url = new URL('./ambiente/' + id + '.mp3', import.meta.url);
+    const url = new URL('./ambiente/' + id + '.mp3?v=3', import.meta.url);
     let cache, resposta;
     try {
         cache = await caches.open('soundpads-v1');
         resposta = await cache.match(url);
     } catch { /* Sem armazenamento persistente, usar o cache HTTP. */ }
-    if (!resposta) {
-        resposta = await fetch(url, { signal, cache: 'force-cache' });
-        if (!resposta.ok) throw Error('Áudio indisponível');
-        cache?.put(url, resposta.clone()).catch(() => {});
+    const decodificar = async r => contexto.decodeAudioData(await r.arrayBuffer());
+    if (resposta) {
+        try { return await decodificar(resposta); }
+        catch { await cache.delete(url).catch(() => {}); }
     }
-    return contexto.decodeAudioData(await resposta.arrayBuffer());
+    // Nunca guardar uma resposta inválida. Repetir sem o cache HTTP após falha.
+    for (const modo of ['default', 'reload']) {
+        try {
+            resposta = await fetch(url, { signal, cache: modo });
+            if (!resposta.ok) throw Error('Áudio indisponível');
+            const copia = cache && resposta.clone();
+            const buffer = await decodificar(resposta);
+            if (!signal.aborted && copia) cache.put(url, copia).catch(() => {});
+            return buffer;
+        } catch (erro) {
+            if (signal.aborted || modo === 'reload') throw erro;
+        }
+    }
 }
 
 // O fim se mistura com o início. A repetição prossegue após a parte já ouvida.
@@ -31,7 +43,7 @@ export function suavizarLoop(buffer) {
     return n / buffer.sampleRate;
 }
 
-export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}) {
+export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, informar = () => {}) {
     const ativos = new Map();
     let ctx, saida, nivel = 0.65;
     const saindo = new Set();
@@ -45,13 +57,17 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}) {
     prioridade.addEventListener('change', ajustar);
 
     function verificar() {
-        bloqueio(ativos.size > 0 && ctx?.state !== 'running');
+        const bloqueado = ativos.size > 0 && ctx?.state !== 'running';
+        bloqueio(bloqueado);
+        if (bloqueado) informar('toque');
+        else if ([...ativos.values()].some(f => f.iniciada && f.volume && nivel)) informar('iniciou');
+        else if (ativos.size && [...ativos.values()].every(f => f.iniciada)) informar('mudo');
     }
 
     function liberar() {
         try {
             if (!ctx) {
-                ctx = new AudioContext();
+                ctx = new (window.AudioContext || window.webkitAudioContext)();
                 saida = ctx.createGain();
                 saida.connect(ctx.destination);
                 ctx.addEventListener('statechange', verificar);
@@ -60,7 +76,10 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}) {
             if (ctx.state !== 'running') ctx.resume().then(verificar, verificar);
         } catch { avisar('Áudio indisponível neste navegador.'); }
     }
-    for (const evento of ['pointerup', 'keydown']) document.addEventListener(evento, liberar, { once: true });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && ativos.size) liberar();
+    });
+    for (const evento of ['pointerup', 'touchend', 'keydown']) document.addEventListener(evento, liberar, { once: true });
 
     function remover(id, suave = false) {
         const faixa = ativos.get(id);
@@ -89,7 +108,7 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}) {
         if (ativos.has(id)) remover(id);
         if (ativos.size >= limite()) return avisar('Limite de ' + limite() + ' sons simultâneos.');
         liberar();
-        if (!ctx) return;
+        if (!ctx) return informar('falhou');
         const faixa = { volume, pedido: new AbortController() };
         ativos.set(id, faixa);
         verificar();
@@ -120,16 +139,18 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}) {
                 }
             }
             fonte.start();
+            faixa.iniciada = true;
             verificar();
         } catch {
             if (ativos.get(id) !== faixa) return;
             remover(id);
+            informar('falhou');
             avisar('Falha ao tocar ' + catalogo.get(id).nome + '.');
         }
     }
     return {
         ativos, remover, tocar, parar, liberar, limite,
-        volume(valor) { nivel = valor; ajustar(); },
+        volume(valor) { nivel = valor; ajustar(); verificar(); },
         ajustarFaixa(id, volume) {
             const faixa = ativos.get(id);
             if (!faixa) return;
