@@ -169,7 +169,8 @@ export function criarSoundPads(publicar) {
         }
         if (!mix.size) return status('Use + para incluir sons na cena.');
         mixer.reproduzir([...mix]);
-        status('Prévia local · ' + Math.min(mix.size, mixer.limite()) + ' sons');
+        const quantidade = Math.min(mix.size, mixer.limite());
+        status('Prévia local · ' + quantidade + (quantidade === 1 ? ' som' : ' sons'));
     };
     alvo.onchange = () => { fichas.hidden = alvo.value === 'todas'; };
     async function transmitir(fim) {
