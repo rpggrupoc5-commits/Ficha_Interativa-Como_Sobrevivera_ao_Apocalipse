@@ -1,5 +1,5 @@
 import { sons } from './ambiente/catalogo.js?v=244';
-import { criarMixer, padrao, periodos } from './mixer-ambiente.js?v=248';
+import { criarMixer, padrao, periodos } from './mixer-ambiente.js?v=250';
 
 export const GRUPO_AMBIENTE = 'ambiente_v1';
 export const ehAmbiente = m => m.senderUid === 'MESTRE' && m.grupoId === GRUPO_AMBIENTE;
@@ -66,7 +66,7 @@ export function situacaoAmbiente(e, expirou) {
 // A ordem dos documentos de uma consulta não é garantida. Resolva as
 // paradas antes de iniciar qualquer áudio, inclusive na primeira conexão.
 export function enviosAmbiente(registros, ficha, agora = Date.now()) {
-    const paradas = new Map(), envios = [];
+    const paradas = new Map(), envios = [], ajustes = new Map();
     for (const msg of registros) {
         if (!ehAmbiente(msg)) continue;
         let cena;
@@ -74,12 +74,24 @@ export function enviosAmbiente(registros, ficha, agora = Date.now()) {
         if (!cena?.ficha || (ficha && ficha !== cena.ficha)) continue;
         const idade = agora - (msg.criadoEm?.toMillis?.() ?? msg.criadoEmMs);
         if (idade >= 28800000) continue;
-        if (cena.pararSom && cena.comando) {
+        if (cena.comando && cenaValida({ nome: '', mix: [cena.ajuste] })) {
+            const chave = JSON.stringify([cena.comando, cena.ficha, cena.ajuste[0]]);
+            if (!ajustes.has(chave) || ajustes.get(chave).hora <= msg.criadoEmMs)
+                ajustes.set(chave, { id: msg.id, hora: msg.criadoEmMs, faixa: cena.ajuste });
+        } else if (cena.pararSom && cena.comando) {
             if (!paradas.has(cena.comando)) paradas.set(cena.comando, []);
             paradas.get(cena.comando).push(cena);
         } else if (cenaValida(cena)) envios.push({ msg, cena, idade });
     }
-    for (const { msg, cena } of envios) {
+    for (const envio of envios) {
+        const { msg, cena } = envio;
+        envio.ajustes = new Map();
+        cena.mix = cena.mix.map(faixa => {
+            const ajuste = ajustes.get(JSON.stringify([msg.id, cena.ficha, faixa[0]]));
+            if (!ajuste) return faixa;
+            envio.ajustes.set(faixa[0], ajuste.id);
+            return ajuste.faixa;
+        });
         const ordens = paradas.get(msg.id);
         if (ordens) cena.mix = cena.mix.filter(([som]) =>
             !ordens.some(p => p.ficha === cena.ficha && p.pararSom === som));
@@ -87,7 +99,7 @@ export function enviosAmbiente(registros, ficha, agora = Date.now()) {
     return envios.sort((a, b) => a.msg.criadoEmMs - b.msg.criadoEmMs);
 }
 
-export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
+export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajustarSom) {
     const grade = obter('grade'), cat = obter('cat'), busca = obter('busca');
     const nome = obter('nome'), salvas = obter('salvas'), previa = obter('previa');
     const alvo = obter('alvo'), fichas = obter('fichas'), enviar = obter('enviar'), parar = obter('parar');
@@ -95,7 +107,23 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
     let destinos = [], chave, cenas = [], timer, prazo, expirou = false, ocupado = false;
     const ativar = obter('ativar'), retorno = obter('recibos');
     let comandos = new Map(), registrosAtuais = [], carregando = false;
-    const recebidos = new Map(), monitorados = new Map();
+    const recebidos = new Map();
+    const pendentes = new Map();
+    function envioEmCurso(valor) {
+        ocupado = valor;
+        enviar.disabled = valor || carregando;
+        parar.disabled = valor;
+        obter('transmitidos').setAttribute('aria-busy', String(valor));
+        for (const el of document.querySelectorAll('#soundpads .sp-cards button, #soundpads .sp-cards input, #sp-transmitidos button, #sp-previa, #sp-salvas, #sp-salvar')) {
+            if (!el.disabled && valor) {
+                el.disabled = true;
+                el.dataset.bloqueado = '1';
+            } else if (!valor && el.dataset.bloqueado) {
+                el.disabled = false;
+                delete el.dataset.bloqueado;
+            }
+        }
+    }
     let emTransmissao = new Map(), vencimento;
     const painelAoVivo = obter('transmitidos');
     function sincronizarPainel(registros) {
@@ -107,22 +135,21 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
             [msg.id, { id: cena.ficha, uid: msg.recipientUid }]));
         recebimentos(alvos, registrosAtuais, new Map(), porComando);
         let proximo = Infinity;
-        for (const { msg, cena, idade } of envios) {
+        for (const { msg, cena, idade, ajustes } of envios) {
             const recibo = porComando.get(msg.id);
             if (recibo?.has('terminou')) continue;
-            for (const [som, , t] of cena.mix) {
+            for (const [som, valor, t] of cena.mix) {
                 const item = catalogo.get(som);
                 if (item.faltando) continue;
                 const umaVez = (t ?? padrao(item)) === 0;
                 const duracao = umaVez && !recibo?.has('toque') ? 300000 : 28800000;
                 if (idade >= duracao) continue;
                 proximo = Math.min(proximo, duracao - Math.max(idade, 0));
-                const canal = (cena.avulso ? 'extra:' : 'monitor:') + som;
-                const lote = msg.criadoEmMs + ':' + canal;
+                const lote = som;
                 if (!grupos.has(lote)) grupos.set(lote, {
-                    som, canal, nome: cena.avulso ? 'Avulso' : cena.nome, envios: []
+                    som, valor, periodo: t ?? padrao(item), nome: cena.avulso ? 'Avulso' : cena.nome, envios: []
                 });
-                grupos.get(lote).envios.push({ comando: msg.id, ficha: cena.ficha, uid: msg.recipientUid });
+                grupos.get(lote).envios.push({ comando: msg.id, ficha: cena.ficha, uid: msg.recipientUid, anterior: ajustes.get(som) });
             }
         }
         clearTimeout(vencimento);
@@ -134,7 +161,15 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
                 grupo.envios.some((e, i) => e.comando !== anterior.envios[i].comando);
         });
         emTransmissao = grupos;
-        if (alterou) mostrarTransmissoes();
+        if (alterou) {
+            for (const [id, grupo] of grupos) {
+                if (!niveis.has(id)) niveis.set(id, grupo.valor);
+                if (!tempos.has(id)) tempos.set(id, grupo.periodo);
+                if (grupo.periodo > 0 && !intervalos.has(id)) intervalos.set(id, grupo.periodo);
+            }
+            mostrarTransmissoes();
+            atualizar();
+        }
     }
     function mostrarTransmissoes() {
         const linhas = [];
@@ -151,26 +186,33 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
             botao.textContent = '■ Parar';
             botao.setAttribute('aria-label', 'Parar ' + catalogo.get(som).nome + ' · ' + detalhe.textContent);
             botao.onclick = () => interromper(lote);
-            linha.append(rotulo, botao);
+            const controle = document.createElement('label');
+            controle.innerHTML = '<input type="range" min="0" max="100"><span></span>';
+            const barra = controle.querySelector('input');
+            barra.setAttribute('aria-label', 'Volume transmitido de ' + catalogo.get(som).nome);
+            barra.oninput = () => mudarVolume(som, barra.valueAsNumber);
+            linha.append(rotulo, controle, botao);
+            exibirVolume(linha, niveis.get(som) ?? grupo.valor);
             linhas.push(linha);
         }
         painelAoVivo.replaceChildren(...linhas);
         obter('no-ar').hidden = !linhas.length;
+        if (ocupado) envioEmCurso(true);
     }
     async function interromper(lote) {
         const grupo = emTransmissao.get(lote);
-        if (ocupado || !grupo || !chave) return;
-        const { som, canal, envios } = grupo;
+        if (ocupado || !grupo || !chave) {
+            status('Aguarde o envio em andamento.');
+            return false;
+        }
+        const { som, envios } = grupo;
         const sessao = chave;
-        ocupado = enviar.disabled = parar.disabled = true;
+        envioEmCurso(true);
         status('Parando ' + catalogo.get(som).nome + '…');
         try {
             await pararSom(som, envios);
             if (chave !== sessao) return;
-            if (envios.some(e => monitorados.get(canal)?.has(e.comando))) {
-                mixer.remover(canal, true);
-                monitorados.delete(canal);
-            }
+            mixer.remover(som, true);
             emTransmissao.delete(lote);
             mostrarTransmissoes();
             if (envios.some(e => comandos.has(e.comando)) &&
@@ -180,8 +222,9 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
             }
             status(catalogo.get(som).nome + ' · Parada enviada para ' + envios.length +
                 (envios.length === 1 ? ' ficha.' : ' fichas.'));
+            return true;
         } catch (erro) { status('Falha ao parar o som. ' + erro.message); }
-        finally { ocupado = parar.disabled = false; enviar.disabled = carregando; }
+        finally { envioEmCurso(false); }
     }
     function recibos(registros) {
         registrosAtuais = registros.filter(r => r.grupoId === RECIBO);
@@ -212,9 +255,57 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
     janela.innerHTML = '<header><strong id="sp-titulo-tempos"></strong><button type="button" aria-label="Fechar programação">×</button></header><p>Pausa após o fim do som</p><div></div>';
     document.body.append(janela);
     janela.querySelector('button').onclick = () => janela.close();
+    const intervalos = new Map();
+    // Um envio em voo por som. Ao arrastar, o próximo lote leva o valor
+    // mais recente. O áudio local responde a cada movimento.
+    function agendar(id) {
+        const grupo = emTransmissao.get(id);
+        if (!grupo) return;
+        const fila = pendentes.get(id);
+        const faixa = [id, niveis.get(id) ?? grupo.valor, tempo(id)];
+        if (fila) { fila.proxima = faixa; return; }
+        const item = { proxima: faixa, sessao: chave };
+        pendentes.set(id, item);
+        async function enviarAjuste() {
+            if (pendentes.get(id) !== item) return;
+            if (item.sessao !== chave) return pendentes.delete(id);
+            const atual = emTransmissao.get(id);
+            const alvos = atual?.envios.filter(e => grupo.envios.some(g => g.comando === e.comando));
+            if (!alvos?.length) return pendentes.delete(id);
+            const valor = item.proxima;
+            item.proxima = null;
+            try {
+                const ids = await ajustarSom(valor, alvos);
+                for (const e of emTransmissao.get(id)?.envios ?? []) {
+                    if (ids.has(e.comando)) e.anterior = ids.get(e.comando);
+                }
+            } catch (erro) {
+                status('Falha ao ajustar ' + catalogo.get(id).nome + ' · ' + erro.message);
+            }
+            if (pendentes.get(id) !== item) return;
+            if (item.proxima) setTimeout(enviarAjuste, 65);
+            else pendentes.delete(id);
+        }
+        setTimeout(enviarAjuste, 45);
+    }
+    function mudarVolume(id, valor) {
+        niveis.set(id, valor);
+        if (mix.has(id)) mix.set(id, valor);
+        mixer.ajustarFaixa(id, valor);
+        for (const caixa of [grade, listaMix, painelAoVivo]) {
+            const linha = caixa.querySelector('[data-id="' + id + '"],[data-som="' + id + '"]');
+            if (linha?.querySelector('input')) exibirVolume(linha, valor);
+        }
+        agendar(id);
+    }
     function programar(id, t) {
+        if (t > 0) intervalos.set(id, t);
+        else if (t === -1) intervalos.delete(id);
         tempos.set(id, t);
-        mixer.programar(id, t);
+        if (t && emTransmissao.has(id) && !mixer.ativos.has(id)) {
+            mixer.tocar(id, niveis.get(id) ?? 70, t, { monitor: true });
+        } else mixer.programar(id, t);
+        agendar(id);
         atualizar();
     }
     function abrirTempos(som) {
@@ -294,26 +385,29 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
     const abas = obter('abas');
     let favoritos = new Set(), chaveFavoritos;
     function ouvindo(id) {
-        return mixer.ativos.has(id) || (escutar && (mixer.ativos.has('monitor:' + id) || mixer.ativos.has('extra:' + id)));
+        return mixer.ativos.has(id) || emTransmissao.has(id);
     }
     function sincronizar(linha) {
         const id = linha.dataset.id, som = catalogo.get(id);
         if (!som || som.faltando) return;
-        const ativo = mixer.ativos.has(id), incluido = mix.has(id), t = tempo(id);
+        const ativo = ouvindo(id), incluido = mix.has(id), t = tempo(id);
         linha.classList.toggle('sp-tocando', ouvindo(id));
         const play = linha.querySelector('.sp-play');
-        play.textContent = ativo ? '■' : '▶';
+        const carregandoSom = mixer.ativos.has(id) && !mixer.ativos.get(id).iniciada;
+        play.setAttribute('aria-busy', String(carregandoSom));
+        play.textContent = carregandoSom ? '◌' : ativo ? '■' : '▶';
+        exibirVolume(linha, niveis.get(id) ?? 70);
         const repetir = linha.querySelector('.sp-repetir');
         repetir.title = t ? 'Desligar repetição' : 'Repetir continuamente';
         repetir.setAttribute('aria-pressed', String(t !== 0));
-        linha.querySelector('small').textContent = curto(t);
+        linha.querySelector('small').textContent = !t && intervalos.has(id) ? curto(intervalos.get(id)) + ' ❚❚' : curto(t);
         linha.querySelector('.sp-tempo').setAttribute('aria-label', 'Programar ' + som.nome + ' · ' + curto(t));
         const estrela = linha.querySelector('.sp-favorito');
         estrela.textContent = favoritos.has(id) ? '★' : '☆';
         const add = linha.querySelector('.sp-add');
         if (add) add.textContent = incluido ? '✓' : '+';
         for (const [botao, estado, acao] of [
-            [play, ativo, ativo ? 'Parar' : 'Ouvir'],
+            [play, ativo, carregandoSom ? 'Cancelar carregamento de' : ativo ? 'Parar' : 'Ouvir'],
             [estrela, favoritos.has(id), favoritos.has(id) ? 'Desfavoritar' : 'Favoritar'],
             [add, incluido, incluido ? 'Remover da cena' : 'Incluir na cena']
         ]) {
@@ -327,7 +421,7 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
         indicarMonitor();
         const faixas = [...mixer.ativos.values()];
         const emPrevia = faixas.some(f => !f.monitor);
-        const n = new Set(faixas.filter(f => !f.monitor || escutar).map(f => f.somId)).size;
+        const n = new Set([...mixer.ativos.keys(), ...emTransmissao.keys()]).size;
         previa.textContent = emPrevia ? '■ Fim da prévia' : '▶ Prévia';
         previa.setAttribute('aria-pressed', String(emPrevia));
         ativos.textContent = n === 1 ? '1 ativo' : n + ' ativos';
@@ -336,6 +430,7 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
         if (cat.value === 'Tocando') listarSons();
         for (const linha of grade.children) sincronizar(linha);
         if (montagem.open) for (const linha of listaMix.children) sincronizar(linha);
+        if (ocupado) envioEmCurso(true);
     }
 
     const biblioteca = document.createElement('dialog');
@@ -382,9 +477,10 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
     }
     function selecionar(id) {
         if (mix.has(id)) {
-            return perguntar('Excluir som da cena?', 'Retirar “' + catalogo.get(id).nome + '” da montagem? O som continua no catálogo.', () => {
+            return perguntar('Excluir som da cena?', 'Retirar “' + catalogo.get(id).nome + '” da montagem?' + (emTransmissao.has(id) ? ' Também vai parar no Painel e nas fichas.' : ' O som continua no catálogo.'), async () => {
+                if (emTransmissao.has(id) && !await interromper(id)) return;
                 mix.delete(id);
-                mixer.remover(id);
+                mixer.remover(id, true);
                 mostrarMix();
                 status('Som retirado da montagem. Salve a cena para guardar a alteração.');
             });
@@ -450,20 +546,13 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
         }
         linha.querySelector('.sp-avulso').onclick = () => transmitir(false, id);
         linha.querySelector('.sp-favorito').onclick = () => favoritar(id);
-        linha.querySelector('.sp-repetir').onclick = () => programar(id, tempo(id) ? 0 : -1);
+        linha.querySelector('.sp-repetir').onclick = () => programar(id, tempo(id) ? 0 : intervalos.get(id) ?? -1);
         linha.querySelector('.sp-tempo').onclick = () => abrirTempos(som);
         const nivel = linha.querySelector('input');
         exibirVolume(linha, niveis.get(id) ?? 70);
-        nivel.oninput = () => {
-            const valor = nivel.valueAsNumber;
-            niveis.set(id, valor);
-            if (mix.has(id)) mix.set(id, valor);
-            mixer.ajustarFaixa(id, valor);
-            exibirVolume(linha, valor);
-            const outra = (naCena ? grade : listaMix).querySelector('[data-id="' + id + '"]');
-            if (outra) exibirVolume(outra, valor);
-        };
+        nivel.oninput = () => mudarVolume(id, nivel.valueAsNumber);
         linha.querySelector('.sp-play').onclick = () => {
+            if (emTransmissao.has(id)) return interromper(id);
             if (mixer.ativos.has(id)) mixer.remover(id, true);
             else mixer.tocar(id, nivel.valueAsNumber, tempo(id));
         };
@@ -553,7 +642,7 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
         grade.scrollTop = topo;
     }
     function desenhar() {
-        quantidade = 32;
+        quantidade = 12;
         if (cat.value !== 'Tocando') listarSons();
         grade.scrollTop = 0;
         atualizar();
@@ -611,12 +700,15 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
         mix.clear();
         niveis.clear();
         tempos.clear();
+        intervalos.clear();
         montagem.open = false;
         grade.replaceChildren();
         nome.value = cena?.nome || '';
         for (const [id, valor, t] of cena?.mix || []) {
             if (catalogo.get(id).faltando) continue;
             tempos.set(id, t ?? padrao(catalogo.get(id)));
+            const pausa = t > 0 ? t : cena.pausas?.[id];
+            if (pausa > 0 && periodos.includes(pausa)) intervalos.set(id, pausa);
             niveis.set(id, valor);
             mix.set(id, valor);
         }
@@ -628,7 +720,8 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
     obter('salvar').onclick = () => {
         if (!chave) return status('Aguarde a conexão com a Central.');
         if (!mix.size || !nome.value.trim()) return status('Inclua sons com + e dê um nome à cena.');
-        const cena = { nome: nome.value.trim(), mix: faixasDaCena() };
+        const pausas = Object.fromEntries([...intervalos].filter(([id]) => mix.has(id)));
+        const cena = { nome: nome.value.trim(), mix: faixasDaCena(), pausas };
         const novas = [cena, ...lerCenas().filter(c => c.nome !== cena.nome)];
         try { localStorage.setItem(chave, JSON.stringify(novas)); }
         catch { return status('Não foi possível salvar neste navegador.'); }
@@ -645,23 +738,30 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
             return status('Prévia encerrada.');
         }
         if (!mix.size) return status('Use + para incluir sons na cena.');
-        for (const faixa of faixasDaCena().slice(0, mixer.limite())) mixer.tocar(...faixa);
-        const quantidade = Math.min(mix.size, mixer.limite());
+        const novas = faixasDaCena().filter(([id]) => !ouvindo(id));
+        if (!novas.length) return status('Os sons da cena já estão em transmissão. Use o monitor para ouvi-los.');
+        const quantidade = Math.min(novas.length, mixer.limite() - mixer.ativos.size);
+        if (!quantidade) return status('Limite de sons simultâneos atingido.');
+        for (const faixa of novas.slice(0, quantidade)) mixer.tocar(...faixa);
         status('Prévia local · ' + quantidade + (quantidade === 1 ? ' som' : ' sons'));
     };
     alvo.onchange = () => { fichas.hidden = alvo.value === 'todas'; };
     async function transmitir(fim, avulso) {
-        if (ocupado || (!fim && carregando)) return;
+        if (ocupado || (!fim && carregando)) return status('Aguarde o envio ou a atualização das fichas.');
+
         if (!fim) mixer.liberar();
         const selecionadas = new Set([...fichas.querySelectorAll(':checked')].map(el => el.value));
-        const lista = alvo.value === 'todas' ? destinos : destinos.filter(f => selecionadas.has(f.id));
+        const escolhidas = alvo.value === 'todas' ? destinos : destinos.filter(f => selecionadas.has(f.id));
+        const grupo = emTransmissao.get(avulso);
+        const lista = grupo ? escolhidas.filter(f => !grupo.envios.some(e => e.ficha === f.id)) : escolhidas;
+        if (grupo && escolhidas.length && !lista.length) return status('Este som já está em transmissão para as fichas escolhidas.');
         if (!fim && !lista.length) return status('Selecione ao menos uma ficha vinculada.');
         if (!fim && !avulso && !mix.size) return status('Adicione sons com + antes de transmitir.');
         if (!fim && !avulso && mix.size > mixer.limite()) return status('No modo leve, selecione até quatro sons.');
         const cena = avulso
             ? { avulso: true, nome: catalogo.get(avulso).nome, mix: [[avulso, niveis.get(avulso) ?? 70, tempo(avulso)]] }
             : { nome: nome.value.trim() || 'Ambiente da mesa', mix: faixasDaCena() };
-        ocupado = enviar.disabled = parar.disabled = true;
+        envioEmCurso(true);
         status(fim ? 'Encerrando…' : 'Transmitindo…');
         try {
             const sessao = chave;
@@ -676,23 +776,22 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
             }, 12000);
             recibos(registrosAtuais);
             if (!avulso) {
-                monitorados.clear();
                 mixer.parar(fim);
             }
-            else mixer.remover(avulso);
+            else if (!mixer.ativos.get(avulso)?.monitor) mixer.remover(avulso);
             status(fim ? 'Ambiente encerrado.' : cena.nome + ' · Enviado para ' + lista.length + (lista.length === 1 ? ' ficha.' : ' fichas.'));
             if (!fim) for (const [id, valor, t] of cena.mix) {
-                const canal = (avulso ? 'extra:' : 'monitor:') + id;
-                monitorados.set(canal, new Set(enviados.keys()));
-                mixer.tocar(id, valor, t, { chave: canal, monitor: true });
+                mixer.tocar(id, valor, t, { monitor: true });
             }
         } catch (erro) { status('Falha no envio. ' + erro.message); }
-        finally { ocupado = parar.disabled = false; enviar.disabled = carregando; }
+        finally { envioEmCurso(false); }
     }
     enviar.onclick = () => transmitir(false);
     parar.onclick = () => transmitir(true);
 
+    let restaurarTela;
     function encerrar() {
+        clearTimeout(restaurarTela);
         for (const r of recebidos.values()) clearTimeout(r.timer);
         recebidos.clear();
         mixer.parar();
@@ -723,6 +822,7 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
         },
         receber(registros, ficha, aoVivo = false) {
             const atuais = new Map();
+            let ajusteNaTela;
             for (const envio of enviosAmbiente(registros, ficha)) {
                 const { msg, cena } = envio;
                 if (!cena.avulso) atuais.clear();
@@ -738,19 +838,33 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
             for (const [id, { msg, cena, idade }] of atuais) {
                 const anterior = recebidos.get(id);
                 if (anterior) {
-                    for (const [som, k] of anterior.chaves) {
-                        if (cena.mix.some(([outro]) => outro === som)) continue;
-                        mixer.remover(k, true);
+                    for (const som of anterior.chaves) {
+                        const faixa = cena.mix.find(([outro]) => outro === som);
+                        if (faixa) {
+                            const [, valor, periodo = padrao(catalogo.get(som))] = faixa;
+                            const canal = mixer.ativos.get(som);
+                            if (canal && valor !== canal.volume) ajusteNaTela = valor + '% · ' + catalogo.get(som).nome;
+                            const antes = anterior.cena.mix.find(([outro]) => outro === som);
+                            if (!canal && periodo && antes?.[2] !== periodo) {
+                                mixer.tocar(som, valor, periodo, { relatar: anterior.relatar });
+                            } else {
+                                mixer.ajustarFaixa(som, valor);
+                                mixer.programar(som, periodo);
+                            }
+                            continue;
+                        }
+                        mixer.remover(som, true);
                         anterior.chaves.delete(som);
                     }
+                    anterior.cena = cena;
                     continue;
                 }
                 const faixas = cena.mix.filter(([som, , t]) => !catalogo.get(som).faltando &&
                     (aoVivo || idade < 15000 || (t ?? padrao(catalogo.get(som))) !== 0));
-                const chaves = new Map();
+                const chaves = new Set();
                 const retirar = () => {
                     recebidos.delete(id);
-                    for (const k of chaves.values()) mixer.remover(k, true);
+                    for (const som of chaves) mixer.remover(som, true);
                     if (!recebidos.size) encerrar();
                 };
                 recebidos.set(id, { retirar, chaves, timer: setTimeout(retirar, 28800000 - Math.max(idade, 0)), cena });
@@ -765,14 +879,18 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
                         avisar('Falha ao confirmar o recebimento.');
                     });
                 };
+                recebidos.get(id).relatar = relatar;
                 relatar('recebido');
                 for (const [som, valor, t] of faixas.slice(0, mixer.limite())) {
-                    const k = cena.avulso ? 'extra:' + som : som;
-                    chaves.set(som, k);
-                    mixer.tocar(som, valor, t, { chave: k, relatar });
+                    if (mixer.ativos.has(som)) continue;
+                    chaves.add(som);
+                    mixer.tocar(som, valor, t, { relatar });
                 }
             }
-            obter('cena').textContent = recebidos.values().next().value?.cena.nome || '';
+            const titulo = recebidos.values().next().value?.cena.nome || '';
+            clearTimeout(restaurarTela);
+            obter('cena').textContent = ajusteNaTela || titulo;
+            if (ajusteNaTela) restaurarTela = setTimeout(() => { obter('cena').textContent = titulo; }, 3200);
         },
         limpar() {
             pergunta.close();
@@ -781,7 +899,7 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
             encerrar();
             clearTimeout(prazo);
             clearTimeout(vencimento);
-            monitorados.clear();
+            pendentes.clear();
             emTransmissao.clear();
             mostrarTransmissoes();
             comandos.clear();
@@ -798,6 +916,7 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
             mix.clear();
             niveis.clear();
             tempos.clear();
+            intervalos.clear();
             nome.value = '';
             fichas.replaceChildren();
             listar();

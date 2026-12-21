@@ -84,17 +84,13 @@
     grid-auto-rows:1fr;
     gap:9px;
     padding:3px;
-    max-height:301px;
-    scroll-snap-type:y proximity;
-    overflow-y:auto;
-    scrollbar-color:#b19d61 #191f16;
+    overflow:visible;
 }
 #soundpads #sp-mix { margin-top:6px; }
 #soundpads .sp-cards > div {
     display:grid;
     grid-template-columns:1fr 1fr 1.7fr 1fr;
     grid-template-areas:"nome nome nome estrela" "play repetir tempo incluir" "volume volume volume enviar";
-    scroll-snap-align:start;
     scroll-margin-top:3px;
     grid-template-rows:minmax(42px,1fr) 44px 44px;
     align-items:center;
@@ -201,7 +197,7 @@
     #dashboard-mestre #soundpads #sp-ativos, #dashboard-mestre #soundpads #sp-alvo { grid-column:1/-1; }
     #soundpads .sp-transmissao { grid-template-columns:1fr 1fr; }
     #dashboard-mestre #soundpads #sp-previa { grid-column:1/-1; }
-    #soundpads .sp-cards { padding:2px; max-height:295px; }
+    #soundpads .sp-cards { padding:2px;  }
     #soundpads .sp-cards > div { gap:4px; padding-inline:4px; }
     #soundpads .sp-cards strong { font-size:15px; }
     #soundpads .sp-tempo small { font-size:12px; }
@@ -281,9 +277,8 @@
 #sp-no-ar[hidden] { display:none; }
 #sp-no-ar { margin:9px 0; border:1px solid #706348; border-radius:5px; background:#151910; }
 #sp-no-ar > strong { display:block; padding:7px 10px; color:#d7ebae; background:#29321f; }
-#sp-transmitidos { overflow:auto; max-height:196px; scrollbar-color:#998153 #171911; }
 #sp-transmitidos > div {
-    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center;
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(140px,32%) auto; gap:8px; align-items:center;
     padding:5px 8px; border-top:1px solid #494734; overflow-wrap:anywhere;
 }
 #sp-transmitidos small { display:block; font-size:13px; color:#d5cbb2; margin-top:2px; }
@@ -293,3 +288,24 @@
         background:var(--vermelho)!important; border-color:#d47659!important; color:#fff2ea!important;
     }
 }
+
+#sp-transmitidos label { display:flex; gap:8px; align-items:center; min-width:0; margin:0; color:#ffda91; }
+#sp-transmitidos label span { min-width:42px; text-align:right; }
+#dashboard-mestre #soundpads .sp-play[aria-busy=true] { font-size:0; }
+#soundpads .sp-play[aria-busy=true]::before {
+    content:""; width:19px; height:19px; border-radius:50%;
+    border:3px solid #fff5; border-top-color:#fff4ca; animation:sp-girar 800ms linear infinite;
+}
+@keyframes sp-girar { to { transform:rotate(360deg); } }
+#soundpads .sp-cards button, #soundpads input[type=range] { scroll-margin-block:76px 165px; }
+#soundpads .sp-tempo small { overflow-wrap:anywhere; }
+@container (max-width:630px) {
+    #sp-transmitidos > div { grid-template-columns:minmax(0,1fr) auto; }
+    #sp-transmitidos label { grid-row:2; grid-column:1/-1; }
+    #soundpads .sp-cards { grid-auto-rows:auto; align-items:stretch; }
+    #soundpads .sp-cards > div { grid-template-rows:minmax(46px,auto) minmax(44px,auto) 44px; }
+    #soundpads .sp-cards > div > button { align-self:stretch; }
+    #soundpads .sp-cards { overscroll-behavior:auto; }
+    #soundpads input[type=range] { touch-action:pan-y; }
+}
+body:has(#dashboard-mestre:not(.hidden):not([hidden]) #soundpads:not([hidden])) #sp-aviso { display:none; }
