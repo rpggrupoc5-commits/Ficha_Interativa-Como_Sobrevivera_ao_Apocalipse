@@ -62,9 +62,25 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
     }
     prioridade.addEventListener('change', ajustar);
 
+    // resume() também passa por suspended quando o navegador já permitiu áudio.
+    // Espere uma vez por bloqueio, mesmo que várias faixas terminem de carregar.
+    let espera, confirmado = false;
     function verificar() {
         const bloqueado = ativos.size > 0 && ctx?.state !== 'running';
-        bloqueio(bloqueado);
+        if (bloqueado && !confirmado) {
+            espera ??= setTimeout(() => {
+                confirmado = true;
+                verificar();
+            }, 350);
+            return;
+        }
+        if (!bloqueado) {
+            clearTimeout(espera);
+            espera = undefined;
+            confirmado = false;
+        }
+        const recebidas = bloqueado ? [...ativos.values()].filter(f => f.relatar) : [];
+        bloqueio(recebidas.length > 0, recebidas.some(f => f.volume) ? nivel : 0);
         for (const faixa of ativos.values()) {
             if (bloqueado) faixa.relatar?.('toque');
             else if (faixa.iniciada) faixa.relatar?.(faixa.volume && nivel ? 'iniciou' : 'mudo');
@@ -88,9 +104,16 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
         } catch { avisar('Áudio indisponível neste navegador.'); }
     }
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && ativos.size) liberar();
+        if (!document.hidden && ativos.size) {
+            liberar();
+            verificar();
+        }
     });
-    for (const evento of ['pointerup', 'touchend', 'keydown']) document.addEventListener(evento, liberar, { once: true });
+    for (const evento of ['pointerup', 'touchend', 'keydown']) {
+        document.addEventListener(evento, () => {
+            if (!confirmado && ctx?.state !== 'running') liberar();
+        }, { capture: true, passive: true });
+    }
 
     function remover(id, suave = false) {
         const faixa = ativos.get(id);

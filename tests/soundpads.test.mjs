@@ -137,7 +137,7 @@ test('Recibos distinguem ausência de resposta, bloqueio, falha e início confir
     assert.match(situacaoAmbiente(undefined, false), /12 s/);
     assert.match(situacaoAmbiente(undefined, true), /offline/);
     assert.match(situacaoAmbiente(new Set(['recebido']), true), /sem confirmação/);
-    assert.match(situacaoAmbiente(new Set(['recebido','toque']), true), /toque/);
+    assert.equal(situacaoAmbiente(new Set(['recebido','toque']), true), 'Aguardando toque');
     assert.match(situacaoAmbiente(new Set(['recebido','falhou']), false), /Falha/);
     assert.equal(situacaoAmbiente(new Set(['toque','iniciou']), true), 'Tocando');
     assert.match(situacaoAmbiente(new Set(['iniciou','terminou']), true), /concluída/);
