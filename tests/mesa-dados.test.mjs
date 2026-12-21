@@ -304,6 +304,12 @@ test('computador mantém o giro enquadrado e redesenha os números ao pousar', t
             assert.ok(mesa.canvas.width * mesa.canvas.height <= 900000, 'pouso acima do orçamento');
             assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'high');
             assert.ok(modelos.objetos.every(d => d.resultado.visible));
+            // Mesma configuração do celular: palco central quase quadrado e
+            // dado na mesma proporção da altura, mesmo em palco largo.
+            for (const d of modelos.objetos) {
+                assert.ok(Math.abs(d.grupo.position.x) <= h * 1.02 / 2 + 1, 'dado fora do palco do celular');
+                assert.ok(d.grupo.scale.x <= h * 0.126 + 0.01, 'dado maior que a proporção do celular');
+            }
             jogo.liberar();
             modelos.liberar();
         }
@@ -344,9 +350,12 @@ test('computador mede o tempo visível e o tamanho do Canvas em quadros lentos',
             referencia ??= agora;
             t.diagnostic(JSON.stringify({ dados: grupo.length, intervalo, duracao: agora,
                 reducoes: giro.length - 1, giro, repouso: tamanho(), impactos }));
-            // O pouso só pode ser exibido no próximo quadro do navegador.
+            // Mesmo relógio do celular: cada quadro avança no máximo 48 ms,
+            // então em quadros lentos a duração real estica na mesma proporção
+            // do celular, com passos pequenos em vez de saltos.
             assert.equal(quadros.size, 0);
-            assert.ok(Math.abs(agora - referencia) < intervalo, 'duração fora de um quadro');
+            const esperado = referencia * intervalo / Math.min(intervalo, 48);
+            assert.ok(Math.abs(agora - esperado) < intervalo, 'relógio diferente do celular');
             // Giro nasce na densidade nativa (1070x277, 36% menos pixels que os
             // 1338x346 anteriores) e alivia em degraus nos quadros lentos.
             assert.deepEqual(giro[0], grupo.length >= 6 ? [909, 235] : [1070, 277]);

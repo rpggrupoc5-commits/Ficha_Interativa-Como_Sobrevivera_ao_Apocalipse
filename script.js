@@ -8067,7 +8067,7 @@ function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('./vendor/three.module.min.js?v=170'),
         import('./dados-3d.js?v=237'),
-        import('./mesa-dados-3d.js?v=dados-pc-3')
+        import('./mesa-dados-3d.js?v=dados-pc-4')
     ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
