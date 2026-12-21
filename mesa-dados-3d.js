@@ -132,17 +132,28 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         alturaTotal = alvo.scrollHeight;
 
 
+        // Mesma configuração do celular também no computador. O movimento já
+        // era o mesmo código; o que mudava era o palco: no computador ele é
+        // largo e baixo (cerca de 1070x277) e o dado nasce grande em relação
+        // à altura, então viaja pouco, bate nas bordas de cima/baixo e parece
+        // artificial. No celular o palco é quase quadrado (cerca de 290x285)
+        // e o dado ocupa cerca de 28% da altura. Aqui o computador usa um
+        // palco central nas proporções do celular, com o dado na mesma
+        // proporção da altura; só a resolução de desenho continua adaptada
+        // para não travar notebook fraco.
+        const larguraPalco = computador ? Math.min(largura, altura * 1.02) : largura;
         // Distribui as origens sem depender do tamanho das legendas ou do scroll.
-        const colunas = Math.min(dados.length, Math.max(1, Math.round(Math.sqrt(dados.length * largura / altura))));
+        const colunas = Math.min(dados.length, Math.max(1, Math.round(Math.sqrt(dados.length * larguraPalco / altura))));
         const linhas = Math.ceil(dados.length / colunas);
-        const celulaX = largura / colunas;
+        const celulaX = larguraPalco / colunas;
         const celulaY = altura / linhas;
         let indice = 0;
         for (const dado of dados) {
             const caixa = dado.elemento.getBoundingClientRect();
             dado.escala = Math.min(Math.min(caixa.width, caixa.height) * 0.41,
-                (largura - 4) / (2 * dado.raioExterno),
-                (altura - 6) / (2.45 * dado.raioExterno + 0.56));
+                (larguraPalco - 4) / (2 * dado.raioExterno),
+                (altura - 6) / (2.45 * dado.raioExterno + 0.56),
+                computador ? altura * 0.126 : Infinity);
             dado.colunaX = 0;
             dado.linhaZ = 0;
             if (dados.length > 1) {
@@ -158,8 +169,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         }
 
         const limites = {
-            esquerda: -largura / 2,
-            direita: largura / 2,
+            esquerda: -larguraPalco / 2,
+            direita: larguraPalco / 2,
             cima: -altura / (2 * inclinacao),
             baixo: altura / (2 * inclinacao)
         };
@@ -288,10 +299,11 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         const intervalo = Math.max(0, agora - (anterior ?? agora));
         anterior = agora;
         if (computador) {
-            // A trajetória já foi calculada. O relógio visível seleciona a amostra
-            // atual, mesmo quando o navegador não conseguiu mostrar as anteriores:
-            // a duração real é a mesma do celular, só pulam quadros.
-            tempo += intervalo;
+            // Mesmo relógio do celular: cada quadro avança no máximo 48 ms.
+            // Num notebook lento a rolagem dura mais em tempo real, mas cada
+            // passo é pequeno e o movimento fica natural, igual ao celular,
+            // em vez de pular amostras e parecer travado aos saltos.
+            tempo += Math.min(intervalo, 48);
             // Adapte pelo custo medido do desenho e pelo intervalo entre quadros.
             // Dois quadros pesados seguidos já aliviam, em degraus, até 45% da
             // densidade (cerca de 20% dos pixels); quadros alternados rápido/lento
