@@ -54,14 +54,34 @@ test('a transição do loop termina na amostra anterior ao ponto de retorno nos 
     for (const canal of canais) assert.equal(canal.at(-1), canal[99]);
 });
 
-test('o registro de origem cobre os arquivos locais e as 25 categorias', () => {
+test('MONSTROS separa os eventos e as repetições e registra cada camada de áudio', () => {
+    const registro = JSON.parse(readFileSync(new URL('../ambiente/registro.json', import.meta.url)));
+    const monstros = sons.filter(s => s.categoria === 'MONSTROS');
+    assert.ok(monstros.length >= 42);
+    for (const nome of ['Zumbi', 'Alien', 'Monstro marinho', 'Dinossauro', 'Dragão', 'Lobisomem']) {
+        assert.ok(monstros.filter(s => s.nome.startsWith(nome + ' · ')).length >= 5);
+    }
+    for (const som of monstros) {
+        assert.equal(padrao(som), som.tipo === 'Evento' ? 0 : -1);
+        assert.ok(cenaValida({ nome: 'TESTE PR181', mix: [[som.id, 70, padrao(som)]] }));
+        const principal = registro.find(r => r.id === som.id);
+        for (const r of [principal, ...(principal.fontesAdicionais || [])]) {
+            assert.ok(r.autor && r.original && r.fonteId);
+            assert.equal(r.fonte, 'Freesound');
+            assert.equal(r.licenca, 'CC0 1.0');
+            assert.equal(decodeURIComponent(r.link), 'https://freesound.org/people/' + r.autor + '/sounds/' + r.fonteId + '/');
+        }
+    }
+});
+
+test('o registro de origem cobre os arquivos locais e as 26 categorias', () => {
     const registros = JSON.parse(readFileSync(new URL('../ambiente/registro.json', import.meta.url)));
     const categorias = [
         'Pessoas e Vozes', 'Cidade Destruída', 'Floresta', 'Chuva e Tempestade', 'Bunker',
         'Hospital Abandonado', 'Estrada e Veículos', 'Noite e Perigo', 'Combate', 'Base e Descanso',
         'Rádio e Comunicação', 'Animais', 'Água', 'Fogo', 'Interior de Casa', 'Escola e Prédio',
         'Esgoto e Túnel', 'Praia e Rio', 'Montanha e Neve', 'Laboratório', 'Prisão', 'Cemitério',
-        'Igreja', 'Mercado e Feira', 'Oficina'
+        'Igreja', 'Mercado e Feira', 'Oficina', 'MONSTROS'
     ];
     assert.deepEqual([...new Set(sons.map(s => s.categoria))], categorias);
     assert.equal(new Set(sons.map(s => s.id)).size, sons.length);

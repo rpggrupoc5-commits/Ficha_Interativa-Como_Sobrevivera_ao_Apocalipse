@@ -2473,7 +2473,7 @@
     <link rel="stylesheet" href="walkie.css?v=243">
     <link rel="stylesheet" href="desempenho.css?v=237">
     <link rel="stylesheet" href="escala.css?v=238">
-    <link rel="stylesheet" href="soundpads.css?v=251">
+    <link rel="stylesheet" href="soundpads.css?v=monstros1">
     <link rel="stylesheet" href="alertas.css">
 </head>
 <body>
@@ -2846,6 +2846,11 @@
                                 <button type="button" id="sp-anterior" aria-label="Abas anteriores">‹</button>
                                 <div id="sp-abas" role="group" aria-label="Filtrar sons"></div>
                                 <button type="button" id="sp-proxima" aria-label="Próximas abas">›</button>
+                            </div>
+                            <div id="sp-monstros" role="group" aria-label="Reprodução padrão dos monstros" hidden>
+                                <button type="button" data-tipo="todos" aria-pressed="true"><i class="fa-solid fa-dragon" aria-hidden="true"></i> Todos</button>
+                                <button type="button" data-tipo="continuo" aria-pressed="false"><i class="fa-solid fa-repeat" aria-hidden="true"></i> Em repetição</button>
+                                <button type="button" data-tipo="evento" aria-pressed="false"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Um toque</button>
                             </div>
                             <div id="sp-grade" class="sp-cards" role="list" aria-label="Catálogo de sons"></div>
                         </section>
@@ -4269,7 +4274,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=alertas1"
+    <script type="module" src="script.js?v=monstros1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>
