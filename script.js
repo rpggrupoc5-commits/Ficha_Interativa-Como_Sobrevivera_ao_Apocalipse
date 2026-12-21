@@ -1,3 +1,4 @@
+import { ALERTA, RESPOSTA, registroAlerta, novoAlerta, criarPainelAlertas, criarAlertaFicha } from './alertas.js';
 import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=251';
 import { priorizar } from './prioridade-audio.js';
 import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
@@ -2003,6 +2004,8 @@ onAuthStateChanged(auth, async (user) => {
         trilhaMestre?.reiniciar();
         cancelarAmbiente?.();
         ambiente.limpar();
+        painelAlertas.limpar();
+        alertaFicha.parar();
         radioAoVivoMestre?.reiniciar();
         ultimoArquivoGrandeTrilha = null;
         trilhaJogador?.atualizar(null);
@@ -6686,6 +6689,44 @@ const alertaMensagens = criarAlertaRadio(commRadioAudio, () => {
     document.getElementById('walkie-led')?.classList.remove('ativo');
 });
 const walkie = instalarWalkie(document.getElementById('wt-portatil'), commRadioAudio);
+
+async function carregarJogadoresAlerta() {
+    const mestre = usuarioAtual;
+    if (!commEhMestre()) throw Error('Apenas o Mestre pode alertar.');
+    const snap = await getDocsFromServer(collection(db, 'fichas'));
+    if (mestre !== usuarioAtual) throw Error('Sessão alterada.');
+    return destinosAmbiente(snap.docs, mestre).filter(f => f.uid !== mestre.uid);
+}
+
+async function enviarAlertas(fichas, anteriores) {
+    if (!commEhMestre()) throw Error('Apenas o Mestre pode alertar.');
+    if (fichas.length > 500) throw Error('Escolha até 500 fichas.');
+    const mestre = usuarioAtual, hora = Date.now();
+    const lote = writeBatch(db), envios = new Map();
+    const canal = collection(db, 'comunicacoes');
+    for (const ficha of fichas) {
+        const id = doc(canal).id;
+        envios.set(id, { ...ficha });
+        await commEnviarPara(ficha.uid, '', JSON.stringify({ ficha: ficha.id }), ALERTA, lote, hora, id, false);
+    }
+    // Limpar só chamadas e recibos antigos, sem cancelar os demais destinatários.
+    let vagas = 500 - fichas.length;
+    for (const m of anteriores) {
+        if (!vagas) break;
+        if (m.criadoEm?.toMillis() < hora - 60000) {
+            lote.delete(doc(canal, m.id));
+            vagas--;
+        }
+    }
+    if (mestre !== usuarioAtual) throw Error('Sessão alterada.');
+    await lote.commit();
+    return envios;
+}
+
+const painelAlertas = criarPainelAlertas(carregarJogadoresAlerta, enviarAlertas);
+const alertaFicha = criarAlertaFicha(commRadioAudio, ({ comando, ficha }, estado) =>
+    commEnviarPara('MESTRE', '', JSON.stringify({ comando, ficha, estado }), RESPOSTA, null, Date.now(), null, false));
+
 function commPararAlerta() {
     alertaMensagens.parar();
 }
@@ -7530,8 +7571,11 @@ function iniciarComunicacaoMestre() {
     const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
         const registros = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         estado.textContent = snap.metadata?.fromCache === true ? 'Conectando ao histórico…' : '';
-        if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) ambiente.sincronizarPainel(registros);
-        const mensagens = registros.filter(mensagem => !registroAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
+        if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) {
+            painelAlertas.sincronizar(registros);
+            ambiente.sincronizarPainel(registros);
+        }
+        const mensagens = registros.filter(mensagem => !registroAlerta(mensagem) && !registroAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
         commAtualizarContatos();
         commRenderizarHistoricoMestre();
@@ -7608,7 +7652,7 @@ function iniciarComunicacaoJogador() {
     const atualizar = () => {
         if (!falhas.size) estado.textContent = simulando ? avisoSimulacao : '';
         const mensagens = [...new Map([...recebidas, ...enviadas].map(m => [m.id, m])).values()]
-            .filter(mensagem => !registroAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
+            .filter(mensagem => !registroAlerta(mensagem) && !registroAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
         if (primeiraAtualizacao || mensagens.length !== commMensagens.size || mensagens.some(m => !commMensagens.has(m.id))) {
             primeiraAtualizacao = false;
             if (simulando) {
@@ -7619,12 +7663,16 @@ function iniciarComunicacaoJogador() {
             }
         }
     };
+    let alertasAnteriores;
     let sinaisAnteriores;
     const consultaRecebidas = query(collection(db, 'comunicacoes'), where('recipientUid', '==', uidDaFicha));
     commUnsubscribers.push(onSnapshot(consultaRecebidas, { includeMetadataChanges: true }, snap => {
         recebidas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         atualizar();
         if (!simulando && snap.metadata?.fromCache !== true) {
+            const nova = novoAlerta(recebidas, alertasAnteriores, fichaAtualId, uidDaFicha, Date.now());
+            alertasAnteriores = new Set(recebidas.filter(m => m.grupoId === ALERTA).map(m => m.id));
+            if (nova) alertaFicha.chamar(nova, fichaAtualId);
             // Playlists e estações usam o áudio do próprio Rádio.
             const sinais = recebidas.filter(m => ehRegistroDaTrilha(m) || ehSinalRadioAoVivo(m));
             const novos = sinais.filter(m => sinaisAnteriores && sinaisAnteriores.get(m.id) !== m.criadoEmMs);

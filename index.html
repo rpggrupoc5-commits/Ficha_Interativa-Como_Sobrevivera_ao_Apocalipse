@@ -2474,6 +2474,7 @@
     <link rel="stylesheet" href="desempenho.css?v=237">
     <link rel="stylesheet" href="escala.css?v=238">
     <link rel="stylesheet" href="soundpads.css?v=251">
+    <link rel="stylesheet" href="alertas.css">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2559,6 +2560,7 @@
                         <p class="text-[#3a2517] text-lg font-bold fonte-papel">Como Sobreviver ao Apocalipse</p>
                     </div>
                     <div class="flex flex-col md:flex-row gap-2 w-full md:w-auto">
+                        <button id="alertar-jogadores" type="button" aria-haspopup="dialog" aria-controls="alertas-painel" class="fonte-titulo"><i class="fa-solid fa-bell" aria-hidden="true"></i> Alertar jogadores</button>
                         <button id="btn-sair-mestre" class="fonte-titulo text-xl px-4 py-2 rounded btn-metal w-full md:w-auto">SAIR</button>
                     </div>
                 </header>
@@ -3637,6 +3639,7 @@
                                                     <label>Luz <output>65%</output><input type="range" class="wt-luz" min="0" max="100" step="5" value="65" aria-label="Intensidade da luz"></label>
                                                 </div>
                                             </div>
+                                            <label class="alertas-vibracao"><input type="checkbox" id="alertas-vibrar" checked> Vibrar nos alertas do Mestre</label>
                                             <div id="sp-walkie">
                                                 <label>Ambiente <output>65%</output><input id="sp-volume" aria-label="Volume do ambiente" type="range" min="0" max="100" value="65"></label>
                                                 <button type="button" id="sp-mudo" aria-pressed="false">Silenciar</button>
@@ -4266,8 +4269,30 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=251"
+    <script type="module" src="script.js?v=alertas1"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
+    <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
+        <header>
+            <h2 id="alertas-titulo" class="fonte-titulo"><i class="fa-solid fa-bell" aria-hidden="true"></i> Alertar jogadores</h2>
+            <button type="button" id="alertas-fechar" aria-label="Fechar" autofocus>×</button>
+        </header>
+        <fieldset>
+            <legend>Quem deve receber o alerta?</legend>
+            <label><input type="radio" name="alertas-alvo" value="todos" checked> Todos os jogadores</label>
+            <label><input type="radio" name="alertas-alvo" value="escolher"> Escolher fichas</label>
+        </fieldset>
+        <div id="alertas-fichas" hidden></div>
+        <p id="alertas-estado" role="status"></p>
+        <button type="button" id="alertas-enviar" class="fonte-titulo" disabled>Confirmar alerta</button>
+        <section id="alertas-recibo" hidden>
+            <h3>Recibo do último alerta</h3>
+            <ul aria-live="polite"></ul>
+        </section>
+    </dialog>
+    <div id="alertas-aviso" popover="manual" role="alert" hidden>
+        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+        <div><strong>O Mestre está chamando</strong><span>Toque em qualquer lugar para parar</span></div>
+    </div>
     <div id="sp-aviso" role="status" hidden></div>
 </body>
 </html>
