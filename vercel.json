@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/soundpads-chamar-atencao": false,
       "codex/soundpads-controle-ao-vivo": false,
       "codex/soundpads-parada-individual": false,
       "codex/soundpads-monitor": false,

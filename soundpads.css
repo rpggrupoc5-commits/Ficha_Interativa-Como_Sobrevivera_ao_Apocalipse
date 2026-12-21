@@ -243,12 +243,38 @@
 #area-ficha #wt-portatil #sp-ativar[hidden], #sp-recibos[hidden] { display:none; }
 #area-ficha #wt-portatil #sp-ativar {
     inset:0; width:100%; height:100%; z-index:3;
-    background:#102c3d!important; color:#ffe8ac;
-    padding:1cqw!important; font:700 max(12px,4.5cqw)/1.2 Bahnschrift,Arial,sans-serif;
-    animation:sp-piscar 1.5s ease-in-out infinite;
+    color:#ffe8ac; flex-direction:column; gap:2cqw;
+    padding:1cqw!important; font:700 max(12px,4.8cqw)/1.17 Bahnschrift,Arial,sans-serif;
+    text-wrap:balance; text-align:center;
+    background:repeating-linear-gradient(#02111b26 0 1px,transparent 1px 4px),
+        radial-gradient(ellipse at 50% 15%,#245373,#092337 82%)!important;
 }
-@keyframes sp-piscar { 50% { color:#fff; text-shadow:0 0 6px #ffc357; box-shadow:inset 0 0 20px #fbb63299; } }
-@media (prefers-reduced-motion:reduce) { #area-ficha #wt-portatil #sp-ativar { animation:none; } }
+#area-ficha #wt-portatil #sp-ativar::before {
+    content:""; width:2.6cqw; height:2.6cqw; background:#ffda84; border-radius:50%;
+    box-shadow:0 0 2cqw #ffae38, -4cqw 0 0 -.5cqw, 4cqw 0 0 -.5cqw,
+        -7cqw 0 0 -.9cqw, 7cqw 0 0 -.9cqw;
+}
+#area-ficha #wt-portatil #sp-ativar::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    border:1px solid #ffcf79; border-radius:inherit;
+    box-shadow:inset 0 0 5cqw #ffae3880; opacity:.32;
+}
+@keyframes sp-pulso {
+    0%, 12%, 20%, 32%, 100% { opacity:.32; }
+    3%, 9%, 23%, 29% { opacity:1; }
+}
+@keyframes sp-visor {
+    0%, 12%, 20%, 32%, 100% { color:#ffe8ac; }
+    3%, 9%, 23%, 29% { color:white; text-shadow:0 0 2cqw #ffb443; }
+}
+@media (prefers-reduced-motion:no-preference) {
+    #area-ficha #wt-portatil.sp-chamando #sp-ativar { animation:sp-visor 1.6s ease-in-out infinite; }
+    #area-ficha #wt-portatil.sp-chamando #walkie-led,
+    #area-ficha #wt-portatil.sp-chamando #sp-ativar::before,
+    #area-ficha #wt-portatil.sp-chamando #sp-ativar::after {
+        animation:sp-pulso 1.6s ease-in-out infinite !important;
+    }
+}
 #dashboard-mestre #sp-recibos { color:#d5e9a8; overflow-wrap:anywhere; white-space:pre-line; }
 
 :is(#sp-tempos,#sp-pergunta,#sp-biblioteca) {

@@ -1,5 +1,6 @@
+import { criarChamada } from './chamada-ambiente.js';
 import { sons } from './ambiente/catalogo.js?v=244';
-import { criarMixer, padrao, periodos } from './mixer-ambiente.js?v=250';
+import { criarMixer, padrao, periodos } from './mixer-ambiente.js?v=251';
 
 export const GRUPO_AMBIENTE = 'ambiente_v1';
 export const ehAmbiente = m => m.senderUid === 'MESTRE' && m.grupoId === GRUPO_AMBIENTE;
@@ -59,7 +60,7 @@ export function situacaoAmbiente(e, expirou) {
     if (e.has('falhou')) return 'Falha no áudio';
     if (e.has('limite')) return 'Limite de sons atingido';
     if (e.has('mudo')) return 'Sem volume';
-    if (e.has('toque')) return 'Aguardando toque para ativar o som';
+    if (e.has('toque')) return 'Aguardando toque';
     return expirou ? 'Recebido sem confirmação de áudio' : 'Carregando áudio';
 }
 
@@ -337,12 +338,14 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajusta
     }
     const monitor = obter('monitor');
     let escutar = ler('monitor-soundpads-v1', true) !== false;
-    const mixer = criarMixer(catalogo, atualizar, texto => chave ? status(texto) : avisar(texto), bloqueado => {
-        ativar.hidden = !bloqueado;
-        if (bloqueado) {
-            aviso.hidden = true;
-            document.querySelector('.wt-painel').close();
-        }
+    const chamada = criarChamada(ativar, () => mixer.liberar());
+    const mixer = criarMixer(catalogo, atualizar, texto => chave ? status(texto) : avisar(texto), (bloqueado, nivel) => {
+        if (bloqueado && ativar.hidden) {
+            const visor = document.getElementById('walkie-tela').getBoundingClientRect();
+            if (visor.height && visor.top >= 0 && visor.bottom <= innerHeight) aviso.hidden = true;
+            else avisar(ativar.textContent);
+        } else if (!bloqueado && aviso.textContent === ativar.textContent) aviso.hidden = true;
+        chamada(bloqueado, nivel);
     });
     function ajustarMonitor() {
         monitor.setAttribute('aria-pressed', String(escutar));
@@ -363,8 +366,6 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajusta
         try { localStorage.setItem('monitor-soundpads-v1', JSON.stringify(escutar)); } catch {}
     };
     ajustarMonitor();
-    ativar.onclick = mixer.liberar;
-    document.addEventListener('pointerup', () => { if (recebidos.size) mixer.liberar(); });
     const preferencias = ler('volume-ambiente-v1', {});
     volume.value = preferencias.volume ?? 65;
     let silenciado = preferencias.mudo === true;
