@@ -1,5 +1,5 @@
 import { sons } from './ambiente/catalogo.js?v=244';
-import { criarMixer } from './mixer-ambiente.js?v=244';
+import { criarMixer, padrao, periodos } from './mixer-ambiente.js?v=245';
 
 export const GRUPO_AMBIENTE = 'ambiente_v1';
 export const ehAmbiente = m => m.senderUid === 'MESTRE' && m.grupoId === GRUPO_AMBIENTE;
@@ -35,10 +35,11 @@ const catalogo = new Map(sons.map(s => [s.id, s]));
 const normalizar = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const obter = id => document.getElementById('sp-' + id);
 
-function cenaValida(cena) {
+export function cenaValida(cena) {
     return typeof cena?.nome === 'string' && cena.nome.length <= 60
         && Array.isArray(cena.mix) && cena.mix.length > 0 && cena.mix.length <= 32
         && cena.mix.every(p => Array.isArray(p) && catalogo.has(p[0])
+            && (p.length === 2 || (p.length === 3 && (p[2] === -1 || periodos.includes(p[2]))))
             && Number.isInteger(p[1]) && p[1] >= 0 && p[1] <= 100);
 }
 
@@ -77,7 +78,41 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             pendentes.length ? 'Aguardando · ' + pendentes.join(', ') : ''
         ].filter(Boolean).join('\n');
     }
-    const mix = new Map(), niveis = new Map();
+    const mix = new Map(), niveis = new Map(), tempos = new Map();
+    const tempo = id => tempos.get(id) ?? padrao(catalogo.get(id));
+    const faixasDaCena = () => [...mix].map(([id, valor]) => [id, valor, tempo(id)]);
+    const curto = t => t === -1 ? 'Contínua' : !t ? '1 vez' : t < 60 ? t + ' s' : t / 60 + ' min';
+    const janela = document.createElement('dialog');
+    janela.id = 'sp-tempos';
+    janela.setAttribute('aria-labelledby', 'sp-titulo-tempos');
+    janela.innerHTML = '<header><strong id="sp-titulo-tempos"></strong><button type="button" aria-label="Fechar programação">×</button></header><p>Pausa após o fim do som</p><div></div>';
+    document.body.append(janela);
+    janela.querySelector('button').onclick = () => janela.close();
+    function programar(id, t) {
+        tempos.set(id, t);
+        mixer.programar(id, t);
+        mostrarMix();
+    }
+    function abrirTempos(som) {
+        janela.querySelector('strong').textContent = som.nome;
+        const lista = janela.querySelector('div');
+        lista.replaceChildren();
+        for (const t of [0, -1, ...periodos.slice(1)]) {
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.dataset.tempo = t;
+            botao.textContent = t === 0 ? 'Sem repetição' : t === -1 ? 'Contínua'
+                : 'A cada ' + (t < 60 ? t + ' segundos' : t === 60 ? '1 minuto' : t / 60 + ' minutos');
+            botao.setAttribute('aria-pressed', String(tempo(som.id) === t));
+            botao.onclick = () => {
+                programar(som.id, t);
+                janela.close();
+            };
+            lista.append(botao);
+        }
+        janela.showModal();
+        lista.querySelector('[aria-pressed=true]').focus();
+    }
     const status = texto => { obter('estado').textContent = texto; };
     function avisar(texto) {
         aviso.textContent = texto;
@@ -120,6 +155,11 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             if (!id || catalogo.get(id).faltando) continue;
             const play = linha.querySelector('.sp-play'), add = linha.querySelector('.sp-add');
             const ativo = mixer.ativos.has(id), incluido = mix.has(id);
+            const t = tempo(id), repetir = linha.querySelector('.sp-repetir');
+            repetir.setAttribute('aria-pressed', String(t !== 0));
+            repetir.title = t ? 'Desligar repetição' : 'Repetir continuamente';
+            linha.querySelector('small').textContent = curto(t);
+            linha.querySelector('.sp-tempo').setAttribute('aria-label', 'Programar ' + catalogo.get(id).nome + ' · ' + curto(t));
             play.textContent = ativo ? '■' : '▶';
             add.textContent = incluido ? '✓' : '+';
             for (const [botao, estado, acao] of [[play, ativo, ativo ? 'Parar' : 'Ouvir'], [add, incluido, incluido ? 'Remover' : 'Incluir']]) {
@@ -147,7 +187,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             const chip = document.createElement('button');
             chip.type = 'button';
             chip.dataset.som = id;
-            chip.textContent = catalogo.get(id).nome + ' · ' + valor + '% ×';
+            chip.textContent = catalogo.get(id).nome + ' · ' + valor + '% · ' + curto(tempo(id)) + ' ×';
             chip.setAttribute('aria-label', 'Retirar ' + catalogo.get(id).nome);
             chip.onclick = () => selecionar(id);
             lista.append(chip);
@@ -162,12 +202,17 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             const linha = document.createElement('div');
             linha.dataset.id = id;
             linha.innerHTML = `<button type="button" class="sp-play"></button>
-                <div><strong><i aria-hidden="true" class="fa-solid fa-${som.icone}"></i> ${som.nome}</strong>
-                <small>${som.tipo === 'Evento' ? '1 toque' : '↻ ' + som.tipo}</small>
-                <input type="range" min="0" max="100" aria-label="Volume de ${som.nome}"></div>
+                <strong><i aria-hidden="true" class="fa-solid fa-${som.icone}"></i> ${som.nome}</strong>
+                <input type="range" min="0" max="100" aria-label="Volume de ${som.nome}">
+                <button type="button" class="sp-repetir" aria-label="Repetir ${som.nome}">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M21 10A9 9 0 0 0 5 6M3 14a9 9 0 0 0 16 4"/></svg>
+                </button>
+                <button type="button" class="sp-tempo" aria-haspopup="dialog">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><small></small>
+                </button>
                 <button type="button" class="sp-add"></button>`;
             if (som.faltando) {
-                linha.querySelector('small').textContent = 'Faltando · gravação indisponível';
+                linha.querySelector('strong').append(' · Faltando');
                 linha.querySelector('input').hidden = true;
                 for (const botao of linha.querySelectorAll('button')) {
                     botao.disabled = true;
@@ -177,6 +222,8 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                 continue;
             }
             const nivel = linha.querySelector('input');
+            linha.querySelector('.sp-repetir').onclick = () => programar(id, tempo(id) ? 0 : -1);
+            linha.querySelector('.sp-tempo').onclick = () => abrirTempos(som);
             nivel.value = niveis.get(id) ?? 70;
             nivel.oninput = () => {
                 niveis.set(id, nivel.valueAsNumber);
@@ -188,7 +235,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             };
             linha.querySelector('.sp-play').onclick = () => {
                 if (mixer.ativos.has(id)) mixer.remover(id, true);
-                else mixer.tocar(id, nivel.valueAsNumber);
+                else mixer.tocar(id, nivel.valueAsNumber, tempo(id));
             };
             linha.querySelector('.sp-add').onclick = () => selecionar(id);
             grade.append(linha);
@@ -223,10 +270,12 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         mixer.parar();
         mix.clear();
         niveis.clear();
+        tempos.clear();
         const cena = cenas[salvas.value];
         nome.value = cena?.nome || '';
-        for (const [id, valor] of cena?.mix || []) {
+        for (const [id, valor, t] of cena?.mix || []) {
             if (catalogo.get(id).faltando) continue;
+            tempos.set(id, t ?? padrao(catalogo.get(id)));
             niveis.set(id, valor);
             mix.set(id, valor);
         }
@@ -238,7 +287,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
     obter('salvar').onclick = () => {
         if (!chave) return status('Aguarde a conexão com a Central.');
         if (!mix.size || !nome.value.trim()) return status('Inclua sons com + e dê um nome à cena.');
-        const cena = { nome: nome.value.trim(), mix: [...mix] };
+        const cena = { nome: nome.value.trim(), mix: faixasDaCena() };
         const novas = [cena, ...cenas.filter(c => c.nome !== cena.nome)];
         try { localStorage.setItem(chave, JSON.stringify(novas)); }
         catch { return status('Não foi possível salvar neste navegador.'); }
@@ -253,7 +302,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             return status('Prévia encerrada.');
         }
         if (!mix.size) return status('Use + para incluir sons na cena.');
-        mixer.reproduzir([...mix]);
+        mixer.reproduzir(faixasDaCena());
         const quantidade = Math.min(mix.size, mixer.limite());
         status('Prévia local · ' + quantidade + (quantidade === 1 ? ' som' : ' sons'));
     };
@@ -266,7 +315,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         if (!fim && !lista.length) return status('Selecione ao menos uma ficha vinculada.');
         if (!fim && !mix.size) return status('Adicione sons com + antes de transmitir.');
         if (!fim && mix.size > mixer.limite()) return status('No modo leve, selecione até quatro sons.');
-        const cena = { nome: nome.value.trim() || 'Ambiente da mesa', mix: [...mix] };
+        const cena = { nome: nome.value.trim() || 'Ambiente da mesa', mix: faixasDaCena() };
         ocupado = enviar.disabled = parar.disabled = true;
         status(fim ? 'Encerrando…' : 'Transmitindo…');
         try {
@@ -315,7 +364,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                 if (ultimo === msg.id) return;
                 const idade = Date.now() - (msg.criadoEm?.toMillis?.() ?? msg.criadoEmMs);
                 if (idade > 28800000) continue;
-                const faixas = cena.mix.filter(([id]) => !catalogo.get(id).faltando).filter(([id]) => aoVivo || idade < 15000 || catalogo.get(id).tipo !== 'Evento');
+                const faixas = cena.mix.filter(([id]) => !catalogo.get(id).faltando).filter(([id, , t]) => aoVivo || idade < 15000 || (t ?? padrao(catalogo.get(id))) !== 0);
                 if (!faixas.length) continue;
                 clearTimeout(validade);
                 ultimo = msg.id;
@@ -348,6 +397,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             cenas = [];
             mix.clear();
             niveis.clear();
+            tempos.clear();
             nome.value = '';
             fichas.replaceChildren();
             listar();

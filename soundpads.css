@@ -36,16 +36,17 @@
 }
 #sp-grade > div {
     display: grid;
-    grid-template-columns: 40px 1fr 40px;
+    grid-template-columns: 44px minmax(0,1fr) 44px 72px 44px;
+    grid-template-areas: "nome nome nome nome nome" "play volume repetir tempo incluir";
     align-items: center;
-    gap: 9px;
-    padding: 9px;
+    gap: 5px;
+    padding: 7px;
     background: linear-gradient(#2e3527,#20241b);
     border: 1px solid #5b6141;
     border-radius: 6px;
 }
 #sp-grade > div:has(.sp-add[aria-pressed=true]) { border-color: #dda552; background: #3b3923; }
-#dashboard-mestre #sp-grade button { width: 40px; min-height: 42px; padding: 0; font-size: 17px; }
+#dashboard-mestre #sp-grade button { width: 100%; min-width: 0; min-height: 44px; padding: 0; font-size: 17px; }
 #sp-grade strong { display: block; color: #faedcd; font-size: 16px; line-height: 1.2; }
 #sp-grade i { color: #dfb66a; font-size: 14px; }
 #sp-grade small { color: #d2ccac; font-size: 13px; }
@@ -123,3 +124,39 @@
 @keyframes sp-piscar { 50% { color:#fff; text-shadow:0 0 6px #ffc357; box-shadow:inset 0 0 20px #fbb63299; } }
 @media (prefers-reduced-motion:reduce) { #area-ficha #wt-portatil #sp-ativar { animation:none; } }
 #dashboard-mestre #sp-recibos { color:#d5e9a8; overflow-wrap:anywhere; white-space:pre-line; }
+
+#sp-grade strong { grid-area:nome; padding:3px; overflow-wrap:anywhere }
+#sp-grade input { grid-area:volume; }
+#sp-grade .sp-play { grid-area:play; }
+#sp-grade .sp-add { grid-area:incluir; }
+#sp-grade .sp-repetir { grid-area:repetir; }
+#sp-grade .sp-tempo { grid-area:tempo; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+#sp-grade svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#sp-grade .sp-tempo svg { width:17px; height:17px; }
+#sp-grade .sp-tempo small { line-height:1; font-size:13px; }
+#dashboard-mestre #soundpads #sp-grade :is(.sp-repetir,.sp-tempo) {
+    color:#c7bea6; background:#22241c!important; border:1px solid #736c52; border-radius:6px;
+}
+#dashboard-mestre #soundpads #sp-grade .sp-repetir[aria-pressed=true] {
+    color:#f6ffbd; background:linear-gradient(#667d38,#3b521f)!important; border-color:#c9e27d;
+    box-shadow:inset 0 0 8px #dfff6340,0 0 5px #bfff443d;
+}
+#sp-grade .sp-repetir[aria-pressed=true] + .sp-tempo small { color:#ffe39b; }
+#sp-grade button:disabled { opacity:.45; }
+#sp-tempos {
+    position:fixed; margin:auto; padding:14px; width:min(440px,94vw); max-height:88dvh;
+    color:#faeac2; border:1px solid #ae9058; border-radius:10px; background:linear-gradient(#333828,#191f16);
+    box-shadow:0 12px 38px #000a; font:600 17px/1.25 Bahnschrift,Arial,sans-serif;
+    overflow:auto; overscroll-behavior:contain;
+}
+#sp-tempos::backdrop { background:#080b08ba; }
+#sp-tempos header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#sp-tempos p { margin:6px 0 12px; font-size:14px; color:#d5caad; }
+#sp-tempos div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); gap:6px; }
+#sp-tempos button { color:#fff0ce; font:bold 15px/1.2 Bahnschrift,Arial,sans-serif; padding:6px; min-height:46px; background:linear-gradient(#514e3c,#363427)!important; border:1px solid #847553; border-radius:6px; }
+#sp-tempos header button { min-width:44px; font-size:22px; }
+#sp-tempos button[aria-pressed=true] { background:#42562a!important; border-color:#bfde75; color:#edffb1; }
+#sp-tempos button:focus-visible { outline:2px solid #ffc86a; }
+@container (max-width:320px) {
+    #sp-grade > div { grid-template-columns:44px 1fr 1fr 44px; grid-template-areas:"nome nome nome nome" "play repetir tempo incluir" "volume volume volume volume"; }
+}
