@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from '../vendor/three.module.min.js';
-import { dadoEmRepouso, montarDados3D, planejarFaceEmRepouso } from '../dados-3d.js';
+import { dadoEmRepouso, montarDadosCanvas, montarDados3D, planejarFaceEmRepouso } from '../dados-3d.js';
 import { jogarDadosNaMesa } from '../mesa-dados-3d.js';
 
 function ambiente(t, reduzirMovimento = false) {
@@ -15,6 +15,7 @@ function ambiente(t, reduzirMovimento = false) {
         clearRect() { pontos.length = numeros.length = 0; },
         drawImage(imagem) { if (imagem.rotulo) numeros.push(imagem.rotulo); },
         fillText(texto) { this.canvas.rotulo = texto; }, lineTo(x, y) { pontos.push([x, y]); },
+        createLinearGradient() { return { addColorStop() {} }; },
         createRadialGradient() { return { addColorStop() {} }; },
         measureText() {
             return { actualBoundingBoxLeft: 0, actualBoundingBoxRight: 55,
@@ -285,7 +286,7 @@ test('computador mantém o giro enquadrado e redesenha os números ao pousar', t
             classes.delete('rolagem-aguardando-confirmacao');
             mesa.clientWidth = w;
             mesa.clientHeight = h;
-            const modelos = montarDados3D(THREE, grupo);
+            const modelos = montarDadosCanvas(THREE, grupo);
             const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos);
             // Giro na densidade nativa (teto 1,15) e orçamento de 420 mil pixels:
             // desenhar acima da tela durante o giro era o peso no computador.
@@ -304,11 +305,9 @@ test('computador mantém o giro enquadrado e redesenha os números ao pousar', t
             assert.ok(mesa.canvas.width * mesa.canvas.height <= 900000, 'pouso acima do orçamento');
             assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'high');
             assert.ok(modelos.objetos.every(d => d.resultado.visible));
-            // Mesma configuração do celular: palco central quase quadrado e
-            // dado na mesma proporção da altura, mesmo em palco largo.
             for (const d of modelos.objetos) {
-                assert.ok(Math.abs(d.grupo.position.x) <= h * 1.02 / 2 + 1, 'dado fora do palco do celular');
-                assert.ok(d.grupo.scale.x <= h * 0.126 + 0.01, 'dado maior que a proporção do celular');
+                const raio = d.grupo.scale.x * d.raioExterno;
+                assert.ok(raio >= h * (grupo.length === 1 ? 0.21 : 0.15), 'dado pequeno');
             }
             jogo.liberar();
             modelos.liberar();
@@ -333,7 +332,7 @@ test('computador mede o tempo visível e o tamanho do Canvas em quadros lentos',
             classes.delete('rolagem-aguardando-confirmacao');
             mesa.clientWidth = 1070;
             mesa.clientHeight = 277;
-            const modelos = montarDados3D(THREE, grupo);
+            const modelos = montarDadosCanvas(THREE, grupo);
             let impactos = 0;
             const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos, () => impactos++);
             const tamanho = () => [mesa.canvas.width, mesa.canvas.height];
@@ -350,12 +349,9 @@ test('computador mede o tempo visível e o tamanho do Canvas em quadros lentos',
             referencia ??= agora;
             t.diagnostic(JSON.stringify({ dados: grupo.length, intervalo, duracao: agora,
                 reducoes: giro.length - 1, giro, repouso: tamanho(), impactos }));
-            // Mesmo relógio do celular: cada quadro avança no máximo 48 ms,
-            // então em quadros lentos a duração real estica na mesma proporção
-            // do celular, com passos pequenos em vez de saltos.
+            // Um quadro de 100 ms precisa avançar todos os 100 ms da trajetória.
             assert.equal(quadros.size, 0);
-            const esperado = referencia * intervalo / Math.min(intervalo, 48);
-            assert.ok(Math.abs(agora - esperado) < intervalo, 'relógio diferente do celular');
+            assert.ok(Math.abs(agora - referencia) < intervalo, 'o giro esticou mais de um quadro');
             // Giro nasce na densidade nativa (1070x277, 36% menos pixels que os
             // 1338x346 anteriores) e alivia em degraus nos quadros lentos.
             assert.deepEqual(giro[0], grupo.length >= 6 ? [909, 235] : [1070, 277]);
@@ -377,12 +373,59 @@ test('computador mede o tempo visível e o tamanho do Canvas em quadros lentos',
                 outra.classes.delete('rolagem-aguardando-confirmacao');
                 outra.mesa.clientWidth = 1070;
                 outra.mesa.clientHeight = 277;
-                const modelos2 = montarDados3D(THREE, grupo);
+                const modelos2 = montarDadosCanvas(THREE, grupo);
                 const jogo2 = jogarDadosNaMesa(THREE, outra.mesa, modelos2.objetos);
                 assert.ok(outra.mesa.canvas.width < 1070, 'não nasceu na qualidade aprendida');
                 jogo2.liberar();
                 modelos2.liberar();
             }
         }
+    }
+});
+
+test('arremessos no computador usam os dois lados, percorrem a mesa e pousam na face sorteada', t => {
+    const { pontos, quadros, avancarQuadro } = ambiente(t);
+    window.matchMedia = consulta => ({ matches: consulta.includes('pointer: fine') });
+    let semente = 181, agora = 0;
+    t.mock.method(performance, 'now', () => agora);
+    t.mock.method(Math, 'random', () => (semente = semente * 16807 % 2147483647) / 2147483647);
+    for (const grupo of [[20], [6, 6, 6, 6, 6, 6], [4, 8, 10, 12, 20, 100, 10]]) {
+        const lados = new Set();
+        const pousos = new Set();
+        let percurso = 0;
+        for (let tentativa = 0; tentativa < 10; tentativa++) {
+            const { mesa, classes } = criarMesa();
+            classes.delete('rolagem-aguardando-confirmacao');
+            mesa.clientWidth = 1070;
+            mesa.clientHeight = 425;
+            const { objetos } = montarDadosCanvas(THREE, grupo.map(n => elemento(n, n === 100 ? 70 : n - 1)));
+            const jogo = jogarDadosNaMesa(THREE, mesa, objetos);
+            const primeiro = objetos[0].grupo;
+            lados.add(Math.sign(primeiro.position.x));
+            let x = primeiro.position.x, z = primeiro.position.z;
+            // A partida deve ocorrer fora do antigo quadrado central.
+            assert.ok(Math.abs(x) > 0.3 * mesa.clientWidth);
+            for (let f = 0; f < 200 && quadros.size; f++) {
+                avancarQuadro(agora += 24);
+                percurso += Math.hypot(primeiro.position.x - x, primeiro.position.z - z);
+                x = primeiro.position.x;
+                z = primeiro.position.z;
+                for (const [u, v] of pontos) {
+                    assert.ok(Math.abs(u) <= mesa.clientWidth / 2 && Math.abs(v) <= mesa.clientHeight / 2,
+                        'vértice fora da mesa ' + [grupo, tentativa, f, u, v]);
+                }
+            }
+            assert.equal(quadros.size, 0);
+            for (const dado of objetos) {
+                const cima = dado.faceDoResultado.normal.clone().applyQuaternion(dado.grupo.quaternion).y;
+                assert.ok((dado.lados === 4 ? -cima : cima) > 0.9999);
+                assert.ok(dado.resultado.visible);
+            }
+            pousos.add(Math.round(x / 30) + ',' + Math.round(z / 30));
+            jogo.liberar();
+        }
+        assert.equal(lados.size, 2);
+        assert.ok(pousos.size >= 6, 'trajetórias repetidas');
+        assert.ok(percurso / 10 > 450, 'percurso médio curto');
     }
 });

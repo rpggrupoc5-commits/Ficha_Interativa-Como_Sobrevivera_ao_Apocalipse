@@ -1,8 +1,8 @@
-import { dimensoesDaMarca, dadoEmRepouso } from './dados-3d.js?v=237';
+import { dimensoesDaMarca, dadoEmRepouso } from './dados-3d.js?v=mesa-pc-5';
 
 // Usa a mesma câmera ortográfica, orientação e geometria da mesa WebGL.
 // Os sólidos são convexos, então basta desenhar as faces voltadas para a câmera.
-export function criarMesaCanvas(THREE) {
+export function criarMesaCanvas(THREE, computador = false) {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     const local = new THREE.Matrix4();
@@ -12,6 +12,7 @@ export function criarMesaCanvas(THREE) {
     const cor = new THREE.Color();
     const branco = new THREE.Color(0xffffff);
     const luz = new THREE.Vector3(-0.45, 0.7, 0.65).normalize();
+    const reflexo = luz.clone().add(new THREE.Vector3(0, 0, 1)).normalize();
     const dimensoes = new WeakMap();
     // Estilos de face em cache: converter cor para texto a cada face e quadro
     // gera lixo e pesa em computador fraco. O brilho é quantizado em degraus
@@ -36,7 +37,7 @@ export function criarMesaCanvas(THREE) {
         if (!carimbos.has(chave)) {
             const imagem = document.createElement('canvas');
             // Duas resoluções por glifo. A menor evita reduzir um desenho enorme em cada giro.
-            const escala = repouso ? 2 : 0.5;
+            const escala = repouso ? 2 : computador ? 1 : 0.5;
             imagem.width = Math.ceil((largura + 8) * escala);
             imagem.height = 104 * escala;
             const tinta = imagem.getContext('2d');
@@ -95,7 +96,10 @@ export function criarMesaCanvas(THREE) {
             normal.copy(face.normal).transformDirection(local);
             if (normal.z <= 0) continue;
             const base = tema.corpo[i % tema.corpo.length];
-            const brilho = 0.35 + 1.25 * Math.max(0, normal.dot(luz));
+            const incidencia = Math.max(0, normal.dot(luz));
+            const brilho = computador
+                ? 0.26 + 1.6 * incidencia + 0.65 * Math.max(0, normal.dot(reflexo)) ** 12
+                : 0.35 + 1.25 * incidencia;
             const [preenchimento, contorno] = estiloDaFace(base, brilho);
             ctx.beginPath();
             for (const vertice of face.contorno) {
@@ -105,14 +109,30 @@ export function criarMesaCanvas(THREE) {
             ctx.closePath();
             ctx.fillStyle = preenchimento;
             ctx.fill();
-            ctx.strokeStyle = contorno;
-            ctx.lineWidth = Math.max(0.8, dado.escala * 0.024);
+            // A borda acompanha a luz da mesa em vez de desenhar uma
+            // grade uniforme sobre o sólido. No giro reutilize as cores.
+            ctx.strokeStyle = computador && incidencia < 0.22 ? preenchimento : contorno;
+            ctx.lineWidth = Math.max(0.8, dado.escala * (computador ? 0.016 : 0.024));
             ctx.stroke();
+            if (computador && repouso && normal.z > 0.2) {
+                const centro = projetar(face.centro);
+                const x = centro.x, y = -centro.y, r = dado.escala * 0.8;
+                const luzDaFace = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+                luzDaFace.addColorStop(0, 'rgba(255,255,255,0.14)');
+                luzDaFace.addColorStop(0.47, 'rgba(255,255,255,0.01)');
+                luzDaFace.addColorStop(1, 'rgba(0,0,0,0.32)');
+                ctx.fillStyle = luzDaFace;
+                ctx.fill();
+            }
             if (normal.z < (dado.resultado.visible ? 0.04 : 0.19)) continue;
+            if (computador && repouso && !dado.marcasEmRepouso.some(m => m.destaque && m.normal === face.normal)) {
+                ctx.globalAlpha = 0.72;
+            }
             ctx.fillStyle = tema.numeros;
             for (const marca of mapa.get(face.normal) || []) {
                 desenharMarca(marca, dado.escala, repouso);
             }
+            ctx.globalAlpha = 1;
         }
     }
 

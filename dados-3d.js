@@ -382,6 +382,31 @@ export function dadoEmRepouso(THREE, elemento) {
     };
 }
 
+// A projeção em Canvas só precisa das faces, das marcas e dos apoios.
+// Conserve os mesmos chanfros da malha original, uma vez por formato,
+// sem criar atlas, materiais ou uma malha de números para cada resultado.
+export function montarDadosCanvas(THREE, elementos) {
+    const objetos = elementos.map(elemento => {
+        const dado = dadoEmRepouso(THREE, elemento);
+        const lados = Number(elemento.dataset.lados);
+        const modelo = formasLeves.get(lados);
+        if (!modelo.apoio) {
+            const corpo = geometriaDoCorpo(THREE, modelo.faces, 1, false);
+            modelo.apoio = pontosDeApoio(THREE, corpo);
+            // O Canvas desenha até a quina inteira, além do chanfro de apoio.
+            modelo.raioExterno = Math.max(...modelo.faces.flatMap(f => f.contorno.map(p => p.length())));
+            corpo.dispose();
+        }
+        const { face, marca } = identificarFace(modelo, lados, Number(elemento.dataset.valor));
+        return {
+            ...dado, elemento, lados, numeros: { visible: true }, marcas: modelo.marcas,
+            apoio: modelo.apoio, raioExterno: modelo.raioExterno,
+            faceDoResultado: face, normalDoNumero: marca.normal, fim: dado.grupo.quaternion.clone()
+        };
+    });
+    return { objetos, liberar() {} };
+}
+
 export function montarDados3D(THREE, elementos, temaId) {
     const { textura, coordenadas } = atlasNumeros ??= criarTexturaDosNumeros(THREE);
     const estilos = new Map();
