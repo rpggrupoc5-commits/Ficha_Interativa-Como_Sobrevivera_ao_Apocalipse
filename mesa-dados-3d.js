@@ -1,6 +1,6 @@
 import { planejarFaceEmRepouso } from './dados-3d.js?v=nitidez-227';
 import { PASSO_MS, prepararLancamento, avancarLancamento } from './fisica-dados.js?v=mesa-226';
-import { criarMesaCanvas } from './mesa-canvas.js?v=dados-pc-2';
+import { criarMesaCanvas } from './mesa-canvas.js?v=dados-pc-3';
 
 const TEMPO_DE_LANCAMENTO = 1340;
 
@@ -23,7 +23,17 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
     const computador = window.matchMedia('(pointer: fine)').matches;
     const leve = globalThis.navigator?.deviceMemory <= 4 || globalThis.navigator?.hardwareConcurrency <= 4 ||
         window.matchMedia('(pointer: coarse)').matches || objetos.length > 12;
-    let qualidade = !computador && leve && window.devicePixelRatio > 1 ? 0.75 : 1;
+    // No computador, comece na qualidade que este aparelho já provou aguentar.
+    // Assim a rolagem não nasce pesada para só aliviar no meio do giro.
+    let qualidadeAprendida = 1;
+    if (computador) {
+        try {
+            const guardada = Number(globalThis.localStorage?.getItem('rolagem-qualidade-pc'));
+            if (guardada >= 0.45 && guardada <= 1) qualidadeAprendida = guardada;
+        } catch { /* sem armazenamento, usa o padrão */ }
+    }
+    let qualidade = computador ? Math.min(qualidadeAprendida, objetos.length >= 6 ? 0.85 : 1)
+        : leve && window.devicePixelRatio > 1 ? 0.75 : 1;
     let impactoTocado = false;
     let primeiroImpacto = Infinity;
 
@@ -79,16 +89,24 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
     let pixelsX = 0, pixelsY = 0;
     const dimensionar = (repouso = false) => {
         const dpr = window.devicePixelRatio || 1;
-        const limite = repouso ? 1350000 : 950000;
-        // No computador, limite só o giro. Ao pousar, refaça os números em alta resolução.
-        const giro = computador ? THREE.MathUtils.clamp(dpr, 1.25, 1.5)
+        // No computador o palco é largo: desenhar acima da resolução da tela
+        // durante o giro só pesa e o navegador ainda reduz cada quadro.
+        // Giro na densidade nativa com orçamento de pixels menor; ao pousar,
+        // uma única pintura mais fina deixa os números nítidos sem serrilhado.
+        const limite = computador ? (repouso ? 900000 : 420000) : repouso ? 1350000 : 950000;
+        const giro = computador ? Math.min(dpr, 1.15)
             : qualidade * Math.min(Math.max(dpr, leve ? 1 : 1.25), 2);
-        const escala = repouso ? Math.max(2, Math.min(3, dpr)) : giro;
+        const escala = repouso
+            ? computador ? THREE.MathUtils.clamp(dpr, 1.5, 2) : Math.max(2, Math.min(3, dpr))
+            : giro;
         // Aplique os degraus depois do limite de pixels, inclusive em telas grandes.
         const base = Math.min(escala, Math.sqrt(limite / (largura * altura)));
         const densidade = computador && !repouso ? base * qualidade : base;
-        const w = Math.round(largura * densidade), h = Math.round(altura * densidade);
+        const w = Math.max(1, Math.floor(largura * densidade)), h = Math.max(1, Math.floor(altura * densidade));
         if (w === pixelsX && h === pixelsY) return;
+        // Degrau pequeno no meio do giro vira salto na tela; só redimensione
+        // quando a mudança é de verdade (ou no pouso, para a leitura fina).
+        if (!repouso && pixelsX && Math.abs(w - pixelsX) / pixelsX < 0.03) return;
         pixelsX = w;
         pixelsY = h;
         renderizador.dimensionar(largura, altura, densidade);
@@ -171,7 +189,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
             dado.ajuste = plano.ajuste;
             dado.fimDoAjuste = previsto.parouEm ?? previsao.tempo;
             dado.inicioDoAjuste = Math.max(dado.atraso,
-                dado.fimDoAjuste - (movimentoReduzido ? 250 : 470));
+                dado.fimDoAjuste - (movimentoReduzido ? 250 : 340));
         });
 
     };
@@ -263,7 +281,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         if (alvo.clientWidth !== largura || alvo.clientHeight !== altura) redimensionar();
     });
     const { canvas } = renderizador;
-    let visivel = true, encerrado = false, anterior, lentos = 0;
+    let visivel = true, encerrado = false, anterior, lentos = 0, resfriamento = 0, custoMedio = 0;
     function animar(agora) {
         quadro = 0;
         if (encerrado || !visivel || document.hidden) return;
@@ -271,14 +289,21 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         anterior = agora;
         if (computador) {
             // A trajetória já foi calculada. O relógio visível seleciona a amostra
-            // atual, mesmo quando o navegador não conseguiu mostrar as anteriores.
+            // atual, mesmo quando o navegador não conseguiu mostrar as anteriores:
+            // a duração real é a mesma do celular, só pulam quadros.
             tempo += intervalo;
-            // Quadros rápidos compensam atrasos isolados. Só o giro pode cair
-            // até 55% da resolução inicial (cerca de 30% dos pixels).
-            lentos = intervalo > 32 ? lentos + 1 : Math.max(0, lentos - 1);
-            if (lentos >= 4 && qualidade > 0.55) {
+            // Adapte pelo custo medido do desenho e pelo intervalo entre quadros.
+            // Dois quadros pesados seguidos já aliviam, em degraus, até 45% da
+            // densidade (cerca de 20% dos pixels); quadros alternados rápido/lento
+            // não zeram a contagem, que era o furo da adaptação anterior.
+            const pesado = intervalo > 26 || custoMedio > 13;
+            lentos = pesado ? lentos + 1 : Math.max(0, lentos - 0.34);
+            if (resfriamento > 0) resfriamento--;
+            if (lentos >= 2 && resfriamento === 0 && qualidade > 0.45) {
                 lentos = 0;
-                qualidade = Math.max(0.55, qualidade * 0.8);
+                resfriamento = 5;
+                qualidade = Math.max(0.45, qualidade * 0.78);
+                try { globalThis.localStorage?.setItem('rolagem-qualidade-pc', String(qualidade)); } catch { /* segue sem guardar */ }
                 dimensionar();
             }
         } else {
@@ -289,7 +314,13 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
             }
             tempo += Math.min(intervalo, 48);
         }
-        if (desenhar()) quadro = requestAnimationFrame(animar);
+        const inicioDesenho = computador ? performance.now() : 0;
+        const continua = desenhar();
+        if (computador) {
+            const custo = performance.now() - inicioDesenho;
+            custoMedio = custoMedio ? custoMedio * 0.6 + custo * 0.4 : custo;
+        }
+        if (continua) quadro = requestAnimationFrame(animar);
     }
     function retomar() {
         cancelAnimationFrame(quadro);
