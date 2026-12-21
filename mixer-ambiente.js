@@ -45,6 +45,10 @@ export function suavizarLoop(buffer) {
     return n / buffer.sampleRate;
 }
 
+// -1 mantém a fonte em ciclo, 0 toca uma vez e os demais valores são pausas em segundos.
+export const periodos = [0, 10, 15, 30, 60, 120, 180, 300, 900, 1800];
+export const padrao = som => som.tipo === 'Evento' ? 0 : -1;
+
 export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, informar = () => {}) {
     const ativos = new Map();
     let ctx, saida, nivel = 0.65;
@@ -107,12 +111,12 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
         for (const id of [...ativos.keys()].slice(limite())) remover(id);
     });
 
-    async function tocar(id, volume) {
+    async function tocar(id, volume, periodo = padrao(catalogo.get(id))) {
         if (ativos.has(id)) remover(id);
         if (ativos.size >= limite()) return avisar('Limite de ' + limite() + ' sons simultâneos.');
         liberar();
         if (!ctx) return informar('falhou');
-        const faixa = { volume, pedido: new AbortController() };
+        const faixa = { volume, periodo, pedido: new AbortController() };
         ativos.set(id, faixa);
         verificar();
         ajustar();
@@ -120,24 +124,34 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
         try {
             const buffer = await carregar(id, ctx, faixa.pedido.signal);
             if (ativos.get(id) !== faixa) return;
-            const fonte = faixa.fonte = ctx.createBufferSource();
             const ganho = faixa.ganho = ctx.createGain();
             const som = catalogo.get(id);
-            fonte.loop = catalogo.get(id).tipo !== 'Evento';
-            if (fonte.loop) fonte.loopStart = suavizarLoop(buffer);
+            const inicio = faixa.periodo === -1 ? suavizarLoop(buffer) : 0;
             for (let c = 0; c < buffer.numberOfChannels; c++) {
                 nivelar(buffer.getChannelData(c), som.ganhoDb, som.limitador, buffer.sampleRate);
             }
-            fonte.buffer = buffer;
             ganho.gain.value = faixa.volume / 100;
-            fonte.connect(ganho).connect(saida);
-            fonte.onended = () => {
-                if (ativos.get(id) !== faixa) return;
-                ativos.delete(id);
-                verificar();
-                ajustar();
-                atualizar();
-            };
+            ganho.connect(saida);
+            // Reutiliza o áudio decodificado, sem timers de página ou novos downloads.
+            function iniciar(pausa) {
+                const fonte = faixa.fonte = ctx.createBufferSource();
+                fonte.buffer = buffer;
+                fonte.loop = faixa.periodo === -1;
+                if (fonte.loop) fonte.loopStart = inicio;
+                fonte.connect(ganho);
+                fonte.onended = () => {
+                    if (ativos.get(id) !== faixa || faixa.fonte !== fonte) return;
+                    fonte.disconnect();
+                    if (faixa.periodo > 0) return iniciar(faixa.periodo);
+                    ativos.delete(id);
+                    ganho.disconnect();
+                    verificar();
+                    ajustar();
+                    atualizar();
+                };
+                faixa.inicio = ctx.currentTime + pausa;
+                fonte.start(faixa.inicio);
+            }
             if (modoLeve()) {
                 while (saindo.size + ativos.size > 4 && saindo.size) {
                     const antiga = saindo.values().next().value;
@@ -145,7 +159,7 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
                     antiga.stop();
                 }
             }
-            fonte.start();
+            iniciar(0);
             faixa.iniciada = true;
             verificar();
         } catch {
@@ -158,6 +172,18 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
     return {
         ativos, remover, tocar, parar, liberar, limite,
         volume(valor) { nivel = valor; ajustar(); verificar(); },
+        programar(id, periodo) {
+            const faixa = ativos.get(id);
+            if (!faixa || faixa.periodo === periodo) return;
+            faixa.periodo = periodo;
+            if (!faixa.fonte) return;
+            if (periodo === -1 || faixa.inicio > ctx.currentTime) {
+                remover(id);
+                if (periodo !== 0) tocar(id, faixa.volume, periodo);
+            } else {
+                faixa.fonte.loop = false;
+            }
+        },
         ajustarFaixa(id, volume) {
             const faixa = ativos.get(id);
             if (!faixa) return;
@@ -166,7 +192,7 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
         },
         reproduzir(mix) {
             parar(false);
-            for (const [id, volume] of mix.slice(0, limite())) tocar(id, volume);
+            for (const [id, volume, periodo] of mix.slice(0, limite())) tocar(id, volume, periodo);
         }
     };
 }
