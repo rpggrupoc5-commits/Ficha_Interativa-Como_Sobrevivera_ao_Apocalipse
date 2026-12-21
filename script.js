@@ -1,4 +1,4 @@
-import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=248';
+import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=249';
 import { priorizar } from './prioridade-audio.js';
 import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
 import { configurarMunicoes } from './painel-municoes.js';
@@ -525,7 +525,7 @@ async function publicarAmbiente(fichas, cena) {
             if (m.grupoId !== GRUPO_AMBIENTE || hora - m.criadoEmMs > 28800000) continue;
             let anterior;
             try { anterior = JSON.parse(m.texto); } catch { continue; }
-            if (!alvos.has(anterior?.ficha)) continue;
+            if (!alvos.has(anterior?.ficha) || anterior.pararSom) continue;
             if (anterior.avulso) {
                 const faixa = anterior.mix?.[0];
                 if (!faixa || faixa[0] === cena.mix[0][0]) continue;
@@ -540,7 +540,7 @@ async function publicarAmbiente(fichas, cena) {
         if (!alvos.size || hora - mensagem.criadoEmMs > 28800000) return true;
         try {
             const dados = JSON.parse(mensagem.texto);
-            return alvos.has(dados.ficha) && !manter.has(mensagem.grupoId === RECIBO ? dados.comando : d.id);
+            return alvos.has(dados.ficha) && !manter.has(mensagem.grupoId === RECIBO || dados.pararSom ? dados.comando : d.id);
         }
         catch { return true; }
     });
@@ -554,6 +554,21 @@ async function publicarAmbiente(fichas, cena) {
     }
     await lote.commit();
     return comandos;
+}
+
+// Os comandos são imutáveis. Vincular a parada ao envio original também
+// evita que uma ficha reaberta volte a tocar uma faixa já interrompida.
+async function pararSomAmbiente(som, envios) {
+    if (!commEhMestre()) throw Error('Apenas o Mestre pode parar a transmissão.');
+    const mestre = usuarioAtual;
+    const lote = writeBatch(db);
+    const hora = Date.now();
+    for (const { comando, ficha, uid } of envios) {
+        if (mestre !== usuarioAtual) throw Error('Sessão alterada.');
+        const texto = JSON.stringify({ ficha, comando, pararSom: som });
+        await commEnviarPara(uid, '', texto, GRUPO_AMBIENTE, lote, hora, null, false);
+    }
+    await lote.commit();
 }
 
 async function confirmarAmbiente(msg, ficha, estado) {
@@ -578,7 +593,7 @@ async function atualizarDestinosAmbiente() {
     const snap = await getDocsFromServer(collection(db, 'fichas'));
     if (usuarioAtual === mestre) ambiente.destinos(destinosAmbiente(snap.docs, mestre), mestre.uid);
 }
-const ambiente = criarSoundPads(publicarAmbiente, confirmarAmbiente, atualizarDestinosAmbiente);
+const ambiente = criarSoundPads(publicarAmbiente, confirmarAmbiente, atualizarDestinosAmbiente, pararSomAmbiente);
 let trilhaJogador = null;
 let radioAoVivoMestre = null;
 const commRadioAudio = new Audio('radio_alerta.mp3');
@@ -7496,7 +7511,7 @@ function iniciarComunicacaoMestre() {
     const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
         const registros = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         estado.textContent = snap.metadata?.fromCache === true ? 'Conectando ao histórico…' : '';
-        if (!snap.metadata.fromCache) ambiente.recibos(registros);
+        if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) ambiente.sincronizarPainel(registros);
         const mensagens = registros.filter(mensagem => !registroAmbiente(mensagem) && !ehRegistroDaTrilha(mensagem) && !ehSinalRadioAoVivo(mensagem) && !ehRegistroFavoritoRadio(mensagem));
         commMensagens = new Map(mensagens.map(mensagem => [mensagem.id, mensagem]));
         commAtualizarContatos();

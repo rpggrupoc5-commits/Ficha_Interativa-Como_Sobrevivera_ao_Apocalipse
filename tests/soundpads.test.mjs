@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { sons } from '../ambiente/catalogo.js';
 import { haPrioridade, priorizar } from '../prioridade-audio.js';
 globalThis.window = new EventTarget();
-const { situacaoAmbiente, cenaValida, ehAmbiente, GRUPO_AMBIENTE, recebimentos, RECIBO } = await import('../soundpads.js');
+const { enviosAmbiente, situacaoAmbiente, cenaValida, ehAmbiente, GRUPO_AMBIENTE, recebimentos, RECIBO } = await import('../soundpads.js');
 const { padrao, periodos, suavizarLoop } = await import('../mixer-ambiente.js');
 
 test('Pessoas e Vozes contém os 32 sons, incluindo as seis novas vozes', () => {
@@ -141,4 +141,23 @@ test('Recibos distinguem ausência de resposta, bloqueio, falha e início confir
     assert.match(situacaoAmbiente(new Set(['recebido','falhou']), false), /Falha/);
     assert.equal(situacaoAmbiente(new Set(['toque','iniciou']), true), 'Tocando');
     assert.match(situacaoAmbiente(new Set(['iniciou','terminou']), true), /concluída/);
+});
+
+test('Parada individual mantém outras faixas, avulsos e novos envios inclusive após reconectar', () => {
+    const [a, b] = sons.map(s => s.id);
+    const mensagem = (id, dados, ficha = 'TESTE PR181') => ({
+        id, grupoId: GRUPO_AMBIENTE, senderUid: 'MESTRE', criadoEmMs: 20,
+        texto: JSON.stringify({ ficha, ...dados })
+    });
+    const cena = { nome: 'TESTE PR181', mix: [[a, 50, 3], [b, 70, -1]] };
+    const original = mensagem('c1', cena);
+    const avulso = mensagem('a1', { ...cena, avulso: true, mix: [[a, 20, 5]] });
+    const parada = mensagem('p1', { comando: 'c1', pararSom: a });
+    const lista = [parada, original, avulso, parada, mensagem('c2', cena)];
+    const ler = registros => enviosAmbiente(registros, 'TESTE PR181', 30).map(e => e.cena.mix);
+    assert.deepEqual(ler(lista), [[[b, 70, -1]], [[a, 20, 5]], cena.mix]);
+    assert.deepEqual(ler([...lista, mensagem('p2', { comando: 'c1', pararSom: b })])[0], []);
+    const outra = mensagem('p3', { comando: 'c1', pararSom: b }, 'TESTE PR181 Bravo');
+    assert.deepEqual(ler([original, outra, { ...parada, senderUid: 'jogador' }]), [cena.mix]);
+    assert.equal(enviosAmbiente(lista, 'TESTE PR181', 28800020).length, 0);
 });

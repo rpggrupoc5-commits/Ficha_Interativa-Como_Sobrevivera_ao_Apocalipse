@@ -6,7 +6,7 @@ export const ehAmbiente = m => m.senderUid === 'MESTRE' && m.grupoId === GRUPO_A
 export const RECIBO = 'ambiente_recibo_v1';
 export const registroAmbiente = m => ehAmbiente(m) || m.grupoId === RECIBO;
 
-export function recebimentos(comandos, registros, estados = new Map()) {
+export function recebimentos(comandos, registros, estados = new Map(), porComando) {
     const recebidas = new Set(), simuladas = new Set();
     for (const m of registros) {
         if (m.grupoId !== RECIBO) continue;
@@ -19,6 +19,10 @@ export function recebimentos(comandos, registros, estados = new Map()) {
             recebidas.add(ficha.id);
             if (!estados.has(ficha.id)) estados.set(ficha.id, new Set());
             estados.get(ficha.id).add(dados.estado);
+            if (porComando) {
+                if (!porComando.has(dados.comando)) porComando.set(dados.comando, new Set());
+                porComando.get(dados.comando).add(dados.estado);
+            }
         } else if (m.senderUid === 'MESTRE') {
             simuladas.add(ficha.id);
         }
@@ -59,7 +63,31 @@ export function situacaoAmbiente(e, expirou) {
     return expirou ? 'Recebido sem confirmação de áudio' : 'Carregando áudio';
 }
 
-export function criarSoundPads(publicar, confirmar, recarregar) {
+// A ordem dos documentos de uma consulta não é garantida. Resolva as
+// paradas antes de iniciar qualquer áudio, inclusive na primeira conexão.
+export function enviosAmbiente(registros, ficha, agora = Date.now()) {
+    const paradas = new Map(), envios = [];
+    for (const msg of registros) {
+        if (!ehAmbiente(msg)) continue;
+        let cena;
+        try { cena = JSON.parse(msg.texto); } catch { continue; }
+        if (!cena?.ficha || (ficha && ficha !== cena.ficha)) continue;
+        const idade = agora - (msg.criadoEm?.toMillis?.() ?? msg.criadoEmMs);
+        if (idade >= 28800000) continue;
+        if (cena.pararSom && cena.comando) {
+            if (!paradas.has(cena.comando)) paradas.set(cena.comando, []);
+            paradas.get(cena.comando).push(cena);
+        } else if (cenaValida(cena)) envios.push({ msg, cena, idade });
+    }
+    for (const { msg, cena } of envios) {
+        const ordens = paradas.get(msg.id);
+        if (ordens) cena.mix = cena.mix.filter(([som]) =>
+            !ordens.some(p => p.ficha === cena.ficha && p.pararSom === som));
+    }
+    return envios.sort((a, b) => a.msg.criadoEmMs - b.msg.criadoEmMs);
+}
+
+export function criarSoundPads(publicar, confirmar, recarregar, pararSom) {
     const grade = obter('grade'), cat = obter('cat'), busca = obter('busca');
     const nome = obter('nome'), salvas = obter('salvas'), previa = obter('previa');
     const alvo = obter('alvo'), fichas = obter('fichas'), enviar = obter('enviar'), parar = obter('parar');
@@ -67,7 +95,94 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
     let destinos = [], chave, cenas = [], timer, prazo, expirou = false, ocupado = false;
     const ativar = obter('ativar'), retorno = obter('recibos');
     let comandos = new Map(), registrosAtuais = [], carregando = false;
-    const recebidos = new Map();
+    const recebidos = new Map(), monitorados = new Map();
+    let emTransmissao = new Map(), vencimento;
+    const painelAoVivo = obter('transmitidos');
+    function sincronizarPainel(registros) {
+        const ambiente = registros.filter(registroAmbiente);
+        recibos(ambiente);
+        const grupos = new Map(), porComando = new Map();
+        const envios = enviosAmbiente(ambiente);
+        const alvos = new Map(envios.map(({ msg, cena }) =>
+            [msg.id, { id: cena.ficha, uid: msg.recipientUid }]));
+        recebimentos(alvos, registrosAtuais, new Map(), porComando);
+        let proximo = Infinity;
+        for (const { msg, cena, idade } of envios) {
+            const recibo = porComando.get(msg.id);
+            if (recibo?.has('terminou')) continue;
+            for (const [som, , t] of cena.mix) {
+                const item = catalogo.get(som);
+                if (item.faltando) continue;
+                const umaVez = (t ?? padrao(item)) === 0;
+                const duracao = umaVez && !recibo?.has('toque') ? 300000 : 28800000;
+                if (idade >= duracao) continue;
+                proximo = Math.min(proximo, duracao - Math.max(idade, 0));
+                const canal = (cena.avulso ? 'extra:' : 'monitor:') + som;
+                const lote = msg.criadoEmMs + ':' + canal;
+                if (!grupos.has(lote)) grupos.set(lote, {
+                    som, canal, nome: cena.avulso ? 'Avulso' : cena.nome, envios: []
+                });
+                grupos.get(lote).envios.push({ comando: msg.id, ficha: cena.ficha, uid: msg.recipientUid });
+            }
+        }
+        clearTimeout(vencimento);
+        if (Number.isFinite(proximo)) vencimento = setTimeout(() => sincronizarPainel(ambiente), proximo + 100);
+        // Mensagens de rádio não devem substituir o botão durante um toque.
+        const alterou = grupos.size !== emTransmissao.size || [...grupos].some(([id, grupo]) => {
+            const anterior = emTransmissao.get(id);
+            return !anterior || anterior.envios.length !== grupo.envios.length ||
+                grupo.envios.some((e, i) => e.comando !== anterior.envios[i].comando);
+        });
+        emTransmissao = grupos;
+        if (alterou) mostrarTransmissoes();
+    }
+    function mostrarTransmissoes() {
+        const linhas = [];
+        for (const [lote, grupo] of emTransmissao) {
+            const { som, nome, envios } = grupo;
+            const linha = document.createElement('div');
+            linha.dataset.som = som;
+            const rotulo = document.createElement('span'), detalhe = document.createElement('small');
+            rotulo.textContent = catalogo.get(som).nome;
+            detalhe.textContent = nome + ' · ' + envios.length + (envios.length === 1 ? ' ficha' : ' fichas');
+            rotulo.append(detalhe);
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.textContent = '■ Parar';
+            botao.setAttribute('aria-label', 'Parar ' + catalogo.get(som).nome + ' · ' + detalhe.textContent);
+            botao.onclick = () => interromper(lote);
+            linha.append(rotulo, botao);
+            linhas.push(linha);
+        }
+        painelAoVivo.replaceChildren(...linhas);
+        obter('no-ar').hidden = !linhas.length;
+    }
+    async function interromper(lote) {
+        const grupo = emTransmissao.get(lote);
+        if (ocupado || !grupo || !chave) return;
+        const { som, canal, envios } = grupo;
+        const sessao = chave;
+        ocupado = enviar.disabled = parar.disabled = true;
+        status('Parando ' + catalogo.get(som).nome + '…');
+        try {
+            await pararSom(som, envios);
+            if (chave !== sessao) return;
+            if (envios.some(e => monitorados.get(canal)?.has(e.comando))) {
+                mixer.remover(canal, true);
+                monitorados.delete(canal);
+            }
+            emTransmissao.delete(lote);
+            mostrarTransmissoes();
+            if (envios.some(e => comandos.has(e.comando)) &&
+                ![...emTransmissao.values()].some(g => g.envios.some(e => comandos.has(e.comando)))) {
+                comandos.clear();
+                recibos(registrosAtuais);
+            }
+            status(catalogo.get(som).nome + ' · Parada enviada para ' + envios.length +
+                (envios.length === 1 ? ' ficha.' : ' fichas.'));
+        } catch (erro) { status('Falha ao parar o som. ' + erro.message); }
+        finally { ocupado = parar.disabled = false; enviar.disabled = carregando; }
+    }
     function recibos(registros) {
         registrosAtuais = registros.filter(r => r.grupoId === RECIBO);
         retorno.hidden = !comandos.size;
@@ -560,11 +675,16 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                 recibos(registrosAtuais);
             }, 12000);
             recibos(registrosAtuais);
-            if (!avulso) mixer.parar(fim);
+            if (!avulso) {
+                monitorados.clear();
+                mixer.parar(fim);
+            }
             else mixer.remover(avulso);
             status(fim ? 'Ambiente encerrado.' : cena.nome + ' · Enviado para ' + lista.length + (lista.length === 1 ? ' ficha.' : ' fichas.'));
             if (!fim) for (const [id, valor, t] of cena.mix) {
-                mixer.tocar(id, valor, t, { chave: (avulso ? 'extra:' : 'monitor:') + id, monitor: true });
+                const canal = (avulso ? 'extra:' : 'monitor:') + id;
+                monitorados.set(canal, new Set(enviados.keys()));
+                mixer.tocar(id, valor, t, { chave: canal, monitor: true });
             }
         } catch (erro) { status('Falha no envio. ' + erro.message); }
         finally { ocupado = parar.disabled = false; enviar.disabled = carregando; }
@@ -580,7 +700,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         obter('cena').textContent = '';
     }
     return {
-        recibos,
+        sincronizarPainel,
         destinos(lista, uid) {
             chave = 'cenas-ambiente-v1:' + uid;
             chaveFavoritos = 'favoritos-ambiente-v1:' + uid;
@@ -603,14 +723,10 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         },
         receber(registros, ficha, aoVivo = false) {
             const atuais = new Map();
-            for (const msg of registros.filter(ehAmbiente).sort((a, b) => a.criadoEmMs - b.criadoEmMs)) {
-                let cena;
-                try { cena = JSON.parse(msg.texto); } catch { continue; }
-                if (!cenaValida(cena) || cena.ficha !== ficha) continue;
-                const idade = Date.now() - (msg.criadoEm?.toMillis?.() ?? msg.criadoEmMs);
-                if (idade >= 28800000) continue;
+            for (const envio of enviosAmbiente(registros, ficha)) {
+                const { msg, cena } = envio;
                 if (!cena.avulso) atuais.clear();
-                atuais.set(msg.id, { msg, cena, idade });
+                if (cena.mix.length) atuais.set(msg.id, envio);
             }
             // Snapshots incluem a cena inteira. Só iniciar comandos realmente novos.
             for (const [id, anterior] of recebidos) {
@@ -620,16 +736,24 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                 }
             }
             for (const [id, { msg, cena, idade }] of atuais) {
-                if (recebidos.has(id)) continue;
+                const anterior = recebidos.get(id);
+                if (anterior) {
+                    for (const [som, k] of anterior.chaves) {
+                        if (cena.mix.some(([outro]) => outro === som)) continue;
+                        mixer.remover(k, true);
+                        anterior.chaves.delete(som);
+                    }
+                    continue;
+                }
                 const faixas = cena.mix.filter(([som, , t]) => !catalogo.get(som).faltando &&
                     (aoVivo || idade < 15000 || (t ?? padrao(catalogo.get(som))) !== 0));
-                const chaves = [];
+                const chaves = new Map();
                 const retirar = () => {
                     recebidos.delete(id);
-                    for (const k of chaves) mixer.remover(k, true);
+                    for (const k of chaves.values()) mixer.remover(k, true);
                     if (!recebidos.size) encerrar();
                 };
-                recebidos.set(id, { retirar, timer: setTimeout(retirar, 28800000 - Math.max(idade, 0)), cena });
+                recebidos.set(id, { retirar, chaves, timer: setTimeout(retirar, 28800000 - Math.max(idade, 0)), cena });
                 if (!faixas.length) continue;
                 avisar((cena.avulso ? 'Som · ' : 'Ambiente · ') + cena.nome);
                 const enviados = new Set();
@@ -644,7 +768,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                 relatar('recebido');
                 for (const [som, valor, t] of faixas.slice(0, mixer.limite())) {
                     const k = cena.avulso ? 'extra:' + som : som;
-                    chaves.push(k);
+                    chaves.set(som, k);
                     mixer.tocar(som, valor, t, { chave: k, relatar });
                 }
             }
@@ -656,6 +780,10 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             janela.close();
             encerrar();
             clearTimeout(prazo);
+            clearTimeout(vencimento);
+            monitorados.clear();
+            emTransmissao.clear();
+            mostrarTransmissoes();
             comandos.clear();
             recibos([]);
             chave = chaveFavoritos = null;

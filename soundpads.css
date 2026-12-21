@@ -277,3 +277,19 @@
 #sp-pergunta div { grid-template-columns:1fr 1fr; margin:0; }
 #sp-pergunta strong { font-size:20px; }
 #sp-pergunta p { margin:12px 0 18px; font:400 16px/1.4 Bahnschrift,Arial,sans-serif; overflow-wrap:anywhere; }
+
+#sp-no-ar[hidden] { display:none; }
+#sp-no-ar { margin:9px 0; border:1px solid #706348; border-radius:5px; background:#151910; }
+#sp-no-ar > strong { display:block; padding:7px 10px; color:#d7ebae; background:#29321f; }
+#sp-transmitidos { overflow:auto; max-height:196px; scrollbar-color:#998153 #171911; }
+#sp-transmitidos > div {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center;
+    padding:5px 8px; border-top:1px solid #494734; overflow-wrap:anywhere;
+}
+#sp-transmitidos small { display:block; font-size:13px; color:#d5cbb2; margin-top:2px; }
+#dashboard-mestre #soundpads #sp-transmitidos button { font-size:15px; padding-inline:12px; }
+@layer acoes {
+    #dashboard-mestre #soundpads #sp-transmitidos button:enabled {
+        background:var(--vermelho)!important; border-color:#d47659!important; color:#fff2ea!important;
+    }
+}
