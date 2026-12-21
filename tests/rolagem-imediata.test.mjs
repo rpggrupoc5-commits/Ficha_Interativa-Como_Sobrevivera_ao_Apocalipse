@@ -59,29 +59,59 @@ test('uma rolagem recusada não exibe resultado e uma rolagem fechada não reabr
     assert.deepEqual(eventos, [['animacao', 'recusada', true, [1]], ['fechar'], ['animacao', 'fechada', true, [5]], ['fechar']]);
 });
 
-test('LEVE anima no computador e preserva a imagem parada no celular, com um só impacto', () => {
-    const inicio = fonte.indexOf('const rolagemNoComputador =');
+test('LEVE no computador e celular espera o desenho visível e a confirmação para tocar uma vez', async () => {
+    const inicio = fonte.indexOf('async function rolagemExibirRepouso(');
     const fim = fonte.indexOf('function rolagemMostrarResultado(', inicio);
     for (const computador of [true, false]) {
-        const eventos = [];
-        const elemento = {
-            classList: { toggle() {}, remove() {} },
-            removeAttribute() {}, replaceChildren() {}
-        };
-        const contexto = vm.createContext({
-            document: { getElementById: () => elemento, createElement: () => ({}) },
-            window: { matchMedia: consulta => ({ matches: computador && consulta === '(pointer: fine)' }) },
-            rolagensAnimadas: new Set(), usuarioAtual: null, modoLeve: () => true,
-            rolagemLimparDados3D() {}, rolagemMostrarDadosVisuais() {}, rolagemMostrarResultado() {},
-            tocarSomDado: () => eventos.push('impacto'),
-            desenharRepouso: () => eventos.push('repouso'),
-            rolagemAtivarDados3D(palco, animacao) {
-                eventos.push('giro');
-                animacao.impacto();
+        for (const ordem of ['desenho', 'confirmação', 'fechada', 'recebida']) {
+            const { contexto } = montarContexto();
+            const classes = new Set();
+            const elemento = {
+                classList: {
+                    add: nome => classes.add(nome), remove: nome => classes.delete(nome),
+                    contains: nome => classes.has(nome),
+                    toggle: (nome, ativo) => ativo ? classes.add(nome) : classes.delete(nome)
+                },
+                setAttribute() {}, removeAttribute() {}, replaceChildren() {}
+            };
+            const desenho = Promise.withResolvers();
+            const quadros = [];
+            const eventos = [];
+            Object.assign(contexto, {
+                document: { getElementById: () => elemento, createElement: () => ({}) },
+                window: { matchMedia: consulta => ({ matches: computador && consulta === '(pointer: fine)' }) },
+                requestAnimationFrame: fn => quadros.push(fn),
+                rolagensAnimadas: new Set(), usuarioAtual: null, modoLeve: () => true,
+                rolagemLimparDados3D() {}, rolagemMostrarDadosVisuais() {},
+                tocarSomDado() {
+                    assert.equal(classes.has('rolagem-preparando-3d'), false);
+                    assert.equal(classes.has('rolagem-aguardando-confirmacao'), false);
+                    eventos.push('impacto');
+                },
+                desenharRepouso: () => { eventos.push('repouso'); return desenho.promise; },
+                rolagemAtivarDados3D: () => assert.fail('LEVE não deve iniciar a mesa animada')
+            });
+            vm.runInContext(fonte.slice(inicio, fim), contexto);
+            const dados = { id: 'TESTE PR181', dados: [17], expressao: '1d20', total: 17 };
+            const local = ordem !== 'recebida';
+            const envio = local ? contexto.rolagemIniciarLocal(dados, dados, 'ficha')
+                : contexto.rolagemMostrarAnimacao(dados);
+            if (ordem === 'confirmação') envio.confirmar(dados);
+            assert.deepEqual(eventos, ['repouso']);
+            assert.equal(quadros.length, 0);
+            desenho.resolve();
+            await new Promise(resolve => setImmediate(resolve));
+            if (local && ordem !== 'confirmação') {
+                assert.equal(quadros.length, 0);
+                envio.confirmar(dados);
             }
-        });
-        vm.runInContext(fonte.slice(inicio, fim), contexto);
-        contexto.rolagemMostrarAnimacao({ id: 'TESTE PR181', dados: [17], expressao: '1d20' });
-        assert.deepEqual(eventos, ['impacto', computador ? 'giro' : 'repouso']);
+            assert.equal(classes.has('rolagem-aguardando-confirmacao'), false);
+            assert.equal(classes.has('rolagem-preparando-3d'), true);
+            assert.deepEqual(eventos, ['repouso']);
+            if (ordem === 'fechada') contexto.rolagemOcultarAnimacao();
+            quadros.shift()();
+            assert.deepEqual(eventos, ordem === 'fechada' ? ['repouso'] : ['repouso', 'impacto']);
+            assert.equal(quadros.length, 0);
+        }
     }
 });
