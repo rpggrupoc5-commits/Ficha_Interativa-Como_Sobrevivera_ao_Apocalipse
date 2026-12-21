@@ -49,5 +49,7 @@
       "codex/iniciativa-rodadas-surpresa": false,
       "codex/corrigir-iniciativa-encerramento-181": false
     }
-  }
+  },
+  "buildCommand": "python3 -m pip install --quiet --target /tmp/pylibs pillow && PYTHONPATH=/tmp/pylibs python3 marca/gerar-icones.py",
+  "outputDirectory": "."
 }
