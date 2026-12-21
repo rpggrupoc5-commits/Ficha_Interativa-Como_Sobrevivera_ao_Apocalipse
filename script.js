@@ -1,4 +1,4 @@
-import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=249';
+import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=250';
 import { priorizar } from './prioridade-audio.js';
 import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
 import { configurarMunicoes } from './painel-municoes.js';
@@ -525,7 +525,7 @@ async function publicarAmbiente(fichas, cena) {
             if (m.grupoId !== GRUPO_AMBIENTE || hora - m.criadoEmMs > 28800000) continue;
             let anterior;
             try { anterior = JSON.parse(m.texto); } catch { continue; }
-            if (!alvos.has(anterior?.ficha) || anterior.pararSom) continue;
+            if (!alvos.has(anterior?.ficha) || anterior.pararSom || anterior.ajuste) continue;
             if (anterior.avulso) {
                 const faixa = anterior.mix?.[0];
                 if (!faixa || faixa[0] === cena.mix[0][0]) continue;
@@ -540,7 +540,7 @@ async function publicarAmbiente(fichas, cena) {
         if (!alvos.size || hora - mensagem.criadoEmMs > 28800000) return true;
         try {
             const dados = JSON.parse(mensagem.texto);
-            return alvos.has(dados.ficha) && !manter.has(mensagem.grupoId === RECIBO || dados.pararSom ? dados.comando : d.id);
+            return alvos.has(dados.ficha) && !manter.has(mensagem.grupoId === RECIBO || dados.pararSom || dados.ajuste ? dados.comando : d.id);
         }
         catch { return true; }
     });
@@ -571,6 +571,25 @@ async function pararSomAmbiente(som, envios) {
     await lote.commit();
 }
 
+// A coleção permite criar e excluir, mas não alterar documentos. O lote
+// substitui só o último ajuste de cada faixa, preservando a transmissão.
+async function ajustarSomAmbiente(ajuste, envios) {
+    if (!commEhMestre()) throw Error('Apenas o Mestre pode ajustar a transmissão.');
+    const mestre = usuarioAtual;
+    const mensagens = collection(db, 'comunicacoes');
+    const lote = writeBatch(db), hora = Date.now(), ids = new Map();
+    for (const { comando, ficha, uid, anterior } of envios) {
+        if (mestre !== usuarioAtual) throw Error('Sessão alterada.');
+        const id = doc(mensagens).id;
+        if (anterior) lote.delete(doc(mensagens, anterior));
+        ids.set(comando, id);
+        await commEnviarPara(uid, '', JSON.stringify({ ficha, comando, ajuste }),
+            GRUPO_AMBIENTE, lote, hora, id, false);
+    }
+    await lote.commit();
+    return ids;
+}
+
 async function confirmarAmbiente(msg, ficha, estado) {
     const mestre = commEhMestre();
     await commEnviarPara(mestre ? usuarioAtual.uid : 'MESTRE', '',
@@ -593,7 +612,7 @@ async function atualizarDestinosAmbiente() {
     const snap = await getDocsFromServer(collection(db, 'fichas'));
     if (usuarioAtual === mestre) ambiente.destinos(destinosAmbiente(snap.docs, mestre), mestre.uid);
 }
-const ambiente = criarSoundPads(publicarAmbiente, confirmarAmbiente, atualizarDestinosAmbiente, pararSomAmbiente);
+const ambiente = criarSoundPads(publicarAmbiente, confirmarAmbiente, atualizarDestinosAmbiente, pararSomAmbiente, ajustarSomAmbiente);
 let trilhaJogador = null;
 let radioAoVivoMestre = null;
 const commRadioAudio = new Audio('radio_alerta.mp3');

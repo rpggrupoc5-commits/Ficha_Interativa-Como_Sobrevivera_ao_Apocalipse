@@ -116,8 +116,9 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
     });
 
     async function tocar(somId, volume, periodo = padrao(catalogo.get(somId)), opcoes = {}) {
-        const { chave: id = somId, relatar, monitor = false } = opcoes;
-        if (ativos.has(id)) remover(id);
+        const id = somId;
+        const { relatar, monitor = false } = opcoes;
+        if (ativos.has(id)) return;
         if (ativos.size >= limite()) {
             relatar?.('limite');
             return avisar('Limite de ' + limite() + ' sons simultâneos.');
@@ -168,9 +169,16 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
                     antiga.stop();
                 }
             }
+            faixa.reagendar = () => {
+                faixa.fonte.onended = null;
+                faixa.fonte.stop();
+                faixa.fonte.disconnect();
+                iniciar(Math.max(0, faixa.periodo));
+            };
             iniciar(0);
             faixa.iniciada = true;
             verificar();
+            atualizar();
         } catch {
             if (ativos.get(id) !== faixa) return;
             remover(id);
@@ -192,19 +200,19 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
             if (!faixa || faixa.periodo === periodo) return;
             faixa.periodo = periodo;
             if (!faixa.fonte) return;
-            if (periodo === -1 || faixa.inicio > ctx.currentTime) {
-                remover(id);
-                if (periodo !== 0) tocar(id, faixa.volume, periodo);
+            if (faixa.inicio > ctx.currentTime) {
+                if (!periodo) remover(id);
+                else faixa.reagendar();
             } else {
-                faixa.fonte.loop = false;
+                faixa.fonte.loop = periodo === -1;
             }
         },
         ajustarFaixa(id, volume) {
-            for (const faixa of ativos.values()) {
-                if (faixa.somId !== id) continue;
-                faixa.volume = volume;
-                if (!faixa.monitor || monitorAtivo) faixa.ganho?.gain.setTargetAtTime(volume / 100, ctx.currentTime, 0.03);
-            }
+            const faixa = ativos.get(id);
+            if (!faixa || faixa.volume === volume) return;
+            faixa.volume = volume;
+            if (!faixa.monitor || monitorAtivo) faixa.ganho?.gain.setTargetAtTime(volume / 100, ctx.currentTime, 0.025);
+            verificar();
         },
         reproduzir(mix) {
             parar(false);

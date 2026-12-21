@@ -161,3 +161,25 @@ test('Parada individual mantém outras faixas, avulsos e novos envios inclusive 
     assert.deepEqual(ler([original, outra, { ...parada, senderUid: 'jogador' }]), [cena.mix]);
     assert.equal(enviosAmbiente(lista, 'TESTE PR181', 28800020).length, 0);
 });
+
+test('Ajuste ao vivo é restrito ao comando, à ficha e ao som e não anula uma parada', () => {
+    const [a, b] = sons.map(s => s.id);
+    const msg = (id, dados, hora = 20, ficha = 'TESTE PR181') => ({
+        id, grupoId: GRUPO_AMBIENTE, senderUid: 'MESTRE', criadoEmMs: hora,
+        texto: JSON.stringify({ ficha, ...dados })
+    });
+    const cena = msg('c', { nome: 'Chuva', mix: [[a, 70, -1], [b, 45, 10]] });
+    const ajuste = (id, valor, tempo, hora) => msg(id, { comando: 'c', ajuste: [a, valor, tempo] }, hora);
+    const registros = [
+        ajuste('novo', 15, 5, 80), ajuste('antigo', 60, 0, 50), cena,
+        ajuste('invalido', 130, 10, 90), ajuste('tempo', 50, 4, 91),
+        msg('outra', { comando: 'c', ajuste: [a, 90, 3] }, 92, 'TESTE PR181 Bravo'),
+        msg('outro', { comando: 'antigo', ajuste: [a, 99, 0] }, 95),
+        { ...ajuste('falso', 0, 0, 100), senderUid: 'jogador' }
+    ];
+    const [resultado] = enviosAmbiente(registros, undefined, 120);
+    assert.deepEqual(resultado.cena.mix, [[a, 15, 5], [b, 45, 10]]);
+    assert.equal(resultado.ajustes.get(a), 'novo');
+    registros.unshift(msg('parar', { comando: 'c', pararSom: a }));
+    assert.deepEqual(enviosAmbiente(registros, 'TESTE PR181', 120)[0].cena.mix, [[b, 45, 10]]);
+});
