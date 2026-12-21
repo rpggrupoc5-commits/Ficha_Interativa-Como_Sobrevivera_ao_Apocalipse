@@ -13,6 +13,22 @@ export function criarMesaCanvas(THREE) {
     const branco = new THREE.Color(0xffffff);
     const luz = new THREE.Vector3(-0.45, 0.7, 0.65).normalize();
     const dimensoes = new WeakMap();
+    // Estilos de face em cache: converter cor para texto a cada face e quadro
+    // gera lixo e pesa em computador fraco. O brilho é quantizado em degraus
+    // pequenos, sem mudança visível.
+    const estilos = new Map();
+    function estiloDaFace(base, brilho) {
+        const degrau = Math.round(brilho * 24);
+        const chave = base + ':' + degrau;
+        if (!estilos.has(chave)) {
+            cor.set(base).multiplyScalar(degrau / 24);
+            const preenchimento = cor.getStyle();
+            const contorno = cor.lerp(branco, 0.075).getStyle();
+            estilos.set(chave, [preenchimento, contorno]);
+        }
+        return estilos.get(chave);
+    }
+    const visiveis = [];
     // Reutilize a tinta rasterizada. Girar texto vetorial a cada quadro é caro em celulares.
     const carimbos = new Map();
     function carimbo(rotulo, cor, largura, repouso) {
@@ -80,16 +96,16 @@ export function criarMesaCanvas(THREE) {
             if (normal.z <= 0) continue;
             const base = tema.corpo[i % tema.corpo.length];
             const brilho = 0.35 + 1.25 * Math.max(0, normal.dot(luz));
-            cor.set(base).multiplyScalar(brilho);
+            const [preenchimento, contorno] = estiloDaFace(base, brilho);
             ctx.beginPath();
             for (const vertice of face.contorno) {
                 const { x, y } = projetar(vertice);
                 ctx.lineTo(x, -y);
             }
             ctx.closePath();
-            ctx.fillStyle = cor.getStyle();
+            ctx.fillStyle = preenchimento;
             ctx.fill();
-            ctx.strokeStyle = cor.lerp(branco, 0.075).getStyle();
+            ctx.strokeStyle = contorno;
             ctx.lineWidth = Math.max(0.8, dado.escala * 0.024);
             ctx.stroke();
             if (normal.z < (dado.resultado.visible ? 0.04 : 0.19)) continue;
@@ -103,8 +119,8 @@ export function criarMesaCanvas(THREE) {
     return {
         canvas, desenharDado,
         dimensionar(w, h, densidade) {
-            canvas.width = Math.round(w * densidade);
-            canvas.height = Math.round(h * densidade);
+            canvas.width = Math.max(1, Math.floor(w * densidade));
+            canvas.height = Math.max(1, Math.floor(h * densidade));
             ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, canvas.width / 2, canvas.height / 2);
             ctx.textAlign = 'center';
             ctx.font = 'bold 100px Arial, sans-serif';
@@ -115,7 +131,8 @@ export function criarMesaCanvas(THREE) {
             ctx.imageSmoothingQuality = repouso ? 'high' : 'low';
             camara.updateMatrixWorld();
             ctx.clearRect(camara.left, camara.bottom, camara.right * 2, camara.top * 2);
-            const visiveis = dados.filter(dado => dado.grupo.visible);
+            visiveis.length = 0;
+            for (const dado of dados) if (dado.grupo.visible) visiveis.push(dado);
             for (const { sombra } of visiveis) {
                 const { x, y } = ponto.copy(sombra.position).applyMatrix4(camara.matrixWorldInverse);
                 const raio = sombra.scale.x;

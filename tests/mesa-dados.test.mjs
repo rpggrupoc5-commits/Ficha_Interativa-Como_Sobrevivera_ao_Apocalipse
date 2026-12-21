@@ -29,12 +29,16 @@ function ambiente(t, reduzirMovimento = false) {
         window: { devicePixelRatio: 2, matchMedia: consulta => ({ matches: reduzirMovimento && consulta.includes('reduced-motion') }),
             addEventListener() {}, removeEventListener() {} },
         ResizeObserver: class { observe() {} disconnect() {} },
+        // Ambiente determinístico: sem isto o teste depende dos núcleos da máquina.
+        navigator: { hardwareConcurrency: 8, deviceMemory: 8 },
+        localStorage: (() => { const dados = new Map(); return {
+            getItem: k => dados.get(k) ?? null, setItem: (k, v) => dados.set(k, String(v)), clear: () => dados.clear() }; })(),
         requestAnimationFrame(fn) { quadros.add(fn); return fn; },
         cancelAnimationFrame(fn) { quadros.delete(fn); }
     };
     for (const [nome, valor] of Object.entries(globais)) {
         const anterior = Object.getOwnPropertyDescriptor(globalThis, nome);
-        globalThis[nome] = valor;
+        Object.defineProperty(globalThis, nome, { value: valor, configurable: true, writable: true });
         t.after(() => anterior ? Object.defineProperty(globalThis, nome, anterior) : delete globalThis[nome]);
     }
     const avancarQuadro = agora => {
@@ -43,7 +47,7 @@ function ambiente(t, reduzirMovimento = false) {
             fn(agora);
         }
     };
-    return { pontos, numeros, quadros, avancarQuadro };
+    return { pontos, numeros, quadros, avancarQuadro, armazenamento: globais.localStorage };
 }
 
 const elemento = (lados, valor) => ({
@@ -283,7 +287,10 @@ test('computador mantém o giro enquadrado e redesenha os números ao pousar', t
             mesa.clientHeight = h;
             const modelos = montarDados3D(THREE, grupo);
             const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos);
-            assert.equal(mesa.canvas.width, Math.round(w * 1.5));
+            // Giro na densidade nativa (teto 1,15) e orçamento de 420 mil pixels:
+            // desenhar acima da tela durante o giro era o peso no computador.
+            assert.ok(mesa.canvas.width <= Math.ceil(w * 1.15), 'giro acima da densidade nativa');
+            assert.ok(mesa.canvas.width * mesa.canvas.height <= 420000, 'giro acima do orçamento de pixels');
             assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'low');
             const inicio = performance.now();
             for (let f = 1; f <= 250 && quadros.size; f++) {
@@ -292,8 +299,9 @@ test('computador mantém o giro enquadrado e redesenha os números ao pousar', t
                 for (const [x, y] of pontos) assert.ok(Math.abs(x) <= w / 2 && Math.abs(y) <= h / 2);
             }
             assert.equal(quadros.size, 0);
-            assert.equal(mesa.canvas.width, w * 2);
-            assert.equal(mesa.canvas.height, h * 2);
+            // Pouso mais fino que o giro para leitura nítida, dentro de 900 mil pixels.
+            assert.ok(mesa.canvas.width > w, 'pouso sem resolução de leitura');
+            assert.ok(mesa.canvas.width * mesa.canvas.height <= 900000, 'pouso acima do orçamento');
             assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'high');
             assert.ok(modelos.objetos.every(d => d.resultado.visible));
             jogo.liberar();
@@ -303,7 +311,7 @@ test('computador mantém o giro enquadrado e redesenha os números ao pousar', t
 });
 
 test('computador mede o tempo visível e o tamanho do Canvas em quadros lentos', t => {
-    const { quadros, avancarQuadro } = ambiente(t);
+    const { quadros, avancarQuadro, armazenamento } = ambiente(t);
     window.matchMedia = consulta => ({ matches: consulta.includes('pointer: fine') });
     window.devicePixelRatio = 1;
     let agora, semente;
@@ -312,6 +320,7 @@ test('computador mede o tempo visível e o tamanho do Canvas em quadros lentos',
     for (const grupo of [[elemento(20, 17)], [6, 3, 2, 5, 1, 4].map(n => elemento(6, n))]) {
         let referencia;
         for (const intervalo of [16, 50, 100]) {
+            armazenamento.clear(); // cada cenário mede do zero; o aprendizado é provado à parte
             agora = 0;
             semente = 181;
             const { mesa, classes } = criarMesa();
@@ -338,14 +347,33 @@ test('computador mede o tempo visível e o tamanho do Canvas em quadros lentos',
             // O pouso só pode ser exibido no próximo quadro do navegador.
             assert.equal(quadros.size, 0);
             assert.ok(Math.abs(agora - referencia) < intervalo, 'duração fora de um quadro');
-            assert.deepEqual(giro, intervalo === 16 ? [[1338, 346]]
-                : [[1338, 346], [1070, 277], [856, 222], [736, 190]]);
-            assert.deepEqual(tamanho(), [2140, 554]);
+            // Giro nasce na densidade nativa (1070x277, 36% menos pixels que os
+            // 1338x346 anteriores) e alivia em degraus nos quadros lentos.
+            assert.deepEqual(giro[0], grupo.length >= 6 ? [909, 235] : [1070, 277]);
+            if (intervalo === 16) assert.equal(giro.length, 1);
+            else {
+                assert.ok(giro.length >= 3, 'adaptação não repetiu em degraus');
+                for (let i = 1; i < giro.length; i++) assert.ok(giro[i][0] < giro[i - 1][0], 'degrau não reduziu');
+                assert.ok(giro.at(-1)[0] <= 560, 'não aliviou o bastante');
+            }
+            assert.deepEqual(tamanho(), [1605, 415]);
             assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'high');
             assert.ok(modelos.objetos.every(dado => dado.resultado.visible));
             assert.equal(impactos, 1);
             jogo.liberar();
             modelos.liberar();
+            if (intervalo === 100) {
+                // A próxima rolagem neste aparelho já nasce na qualidade aprendida.
+                const outra = criarMesa();
+                outra.classes.delete('rolagem-aguardando-confirmacao');
+                outra.mesa.clientWidth = 1070;
+                outra.mesa.clientHeight = 277;
+                const modelos2 = montarDados3D(THREE, grupo);
+                const jogo2 = jogarDadosNaMesa(THREE, outra.mesa, modelos2.objetos);
+                assert.ok(outra.mesa.canvas.width < 1070, 'não nasceu na qualidade aprendida');
+                jogo2.liberar();
+                modelos2.liberar();
+            }
         }
     }
 });

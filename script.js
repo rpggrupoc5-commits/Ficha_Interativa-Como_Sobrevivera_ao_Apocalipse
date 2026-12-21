@@ -8054,7 +8054,7 @@ async function desenharRepouso(palco, animacao) {
     try {
         const [THREE, { desenharDadosLeves }] = await Promise.all([
             import('./vendor/three.module.min.js?v=170'),
-            import('./mesa-canvas.js?v=dados-pc-2')
+            import('./mesa-canvas.js?v=dados-pc-3')
         ]);
         if (animacao !== rolagemAnimacaoAtual) return;
         desenharDadosLeves(THREE, palco.querySelectorAll('.dado-animado:not(:has(canvas))'));
@@ -8067,7 +8067,7 @@ function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('./vendor/three.module.min.js?v=170'),
         import('./dados-3d.js?v=237'),
-        import('./mesa-dados-3d.js?v=dados-pc-2')
+        import('./mesa-dados-3d.js?v=dados-pc-3')
     ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
