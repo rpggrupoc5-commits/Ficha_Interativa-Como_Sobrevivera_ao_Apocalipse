@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/soundpads-monstros": false,
       "codex/alertar-jogadores": false,
       "codex/soundpads-chamar-atencao": false,
       "codex/soundpads-controle-ao-vivo": false,

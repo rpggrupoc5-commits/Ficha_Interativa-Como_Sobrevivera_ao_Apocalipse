@@ -151,7 +151,7 @@
     #dashboard-mestre #soundpads #sp-enviar:enabled, #sp-tempos button[aria-pressed=true] {
         background:var(--verde,#415d22)!important; border-color:#a0c865!important; color:#efffd7!important;
     }
-    #dashboard-mestre #soundpads #sp-abas [aria-pressed=true] {
+    #dashboard-mestre #soundpads :is(#sp-abas, #sp-monstros) [aria-pressed=true] {
         background:linear-gradient(#424632,#24281b)!important; border-color:#94ac5b!important;
         box-shadow:inset 0 -4px #96da46!important;
     }
@@ -335,3 +335,21 @@
     #soundpads input[type=range] { touch-action:pan-y; }
 }
 body:has(#dashboard-mestre:not(.hidden):not([hidden]) #soundpads:not([hidden])) #sp-aviso { display:none; }
+
+#soundpads #sp-monstros:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1.45fr 1.2fr;
+    gap: 6px;
+    margin: 8px 3px;
+}
+#dashboard-mestre #soundpads #sp-monstros button {
+    min-height: 44px;
+    font-size: 15px;
+    line-height: 1.1;
+    padding: 4px;
+    white-space: normal;
+}
+@container (max-width: 420px) {
+    #dashboard-mestre #soundpads #sp-monstros button { font-size: 14px; }
+    #soundpads #sp-monstros :is(i, svg) { display: none; }
+}

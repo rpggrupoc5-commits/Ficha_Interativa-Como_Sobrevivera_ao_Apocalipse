@@ -6221,5 +6221,727 @@
     "autor": "NinjaSharkStudios",
     "licenca": "CC0 1.0",
     "link": "https://freesound.org/people/NinjaSharkStudios/sounds/565501/"
+  },
+  {
+    "id": "990001",
+    "nome": "Zumbi · Gemido",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Zombie Groan 0",
+    "autor": "OwNathan",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/OwNathan/sounds/754438/",
+    "fonteId": "754438"
+  },
+  {
+    "id": "990002",
+    "nome": "Zumbi · Grunhido",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Burp Monster Zombie groan moan",
+    "autor": "EricsSoundschmiede",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/EricsSoundschmiede/sounds/463721/",
+    "fonteId": "463721"
+  },
+  {
+    "id": "990003",
+    "nome": "Zumbi · Arrastar de pés",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "dragging feet in gravel",
+    "autor": "DigPro120",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/DigPro120/sounds/811939/",
+    "fonteId": "811939"
+  },
+  {
+    "id": "990004",
+    "nome": "Zumbi · Mordida",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Horror / Zombie - Biting on bones",
+    "autor": "Breviceps",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Breviceps/sounds/445987/",
+    "fonteId": "445987",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "monster bite",
+        "autor": "LucasDuff",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/LucasDuff/sounds/467701/",
+        "fonteId": "467701"
+      }
+    ]
+  },
+  {
+    "id": "990005",
+    "nome": "Zumbi · Horda se aproximando",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "CREAHmn_Crowd Of Zombies Groaning, Increasing Intensity_ShaneVincent_GSC24_XY-AKG214-96k.wav",
+    "autor": "ShangusBurger",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/ShangusBurger/sounds/763806/",
+    "fonteId": "763806"
+  },
+  {
+    "id": "990006",
+    "nome": "Alien · Vocalização estranha",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Alien Creature Malfunction Screaming Sound Effect",
+    "autor": "Mastersoundboy2005",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Mastersoundboy2005/sounds/770866/",
+    "fonteId": "770866",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "strange alien creature growl",
+        "autor": "musselmox",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/musselmox/sounds/779565/",
+        "fonteId": "779565"
+      }
+    ]
+  },
+  {
+    "id": "990007",
+    "nome": "Alien · Cliques",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Alien Clicks.wav",
+    "autor": "michael_grinnell",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/michael_grinnell/sounds/512472/",
+    "fonteId": "512472"
+  },
+  {
+    "id": "990008",
+    "nome": "Alien · Chiado de outro mundo",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Alien Cat Hissing Sound Effect",
+    "autor": "Mastersoundboy2005",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Mastersoundboy2005/sounds/763384/",
+    "fonteId": "763384"
+  },
+  {
+    "id": "990009",
+    "nome": "Alien · Grito agudo",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "High pitch Alien Elk Sound Effect",
+    "autor": "Mastersoundboy2005",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Mastersoundboy2005/sounds/769935/",
+    "fonteId": "769935"
+  },
+  {
+    "id": "990010",
+    "nome": "Alien · Passos leves",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Footsteps Sandals on Concrete.aif",
+    "autor": "ftpalad",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/ftpalad/sounds/119912/",
+    "fonteId": "119912",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Alien Clicks.wav",
+        "autor": "michael_grinnell",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/michael_grinnell/sounds/512472/",
+        "fonteId": "512472"
+      }
+    ]
+  },
+  {
+    "id": "990011",
+    "nome": "Monstro marinho · Rugido grave",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Sea Creature Roar",
+    "autor": "Bikkit99",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Bikkit99/sounds/837799/",
+    "fonteId": "837799"
+  },
+  {
+    "id": "990012",
+    "nome": "Monstro marinho · Água agitada",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Sea-waves gargle gully-090714.wav",
+    "autor": "ra_gun",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/ra_gun/sounds/77466/",
+    "fonteId": "77466",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Water Splash",
+        "autor": "felix.blume",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/felix.blume/sounds/434978/",
+        "fonteId": "434978"
+      }
+    ]
+  },
+  {
+    "id": "990013",
+    "nome": "Monstro marinho · Golpe de cauda",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Water Impact",
+    "autor": "Kastenfrosch",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Kastenfrosch/sounds/521950/",
+    "fonteId": "521950",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Water Splash",
+        "autor": "felix.blume",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/felix.blume/sounds/434978/",
+        "fonteId": "434978"
+      }
+    ]
+  },
+  {
+    "id": "990014",
+    "nome": "Monstro marinho · Bolhas",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Bubbles 001.wav",
+    "autor": "ristooooo1",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/ristooooo1/sounds/539823/",
+    "fonteId": "539823"
+  },
+  {
+    "id": "990015",
+    "nome": "Monstro marinho · Respiração enorme",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Croaky Breathing - Monster Dying",
+    "autor": "SamsCollegeAccount",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/SamsCollegeAccount/sounds/722983/",
+    "fonteId": "722983",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Horror theme/ Monster Breathing",
+        "autor": "Donkeyjohn",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/Donkeyjohn/sounds/205997/",
+        "fonteId": "205997"
+      },
+      {
+        "fonte": "Freesound",
+        "original": "Bubbles 001.wav",
+        "autor": "ristooooo1",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/ristooooo1/sounds/539823/",
+        "fonteId": "539823"
+      }
+    ]
+  },
+  {
+    "id": "990016",
+    "nome": "Dinossauro · Rugido",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Dinosaur call",
+    "autor": "Alessandrobraz",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Alessandrobraz/sounds/708641/",
+    "fonteId": "708641",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "dinosaur roar 1",
+        "autor": "Logicogonist",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/Logicogonist/sounds/810951/",
+        "fonteId": "810951"
+      }
+    ]
+  },
+  {
+    "id": "990017",
+    "nome": "Dinossauro · Pisada pesada",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "DinoSteps1.wav",
+    "autor": "andysm",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/andysm/sounds/77027/",
+    "fonteId": "77027",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Falling In Dirt.wav",
+        "autor": "FocusBay",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/FocusBay/sounds/210867/",
+        "fonteId": "210867"
+      }
+    ]
+  },
+  {
+    "id": "990018",
+    "nome": "Dinossauro · Grunhido",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Dinosaur Snarl",
+    "autor": "LaurenPonder",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/LaurenPonder/sounds/639448/",
+    "fonteId": "639448"
+  },
+  {
+    "id": "990019",
+    "nome": "Dinossauro · Cauda arrastando",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "RockScrape01.wav",
+    "autor": "nickyg11p",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/nickyg11p/sounds/390867/",
+    "fonteId": "390867",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Rustling Bushes.wav",
+        "autor": "KALeigh0218",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/KALeigh0218/sounds/655928/",
+        "fonteId": "655928"
+      }
+    ]
+  },
+  {
+    "id": "990020",
+    "nome": "Dinossauro · Filhote chamando",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Baby beast or dinosaure",
+    "autor": "Piement_infernal",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Piement_infernal/sounds/772686/",
+    "fonteId": "772686"
+  },
+  {
+    "id": "990021",
+    "nome": "Dragão · Rugido",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Dragon Roar.wav",
+    "autor": "Dreeme",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Dreeme/sounds/546391/",
+    "fonteId": "546391",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Dragon roar 1.wav",
+        "autor": "AMWD_Mortsel-Edegem-Kontich",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/AMWD_Mortsel-Edegem-Kontich/sounds/651817/",
+        "fonteId": "651817"
+      }
+    ]
+  },
+  {
+    "id": "990022",
+    "nome": "Dragão · Bater de asas",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Huge wing flaps for bird, dragon, dinosaur.",
+    "autor": "2create",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/2create/sounds/670509/",
+    "fonteId": "670509"
+  },
+  {
+    "id": "990023",
+    "nome": "Dragão · Sopro de fogo",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Dragon Breathing Fire",
+    "autor": "Spennnyyy",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Spennnyyy/sounds/323496/",
+    "fonteId": "323496",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Fireball",
+        "autor": "Aldurim",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/Aldurim/sounds/867421/",
+        "fonteId": "867421"
+      }
+    ]
+  },
+  {
+    "id": "990024",
+    "nome": "Dragão · Garras na pedra",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Stone Scrape 2",
+    "autor": "alegemaate",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/alegemaate/sounds/667283/",
+    "fonteId": "667283",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "metal scrape 2.wav",
+        "autor": "BehanSean",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/BehanSean/sounds/422437/",
+        "fonteId": "422437"
+      }
+    ]
+  },
+  {
+    "id": "990025",
+    "nome": "Dragão · Respiração pesada",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Dragon Sounds Heavy Breathing Sliced.wav",
+    "autor": "Karma-Ron",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Karma-Ron/sounds/547826/",
+    "fonteId": "547826"
+  },
+  {
+    "id": "990026",
+    "nome": "Lobisomem · Uivo",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "werewolf_howl_01",
+    "autor": "superEGsonic",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/superEGsonic/sounds/784596/",
+    "fonteId": "784596",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Scary Ghost Wolf Howling.wav",
+        "autor": "BrainClaim",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/BrainClaim/sounds/267179/",
+        "fonteId": "267179"
+      }
+    ]
+  },
+  {
+    "id": "990027",
+    "nome": "Lobisomem · Rosnado",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Growling creature deeper",
+    "autor": "AlixTwix6",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/AlixTwix6/sounds/824908/",
+    "fonteId": "824908"
+  },
+  {
+    "id": "990028",
+    "nome": "Lobisomem · Golpe de garras",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Knife/sword swing",
+    "autor": "spycrah",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/spycrah/sounds/471097/",
+    "fonteId": "471097",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "chopping_meat.wav",
+        "autor": "helenacm",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/helenacm/sounds/101733/",
+        "fonteId": "101733"
+      },
+      {
+        "fonte": "Freesound",
+        "original": "Paper Crumple 1",
+        "autor": "WasabiWielder",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/WasabiWielder/sounds/334201/",
+        "fonteId": "334201"
+      }
+    ]
+  },
+  {
+    "id": "990029",
+    "nome": "Lobisomem · Corrida na mata",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "running in the forest",
+    "autor": "newtad1",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/newtad1/sounds/836423/",
+    "fonteId": "836423",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Low dog growl",
+        "autor": "randbsoundbites",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/randbsoundbites/sounds/829986/",
+        "fonteId": "829986"
+      },
+      {
+        "fonte": "Freesound",
+        "original": "Footsteps; running; empty stairway; sneakers; distant.wav",
+        "autor": "TylerAM",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/TylerAM/sounds/389659/",
+        "fonteId": "389659"
+      }
+    ]
+  },
+  {
+    "id": "990030",
+    "nome": "Lobisomem · Transformação",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "branch breaking forest twig snap crunch.wav",
+    "autor": "kyles",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/kyles/sounds/452570/",
+    "fonteId": "452570",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Ice Break With Hand.wav",
+        "autor": "Lynx_5969",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/Lynx_5969/sounds/422669/",
+        "fonteId": "422669"
+      },
+      {
+        "fonte": "Freesound",
+        "original": "VOXScrm_Loud Scream Male Far Distant In Forest LCR",
+        "autor": "VanEngelen",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/VanEngelen/sounds/873717/",
+        "fonteId": "873717"
+      },
+      {
+        "fonte": "Freesound",
+        "original": "Monster Howl.wav",
+        "autor": "Bananaboatman33",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/Bananaboatman33/sounds/257631/",
+        "fonteId": "257631"
+      }
+    ]
+  },
+  {
+    "id": "990031",
+    "nome": "Vampiro · Sibilo",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "cat hiss.wav",
+    "autor": "patchytherat",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/patchytherat/sounds/532225/",
+    "fonteId": "532225",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Scary_Breath.wav",
+        "autor": "titsher",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/titsher/sounds/204963/",
+        "fonteId": "204963"
+      }
+    ]
+  },
+  {
+    "id": "990032",
+    "nome": "Fantasma · Lamento",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Ghost Moan 1.wav",
+    "autor": "SirBedlam",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/SirBedlam/sounds/329519/",
+    "fonteId": "329519"
+  },
+  {
+    "id": "990033",
+    "nome": "Demônio · Rosnado infernal",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Demon Growl for Halloween Spooky Creepy Scary Monster Ghoul Ghost Sounds",
+    "autor": "Voices_Of_Marz",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Voices_Of_Marz/sounds/444445/",
+    "fonteId": "444445",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "dragon growl short idle 1.aiff",
+        "autor": "bevibeldesign",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/bevibeldesign/sounds/315775/",
+        "fonteId": "315775"
+      }
+    ]
+  },
+  {
+    "id": "990034",
+    "nome": "Aranha gigante · Patas",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "43.Spider_steps.wav",
+    "autor": "miguelab1998",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/miguelab1998/sounds/408572/",
+    "fonteId": "408572",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Spider Chattering.wav",
+        "autor": "spookymodem",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/spookymodem/sounds/202108/",
+        "fonteId": "202108"
+      }
+    ]
+  },
+  {
+    "id": "990035",
+    "nome": "Cobra gigante · Silvo",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Snake Hiss",
+    "autor": "xoiziox",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/xoiziox/sounds/553374/",
+    "fonteId": "553374",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "hiss.wav",
+        "autor": "Reitanna",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/Reitanna/sounds/241562/",
+        "fonteId": "241562"
+      }
+    ]
+  },
+  {
+    "id": "990036",
+    "nome": "Ogro · Berro",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Monster Roar 02",
+    "autor": "zerokingfull",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/zerokingfull/sounds/347410/",
+    "fonteId": "347410",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Scary Monster Roar #2",
+        "autor": "NicknameLarry",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/NicknameLarry/sounds/489901/",
+        "fonteId": "489901"
+      }
+    ]
+  },
+  {
+    "id": "990037",
+    "nome": "Troll · Grunhido",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "scrapped troll sounds.ogg",
+    "autor": "Darsycho",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Darsycho/sounds/442561/",
+    "fonteId": "442561"
+  },
+  {
+    "id": "990038",
+    "nome": "Múmia · Gemido e ataduras",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Croaky Breathing - Monster Dying",
+    "autor": "SamsCollegeAccount",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/SamsCollegeAccount/sounds/722983/",
+    "fonteId": "722983",
+    "fontesAdicionais": [
+      {
+        "fonte": "Freesound",
+        "original": "Paper Crumple 1",
+        "autor": "WasabiWielder",
+        "licenca": "CC0 1.0",
+        "link": "https://freesound.org/people/WasabiWielder/sounds/334201/",
+        "fonteId": "334201"
+      }
+    ]
+  },
+  {
+    "id": "990039",
+    "nome": "Esqueleto · Ossos chacoalhando",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "Rattling Bones.wav",
+    "autor": "spookymodem",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/spookymodem/sounds/202102/",
+    "fonteId": "202102"
+  },
+  {
+    "id": "990040",
+    "nome": "Bruxa · Gargalhada",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "witch (laughing).wav",
+    "autor": "ZyryTSounds",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/ZyryTSounds/sounds/237984/",
+    "fonteId": "237984"
+  },
+  {
+    "id": "990041",
+    "nome": "Criatura da escuridão · Chamado",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "dark world, bird, Creature, fantasy",
+    "autor": "FALL-E",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/FALL-E/sounds/714745/",
+    "fonteId": "714745"
+  },
+  {
+    "id": "990042",
+    "nome": "Monstro desconhecido ao longe",
+    "categoria": "MONSTROS",
+    "fonte": "Freesound",
+    "original": "monster roar in distance.mp3",
+    "autor": "Chobiboko",
+    "licenca": "CC0 1.0",
+    "link": "https://freesound.org/people/Chobiboko/sounds/261147/",
+    "fonteId": "261147"
   }
 ]

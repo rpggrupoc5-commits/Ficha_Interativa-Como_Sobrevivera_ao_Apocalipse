@@ -1,5 +1,5 @@
 import { criarChamada } from './chamada-ambiente.js';
-import { sons } from './ambiente/catalogo.js?v=244';
+import { sons } from './ambiente/catalogo.js?v=monstros1';
 import { criarMixer, padrao, periodos } from './mixer-ambiente.js?v=251';
 
 export const GRUPO_AMBIENTE = 'ambiente_v1';
@@ -598,7 +598,23 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajusta
     }).observe(abas);
     obter('anterior').onclick = () => paginar(inicio - porPagina);
     obter('proxima').onclick = () => paginar(inicio + porPagina);
+    const modosMonstros = obter('monstros');
+    let modoMonstros = 'todos';
+    function selecionarModo(modo) {
+        modoMonstros = modo;
+        for (const botao of modosMonstros.children) {
+            botao.setAttribute('aria-pressed', String(botao.dataset.tipo === modo));
+        }
+    }
+    for (const botao of modosMonstros.children) {
+        botao.onclick = () => {
+            selecionarModo(botao.dataset.tipo);
+            desenhar();
+        };
+    }
     function filtrar(categoria) {
+        selecionarModo('todos');
+        modosMonstros.hidden = categoria !== 'MONSTROS';
         cat.value = categoria;
         if (categoria !== 'Favoritos' && (cat.selectedIndex < inicio || cat.selectedIndex >= inicio + porPagina)) {
             inicio = Math.max(0, cat.selectedIndex - Math.floor(porPagina / 2));
@@ -616,7 +632,11 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajusta
     function listarSons() {
         const termo = normalizar(busca.value.trim());
         const filtrados = sons.filter(s => {
-            if (!normalizar(s.nome).includes(termo)) return false;
+            const nome = s.categoria === 'MONSTROS' ? 'Monstros ' + s.nome.replace(' · ', ' ') : s.nome;
+            if (!normalizar(nome).includes(termo.replace(' · ', ' '))) return false;
+            if (cat.value === 'MONSTROS' && modoMonstros !== 'todos') {
+                if ((s.tipo === 'Evento') !== (modoMonstros === 'evento')) return false;
+            }
             if (cat.value === 'Favoritos') return favoritos.has(s.id);
             if (cat.value === 'Tocando') return ouvindo(s.id);
             return cat.value === 'Todos' || s.categoria === cat.value;
@@ -643,7 +663,7 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajusta
         grade.scrollTop = topo;
     }
     function desenhar() {
-        quantidade = 12;
+        quantidade = cat.value === 'MONSTROS' ? sons.length : 12;
         if (cat.value !== 'Tocando') listarSons();
         grade.scrollTop = 0;
         atualizar();
@@ -911,6 +931,8 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajusta
             grade.replaceChildren();
             busca.value = '';
             cat.selectedIndex = 0;
+            modosMonstros.hidden = true;
+            selecionarModo('todos');
             paginar(0);
             destinos = [];
             cenas = [];
