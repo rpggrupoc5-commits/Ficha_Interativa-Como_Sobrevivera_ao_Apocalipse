@@ -1,4 +1,4 @@
-import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=247';
+import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=248';
 import { priorizar } from './prioridade-audio.js';
 import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
 import { configurarMunicoes } from './painel-municoes.js';
@@ -517,11 +517,31 @@ async function publicarAmbiente(fichas, cena) {
     const lote = writeBatch(db);
     const hora = Date.now();
     const alvos = new Set(fichas.map(f => f.id));
+    // Um avulso substitui apenas o disparo anterior do mesmo som, nunca a cena.
+    const manter = new Set();
+    if (cena.avulso && alvos.size) {
+        for (const d of antigos.docs) {
+            const m = d.data();
+            if (m.grupoId !== GRUPO_AMBIENTE || hora - m.criadoEmMs > 28800000) continue;
+            let anterior;
+            try { anterior = JSON.parse(m.texto); } catch { continue; }
+            if (!alvos.has(anterior?.ficha)) continue;
+            if (anterior.avulso) {
+                const faixa = anterior.mix?.[0];
+                if (!faixa || faixa[0] === cena.mix[0][0]) continue;
+                if (faixa[2] === 0 && hora - m.criadoEmMs > 300000) continue;
+            }
+            manter.add(d.id);
+        }
+    }
     const remover = antigos.docs.filter(d => {
         const mensagem = d.data();
         if (!registroAmbiente(mensagem)) return false;
         if (!alvos.size || hora - mensagem.criadoEmMs > 28800000) return true;
-        try { return alvos.has(JSON.parse(mensagem.texto).ficha); }
+        try {
+            const dados = JSON.parse(mensagem.texto);
+            return alvos.has(dados.ficha) && !manter.has(mensagem.grupoId === RECIBO ? dados.comando : d.id);
+        }
         catch { return true; }
     });
     if (remover.length + fichas.length > 500) throw Error('Selecione menos fichas.');

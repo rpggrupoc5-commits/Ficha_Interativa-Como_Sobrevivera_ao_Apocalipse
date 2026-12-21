@@ -93,10 +93,10 @@
 #soundpads .sp-cards > div {
     display:grid;
     grid-template-columns:1fr 1fr 1.7fr 1fr;
-    grid-template-areas:"nome nome nome estrela" "play repetir tempo incluir" "volume volume volume volume";
+    grid-template-areas:"nome nome nome estrela" "play repetir tempo incluir" "volume volume volume enviar";
     scroll-snap-align:start;
     scroll-margin-top:3px;
-    grid-template-rows:minmax(42px,1fr) 44px 33px;
+    grid-template-rows:minmax(42px,1fr) 44px 44px;
     align-items:center;
     gap:5px;
     padding:6px 9px;
@@ -114,6 +114,10 @@
     color:var(--texto); font-size:17px; line-height:1.14; overflow-wrap:anywhere;
 }
 #soundpads .sp-cards strong :is(i,svg) { flex:none; color:var(--ouro); width:22px; font-size:19px; }
+#soundpads .sp-avulso { grid-area:enviar; }
+#soundpads .sp-escuta { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; }
+#dashboard-mestre #soundpads #sp-monitor { width:auto; min-height:44px; }
+#sp-escuta-info { flex:1 1 140px; font-size:15px; color:#e2d4b4; overflow-wrap:anywhere; }
 #soundpads .sp-play { grid-area:play; }
 #soundpads :is(.sp-add,.sp-excluir) { grid-area:incluir; }
 #soundpads .sp-repetir { grid-area:repetir; }
@@ -146,6 +150,8 @@
         transform:none!important; translate:none!important; cursor:pointer;
     }
     #dashboard-mestre #soundpads :is(.sp-add,.sp-repetir)[aria-pressed=true],
+    #dashboard-mestre #soundpads #sp-monitor[aria-pressed=true],
+    #dashboard-mestre #soundpads .sp-avulso:enabled,
     #dashboard-mestre #soundpads #sp-enviar:enabled, #sp-tempos button[aria-pressed=true] {
         background:var(--verde,#415d22)!important; border-color:#a0c865!important; color:#efffd7!important;
     }

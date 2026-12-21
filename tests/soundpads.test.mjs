@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { sons } from '../ambiente/catalogo.js';
 import { haPrioridade, priorizar } from '../prioridade-audio.js';
 globalThis.window = new EventTarget();
-const { cenaValida, ehAmbiente, GRUPO_AMBIENTE, recebimentos, RECIBO } = await import('../soundpads.js');
+const { situacaoAmbiente, cenaValida, ehAmbiente, GRUPO_AMBIENTE, recebimentos, RECIBO } = await import('../soundpads.js');
 const { padrao, periodos, suavizarLoop } = await import('../mixer-ambiente.js');
 
 test('Pessoas e Vozes contém os 32 sons, incluindo as seis novas vozes', () => {
@@ -123,7 +123,7 @@ test('o ambiente só volta ao volume normal quando rádio e alerta terminam', ()
 });
 
 test('Repetição por som mantém cenas antigas e aceita apenas os intervalos oferecidos', () => {
-    assert.deepEqual(periodos, [0, 10, 15, 30, 60, 120, 180, 300, 900, 1800]);
+    assert.deepEqual(periodos, [0, 3, 5, 10, 15, 30, 60, 120, 180, 300, 900, 1800]);
     for (const som of sons) {
         assert.equal(padrao(som), som.tipo === 'Evento' ? 0 : -1);
         const valida = (...tempo) => cenaValida({ nome: 'TESTE PR181', mix: [[som.id, 60, ...tempo]] });
@@ -131,4 +131,14 @@ test('Repetição por som mantém cenas antigas e aceita apenas os intervalos of
         for (const t of [-1, ...periodos]) assert.ok(valida(t));
         for (const t of [-2, 1, 9, '10', null, 3600]) assert.equal(valida(t), false);
     }
+});
+
+test('Recibos distinguem ausência de resposta, bloqueio, falha e início confirmado', () => {
+    assert.match(situacaoAmbiente(undefined, false), /12 s/);
+    assert.match(situacaoAmbiente(undefined, true), /offline/);
+    assert.match(situacaoAmbiente(new Set(['recebido']), true), /sem confirmação/);
+    assert.match(situacaoAmbiente(new Set(['recebido','toque']), true), /toque/);
+    assert.match(situacaoAmbiente(new Set(['recebido','falhou']), false), /Falha/);
+    assert.equal(situacaoAmbiente(new Set(['toque','iniciou']), true), 'Tocando');
+    assert.match(situacaoAmbiente(new Set(['iniciou','terminou']), true), /concluída/);
 });

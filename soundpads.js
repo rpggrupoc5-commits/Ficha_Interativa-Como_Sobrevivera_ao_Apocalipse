@@ -1,5 +1,5 @@
 import { sons } from './ambiente/catalogo.js?v=244';
-import { criarMixer, padrao, periodos } from './mixer-ambiente.js?v=245';
+import { criarMixer, padrao, periodos } from './mixer-ambiente.js?v=248';
 
 export const GRUPO_AMBIENTE = 'ambiente_v1';
 export const ehAmbiente = m => m.senderUid === 'MESTRE' && m.grupoId === GRUPO_AMBIENTE;
@@ -48,34 +48,43 @@ function ler(chave, padrao) {
     catch { return padrao; }
 }
 
+export function situacaoAmbiente(e, expirou) {
+    if (!e) return expirou ? 'Sem resposta · ficha possivelmente fechada ou offline' : 'Confirmando entrega (até 12 s)';
+    if (e.has('terminou')) return 'Reprodução concluída';
+    if (e.has('iniciou')) return 'Tocando';
+    if (e.has('falhou')) return 'Falha no áudio';
+    if (e.has('limite')) return 'Limite de sons atingido';
+    if (e.has('mudo')) return 'Sem volume';
+    if (e.has('toque')) return 'Aguardando toque para ativar o som';
+    return expirou ? 'Recebido sem confirmação de áudio' : 'Carregando áudio';
+}
+
 export function criarSoundPads(publicar, confirmar, recarregar) {
     const grade = obter('grade'), cat = obter('cat'), busca = obter('busca');
     const nome = obter('nome'), salvas = obter('salvas'), previa = obter('previa');
     const alvo = obter('alvo'), fichas = obter('fichas'), enviar = obter('enviar'), parar = obter('parar');
     const volume = obter('volume'), mudo = obter('mudo'), aviso = obter('aviso');
-    let destinos = [], chave, cenas = [], ultimo, timer, validade, ocupado = false;
+    let destinos = [], chave, cenas = [], timer, prazo, expirou = false, ocupado = false;
     const ativar = obter('ativar'), retorno = obter('recibos');
     let comandos = new Map(), registrosAtuais = [], carregando = false;
+    const recebidos = new Map();
     function recibos(registros) {
         registrosAtuais = registros.filter(r => r.grupoId === RECIBO);
         retorno.hidden = !comandos.size;
         if (retorno.hidden) return;
         const estados = new Map();
-        const { nomes, pendentes, simulacoes } = recebimentos(comandos, registrosAtuais, estados);
+        const { nomes, simulacoes } = recebimentos(comandos, registrosAtuais, estados);
         const detalhes = [];
         for (const f of comandos.values()) {
             const e = estados.get(f.id);
-            if (!e) continue;
-            const situacao = e.has('iniciou') ? 'Reprodução iniciada' : e.has('falhou') ? 'Falha no áudio'
-                : e.has('mudo') ? 'Sem volume' : e.has('toque') ? 'Aguardando toque' : 'Carregando';
-            detalhes.push(situacao + ' · ' + f.nome);
-            if (e.has('falhou') && e.has('iniciou')) detalhes.push('Falha em parte da cena · ' + f.nome);
+            if (!e && simulacoes.includes(f.nome)) continue;
+            detalhes.push(situacaoAmbiente(e, expirou) + ' · ' + f.nome);
+            if (e?.has('falhou') && e.has('iniciou')) detalhes.push('Falha em parte da cena · ' + f.nome);
         }
         retorno.textContent = [
             'Receberam ' + nomes.length + ' de ' + comandos.size + (nomes.length ? ' · ' + nomes.join(', ') : ''),
             ...detalhes,
             simulacoes.length ? 'Simulação do Mestre · ' + simulacoes.join(', ') : '',
-            pendentes.length ? 'Aguardando · ' + pendentes.join(', ') : ''
         ].filter(Boolean).join('\n');
     }
     const mix = new Map(), niveis = new Map(), tempos = new Map();
@@ -120,16 +129,36 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         clearTimeout(timer);
         timer = setTimeout(() => { aviso.hidden = true; }, 4600);
     }
-    let relatar = () => {};
+    const monitor = obter('monitor');
+    let escutar = ler('monitor-soundpads-v1', true) !== false;
     const mixer = criarMixer(catalogo, atualizar, texto => chave ? status(texto) : avisar(texto), bloqueado => {
         ativar.hidden = !bloqueado;
         if (bloqueado) {
             aviso.hidden = true;
             document.querySelector('.wt-painel').close();
         }
-    }, estado => relatar(estado));
+    });
+    function ajustarMonitor() {
+        monitor.setAttribute('aria-pressed', String(escutar));
+        monitor.querySelector('span').textContent = escutar ? 'Monitor ligado' : 'Monitor desligado';
+        mixer.monitor(escutar);
+        indicarMonitor();
+    }
+    function indicarMonitor() {
+        const sons = [...mixer.ativos.values()].filter(f => f.monitor);
+        obter('escuta-info').textContent = !sons.length ? 'Ouça no painel o que transmitir.'
+            : (escutar ? 'No painel · ' : 'Sem retorno local · ') + sons.map(f => catalogo.get(f.somId).nome).join(' + ');
+    }
+    monitor.onclick = () => {
+        escutar = !escutar;
+        mixer.liberar();
+        ajustarMonitor();
+        atualizar();
+        try { localStorage.setItem('monitor-soundpads-v1', JSON.stringify(escutar)); } catch {}
+    };
+    ajustarMonitor();
     ativar.onclick = mixer.liberar;
-    document.addEventListener('pointerup', () => { if (ultimo) mixer.liberar(); });
+    document.addEventListener('pointerup', () => { if (recebidos.size) mixer.liberar(); });
     const preferencias = ler('volume-ambiente-v1', {});
     volume.value = preferencias.volume ?? 65;
     let silenciado = preferencias.mudo === true;
@@ -149,11 +178,14 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
     const montagem = obter('montagem'), listaMix = obter('mix'), ativos = obter('ativos');
     const abas = obter('abas');
     let favoritos = new Set(), chaveFavoritos;
+    function ouvindo(id) {
+        return mixer.ativos.has(id) || (escutar && (mixer.ativos.has('monitor:' + id) || mixer.ativos.has('extra:' + id)));
+    }
     function sincronizar(linha) {
         const id = linha.dataset.id, som = catalogo.get(id);
         if (!som || som.faltando) return;
         const ativo = mixer.ativos.has(id), incluido = mix.has(id), t = tempo(id);
-        linha.classList.toggle('sp-tocando', ativo);
+        linha.classList.toggle('sp-tocando', ouvindo(id));
         const play = linha.querySelector('.sp-play');
         play.textContent = ativo ? '■' : '▶';
         const repetir = linha.querySelector('.sp-repetir');
@@ -177,9 +209,12 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         }
     }
     function atualizar() {
-        const n = mixer.ativos.size;
-        previa.textContent = n ? '■ Fim da prévia' : '▶ Prévia';
-        previa.setAttribute('aria-pressed', String(n > 0));
+        indicarMonitor();
+        const faixas = [...mixer.ativos.values()];
+        const emPrevia = faixas.some(f => !f.monitor);
+        const n = new Set(faixas.filter(f => !f.monitor || escutar).map(f => f.somId)).size;
+        previa.textContent = emPrevia ? '■ Fim da prévia' : '▶ Prévia';
+        previa.setAttribute('aria-pressed', String(emPrevia));
         ativos.textContent = n === 1 ? '1 ativo' : n + ' ativos';
         ativos.setAttribute('aria-label', 'Mostrar sons ativos · ' + n);
         ativos.classList.toggle('sp-ligado', n > 0);
@@ -273,6 +308,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         linha.setAttribute('role', 'listitem');
         linha.innerHTML = `<strong><i aria-hidden="true" class="fa-solid fa-${som.icone}"></i> ${som.nome}</strong>
             <button type="button" class="sp-favorito"></button>
+            <button type="button" class="sp-avulso" title="Transmitir ${som.nome}" aria-label="Transmitir ${som.nome} agora"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i></button>
             <button type="button" class="sp-play"></button>
             <button type="button" class="sp-repetir" aria-label="Repetir ${som.nome}">
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M21 10A9 9 0 0 0 5 6M3 14a9 9 0 0 0 16 4"/></svg>
@@ -297,6 +333,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             }
             return linha;
         }
+        linha.querySelector('.sp-avulso').onclick = () => transmitir(false, id);
         linha.querySelector('.sp-favorito').onclick = () => favoritar(id);
         linha.querySelector('.sp-repetir').onclick = () => programar(id, tempo(id) ? 0 : -1);
         linha.querySelector('.sp-tempo').onclick = () => abrirTempos(som);
@@ -376,7 +413,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         const filtrados = sons.filter(s => {
             if (!normalizar(s.nome).includes(termo)) return false;
             if (cat.value === 'Favoritos') return favoritos.has(s.id);
-            if (cat.value === 'Tocando') return mixer.ativos.has(s.id);
+            if (cat.value === 'Tocando') return ouvindo(s.id);
             return cat.value === 'Todos' || s.categoria === cat.value;
         });
         const topo = grade.scrollTop;
@@ -455,7 +492,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
     }
     function abrirCena(cena) {
         biblioteca.close();
-        mixer.parar();
+        pararPrevia();
         mix.clear();
         niveis.clear();
         tempos.clear();
@@ -484,32 +521,51 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         listar();
         status('Cena salva neste navegador · ' + cena.nome);
     };
+    function pararPrevia() {
+        for (const [id, faixa] of mixer.ativos) if (!faixa.monitor) mixer.remover(id, true);
+    }
     previa.onclick = () => {
-        if (mixer.ativos.size) {
-            mixer.parar();
+        if ([...mixer.ativos.values()].some(f => !f.monitor)) {
+            pararPrevia();
             return status('Prévia encerrada.');
         }
         if (!mix.size) return status('Use + para incluir sons na cena.');
-        mixer.reproduzir(faixasDaCena());
+        for (const faixa of faixasDaCena().slice(0, mixer.limite())) mixer.tocar(...faixa);
         const quantidade = Math.min(mix.size, mixer.limite());
         status('Prévia local · ' + quantidade + (quantidade === 1 ? ' som' : ' sons'));
     };
     alvo.onchange = () => { fichas.hidden = alvo.value === 'todas'; };
-    async function transmitir(fim) {
-        if (fim) mixer.parar();
-        if (ocupado) return;
+    async function transmitir(fim, avulso) {
+        if (ocupado || (!fim && carregando)) return;
+        if (!fim) mixer.liberar();
         const selecionadas = new Set([...fichas.querySelectorAll(':checked')].map(el => el.value));
         const lista = alvo.value === 'todas' ? destinos : destinos.filter(f => selecionadas.has(f.id));
         if (!fim && !lista.length) return status('Selecione ao menos uma ficha vinculada.');
-        if (!fim && !mix.size) return status('Adicione sons com + antes de transmitir.');
-        if (!fim && mix.size > mixer.limite()) return status('No modo leve, selecione até quatro sons.');
-        const cena = { nome: nome.value.trim() || 'Ambiente da mesa', mix: faixasDaCena() };
+        if (!fim && !avulso && !mix.size) return status('Adicione sons com + antes de transmitir.');
+        if (!fim && !avulso && mix.size > mixer.limite()) return status('No modo leve, selecione até quatro sons.');
+        const cena = avulso
+            ? { avulso: true, nome: catalogo.get(avulso).nome, mix: [[avulso, niveis.get(avulso) ?? 70, tempo(avulso)]] }
+            : { nome: nome.value.trim() || 'Ambiente da mesa', mix: faixasDaCena() };
         ocupado = enviar.disabled = parar.disabled = true;
         status(fim ? 'Encerrando…' : 'Transmitindo…');
         try {
-            comandos = await publicar(fim ? [] : lista, cena);
+            const sessao = chave;
+            const enviados = await publicar(fim ? [] : lista, cena);
+            if (!sessao || chave !== sessao) return;
+            comandos = enviados;
+            clearTimeout(prazo);
+            expirou = false;
+            if (!fim) prazo = setTimeout(() => {
+                expirou = true;
+                recibos(registrosAtuais);
+            }, 12000);
             recibos(registrosAtuais);
+            if (!avulso) mixer.parar(fim);
+            else mixer.remover(avulso);
             status(fim ? 'Ambiente encerrado.' : cena.nome + ' · Enviado para ' + lista.length + (lista.length === 1 ? ' ficha.' : ' fichas.'));
+            if (!fim) for (const [id, valor, t] of cena.mix) {
+                mixer.tocar(id, valor, t, { chave: (avulso ? 'extra:' : 'monitor:') + id, monitor: true });
+            }
         } catch (erro) { status('Falha no envio. ' + erro.message); }
         finally { ocupado = parar.disabled = false; enviar.disabled = carregando; }
     }
@@ -517,9 +573,8 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
     parar.onclick = () => transmitir(true);
 
     function encerrar() {
-        clearTimeout(validade);
-        ultimo = null;
-        relatar = () => {};
+        for (const r of recebidos.values()) clearTimeout(r.timer);
+        recebidos.clear();
         mixer.parar();
         aviso.hidden = true;
         obter('cena').textContent = '';
@@ -547,24 +602,38 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             }
         },
         receber(registros, ficha, aoVivo = false) {
-            for (const msg of registros.filter(ehAmbiente).sort((a, b) => b.criadoEmMs - a.criadoEmMs)) {
+            const atuais = new Map();
+            for (const msg of registros.filter(ehAmbiente).sort((a, b) => a.criadoEmMs - b.criadoEmMs)) {
                 let cena;
                 try { cena = JSON.parse(msg.texto); } catch { continue; }
                 if (!cenaValida(cena) || cena.ficha !== ficha) continue;
-                if (ultimo === msg.id) return;
                 const idade = Date.now() - (msg.criadoEm?.toMillis?.() ?? msg.criadoEmMs);
-                if (idade > 28800000) continue;
-                const faixas = cena.mix.filter(([id]) => !catalogo.get(id).faltando).filter(([id, , t]) => aoVivo || idade < 15000 || (t ?? padrao(catalogo.get(id))) !== 0);
+                if (idade >= 28800000) continue;
+                if (!cena.avulso) atuais.clear();
+                atuais.set(msg.id, { msg, cena, idade });
+            }
+            // Snapshots incluem a cena inteira. Só iniciar comandos realmente novos.
+            for (const [id, anterior] of recebidos) {
+                if (!atuais.has(id)) {
+                    clearTimeout(anterior.timer);
+                    anterior.retirar();
+                }
+            }
+            for (const [id, { msg, cena, idade }] of atuais) {
+                if (recebidos.has(id)) continue;
+                const faixas = cena.mix.filter(([som, , t]) => !catalogo.get(som).faltando &&
+                    (aoVivo || idade < 15000 || (t ?? padrao(catalogo.get(som))) !== 0));
+                const chaves = [];
+                const retirar = () => {
+                    recebidos.delete(id);
+                    for (const k of chaves) mixer.remover(k, true);
+                    if (!recebidos.size) encerrar();
+                };
+                recebidos.set(id, { retirar, timer: setTimeout(retirar, 28800000 - Math.max(idade, 0)), cena });
                 if (!faixas.length) continue;
-                clearTimeout(validade);
-                ultimo = msg.id;
-                validade = setTimeout(encerrar, 28800000 - Math.max(idade, 0));
-                obter('cena').textContent = cena.nome;
-                avisar('Ambiente · ' + cena.nome);
-                relatar = () => {};
-                mixer.parar(false);
+                avisar((cena.avulso ? 'Som · ' : 'Ambiente · ') + cena.nome);
                 const enviados = new Set();
-                relatar = estado => {
+                const relatar = estado => {
                     if (enviados.has(estado)) return;
                     enviados.add(estado);
                     confirmar(msg, ficha, estado).catch(() => {
@@ -573,16 +642,20 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                     });
                 };
                 relatar('recebido');
-                mixer.reproduzir(faixas);
-                return;
+                for (const [som, valor, t] of faixas.slice(0, mixer.limite())) {
+                    const k = cena.avulso ? 'extra:' + som : som;
+                    chaves.push(k);
+                    mixer.tocar(som, valor, t, { chave: k, relatar });
+                }
             }
-            if (ultimo) encerrar();
+            obter('cena').textContent = recebidos.values().next().value?.cena.nome || '';
         },
         limpar() {
             pergunta.close();
             biblioteca.close();
             janela.close();
             encerrar();
+            clearTimeout(prazo);
             comandos.clear();
             recibos([]);
             chave = chaveFavoritos = null;
