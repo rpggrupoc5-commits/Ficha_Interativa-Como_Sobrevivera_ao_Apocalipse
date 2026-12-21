@@ -91,7 +91,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
     function programar(id, t) {
         tempos.set(id, t);
         mixer.programar(id, t);
-        mostrarMix();
+        atualizar();
     }
     function abrirTempos(som) {
         janela.querySelector('strong').textContent = som.nome;
@@ -146,28 +146,46 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
     volume.oninput = ajustar;
     mudo.onclick = () => { silenciado = !silenciado; ajustar(); };
 
-    function atualizar() {
-        const tocando = mixer.ativos.size > 0;
-        previa.textContent = tocando ? '■ Fim da prévia' : '▶ Prévia';
-        previa.setAttribute('aria-pressed', String(tocando));
-        for (const linha of grade.children) {
-            const id = linha.dataset.id;
-            if (!id || catalogo.get(id).faltando) continue;
-            const play = linha.querySelector('.sp-play'), add = linha.querySelector('.sp-add');
-            const ativo = mixer.ativos.has(id), incluido = mix.has(id);
-            const t = tempo(id), repetir = linha.querySelector('.sp-repetir');
-            repetir.setAttribute('aria-pressed', String(t !== 0));
-            repetir.title = t ? 'Desligar repetição' : 'Repetir continuamente';
-            linha.querySelector('small').textContent = curto(t);
-            linha.querySelector('.sp-tempo').setAttribute('aria-label', 'Programar ' + catalogo.get(id).nome + ' · ' + curto(t));
-            play.textContent = ativo ? '■' : '▶';
-            add.textContent = incluido ? '✓' : '+';
-            for (const [botao, estado, acao] of [[play, ativo, ativo ? 'Parar' : 'Ouvir'], [add, incluido, incluido ? 'Remover' : 'Incluir']]) {
-                botao.setAttribute('aria-pressed', String(estado));
-                botao.setAttribute('aria-label', acao + ' ' + catalogo.get(id).nome);
-                botao.title = botao.getAttribute('aria-label');
-            }
+    const montagem = obter('montagem'), listaMix = obter('mix'), ativos = obter('ativos');
+    const abas = obter('abas');
+    let favoritos = new Set(), chaveFavoritos;
+    function sincronizar(linha) {
+        const id = linha.dataset.id, som = catalogo.get(id);
+        if (!som || som.faltando) return;
+        const ativo = mixer.ativos.has(id), incluido = mix.has(id), t = tempo(id);
+        linha.classList.toggle('sp-tocando', ativo);
+        const play = linha.querySelector('.sp-play');
+        play.textContent = ativo ? '■' : '▶';
+        const repetir = linha.querySelector('.sp-repetir');
+        repetir.title = t ? 'Desligar repetição' : 'Repetir continuamente';
+        repetir.setAttribute('aria-pressed', String(t !== 0));
+        linha.querySelector('small').textContent = curto(t);
+        linha.querySelector('.sp-tempo').setAttribute('aria-label', 'Programar ' + som.nome + ' · ' + curto(t));
+        const estrela = linha.querySelector('.sp-favorito');
+        estrela.textContent = favoritos.has(id) ? '★' : '☆';
+        const add = linha.querySelector('.sp-add');
+        if (add) add.textContent = incluido ? '✓' : '+';
+        for (const [botao, estado, acao] of [
+            [play, ativo, ativo ? 'Parar' : 'Ouvir'],
+            [estrela, favoritos.has(id), favoritos.has(id) ? 'Desfavoritar' : 'Favoritar'],
+            [add, incluido, incluido ? 'Remover da cena' : 'Incluir na cena']
+        ]) {
+            if (!botao) continue;
+            botao.setAttribute('aria-pressed', String(estado));
+            botao.title = acao + ' ' + som.nome;
+            botao.setAttribute('aria-label', botao.title);
         }
+    }
+    function atualizar() {
+        const n = mixer.ativos.size;
+        previa.textContent = n ? '■ Fim da prévia' : '▶ Prévia';
+        previa.setAttribute('aria-pressed', String(n > 0));
+        ativos.textContent = n === 1 ? '1 ativo' : n + ' ativos';
+        ativos.setAttribute('aria-label', 'Mostrar sons ativos · ' + n);
+        ativos.classList.toggle('sp-ligado', n > 0);
+        if (cat.value === 'Tocando') listarSons();
+        for (const linha of grade.children) sincronizar(linha);
+        if (montagem.open) for (const linha of listaMix.children) sincronizar(linha);
     }
 
     const biblioteca = document.createElement('dialog');
@@ -226,88 +244,168 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         mostrarMix();
     }
     function mostrarMix() {
-        const lista = obter('mix');
-        const topo = lista.scrollTop;
-        lista.replaceChildren();
-        for (const [id, valor] of mix) {
-            const item = document.createElement('div');
-            item.dataset.som = id;
-            item.setAttribute('role', 'listitem');
-            const nomeSom = catalogo.get(id).nome;
-            for (const texto of [nomeSom, valor + '%']) {
-                const campo = document.createElement('span');
-                campo.textContent = texto;
-                item.append(campo);
-            }
-            const periodo = tempo(id);
-            const ciclo = document.createElement('abbr');
-            ciclo.title = curto(periodo);
-            ciclo.setAttribute('aria-label', ciclo.title);
-            const breve = periodo === -1 ? '∞' : periodo === 0 ? '1×' : ciclo.title.replace(' min', 'm').replace(' s', 's');
-            ciclo.innerHTML = '<span>' + ciclo.title + '</span><b>' + breve + '</b>';
-            item.append(ciclo);
-            item.append(lixeira('Excluir ' + nomeSom + ' da cena', () => selecionar(id)));
-            lista.append(item);
+        obter('contagem').textContent = mix.size === 1 ? '1 som na cena' : mix.size + ' sons na cena';
+        const topo = listaMix.scrollTop;
+        listaMix.replaceChildren();
+        if (montagem.open) {
+            for (const id of mix.keys()) listaMix.append(cartao(catalogo.get(id), true));
+            if (!mix.size) listaMix.textContent = 'Use + no catálogo para incluir sons.';
+            listaMix.scrollTop = topo;
         }
-        lista.scrollTop = topo;
         atualizar();
     }
-    function desenhar() {
-        grade.replaceChildren();
-        for (const som of sons) {
-            if (som.categoria !== cat.value || !normalizar(som.nome).includes(normalizar(busca.value.trim()))) continue;
-            const id = som.id;
-            const linha = document.createElement('div');
-            linha.dataset.id = id;
-            linha.innerHTML = `<button type="button" class="sp-play"></button>
-                <strong><i aria-hidden="true" class="fa-solid fa-${som.icone}"></i> ${som.nome}</strong>
-                <label><i class="fa-solid fa-volume-high" aria-hidden="true"></i><input type="range" min="0" max="100" aria-label="Volume de ${som.nome}"><span></span></label>
-                <button type="button" class="sp-repetir" aria-label="Repetir ${som.nome}">
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M21 10A9 9 0 0 0 5 6M3 14a9 9 0 0 0 16 4"/></svg>
-                </button>
-                <button type="button" class="sp-tempo" aria-haspopup="dialog">
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><small></small>
-                </button>
-                <button type="button" class="sp-add"></button>`;
-            if (som.faltando) {
-                linha.querySelector('strong').append(' · Faltando');
-                linha.querySelector('label').style.visibility = 'hidden';
-                for (const botao of linha.querySelectorAll('button')) {
-                    botao.disabled = true;
-                    botao.textContent = '–';
-                }
-                grade.append(linha);
-                continue;
-            }
-            const nivel = linha.querySelector('input');
-            linha.querySelector('.sp-repetir').onclick = () => programar(id, tempo(id) ? 0 : -1);
-            linha.querySelector('.sp-tempo').onclick = () => abrirTempos(som);
-            nivel.value = niveis.get(id) ?? 70;
-            const percentual = linha.querySelector('label span');
-            percentual.textContent = nivel.value + '%';
-            nivel.oninput = () => {
-                percentual.textContent = nivel.value + '%';
-                niveis.set(id, nivel.valueAsNumber);
-                mixer.ajustarFaixa(id, nivel.valueAsNumber);
-                if (mix.has(id)) {
-                    mix.set(id, nivel.valueAsNumber);
-                    mostrarMix();
-                }
-            };
-            linha.querySelector('.sp-play').onclick = () => {
-                if (mixer.ativos.has(id)) mixer.remover(id, true);
-                else mixer.tocar(id, nivel.valueAsNumber, tempo(id));
-            };
-            linha.querySelector('.sp-add').onclick = () => selecionar(id);
-            grade.append(linha);
+    montagem.ontoggle = mostrarMix;
+
+    function favoritar(id) {
+        if (!chaveFavoritos) return status('Aguarde a conexão com a Central.');
+        if (favoritos.has(id)) favoritos.delete(id);
+        else favoritos.add(id);
+        try { localStorage.setItem(chaveFavoritos, JSON.stringify([...favoritos])); }
+        catch { status('Não foi possível guardar os favoritos neste navegador.'); }
+        if (cat.value === 'Favoritos') listarSons();
+        atualizar();
+    }
+
+    function cartao(som, naCena = false) {
+        const { id } = som;
+        const linha = document.createElement('div');
+        linha.dataset.id = id;
+        linha.setAttribute('role', 'listitem');
+        linha.innerHTML = `<strong><i aria-hidden="true" class="fa-solid fa-${som.icone}"></i> ${som.nome}</strong>
+            <button type="button" class="sp-favorito"></button>
+            <button type="button" class="sp-play"></button>
+            <button type="button" class="sp-repetir" aria-label="Repetir ${som.nome}">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M21 10A9 9 0 0 0 5 6M3 14a9 9 0 0 0 16 4"/></svg>
+            </button>
+            <button type="button" class="sp-tempo" aria-haspopup="dialog">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><small></small>
+            </button>
+            <label><i class="fa-solid fa-volume-high" aria-hidden="true"></i><input type="range" min="0" max="100" aria-label="Volume de ${som.nome}"><span></span></label>`;
+        if (naCena) linha.append(lixeira('Excluir ' + som.nome + ' da cena', () => selecionar(id)));
+        else {
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'sp-add';
+            add.onclick = () => selecionar(id);
+            linha.append(add);
         }
-        if (!grade.childElementCount) grade.textContent = 'Nenhum som encontrado nesta categoria.';
+        if (som.faltando) {
+            linha.querySelector('label').replaceChildren('Indisponível');
+            for (const botao of linha.querySelectorAll('button')) {
+                botao.disabled = true;
+                botao.textContent = '–';
+            }
+            return linha;
+        }
+        linha.querySelector('.sp-favorito').onclick = () => favoritar(id);
+        linha.querySelector('.sp-repetir').onclick = () => programar(id, tempo(id) ? 0 : -1);
+        linha.querySelector('.sp-tempo').onclick = () => abrirTempos(som);
+        const nivel = linha.querySelector('input');
+        exibirVolume(linha, niveis.get(id) ?? 70);
+        nivel.oninput = () => {
+            const valor = nivel.valueAsNumber;
+            niveis.set(id, valor);
+            if (mix.has(id)) mix.set(id, valor);
+            mixer.ajustarFaixa(id, valor);
+            exibirVolume(linha, valor);
+            const outra = (naCena ? grade : listaMix).querySelector('[data-id="' + id + '"]');
+            if (outra) exibirVolume(outra, valor);
+        };
+        linha.querySelector('.sp-play').onclick = () => {
+            if (mixer.ativos.has(id)) mixer.remover(id, true);
+            else mixer.tocar(id, nivel.valueAsNumber, tempo(id));
+        };
+        return linha;
+    }
+    function exibirVolume(linha, valor) {
+        linha.querySelector('input').value = valor;
+        linha.querySelector('label span').textContent = valor + '%';
+    }
+
+    const categorias = ['Todos', 'Tocando', ...new Set(sons.map(s => s.categoria))];
+    let inicio = 0, porPagina = 1, quantidade = 32;
+    for (const categoria of [...categorias, 'Favoritos']) {
+        cat.add(new Option(categoria === 'Todos' ? 'Todas as categorias' : categoria, categoria));
+        const aba = document.createElement('button');
+        aba.type = 'button';
+        aba.textContent = (categoria === 'Favoritos' ? '★ ' : categoria === 'Tocando' ? '▶ ' : '') + categoria;
+        if (categoria === 'Favoritos') {
+            aba.title = 'Favoritos';
+            aba.setAttribute('aria-label', 'Favoritos');
+            aba.id = 'sp-favoritos';
+        }
+        aba.onclick = () => filtrar(categoria);
+        abas.append(aba);
+    }
+    function paginar(indice) {
+        inicio = Math.max(0, Math.min(indice, categorias.length - porPagina));
+        for (const [i, aba] of Array.from(abas.children).entries()) {
+            aba.hidden = i < categorias.length && (i < inicio || i >= inicio + porPagina);
+            aba.setAttribute('aria-pressed', String(i === cat.selectedIndex));
+        }
+        obter('anterior').disabled = inicio === 0;
+        obter('proxima').disabled = inicio + porPagina >= categorias.length;
+    }
+    new ResizeObserver(([entrada]) => {
+        const largura = entrada.contentRect.width;
+        if (!largura) return;
+        const compacto = largura < 400;
+        obter('favoritos').textContent = compacto ? '★' : '★ Favoritos';
+        porPagina = Math.max(1, Math.floor((largura - (compacto ? 42 : 104)) / (compacto ? 80 : 124)));
+        paginar(cat.value === 'Favoritos' ? inicio : Math.floor(cat.selectedIndex / porPagina) * porPagina);
+    }).observe(abas);
+    obter('anterior').onclick = () => paginar(inicio - porPagina);
+    obter('proxima').onclick = () => paginar(inicio + porPagina);
+    function filtrar(categoria) {
+        cat.value = categoria;
+        if (categoria !== 'Favoritos' && (cat.selectedIndex < inicio || cat.selectedIndex >= inicio + porPagina)) {
+            inicio = Math.max(0, cat.selectedIndex - Math.floor(porPagina / 2));
+        }
+        paginar(inicio);
+        desenhar();
+    }
+    ativos.onclick = () => {
+        busca.value = '';
+        filtrar('Tocando');
+    };
+    cat.onchange = () => filtrar(cat.value);
+    busca.oninput = desenhar;
+
+    function listarSons() {
+        const termo = normalizar(busca.value.trim());
+        const filtrados = sons.filter(s => {
+            if (!normalizar(s.nome).includes(termo)) return false;
+            if (cat.value === 'Favoritos') return favoritos.has(s.id);
+            if (cat.value === 'Tocando') return mixer.ativos.has(s.id);
+            return cat.value === 'Todos' || s.categoria === cat.value;
+        });
+        const topo = grade.scrollTop;
+        const presentes = new Map(Array.from(grade.querySelectorAll('[data-id]'), el => [el.dataset.id, el]));
+        const itens = filtrados.slice(0, quantidade).map(som => presentes.get(som.id) ?? cartao(som));
+        grade.replaceChildren(...itens);
+        if (!filtrados.length) {
+            grade.textContent = !termo && cat.value === 'Favoritos' ? 'Marque a estrela de um som para encontrá-lo aqui.'
+                : !termo && cat.value === 'Tocando' ? 'Nenhum som ativo.' : 'Nenhum som encontrado com esses filtros.';
+        }
+        if (filtrados.length > quantidade) {
+            const mais = document.createElement('button');
+            mais.type = 'button';
+            mais.textContent = 'Mostrar mais sons';
+            mais.onclick = () => {
+                quantidade += 32;
+                listarSons();
+                atualizar();
+            };
+            grade.append(mais);
+        }
+        grade.scrollTop = topo;
+    }
+    function desenhar() {
+        quantidade = 32;
+        if (cat.value !== 'Tocando') listarSons();
         grade.scrollTop = 0;
         atualizar();
     }
-    for (const categoria of new Set(sons.map(s => s.categoria))) cat.add(new Option(categoria, categoria));
-    cat.onchange = () => { busca.value = ''; desenhar(); };
-    busca.oninput = desenhar;
     document.querySelector('[data-trilha-categoria="ambiente"]').addEventListener('click', async () => {
         desenhar();
         if (carregando) return;
@@ -361,6 +459,8 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         mix.clear();
         niveis.clear();
         tempos.clear();
+        montagem.open = false;
+        grade.replaceChildren();
         nome.value = cena?.nome || '';
         for (const [id, valor, t] of cena?.mix || []) {
             if (catalogo.get(id).faltando) continue;
@@ -428,6 +528,11 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         recibos,
         destinos(lista, uid) {
             chave = 'cenas-ambiente-v1:' + uid;
+            chaveFavoritos = 'favoritos-ambiente-v1:' + uid;
+            const salvos = ler(chaveFavoritos, []);
+            favoritos = new Set(Array.isArray(salvos) ? salvos.filter(id => catalogo.has(id)) : []);
+            if (cat.value === 'Favoritos') desenhar();
+            else atualizar();
             cenas = lerCenas();
             destinos = lista.sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
             const marcadas = new Set([...fichas.querySelectorAll(':checked')].map(el => el.value));
@@ -480,7 +585,13 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             encerrar();
             comandos.clear();
             recibos([]);
-            chave = null;
+            chave = chaveFavoritos = null;
+            favoritos.clear();
+            montagem.open = false;
+            grade.replaceChildren();
+            busca.value = '';
+            cat.selectedIndex = 0;
+            paginar(0);
             destinos = [];
             cenas = [];
             mix.clear();

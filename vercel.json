@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/soundpads-mesa-de-cenas": false,
       "codex/soundpads-layout": false,
       "codex/soundpads-repeticao": false,
       "codex/auditoria-audios-soundpads": false,

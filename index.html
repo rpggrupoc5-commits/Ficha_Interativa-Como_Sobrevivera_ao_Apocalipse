@@ -2473,7 +2473,7 @@
     <link rel="stylesheet" href="walkie.css?v=243">
     <link rel="stylesheet" href="desempenho.css?v=237">
     <link rel="stylesheet" href="escala.css?v=238">
-    <link rel="stylesheet" href="soundpads.css?v=246">
+    <link rel="stylesheet" href="soundpads.css?v=247">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2789,7 +2789,7 @@
                                     <div><dt>Áudios</dt><dd>Envie músicas do computador ou celular, organize playlists e toque efeitos sonoros avulsos sobre a trilha.</dd></div>
                                     <div><dt>Vídeos</dt><dd>Envie vídeos do aparelho e organize a ordem em que serão exibidos nas fichas.</dd></div>
                                     <div><dt>Links do YouTube</dt><dd>Cole links de vídeos do YouTube, monte playlists e escolha quem vai assistir.</dd></div>
-                                    <div><dt>SoundPads de ambiente</dt><dd>Combine fundos e camadas em repetição com eventos de um toque. As setas ligam ou desligam a repetição. No relógio, escolha a pausa entre o fim do som e a próxima reprodução. A cena guarda a programação. Use + para incluir sons de várias categorias, ajuste cada volume e ouça em Prévia só no seu aparelho. Dê um nome e use Salvar cena para guardá-la neste navegador. Escolha Todas as fichas ou marque as desejadas e use Transmitir. Parar tudo encerra o ambiente suavemente em todas as fichas.</dd></div>
+                                    <div><dt>SoundPads de ambiente</dt><dd>Busque pelo nome, troque de aba sem interromper o som e marque a estrela para criar favoritos. Abra a contagem de sons da cena para ajustar as faixas ou retirar uma delas. Combine fundos e camadas em repetição com eventos de um toque. As setas ligam ou desligam a repetição. No relógio, escolha a pausa entre o fim do som e a próxima reprodução. A cena guarda a programação. Use + para incluir sons de várias categorias, ajuste cada volume e ouça em Prévia só no seu aparelho. Dê um nome e use Salvar cena para guardá-la neste navegador. Escolha Todas as fichas ou marque as desejadas e use Transmitir. Parar tudo encerra o ambiente suavemente em todas as fichas.</dd></div>
                                     <div><dt>Links de Drives</dt><dd>Cole o link público de um arquivo. Use <strong>Compartilhar no Walk Talk</strong> para enviar fotos, textos, PDFs e outros arquivos pelo chat. Use <strong>Reproduzir ao vivo</strong> para transmitir áudio ou vídeo aos jogadores.</dd></div>
                                 </dl>
                             </details>
@@ -2803,26 +2803,41 @@
                             <button type="button" data-trilha-categoria="ambiente" aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> SoundPads de ambiente</button>
                         </nav>
                         <section id="soundpads" class="trilha-radio trilha-mestre" aria-label="SoundPads de ambiente" hidden>
-                            <div class="sp-linha">
-                                <select id="sp-cat" aria-label="Categoria de ambiente"></select>
-                                <input id="sp-busca" type="search" placeholder="Buscar som" aria-label="Buscar na categoria">
-                                <button type="button" id="sp-salvas" aria-haspopup="dialog">Cenas salvas</button>
+                            <div class="sp-cabecalho">
+                                <div class="sp-titulo">
+                                    <i class="fa-solid fa-wave-square" aria-hidden="true"></i>
+                                    <input id="sp-nome" maxlength="60" placeholder="Nome da cena" aria-label="Nome da cena">
+                                </div>
+                                <button type="button" id="sp-ativos" aria-label="Mostrar sons ativos"></button>
+                                <button type="button" id="sp-salvas" aria-haspopup="dialog"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Cenas salvas</button>
+                                <button type="button" id="sp-salvar"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salvar cena</button>
                             </div>
-                            <div id="sp-grade"></div>
-                            <div id="sp-mix" role="list" aria-label="Sons na cena"></div>
-                            <div class="sp-linha">
-                                <input id="sp-nome" maxlength="60" placeholder="Nome da cena" aria-label="Nome da cena">
-                                <button type="button" id="sp-salvar">Salvar cena</button>
+                            <details id="sp-montagem">
+                                <summary><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span id="sp-contagem">0 sons na cena</span></summary>
+                                <div id="sp-mix" class="sp-cards" role="list" aria-label="Sons na cena"></div>
+                            </details>
+                            <div class="sp-transmissao">
                                 <button type="button" id="sp-previa" aria-pressed="false">▶ Prévia</button>
-                            </div>
-                            <div class="sp-linha">
                                 <select id="sp-alvo" aria-label="Destinatários"><option value="todas">Todas as fichas</option><option value="algumas">Escolher fichas</option></select>
-                                <button type="button" id="sp-enviar">Transmitir</button>
+                                <button type="button" id="sp-enviar"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Transmitir</button>
                                 <button type="button" id="sp-parar">■ Parar tudo</button>
                             </div>
                             <div id="sp-fichas" hidden></div>
                             <p id="sp-recibos" role="status" hidden></p>
                             <p role="status" id="sp-estado">A prévia toca só aqui. Use + para montar a cena.</p>
+                            <div class="sp-filtros">
+                                <div class="sp-pesquisa">
+                                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                    <input id="sp-busca" type="search" placeholder="Buscar som" aria-label="Buscar som pelo nome">
+                                </div>
+                                <select id="sp-cat" aria-label="Categoria de ambiente"></select>
+                            </div>
+                            <div class="sp-navegacao">
+                                <button type="button" id="sp-anterior" aria-label="Abas anteriores">‹</button>
+                                <div id="sp-abas" role="group" aria-label="Filtrar sons"></div>
+                                <button type="button" id="sp-proxima" aria-label="Próximas abas">›</button>
+                            </div>
+                            <div id="sp-grade" class="sp-cards" role="list" aria-label="Catálogo de sons"></div>
                         </section>
                         <section id="trilha-editor-drives" class="trilha-radio trilha-mestre drive-painel" aria-labelledby="drive-titulo" hidden>
                             <h3 id="drive-titulo">Links de Drives</h3>
@@ -4243,7 +4258,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=246"
+    <script type="module" src="script.js?v=247"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <div id="sp-aviso" role="status" hidden></div>
 </body>
