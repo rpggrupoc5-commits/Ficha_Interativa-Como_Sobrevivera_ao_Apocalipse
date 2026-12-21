@@ -1424,6 +1424,12 @@
         .dado-papel { color: #c9b48c; font: 700 9px 'Oswald',sans-serif; letter-spacing: .08em; }
         @media (min-width: 820px) and (hover: hover) and (pointer: fine) {
             .dado-animado { width: clamp(122px, 12vw, 158px); }
+            .rolagem-dados-animacao:has(> .dado-animado:nth-child(6) canvas) {
+                column-gap: 12px;
+            }
+            .rolagem-dados-animacao:has(> .dado-animado:nth-child(6)) > .dado-animado:has(canvas) {
+                max-width: calc((100% - 60px) / 6);
+            }
             .dado-duplo .dado-animado { width: clamp(90px, 9vw, 124px); }
             .dado-percentil-total { font-size: 14px; }
         }
@@ -4417,7 +4423,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=dados-pc-1"
+    <script type="module" src="script.js?v=dados-pc-2"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>

@@ -1,6 +1,6 @@
 import { planejarFaceEmRepouso } from './dados-3d.js?v=nitidez-227';
 import { PASSO_MS, prepararLancamento, avancarLancamento } from './fisica-dados.js?v=mesa-226';
-import { criarMesaCanvas } from './mesa-canvas.js?v=dados-pc-1';
+import { criarMesaCanvas } from './mesa-canvas.js?v=dados-pc-2';
 
 const TEMPO_DE_LANCAMENTO = 1340;
 
@@ -81,10 +81,12 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         const dpr = window.devicePixelRatio || 1;
         const limite = repouso ? 1350000 : 950000;
         // No computador, limite só o giro. Ao pousar, refaça os números em alta resolução.
-        const giro = computador ? Math.max(1, qualidade * THREE.MathUtils.clamp(dpr, 1.25, 1.5))
+        const giro = computador ? THREE.MathUtils.clamp(dpr, 1.25, 1.5)
             : qualidade * Math.min(Math.max(dpr, leve ? 1 : 1.25), 2);
         const escala = repouso ? Math.max(2, Math.min(3, dpr)) : giro;
-        const densidade = Math.min(escala, Math.sqrt(limite / (largura * altura)));
+        // Aplique os degraus depois do limite de pixels, inclusive em telas grandes.
+        const base = Math.min(escala, Math.sqrt(limite / (largura * altura)));
+        const densidade = computador && !repouso ? base * qualidade : base;
         const w = Math.round(largura * densidade), h = Math.round(altura * densidade);
         if (w === pixelsX && h === pixelsY) return;
         pixelsX = w;
@@ -237,7 +239,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         }
         const repouso = !pendente && !emMovimento;
         if (repouso) dimensionar(true);
-        renderizador.renderizar(camara, dados, repouso, computador);
+        renderizador.renderizar(camara, dados, repouso);
         if (alvo.classList.contains('rolagem-em-movimento') !== emMovimento) {
             alvo.classList.toggle('rolagem-em-movimento', emMovimento);
         }
@@ -267,11 +269,26 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         if (encerrado || !visivel || document.hidden) return;
         const intervalo = Math.max(0, agora - (anterior ?? agora));
         anterior = agora;
-        if (intervalo > 32 && ++lentos === 5 && qualidade > 0.6) {
-            qualidade *= 0.75;
-            dimensionar();
+        if (computador) {
+            // A trajetória já foi calculada. O relógio visível seleciona a amostra
+            // atual, mesmo quando o navegador não conseguiu mostrar as anteriores.
+            tempo += intervalo;
+            // Quadros rápidos compensam atrasos isolados. Só o giro pode cair
+            // até 55% da resolução inicial (cerca de 30% dos pixels).
+            lentos = intervalo > 32 ? lentos + 1 : Math.max(0, lentos - 1);
+            if (lentos >= 4 && qualidade > 0.55) {
+                lentos = 0;
+                qualidade = Math.max(0.55, qualidade * 0.8);
+                dimensionar();
+            }
+        } else {
+            // Preserve o ritmo e a adaptação da mesa no celular.
+            if (intervalo > 32 && ++lentos === 5 && qualidade > 0.6) {
+                qualidade *= 0.75;
+                dimensionar();
+            }
+            tempo += Math.min(intervalo, 48);
         }
-        tempo += Math.min(intervalo, 48);
         if (desenhar()) quadro = requestAnimationFrame(animar);
     }
     function retomar() {

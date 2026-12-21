@@ -284,7 +284,7 @@ test('computador mantém o giro enquadrado e redesenha os números ao pousar', t
             const modelos = montarDados3D(THREE, grupo);
             const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos);
             assert.equal(mesa.canvas.width, Math.round(w * 1.5));
-            assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'medium');
+            assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'low');
             const inicio = performance.now();
             for (let f = 1; f <= 250 && quadros.size; f++) {
                 avancarQuadro(inicio + f * 16);
@@ -296,6 +296,54 @@ test('computador mantém o giro enquadrado e redesenha os números ao pousar', t
             assert.equal(mesa.canvas.height, h * 2);
             assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'high');
             assert.ok(modelos.objetos.every(d => d.resultado.visible));
+            jogo.liberar();
+            modelos.liberar();
+        }
+    }
+});
+
+test('computador mede o tempo visível e o tamanho do Canvas em quadros lentos', t => {
+    const { quadros, avancarQuadro } = ambiente(t);
+    window.matchMedia = consulta => ({ matches: consulta.includes('pointer: fine') });
+    window.devicePixelRatio = 1;
+    let agora, semente;
+    t.mock.method(performance, 'now', () => agora);
+    t.mock.method(Math, 'random', () => (semente = semente * 16807 % 2147483647) / 2147483647);
+    for (const grupo of [[elemento(20, 17)], [6, 3, 2, 5, 1, 4].map(n => elemento(6, n))]) {
+        let referencia;
+        for (const intervalo of [16, 50, 100]) {
+            agora = 0;
+            semente = 181;
+            const { mesa, classes } = criarMesa();
+            classes.delete('rolagem-aguardando-confirmacao');
+            mesa.clientWidth = 1070;
+            mesa.clientHeight = 277;
+            const modelos = montarDados3D(THREE, grupo);
+            let impactos = 0;
+            const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos, () => impactos++);
+            const tamanho = () => [mesa.canvas.width, mesa.canvas.height];
+            const giro = [tamanho()];
+            assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'low');
+            while (quadros.size && agora < 6000) {
+                agora += intervalo;
+                avancarQuadro(agora);
+                if (quadros.size) {
+                    assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'low');
+                    if (mesa.canvas.width !== giro.at(-1)[0]) giro.push(tamanho());
+                }
+            }
+            referencia ??= agora;
+            t.diagnostic(JSON.stringify({ dados: grupo.length, intervalo, duracao: agora,
+                reducoes: giro.length - 1, giro, repouso: tamanho(), impactos }));
+            // O pouso só pode ser exibido no próximo quadro do navegador.
+            assert.equal(quadros.size, 0);
+            assert.ok(Math.abs(agora - referencia) < intervalo, 'duração fora de um quadro');
+            assert.deepEqual(giro, intervalo === 16 ? [[1338, 346]]
+                : [[1338, 346], [1070, 277], [856, 222], [736, 190]]);
+            assert.deepEqual(tamanho(), [2140, 554]);
+            assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'high');
+            assert.ok(modelos.objetos.every(dado => dado.resultado.visible));
+            assert.equal(impactos, 1);
             jogo.liberar();
             modelos.liberar();
         }

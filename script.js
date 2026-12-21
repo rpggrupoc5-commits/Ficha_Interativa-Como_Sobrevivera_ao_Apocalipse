@@ -8054,7 +8054,7 @@ async function desenharRepouso(palco, animacao) {
     try {
         const [THREE, { desenharDadosLeves }] = await Promise.all([
             import('./vendor/three.module.min.js?v=170'),
-            import('./mesa-canvas.js?v=237')
+            import('./mesa-canvas.js?v=dados-pc-2')
         ]);
         if (animacao !== rolagemAnimacaoAtual) return;
         desenharDadosLeves(THREE, palco.querySelectorAll('.dado-animado:not(:has(canvas))'));
@@ -8067,7 +8067,7 @@ function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('./vendor/three.module.min.js?v=170'),
         import('./dados-3d.js?v=237'),
-        import('./mesa-dados-3d.js?v=dados-pc-1')
+        import('./mesa-dados-3d.js?v=dados-pc-2')
     ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
@@ -8086,7 +8086,7 @@ async function rolagemAtivarDados3D(alvo, animacao) {
 
     try {
         const modulos = await rolagemCarregarModulos3D();
-        if (rolagemAnimacaoAtual !== animacao || !alvo.classList.contains('rolagem-preparando-3d')) return;
+        if (rolagemAnimacaoAtual !== animacao || animacao.estatica || !alvo.classList.contains('rolagem-preparando-3d')) return;
         const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = modulos;
 
         const dados = [...alvo.querySelectorAll('.dado-animado')];
@@ -8104,7 +8104,7 @@ async function rolagemAtivarDados3D(alvo, animacao) {
         limpar();
         console.warn('Animação 3D indisponível; usando dados visuais leves.', erro);
     } finally {
-        if (rolagemAnimacaoAtual === animacao) {
+        if (rolagemAnimacaoAtual === animacao && !animacao.estatica) {
             alvo.classList.remove('rolagem-preparando-3d');
             if (!mesa) animacao.impacto();
         }
@@ -8118,7 +8118,23 @@ function rolagemLimparDados3D() {
 
 const expressaoTestePercentual = /^([A-Z]+) (\d+(?:,\d+)?)%([+-]\d+)?=(\d+) (SUCESSO|FALHA) 1d100$/i;
 
-const rolagemNoComputador = () => window.matchMedia('(pointer: fine)').matches;
+async function rolagemExibirRepouso(palco, animacao) {
+    if (animacao.estatica) return;
+    animacao.estatica = true;
+    palco.classList.add('rolagem-preparando-3d');
+    await desenharRepouso(palco, animacao);
+    if (rolagemAnimacaoAtual !== animacao) return;
+
+    // O desenho e a confirmação podem chegar em qualquer ordem. No mesmo
+    // quadro, revele primeiro o Canvas já pintado e então dispare o impacto.
+    const aoExibir = () => requestAnimationFrame(() => {
+        if (rolagemAnimacaoAtual !== animacao) return;
+        palco.classList.remove('rolagem-preparando-3d');
+        animacao.impacto();
+    });
+    if (palco.classList.contains('rolagem-aguardando-confirmacao')) animacao.aoConfirmar = aoExibir;
+    else aoExibir();
+}
 
 function rolagemMostrarAnimacao(rolagem, pendente = false) {
     const overlay = document.getElementById('rolagem-overlay');
@@ -8155,7 +8171,7 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
 
     palco.innerHTML = '';
     palco.scrollTop = 0;
-    const animar = !modoLeve() || rolagemNoComputador();
+    const animar = !modoLeve();
     palco.classList.toggle('rolagem-preparando-3d', animar);
     palco.classList.toggle('rolagem-iniciada-aqui', Boolean(usuarioAtual?.uid && rolagem.remetenteUid === usuarioAtual.uid));
 
@@ -8170,10 +8186,8 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
         rolagemMostrarResultado(rolagem, palco, resultado);
     }
     overlay.classList.remove('hidden');
-    // No LEVE o som continua imediato, mesmo quando há movimento.
-    if (modoLeve()) animacao.impacto();
     if (animar) void rolagemAtivarDados3D(palco, animacao);
-    else void desenharRepouso(palco, animacao);
+    else void rolagemExibirRepouso(palco, animacao);
     return animacao;
 }
 
@@ -8260,6 +8274,7 @@ function rolagemIniciarLocal(ref, dados, fichaId) {
             palco.removeAttribute('aria-hidden');
             rolagemMostrarResultado(rolagem, palco, resultado);
             rolagemThreeAtivo?.atualizar();
+            animacao.aoConfirmar?.();
         },
         cancelar() {
             if (animacao && rolagemAnimacaoAtual === animacao) rolagemOcultarAnimacao();
@@ -11253,11 +11268,8 @@ acompanharDesempenho(leve => {
     document.documentElement.classList.toggle('simples', leve || alavancasSimples);
     if (leve) document.querySelectorAll('.gm-panel-enter').forEach(painel => painel.classList.remove('gm-panel-enter'));
     if (leve && rolagemAnimacaoAtual) {
-        rolagemAnimacaoAtual.impacto();
-        if (rolagemNoComputador()) return;
         rolagemLimparDados3D();
-        document.getElementById('rolagem-dados-animacao').classList.remove('rolagem-preparando-3d');
-        void desenharRepouso(document.getElementById('rolagem-dados-animacao'), rolagemAnimacaoAtual);
+        void rolagemExibirRepouso(document.getElementById('rolagem-dados-animacao'), rolagemAnimacaoAtual);
     }
 });
 if ('IntersectionObserver' in window) {
