@@ -46,12 +46,12 @@ export function suavizarLoop(buffer) {
 }
 
 // -1 mantém a fonte em ciclo, 0 toca uma vez e os demais valores são pausas em segundos.
-export const periodos = [0, 10, 15, 30, 60, 120, 180, 300, 900, 1800];
+export const periodos = [0, 3, 5, 10, 15, 30, 60, 120, 180, 300, 900, 1800];
 export const padrao = som => som.tipo === 'Evento' ? 0 : -1;
 
 export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, informar = () => {}) {
     const ativos = new Map();
-    let ctx, saida, nivel = 0.65;
+    let ctx, saida, monitorAtivo = true, nivel = 0.65;
     const saindo = new Set();
     const limite = () => modoLeve() ? 4 : 32;
 
@@ -65,6 +65,10 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
     function verificar() {
         const bloqueado = ativos.size > 0 && ctx?.state !== 'running';
         bloqueio(bloqueado);
+        for (const faixa of ativos.values()) {
+            if (bloqueado) faixa.relatar?.('toque');
+            else if (faixa.iniciada) faixa.relatar?.(faixa.volume && nivel ? 'iniciou' : 'mudo');
+        }
         if (bloqueado) informar('toque');
         else if ([...ativos.values()].some(f => f.iniciada && f.volume && nivel)) informar('iniciou');
         else if (ativos.size && [...ativos.values()].every(f => f.iniciada)) informar('mudo');
@@ -99,7 +103,7 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
             faixa.fonte.onended = () => saindo.delete(faixa.fonte);
             saindo.add(faixa.fonte);
             faixa.ganho.gain.setTargetAtTime(0, agora, suave ? 0.135 : 0.01);
-            faixa.fonte.stop(ctx.state !== 'running' ? agora : agora + (suave ? 0.7 : modoLeve() ? 0 : 0.05));
+            faixa.fonte.stop(ctx.state !== 'running' || faixa.inicio > agora ? agora : agora + (suave ? 0.7 : modoLeve() ? 0 : 0.05));
         }
         ajustar();
         atualizar();
@@ -111,26 +115,30 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
         for (const id of [...ativos.keys()].slice(limite())) remover(id);
     });
 
-    async function tocar(id, volume, periodo = padrao(catalogo.get(id))) {
+    async function tocar(somId, volume, periodo = padrao(catalogo.get(somId)), opcoes = {}) {
+        const { chave: id = somId, relatar, monitor = false } = opcoes;
         if (ativos.has(id)) remover(id);
-        if (ativos.size >= limite()) return avisar('Limite de ' + limite() + ' sons simultâneos.');
+        if (ativos.size >= limite()) {
+            relatar?.('limite');
+            return avisar('Limite de ' + limite() + ' sons simultâneos.');
+        }
         liberar();
-        if (!ctx) return informar('falhou');
-        const faixa = { volume, periodo, pedido: new AbortController() };
+        if (!ctx) return (relatar || informar)('falhou');
+        const faixa = { somId, monitor, relatar, volume, periodo, pedido: new AbortController() };
         ativos.set(id, faixa);
         verificar();
         ajustar();
         atualizar();
         try {
-            const buffer = await carregar(id, ctx, faixa.pedido.signal);
+            const buffer = await carregar(somId, ctx, faixa.pedido.signal);
             if (ativos.get(id) !== faixa) return;
             const ganho = faixa.ganho = ctx.createGain();
-            const som = catalogo.get(id);
+            const som = catalogo.get(somId);
             const inicio = faixa.periodo === -1 ? suavizarLoop(buffer) : 0;
             for (let c = 0; c < buffer.numberOfChannels; c++) {
                 nivelar(buffer.getChannelData(c), som.ganhoDb, som.limitador, buffer.sampleRate);
             }
-            ganho.gain.value = faixa.volume / 100;
+            ganho.gain.value = monitor && !monitorAtivo ? 0 : faixa.volume / 100;
             ganho.connect(saida);
             // Reutiliza o áudio decodificado, sem timers de página ou novos downloads.
             function iniciar(pausa) {
@@ -144,6 +152,7 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
                     fonte.disconnect();
                     if (faixa.periodo > 0) return iniciar(faixa.periodo);
                     ativos.delete(id);
+                    if (relatar && ![...ativos.values()].some(f => f.relatar === relatar)) relatar('terminou');
                     ganho.disconnect();
                     verificar();
                     ajustar();
@@ -165,12 +174,18 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
         } catch {
             if (ativos.get(id) !== faixa) return;
             remover(id);
-            informar('falhou');
-            avisar('Falha ao tocar ' + catalogo.get(id).nome + '.');
+            (relatar || informar)('falhou');
+            avisar('Falha ao tocar ' + catalogo.get(somId).nome + '.');
         }
     }
     return {
         ativos, remover, tocar, parar, liberar, limite,
+        monitor(ligado) {
+            monitorAtivo = ligado;
+            for (const f of ativos.values()) {
+                if (f.monitor) f.ganho?.gain.setTargetAtTime(ligado ? f.volume / 100 : 0, ctx.currentTime, 0.015);
+            }
+        },
         volume(valor) { nivel = valor; ajustar(); verificar(); },
         programar(id, periodo) {
             const faixa = ativos.get(id);
@@ -185,10 +200,11 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
             }
         },
         ajustarFaixa(id, volume) {
-            const faixa = ativos.get(id);
-            if (!faixa) return;
-            faixa.volume = volume;
-            faixa.ganho?.gain.setTargetAtTime(volume / 100, ctx.currentTime, 0.03);
+            for (const faixa of ativos.values()) {
+                if (faixa.somId !== id) continue;
+                faixa.volume = volume;
+                if (!faixa.monitor || monitorAtivo) faixa.ganho?.gain.setTargetAtTime(volume / 100, ctx.currentTime, 0.03);
+            }
         },
         reproduzir(mix) {
             parar(false);

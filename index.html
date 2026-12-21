@@ -2473,7 +2473,7 @@
     <link rel="stylesheet" href="walkie.css?v=243">
     <link rel="stylesheet" href="desempenho.css?v=237">
     <link rel="stylesheet" href="escala.css?v=238">
-    <link rel="stylesheet" href="soundpads.css?v=247">
+    <link rel="stylesheet" href="soundpads.css?v=248">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2789,7 +2789,7 @@
                                     <div><dt>Áudios</dt><dd>Envie músicas do computador ou celular, organize playlists e toque efeitos sonoros avulsos sobre a trilha.</dd></div>
                                     <div><dt>Vídeos</dt><dd>Envie vídeos do aparelho e organize a ordem em que serão exibidos nas fichas.</dd></div>
                                     <div><dt>Links do YouTube</dt><dd>Cole links de vídeos do YouTube, monte playlists e escolha quem vai assistir.</dd></div>
-                                    <div><dt>SoundPads de ambiente</dt><dd>Busque pelo nome, troque de aba sem interromper o som e marque a estrela para criar favoritos. Abra a contagem de sons da cena para ajustar as faixas ou retirar uma delas. Combine fundos e camadas em repetição com eventos de um toque. As setas ligam ou desligam a repetição. No relógio, escolha a pausa entre o fim do som e a próxima reprodução. A cena guarda a programação. Use + para incluir sons de várias categorias, ajuste cada volume e ouça em Prévia só no seu aparelho. Dê um nome e use Salvar cena para guardá-la neste navegador. Escolha Todas as fichas ou marque as desejadas e use Transmitir. Parar tudo encerra o ambiente suavemente em todas as fichas.</dd></div>
+                                    <div><dt>SoundPads de ambiente</dt><dd>Busque pelo nome, troque de aba sem interromper o som e marque a estrela para criar favoritos. Abra a contagem de sons da cena para ajustar as faixas ou retirar uma delas. Combine fundos e camadas em repetição com eventos de um toque. As setas ligam ou desligam a repetição. No relógio, escolha a pausa entre o fim do som e a próxima reprodução. A cena guarda a programação. Use + para incluir sons de várias categorias, ajuste cada volume e ouça em Prévia só no seu aparelho. Dê um nome e use Salvar cena para guardá-la neste navegador. Escolha Todas as fichas ou marque as desejadas e use Transmitir. A antena verde no cartão envia só aquele som aos destinos selecionados, por cima da cena. O monitor permite ouvir a transmissão no Painel. Desligá-lo silencia apenas o retorno local. Após 12 segundos sem resposta, confira se a ficha está aberta e conectada. Parar tudo encerra o ambiente suavemente em todas as fichas.</dd></div>
                                     <div><dt>Links de Drives</dt><dd>Cole o link público de um arquivo. Use <strong>Compartilhar no Walk Talk</strong> para enviar fotos, textos, PDFs e outros arquivos pelo chat. Use <strong>Reproduzir ao vivo</strong> para transmitir áudio ou vídeo aos jogadores.</dd></div>
                                 </dl>
                             </details>
@@ -2823,6 +2823,10 @@
                                 <button type="button" id="sp-parar">■ Parar tudo</button>
                             </div>
                             <div id="sp-fichas" hidden></div>
+                            <div class="sp-escuta">
+                                <button type="button" id="sp-monitor" aria-pressed="true"><i class="fa-solid fa-headphones" aria-hidden="true"></i> <span>Monitor ligado</span></button>
+                                <span id="sp-escuta-info">Ouça no painel o que transmitir.</span>
+                            </div>
                             <p id="sp-recibos" role="status" hidden></p>
                             <p role="status" id="sp-estado">A prévia toca só aqui. Use + para montar a cena.</p>
                             <div class="sp-filtros">
@@ -4258,7 +4262,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=247"
+    <script type="module" src="script.js?v=248"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <div id="sp-aviso" role="status" hidden></div>
 </body>
