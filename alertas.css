@@ -1,0 +1,110 @@
+#dashboard-mestre #alertar-jogadores {
+    background: linear-gradient(#ffcf76, #da913c 58%, #b86a26) !important;
+    color: #241709 !important;
+    border: 1px solid #291c11;
+    box-shadow: inset 0 2px 1px #ffebb6, inset 0 -3px 2px #6d381f88, 0 2px 4px #0009;
+    text-shadow: 0 1px #ffdb88 !important;
+    text-transform: uppercase;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 20px;
+    line-height: 1.15;
+    letter-spacing: .035em;
+    min-height: 46px;
+}
+#alertar-jogadores i, #alertas-titulo i { margin-right: 6px; }
+#dashboard-mestre #alertar-jogadores:hover, #alertas-painel button:enabled:hover { filter: brightness(1.13); }
+#dashboard-mestre #alertar-jogadores:active, #alertas-painel button:active { transform: translateY(1px); }
+@media (max-width: 767px) {
+    #dashboard-mestre .gm-dashboard-header { flex-wrap: wrap; }
+    #dashboard-mestre .gm-dashboard-header > div:last-child { width: 100%; flex-direction: row; }
+    #dashboard-mestre #alertar-jogadores { flex: 1; padding-inline: 6px; font-size: 17px; }
+    #dashboard-mestre #btn-sair-mestre { width: auto; }
+}
+#alertas-painel, #alertas-aviso {
+    --ambar: #ffcb78;
+    color: #fff1d6;
+    background: linear-gradient(140deg, #242921ed, #131816fa), url('./metal-radio-envelhecido.jpg') center / 440px;
+    border: 2px solid #958361;
+    border-radius: 12px;
+    box-shadow: inset 0 2px 2px #ffffff26, 0 10px 38px #000b;
+    font: 600 16px/1.4 Bahnschrift, Arial, sans-serif;
+}
+#alertas-painel {
+    margin: auto;
+    width: min(450px, 94vw);
+    max-height: 92dvh;
+    overscroll-behavior: contain;
+    padding: clamp(14px, 4vw, 22px);
+    accent-color: var(--ambar);
+}
+#alertas-painel::backdrop { background: #050905bd; }
+#alertas-painel header, #alertas-painel li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+#alertas-painel header { border-bottom: 1px solid #827459; padding-bottom: 12px; }
+#alertas-titulo { color: var(--ambar); font-size: 26px; text-transform: uppercase; line-height: 1.1; }
+#alertas-fechar {
+    width: 44px;
+    height: 44px;
+    background: #363b34;
+    border: 1px solid #857456;
+    border-radius: 6px;
+    font-size: 26px;
+}
+#alertas-painel fieldset { margin-top: 16px; min-width: 0; }
+#alertas-painel legend, #alertas-painel h3 { color: var(--ambar); margin-bottom: 6px; }
+#alertas-painel label, #wt-ajustes .alertas-vibracao {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 10px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+#alertas-painel input, #wt-portatil #wt-ajustes #alertas-vibrar { width: 19px; height: 19px; flex: none; }
+#alertas-fichas, #alertas-recibo ul {
+    background: #090e0bb0;
+    border: 1px solid #595b49;
+    border-radius: 6px;
+    max-height: 26dvh;
+    overflow: auto;
+    padding: 0 12px;
+}
+#alertas-painel li { min-height: 46px; padding-block: 6px; overflow-wrap: anywhere; }
+#alertas-painel li + li, #alertas-fichas label + label { border-top: 1px solid #ffffff23; }
+#alertas-painel li span { text-align: right; color: var(--ambar); font-size: 14px; flex: 0 0 44%; }
+#alertas-painel li [data-estado="atendido"] { color: #a6e79c; }
+#alertas-painel li [data-estado="ausente"] { color: #ffad99; }
+#alertas-estado { margin: 10px 0; color: #e2d7bd; font-size: 14px; }
+#alertas-enviar { width: 100%; min-height: 46px; font-size: 20px; text-transform: uppercase; }
+#alertas-enviar:disabled { opacity: .5; cursor: not-allowed; }
+#alertas-recibo { margin-top: 18px; }
+#alertas-aviso {
+    position: fixed;
+    inset: max(14px, env(safe-area-inset-top)) 0 auto;
+    margin: 0 auto;
+    z-index: 2147483646;
+    pointer-events: none;
+    width: fit-content;
+    max-width: 96vw;
+    padding: 12px 18px;
+    border-color: var(--ambar);
+}
+#alertas-aviso:not([hidden]) { display: flex; gap: 14px; align-items: center; }
+#alertas-aviso strong { display: block; font-size: clamp(17px, 5vw, 22px); color: var(--ambar); }
+#alertas-aviso i { color: var(--ambar); font-size: 26px; }
+#alertas-aviso span { font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+    #area-ficha #wt-portatil.alerta-mestre #walkie-led {
+        background: #ffe596;
+        animation: sinal-mestre .8s ease-in-out infinite;
+    }
+}
+@keyframes sinal-mestre {
+    0%, 100% { opacity: .55; box-shadow: 0 0 6px #ffa82f; }
+    50% { opacity: 1; box-shadow: 0 0 9px 5px #ffbd49, 0 0 25px 12px #ff8c24; }
+}
