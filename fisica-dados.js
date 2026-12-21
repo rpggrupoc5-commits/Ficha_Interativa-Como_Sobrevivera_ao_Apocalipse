@@ -140,6 +140,15 @@ export function avancarLancamento(lancamento, tempo) {
             const impacto = progresso >= IMPACTOS[dado.impacto];
             if (impacto) dado.impacto++;
             if (impacto) {
+                if (dado.desviarNoQuique) {
+                    // A quina que toca o feltro desvia o avanço. O giro lateral
+                    // influencia mais o primeiro quique e perde força nos seguintes.
+                    const angulo = dado.rodopio * 0.07 / dado.impacto;
+                    const c = Math.cos(angulo), s = Math.sin(angulo);
+                    const vx = dado.vx;
+                    dado.vx = vx * c - dado.vz * s;
+                    dado.vz = vx * s + dado.vz * c;
+                }
                 dado.vx *= 0.82;
                 dado.vz *= 0.82;
                 dado.rodopio *= 0.78;

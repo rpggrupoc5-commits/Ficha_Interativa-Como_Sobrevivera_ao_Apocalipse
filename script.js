@@ -8054,7 +8054,7 @@ async function desenharRepouso(palco, animacao) {
     try {
         const [THREE, { desenharDadosLeves }] = await Promise.all([
             import('./vendor/three.module.min.js?v=170'),
-            import('./mesa-canvas.js?v=dados-pc-3')
+            import('./mesa-canvas.js?v=mesa-pc-5')
         ]);
         if (animacao !== rolagemAnimacaoAtual) return;
         desenharDadosLeves(THREE, palco.querySelectorAll('.dado-animado:not(:has(canvas))'));
@@ -8066,8 +8066,8 @@ async function desenharRepouso(palco, animacao) {
 function rolagemCarregarModulos3D() {
     rolagemThreePromise ||= Promise.all([
         import('./vendor/three.module.min.js?v=170'),
-        import('./dados-3d.js?v=237'),
-        import('./mesa-dados-3d.js?v=dados-pc-4')
+        import('./dados-3d.js?v=mesa-pc-5'),
+        import('./mesa-dados-3d.js?v=mesa-pc-5')
     ]).catch(erro => {
         rolagemThreePromise = null;
         throw erro;
@@ -8087,11 +8087,12 @@ async function rolagemAtivarDados3D(alvo, animacao) {
     try {
         const modulos = await rolagemCarregarModulos3D();
         if (rolagemAnimacaoAtual !== animacao || animacao.estatica || !alvo.classList.contains('rolagem-preparando-3d')) return;
-        const [THREE, { montarDados3D }, { jogarDadosNaMesa }] = modulos;
+        const [THREE, { montarDados3D, montarDadosCanvas }, { jogarDadosNaMesa }] = modulos;
 
         const dados = [...alvo.querySelectorAll('.dado-animado')];
         if (!dados.length) return;
-        modelos = montarDados3D(THREE, dados);
+        modelos = window.matchMedia('(pointer: fine)').matches
+            ? montarDadosCanvas(THREE, dados) : montarDados3D(THREE, dados);
         if (modelos.objetos.length !== dados.length) {
             limpar();
             return;

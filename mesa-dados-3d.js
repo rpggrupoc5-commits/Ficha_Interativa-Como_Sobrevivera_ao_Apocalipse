@@ -1,6 +1,6 @@
-import { planejarFaceEmRepouso } from './dados-3d.js?v=nitidez-227';
-import { PASSO_MS, prepararLancamento, avancarLancamento } from './fisica-dados.js?v=mesa-226';
-import { criarMesaCanvas } from './mesa-canvas.js?v=dados-pc-3';
+import { planejarFaceEmRepouso } from './dados-3d.js?v=mesa-pc-5';
+import { PASSO_MS, prepararLancamento, avancarLancamento } from './fisica-dados.js?v=mesa-pc-5';
+import { criarMesaCanvas } from './mesa-canvas.js?v=mesa-pc-5';
 
 const TEMPO_DE_LANCAMENTO = 1340;
 
@@ -17,10 +17,40 @@ function texturaDaSombra(THREE) {
     return new THREE.CanvasTexture(canvas);
 }
 
+// Os dados saem da mesma mão. O lado e a inclinação mudam por lançamento,
+// e cada sólido tem impulso e giro próprios. Reuse as amostras aleatórias
+// do lançamento para que redimensionar a janela não mude a jogada.
+function distribuirNaMesa(dados, largura, altura) {
+    const quantidade = dados.length;
+    const linhas = Math.min(quantidade, Math.max(quantidade >= 4 ? 2 : 1,
+        Math.round(Math.sqrt(1.55 * quantidade * altura / largura))));
+    const colunas = Math.ceil(quantidade / linhas);
+    // Folga para os cantos, o salto na câmera inclinada e a separação inicial.
+    const raio = Math.min(108, altura * 0.225, altura / (2.35 * linhas + 0.85),
+        largura / (2.42 * colunas + 1.15));
+    const lado = Math.cos(dados[0].entrada) < 0 ? -1 : 1;
+    const angulo = Math.sin(dados[0].entrada) * 0.29;
+    const espaco = largura - 2 * raio;
+    for (const [i, dado] of dados.entries()) {
+        const coluna = Math.floor(i / linhas);
+        const fila = i % linhas;
+        const nestaColuna = Math.min(linhas, quantidade - coluna * linhas);
+        const variacao = Math.sin(dado.entrada * 3);
+        dado.escala = raio / dado.raioExterno;
+        dado.grupo.scale.setScalar(dado.escala);
+        dado.colunaX = lado * (-espaco / 2 + raio * (0.56 + coluna * 2.48 + 0.36 * variacao));
+        dado.linhaZ = raio * (0.54 + (fila - (nestaColuna - 1) / 2) * 2.35 + dado.posicaoEntrada * 0.84);
+        dado.direcao = (lado < 0 ? Math.PI : 0) + angulo + dado.posicaoEntrada * 1.28;
+        // Impulso proporcional à pista, com um limite para não atravessar
+        // a mesa em poucos quadros. A física resolve os impactos e o atrito.
+        dado.impulso = Math.min(espaco * 1.55, raio * 19) * dado.velocidade / 10;
+    }
+}
+
 export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
     // A projeção do celular mantém a câmera e as faces 3D sem inicializar WebGL no lançamento.
-    const renderizador = criarMesaCanvas(THREE);
     const computador = window.matchMedia('(pointer: fine)').matches;
+    const renderizador = criarMesaCanvas(THREE, computador);
     const leve = globalThis.navigator?.deviceMemory <= 4 || globalThis.navigator?.hardwareConcurrency <= 4 ||
         window.matchMedia('(pointer: coarse)').matches || objetos.length > 12;
     // No computador, comece na qualidade que este aparelho já provou aguentar.
@@ -106,7 +136,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         if (w === pixelsX && h === pixelsY) return;
         // Degrau pequeno no meio do giro vira salto na tela; só redimensione
         // quando a mudança é de verdade (ou no pouso, para a leitura fina).
-        if (!repouso && pixelsX && Math.abs(w - pixelsX) / pixelsX < 0.03) return;
+        if (!repouso && pixelsX && Math.abs(w - pixelsX) / pixelsX < 0.03 && Math.abs(h - pixelsY) / pixelsY < 0.03) return;
         pixelsX = w;
         pixelsY = h;
         renderizador.dimensionar(largura, altura, densidade);
@@ -131,50 +161,49 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         moverCamera();
         alturaTotal = alvo.scrollHeight;
 
-
-        // Mesma configuração do celular também no computador. O movimento já
-        // era o mesmo código; o que mudava era o palco: no computador ele é
-        // largo e baixo (cerca de 1070x277) e o dado nasce grande em relação
-        // à altura, então viaja pouco, bate nas bordas de cima/baixo e parece
-        // artificial. No celular o palco é quase quadrado (cerca de 290x285)
-        // e o dado ocupa cerca de 28% da altura. Aqui o computador usa um
-        // palco central nas proporções do celular, com o dado na mesma
-        // proporção da altura; só a resolução de desenho continua adaptada
-        // para não travar notebook fraco.
-        const larguraPalco = computador ? Math.min(largura, altura * 1.02) : largura;
-        // Distribui as origens sem depender do tamanho das legendas ou do scroll.
-        const colunas = Math.min(dados.length, Math.max(1, Math.round(Math.sqrt(dados.length * larguraPalco / altura))));
-        const linhas = Math.ceil(dados.length / colunas);
-        const celulaX = larguraPalco / colunas;
-        const celulaY = altura / linhas;
-        let indice = 0;
-        for (const dado of dados) {
-            const caixa = dado.elemento.getBoundingClientRect();
-            dado.escala = Math.min(Math.min(caixa.width, caixa.height) * 0.41,
-                (larguraPalco - 4) / (2 * dado.raioExterno),
-                (altura - 6) / (2.45 * dado.raioExterno + 0.56),
-                computador ? altura * 0.126 : Infinity);
-            dado.colunaX = 0;
-            dado.linhaZ = 0;
-            if (dados.length > 1) {
-                const fila = Math.floor(indice / colunas);
-                const n = Math.min(colunas, dados.length - fila * colunas);
-                dado.colunaX = (indice % colunas + 0.5 - n / 2) * celulaX;
-                dado.linhaZ = ((fila + 0.5) * celulaY - altura / 2) / inclinacao;
-                dado.escala = Math.min(dado.escala, celulaX * 0.35 / dado.raioExterno,
-                    celulaY * 0.285 / dado.raioExterno);
-                indice++;
+        const arremesso = computador && !movimentoReduzido;
+        if (arremesso) {
+            distribuirNaMesa(dados, largura, altura);
+        } else {
+            // Distribui as origens sem depender do tamanho das legendas ou do scroll.
+            const colunas = Math.min(dados.length, Math.max(1, Math.round(Math.sqrt(dados.length * largura / altura))));
+            const linhas = Math.ceil(dados.length / colunas);
+            const celulaX = largura / colunas;
+            const celulaY = altura / linhas;
+            let indice = 0;
+            for (const dado of dados) {
+                const caixa = dado.elemento.getBoundingClientRect();
+                dado.escala = Math.min(Math.min(caixa.width, caixa.height) * 0.41,
+                    (largura - 4) / (2 * dado.raioExterno),
+                    (altura - 6) / (2.45 * dado.raioExterno + 0.56));
+                dado.colunaX = 0;
+                dado.linhaZ = 0;
+                if (dados.length > 1) {
+                    const fila = Math.floor(indice / colunas);
+                    const n = Math.min(colunas, dados.length - fila * colunas);
+                    dado.colunaX = (indice % colunas + 0.5 - n / 2) * celulaX;
+                    dado.linhaZ = ((fila + 0.5) * celulaY - altura / 2) / inclinacao;
+                    dado.escala = Math.min(dado.escala, celulaX * 0.35 / dado.raioExterno,
+                        celulaY * 0.285 / dado.raioExterno);
+                    indice++;
+                }
+                dado.grupo.scale.setScalar(dado.escala);
             }
-            dado.grupo.scale.setScalar(dado.escala);
         }
 
+        const borda = arremesso ? 2 : 0;
         const limites = {
-            esquerda: -larguraPalco / 2,
-            direita: larguraPalco / 2,
+            esquerda: -largura / 2 + borda,
+            direita: largura / 2 - borda,
             cima: -altura / (2 * inclinacao),
             baixo: altura / (2 * inclinacao)
         };
-        const copia = dados.map(dado => ({ ...dado, orientacao: new THREE.Quaternion() }));
+        const copia = dados.map(dado => ({
+            ...dado, orientacao: new THREE.Quaternion(),
+            desviarNoQuique: arremesso,
+            entrada: arremesso ? dado.direcao : dado.entrada,
+            velocidade: arremesso ? dado.impulso / dado.escala : dado.velocidade
+        }));
         const previsao = prepararLancamento(THREE, copia, limites, intensidade);
         // Calcule a trajetória uma vez. Interpole entre amostras no relógio da tela.
         const trilhas = dados.map(() => new Float32Array(7 * 815));
@@ -261,7 +290,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
 
             const alturaRelativa = salto / dado.escala;
             dado.sombra.position.set(x, 0, z);
-            dado.sombra.scale.setScalar(dado.escala * (1 + alturaRelativa * 0.26));
+            dado.sombra.scale.setScalar(dado.escala * (computador ? 1.35 : 1) * (1 + alturaRelativa * 0.26));
             dado.sombra.material.opacity = 0.68 / (1 + alturaRelativa * 1.3);
             dado.resultado.visible = parou && !pendente && !girando;
             dado.numeros.visible = !dado.resultado.visible;
@@ -299,11 +328,9 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         const intervalo = Math.max(0, agora - (anterior ?? agora));
         anterior = agora;
         if (computador) {
-            // Mesmo relógio do celular: cada quadro avança no máximo 48 ms.
-            // Num notebook lento a rolagem dura mais em tempo real, mas cada
-            // passo é pequeno e o movimento fica natural, igual ao celular,
-            // em vez de pular amostras e parecer travado aos saltos.
-            tempo += Math.min(intervalo, 48);
+            // A trajetória já foi calculada. Desenhe a amostra do instante
+            // atual mesmo em quadros lentos. retomar() exclui o tempo oculto.
+            tempo += intervalo;
             // Adapte pelo custo medido do desenho e pelo intervalo entre quadros.
             // Dois quadros pesados seguidos já aliviam, em degraus, até 45% da
             // densidade (cerca de 20% dos pixels); quadros alternados rápido/lento
