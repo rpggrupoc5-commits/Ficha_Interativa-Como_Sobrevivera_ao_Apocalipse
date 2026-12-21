@@ -1,23 +1,35 @@
 {
-  "name": "Como Sobreviver ao Apocalipse",
-  "short_name": "Apocalipse",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
   "background_color": "#111210",
-  "theme_color": "#111210",
+  "display": "standalone",
   "icons": [
     {
-      "src": "marca/icone-192.png",
+      "purpose": "maskable",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "marca/icone-maskable-192.png",
+      "type": "image/png"
     },
     {
-      "src": "marca/icone-512.png",
+      "purpose": "maskable",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "marca/icone-maskable-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "marca/icone-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "marca/icone-512.png",
+      "type": "image/png"
     }
-  ]
+  ],
+  "name": "Como Sobreviver ao Apocalipse",
+  "scope": "./",
+  "short_name": "Apocalipse",
+  "start_url": "./",
+  "theme_color": "#111210"
 }
