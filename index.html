@@ -2473,7 +2473,7 @@
     <link rel="stylesheet" href="walkie.css?v=243">
     <link rel="stylesheet" href="desempenho.css?v=237">
     <link rel="stylesheet" href="escala.css?v=238">
-    <link rel="stylesheet" href="soundpads.css?v=245">
+    <link rel="stylesheet" href="soundpads.css?v=246">
 </head>
 <body>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
@@ -2806,10 +2806,10 @@
                             <div class="sp-linha">
                                 <select id="sp-cat" aria-label="Categoria de ambiente"></select>
                                 <input id="sp-busca" type="search" placeholder="Buscar som" aria-label="Buscar na categoria">
-                                <select id="sp-salvas" aria-label="Cenas salvas"></select>
+                                <button type="button" id="sp-salvas" aria-haspopup="dialog">Cenas salvas</button>
                             </div>
                             <div id="sp-grade"></div>
-                            <div id="sp-mix" aria-label="Sons na cena"></div>
+                            <div id="sp-mix" role="list" aria-label="Sons na cena"></div>
                             <div class="sp-linha">
                                 <input id="sp-nome" maxlength="60" placeholder="Nome da cena" aria-label="Nome da cena">
                                 <button type="button" id="sp-salvar">Salvar cena</button>
@@ -4243,7 +4243,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=245"
+    <script type="module" src="script.js?v=246"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <div id="sp-aviso" role="status" hidden></div>
 </body>
