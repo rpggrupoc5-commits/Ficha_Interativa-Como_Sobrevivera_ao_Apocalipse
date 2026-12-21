@@ -170,28 +170,86 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         }
     }
 
+    const biblioteca = document.createElement('dialog');
+    biblioteca.id = 'sp-biblioteca';
+    biblioteca.setAttribute('aria-labelledby', 'sp-titulo-lista');
+    biblioteca.innerHTML = '<header><strong id="sp-titulo-lista">Cenas salvas</strong><button type="button" aria-label="Fechar">×</button></header><div></div><button type="button" id="sp-nova">+ Nova cena</button>';
+    const pergunta = document.createElement('dialog');
+    pergunta.id = 'sp-pergunta';
+    pergunta.setAttribute('aria-labelledby', 'sp-titulo-excluir');
+    pergunta.setAttribute('aria-describedby', 'sp-detalhe');
+    pergunta.innerHTML = '<strong id="sp-titulo-excluir"></strong><p id="sp-detalhe"></p><div><button type="button" autofocus>Cancelar</button><button type="button" class="sp-excluir">Excluir</button></div>';
+    document.body.append(biblioteca, pergunta);
+    biblioteca.querySelector('header button').onclick = () => biblioteca.close();
+    function lerCenas() {
+        const locais = chave ? ler(chave, []) : [];
+        return Array.isArray(locais) ? locais.filter(cenaValida) : [];
+    }
+    salvas.onclick = () => {
+        cenas = lerCenas();
+        listar();
+        biblioteca.showModal();
+    };
+    obter('nova').onclick = () => abrirCena();
+    function perguntar(titulo, detalhe, acao) {
+        pergunta.querySelector('strong').textContent = titulo;
+        obter('detalhe').textContent = detalhe;
+        const [cancelar, excluir] = pergunta.querySelectorAll('button');
+        cancelar.onclick = () => pergunta.close();
+        excluir.onclick = () => {
+            pergunta.close();
+            acao();
+        };
+        pergunta.showModal();
+    }
+    function lixeira(rotulo, acao) {
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'sp-excluir';
+        botao.title = rotulo;
+        botao.setAttribute('aria-label', rotulo);
+        botao.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
+        botao.onclick = acao;
+        return botao;
+    }
     function selecionar(id) {
         if (mix.has(id)) {
-            mix.delete(id);
-            mixer.remover(id);
-        } else {
-            if (mix.size >= mixer.limite()) return status('Limite de ' + mixer.limite() + ' sons na cena.');
-            mix.set(id, niveis.get(id) ?? 70);
+            return perguntar('Excluir som da cena?', 'Retirar “' + catalogo.get(id).nome + '” da montagem? O som continua no catálogo.', () => {
+                mix.delete(id);
+                mixer.remover(id);
+                mostrarMix();
+                status('Som retirado da montagem. Salve a cena para guardar a alteração.');
+            });
         }
+        if (mix.size >= mixer.limite()) return status('Limite de ' + mixer.limite() + ' sons na cena.');
+        mix.set(id, niveis.get(id) ?? 70);
         mostrarMix();
     }
     function mostrarMix() {
         const lista = obter('mix');
+        const topo = lista.scrollTop;
         lista.replaceChildren();
         for (const [id, valor] of mix) {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.dataset.som = id;
-            chip.textContent = catalogo.get(id).nome + ' · ' + valor + '% · ' + curto(tempo(id)) + ' ×';
-            chip.setAttribute('aria-label', 'Retirar ' + catalogo.get(id).nome);
-            chip.onclick = () => selecionar(id);
-            lista.append(chip);
+            const item = document.createElement('div');
+            item.dataset.som = id;
+            item.setAttribute('role', 'listitem');
+            const nomeSom = catalogo.get(id).nome;
+            for (const texto of [nomeSom, valor + '%']) {
+                const campo = document.createElement('span');
+                campo.textContent = texto;
+                item.append(campo);
+            }
+            const periodo = tempo(id);
+            const ciclo = document.createElement('abbr');
+            ciclo.title = curto(periodo);
+            ciclo.setAttribute('aria-label', ciclo.title);
+            const breve = periodo === -1 ? '∞' : periodo === 0 ? '1×' : ciclo.title.replace(' min', 'm').replace(' s', 's');
+            ciclo.innerHTML = '<span>' + ciclo.title + '</span><b>' + breve + '</b>';
+            item.append(ciclo);
+            item.append(lixeira('Excluir ' + nomeSom + ' da cena', () => selecionar(id)));
+            lista.append(item);
         }
+        lista.scrollTop = topo;
         atualizar();
     }
     function desenhar() {
@@ -203,7 +261,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             linha.dataset.id = id;
             linha.innerHTML = `<button type="button" class="sp-play"></button>
                 <strong><i aria-hidden="true" class="fa-solid fa-${som.icone}"></i> ${som.nome}</strong>
-                <input type="range" min="0" max="100" aria-label="Volume de ${som.nome}">
+                <label><i class="fa-solid fa-volume-high" aria-hidden="true"></i><input type="range" min="0" max="100" aria-label="Volume de ${som.nome}"><span></span></label>
                 <button type="button" class="sp-repetir" aria-label="Repetir ${som.nome}">
                     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M21 10A9 9 0 0 0 5 6M3 14a9 9 0 0 0 16 4"/></svg>
                 </button>
@@ -213,7 +271,7 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
                 <button type="button" class="sp-add"></button>`;
             if (som.faltando) {
                 linha.querySelector('strong').append(' · Faltando');
-                linha.querySelector('input').hidden = true;
+                linha.querySelector('label').style.visibility = 'hidden';
                 for (const botao of linha.querySelectorAll('button')) {
                     botao.disabled = true;
                     botao.textContent = '–';
@@ -225,7 +283,10 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             linha.querySelector('.sp-repetir').onclick = () => programar(id, tempo(id) ? 0 : -1);
             linha.querySelector('.sp-tempo').onclick = () => abrirTempos(som);
             nivel.value = niveis.get(id) ?? 70;
+            const percentual = linha.querySelector('label span');
+            percentual.textContent = nivel.value + '%';
             nivel.oninput = () => {
+                percentual.textContent = nivel.value + '%';
                 niveis.set(id, nivel.valueAsNumber);
                 mixer.ajustarFaixa(id, nivel.valueAsNumber);
                 if (mix.has(id)) {
@@ -262,16 +323,44 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         }
     });
     function listar() {
-        salvas.replaceChildren(new Option('Cenas salvas', ''), new Option('Nova cena', 'nova'));
-        cenas.forEach((c, i) => salvas.add(new Option(c.nome, i)));
+        const lista = biblioteca.querySelector('div');
+        lista.replaceChildren();
+        if (!cenas.length) lista.textContent = 'Nenhuma cena salva neste navegador.';
+        for (const cena of cenas) {
+            const linha = document.createElement('div');
+            const abrir = document.createElement('button');
+            abrir.type = 'button';
+            abrir.textContent = cena.nome;
+            abrir.onclick = () => abrirCena(cena);
+            linha.append(abrir, lixeira('Excluir cena ' + cena.nome, () => {
+                perguntar('Excluir cena salva?', 'Excluir “' + cena.nome + '” deste navegador? A montagem atual será mantida.', () => {
+                    if (!chave) return;
+                    const atuais = lerCenas();
+                    const indice = atuais.findIndex(c => c.nome === cena.nome && JSON.stringify(c.mix) === JSON.stringify(cena.mix));
+                    if (indice < 0) {
+                        biblioteca.close();
+                        return status('A lista mudou. Abra as cenas salvas novamente.');
+                    }
+                    const novas = atuais.filter((_, i) => i !== indice);
+                    try { localStorage.setItem(chave, JSON.stringify(novas)); }
+                    catch {
+                        biblioteca.close();
+                        return status('Não foi possível excluir a cena neste navegador.');
+                    }
+                    cenas = novas;
+                    listar();
+                    status('Cena excluída · ' + cena.nome);
+                });
+            }));
+            lista.append(linha);
+        }
     }
-    salvas.onchange = () => {
-        if (!salvas.value) return;
+    function abrirCena(cena) {
+        biblioteca.close();
         mixer.parar();
         mix.clear();
         niveis.clear();
         tempos.clear();
-        const cena = cenas[salvas.value];
         nome.value = cena?.nome || '';
         for (const [id, valor, t] of cena?.mix || []) {
             if (catalogo.get(id).faltando) continue;
@@ -288,12 +377,11 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
         if (!chave) return status('Aguarde a conexão com a Central.');
         if (!mix.size || !nome.value.trim()) return status('Inclua sons com + e dê um nome à cena.');
         const cena = { nome: nome.value.trim(), mix: faixasDaCena() };
-        const novas = [cena, ...cenas.filter(c => c.nome !== cena.nome)];
+        const novas = [cena, ...lerCenas().filter(c => c.nome !== cena.nome)];
         try { localStorage.setItem(chave, JSON.stringify(novas)); }
         catch { return status('Não foi possível salvar neste navegador.'); }
         cenas = novas;
         listar();
-        salvas.value = '0';
         status('Cena salva neste navegador · ' + cena.nome);
     };
     previa.onclick = () => {
@@ -339,11 +427,8 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
     return {
         recibos,
         destinos(lista, uid) {
-            const mudou = chave !== 'cenas-ambiente-v1:' + uid;
             chave = 'cenas-ambiente-v1:' + uid;
-            const locais = ler(chave, []);
-            cenas = Array.isArray(locais) ? locais.filter(cenaValida) : [];
-            if (mudou) listar();
+            cenas = lerCenas();
             destinos = lista.sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
             const marcadas = new Set([...fichas.querySelectorAll(':checked')].map(el => el.value));
             fichas.replaceChildren();
@@ -389,6 +474,9 @@ export function criarSoundPads(publicar, confirmar, recarregar) {
             if (ultimo) encerrar();
         },
         limpar() {
+            pergunta.close();
+            biblioteca.close();
+            janela.close();
             encerrar();
             comandos.clear();
             recibos([]);
