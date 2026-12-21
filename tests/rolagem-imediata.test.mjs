@@ -58,3 +58,30 @@ test('uma rolagem recusada não exibe resultado e uma rolagem fechada não reabr
     await contexto.rolagemConfirmarNoServidor(fechada, () => Promise.resolve({ total: 5 }));
     assert.deepEqual(eventos, [['animacao', 'recusada', true, [1]], ['fechar'], ['animacao', 'fechada', true, [5]], ['fechar']]);
 });
+
+test('LEVE anima no computador e preserva a imagem parada no celular, com um só impacto', () => {
+    const inicio = fonte.indexOf('const rolagemNoComputador =');
+    const fim = fonte.indexOf('function rolagemMostrarResultado(', inicio);
+    for (const computador of [true, false]) {
+        const eventos = [];
+        const elemento = {
+            classList: { toggle() {}, remove() {} },
+            removeAttribute() {}, replaceChildren() {}
+        };
+        const contexto = vm.createContext({
+            document: { getElementById: () => elemento, createElement: () => ({}) },
+            window: { matchMedia: consulta => ({ matches: computador && consulta === '(pointer: fine)' }) },
+            rolagensAnimadas: new Set(), usuarioAtual: null, modoLeve: () => true,
+            rolagemLimparDados3D() {}, rolagemMostrarDadosVisuais() {}, rolagemMostrarResultado() {},
+            tocarSomDado: () => eventos.push('impacto'),
+            desenharRepouso: () => eventos.push('repouso'),
+            rolagemAtivarDados3D(palco, animacao) {
+                eventos.push('giro');
+                animacao.impacto();
+            }
+        });
+        vm.runInContext(fonte.slice(inicio, fim), contexto);
+        contexto.rolagemMostrarAnimacao({ id: 'TESTE PR181', dados: [17], expressao: '1d20' });
+        assert.deepEqual(eventos, ['impacto', computador ? 'giro' : 'repouso']);
+    }
+});
