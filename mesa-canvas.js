@@ -110,9 +110,9 @@ export function criarMesaCanvas(THREE) {
             ctx.font = 'bold 100px Arial, sans-serif';
             ctx.lineJoin = 'round';
         },
-        renderizar(cena, camara, dados, repouso) {
+        renderizar(camara, dados, repouso, computador) {
             ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = repouso ? 'high' : 'low';
+            ctx.imageSmoothingQuality = repouso ? 'high' : computador ? 'medium' : 'low';
             camara.updateMatrixWorld();
             ctx.clearRect(camara.left, camara.bottom, camara.right * 2, camara.top * 2);
             const visiveis = dados.filter(dado => dado.grupo.visible);

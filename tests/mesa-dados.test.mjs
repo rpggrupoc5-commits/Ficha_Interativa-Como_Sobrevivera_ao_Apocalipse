@@ -197,7 +197,7 @@ test('grupo misto permanece na mesa, sem interpenetração e com um único som d
         mesa.clientHeight = h;
         const modelos = montarDados3D(THREE, [4, 6, 8, 10, 12, 20, 100, 10].map(n => elemento(n, n === 100 ? 80 : n-1)));
         let impactos = 0;
-        const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos, undefined, () => impactos++);
+        const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos, () => impactos++);
         const inicio = performance.now();
         for (let f = 1; f <= 250 && quadros.size; f++) {
             avancarQuadro(inicio + f * 16);
@@ -268,4 +268,36 @@ test('celular conserva a escala leve no giro e recupera a resolução de leitura
     assert.equal(modelos.objetos[0].marcasEmRepouso.find(m => m.destaque).rotulo, '17');
     jogo.liberar();
     modelos.liberar();
+});
+
+test('computador mantém o giro enquadrado e redesenha os números ao pousar', t => {
+    const { pontos, numeros, quadros, avancarQuadro } = ambiente(t);
+    window.matchMedia = consulta => ({ matches: consulta.includes('pointer: fine') });
+    let semente = 181;
+    t.mock.method(Math, 'random', () => (semente = semente * 16807 % 2147483647) / 2147483647);
+    for (const [w, h] of [[1077, 283], [1070, 277], [438, 275]]) {
+        for (const grupo of [[elemento(20, 17)], [6, 3, 2, 5, 1, 4].map(n => elemento(6, n))]) {
+            const { mesa, classes } = criarMesa();
+            classes.delete('rolagem-aguardando-confirmacao');
+            mesa.clientWidth = w;
+            mesa.clientHeight = h;
+            const modelos = montarDados3D(THREE, grupo);
+            const jogo = jogarDadosNaMesa(THREE, mesa, modelos.objetos);
+            assert.equal(mesa.canvas.width, Math.round(w * 1.5));
+            assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'medium');
+            const inicio = performance.now();
+            for (let f = 1; f <= 250 && quadros.size; f++) {
+                avancarQuadro(inicio + f * 16);
+                assert.ok(numeros.length);
+                for (const [x, y] of pontos) assert.ok(Math.abs(x) <= w / 2 && Math.abs(y) <= h / 2);
+            }
+            assert.equal(quadros.size, 0);
+            assert.equal(mesa.canvas.width, w * 2);
+            assert.equal(mesa.canvas.height, h * 2);
+            assert.equal(mesa.canvas.ctx.imageSmoothingQuality, 'high');
+            assert.ok(modelos.objetos.every(d => d.resultado.visible));
+            jogo.liberar();
+            modelos.liberar();
+        }
+    }
 });
