@@ -17,7 +17,7 @@ async function carregarImagem(nome) {
             img.onload = () => ok(true);
             img.onerror = () => ok(false);
         });
-        img.src = arte(nome) + (tentativa ? '?v=radio-apocalipse-6-r2' : '');
+        img.src = arte(nome) + (tentativa ? '?v=radio-apocalipse-7-r2' : '');
         if (await carregou && img.naturalWidth) {
             if (img.decode) {
                 try {
