@@ -228,8 +228,16 @@
     content: ''; position: absolute; inset: 0; pointer-events: none;
     background: repeating-linear-gradient(transparent 0 3px, #0001 3px 4px);
 }
-.ra-palco { width: 100%; aspect-ratio: 1.59; position: relative; filter: drop-shadow(0 15px 11px #000b); }
-.ra-palco canvas { display: block; width: 100%; height: 100%; }
+.ra-palco {
+    width: 100%; max-width: 560px; margin-inline: auto;
+    aspect-ratio: 1108 / 697; position: relative; overflow: hidden;
+    filter: drop-shadow(0 15px 11px #000b);
+}
+/* Canvas absoluto: nunca empurra nem desloca o palco (celular incluído). */
+.ra-palco canvas {
+    display: block; position: absolute; inset: 0;
+    width: 100%; height: 100%;
+}
 .ra-texto { padding: 18px 8% 18px 2%; min-width: 0; position: relative; z-index: 1; }
 .ra-sinal { display: flex; align-items: center; gap: 10px; color: var(--ra-luz); font-size: .95rem; letter-spacing: .16em; text-transform: uppercase; }
 .ra-sinal i { width: 11px; height: 11px; flex: none; border-radius: 100%; background: currentColor; box-shadow: 0 0 8px currentColor, 0 0 18px #abff7180; }
@@ -263,7 +271,10 @@
 }
 @media (max-width: 640px) {
     .radio-apocalipse { grid-template-columns: minmax(0, 1fr); }
-    .ra-palco { width: min(100%, 535px); margin: auto; }
-    .ra-texto { padding: 0 6% 6%; }
-    .ra-ondas { height: 40px; gap: 2px; }
+    .ra-palco { width: 100%; max-width: 520px; }
+    .ra-texto { padding: 2px 16px 14px; }
+    .ra-frase { margin-top: 6px; font-size: 1rem; }
+    .ra-estacao { font-size: clamp(1.35rem, 7vw, 1.8rem); }
+    .ra-ondas { height: 34px; gap: 2px; margin: 6px 0; }
+    .ra-seletor { margin-top: 10px; }
 }

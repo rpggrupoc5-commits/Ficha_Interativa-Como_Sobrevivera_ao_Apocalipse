@@ -159,9 +159,17 @@ async function palco3D(palco, artes) {
     janela3.material.map.generateMipmaps = false;
     janela3.material.map.minFilter = T.LinearFilter;
     function resize() {
-        if (!palco.clientWidth) return;
-        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, 1250 / palco.clientWidth));
-        renderer.setSize(palco.clientWidth, palco.clientHeight, false);
+        const caixa = palco.getBoundingClientRect();
+        const largura = Math.round(caixa.width), altura = Math.round(caixa.height);
+        if (!largura || !altura) return;
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, 1250 / largura));
+        renderer.setSize(largura, altura, false);
+        // A câmera acompanha o palco real e recua só o bastante para a cena
+        // inteira (capa+disco ou fita) caber centrada em qualquer tela.
+        camera.aspect = largura / altura;
+        const tangente = Math.tan(camera.fov * Math.PI / 360);
+        camera.position.z = Math.max(620 / 2 / tangente, 980 / 2 / (tangente * camera.aspect)) * 1.04;
+        camera.updateProjectionMatrix();
     }
     resize();
     return {
