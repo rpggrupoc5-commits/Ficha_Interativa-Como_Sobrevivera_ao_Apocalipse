@@ -2,7 +2,8 @@ import { observarMidia, observarRadio } from './onda-portatil.js';
 import { priorizar } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
-import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=237';
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-apocalipse-1';
+import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-1';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
@@ -744,8 +745,17 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
     }));
     const radio = painel.querySelector('[data-radio-vivo-recepcao]');
     const nomeRadio = radio?.querySelector('[data-radio-vivo-nome]');
+    const apresentacaoRadio = radio && montarRadioApocalipse(
+        radio.querySelector('[data-radio-apocalipse-jogador]'));
+    let sinalRadioAtual = null;
     const playerRadio = radio && criarReprodutorRadioAoVivo({
         aoReproduzir: observarRadio,
+        aoEstado(estado) {
+            apresentacaoRadio?.atualizar({
+                modo: sinalRadioAtual?.animacao || 'disco', estado,
+                nome: sinalRadioAtual?.nome || '', ouvintes: sinalRadioAtual?.ouvintes || 0
+            });
+        },
         status: radio.querySelector('[data-radio-vivo-status]'),
         liberar: painel.querySelector('.radio-vivo-liberar'),
         entradaVolume: volume,
@@ -777,8 +787,15 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
         atualizar(registros, uid) {
             if (radio) {
                 const estacao = sinaisRadioAoVivo(registros).get(uid) || null;
+                const trocou = sinalRadioAtual?.url !== estacao?.url;
+                sinalRadioAtual = estacao;
                 radio.hidden = !estacao;
                 nomeRadio.textContent = estacao?.nome || '';
+                apresentacaoRadio?.atualizar({
+                    modo: estacao?.animacao || 'disco',
+                    estado: estacao ? (trocou ? 'carregando' : undefined) : 'desligada',
+                    nome: estacao?.nome || '', ouvintes: estacao?.ouvintes || 0
+                });
                 playerRadio.atualizar(estacao);
             }
             for (const [canal, estado] of canais) {

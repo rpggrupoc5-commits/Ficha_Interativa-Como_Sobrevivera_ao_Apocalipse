@@ -206,3 +206,64 @@
     margin:0; width:14px; height:17px; border:0; border-inline:5px solid currentColor;
 }
 .radio-vivo-play:focus-visible { outline:2px solid #ffdb83; outline-offset:1px; }
+
+/* Rádio Apocalipse: disco e fita cassete (amostra do Campos integrada). */
+.radio-apocalipse {
+    --ra-luz: #bdf589;
+    display: grid;
+    grid-template-columns: minmax(0, 53%) minmax(0, 47%);
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #726647;
+    border-radius: 9px;
+    color: #f2ecd8;
+    background: linear-gradient(112deg, #2b2017, #121812 64%, #0a100e);
+    box-shadow: inset 0 0 24px #000a, 0 1px #ffffff20;
+}
+.radio-apocalipse::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(transparent 0 3px, #0001 3px 4px);
+}
+.ra-palco { width: 100%; aspect-ratio: 1.59; position: relative; filter: drop-shadow(0 15px 11px #000b); }
+.ra-palco canvas { display: block; width: 100%; height: 100%; }
+.ra-texto { padding: 18px 8% 18px 2%; min-width: 0; position: relative; z-index: 1; }
+.ra-sinal { display: flex; align-items: center; gap: 10px; color: var(--ra-luz); font-size: .95rem; letter-spacing: .16em; text-transform: uppercase; }
+.ra-sinal i { width: 11px; height: 11px; flex: none; border-radius: 100%; background: currentColor; box-shadow: 0 0 8px currentColor, 0 0 18px #abff7180; }
+.ra-sinal span { flex: 1; height: 1px; background: linear-gradient(90deg, #75815e, #666c4b40); }
+.radio-apocalipse[data-estado="pausa"] .ra-sinal,
+.radio-apocalipse[data-estado="carregando"] .ra-sinal { color: #f4bf62; }
+.radio-apocalipse[data-estado="desligada"] .ra-sinal { color: #ff8679; }
+.ra-frase { margin: 12px 0 4px; color: #cdc5ac; font-size: clamp(1rem, 1.6vw, 1.3rem); }
+.ra-estacao { display: block; color: #fff1cc; font: 700 clamp(1.45rem, 2.8vw, 2.4rem)/1.16 'Oswald', Impact, sans-serif; overflow-wrap: anywhere; text-shadow: 0 3px 2px #0008; }
+.ra-ondas { display: flex; align-items: center; gap: 3px; height: clamp(38px, 5vw, 62px); margin: 10px 0; }
+.ra-ondas span { flex: 1; border-radius: 2px; background: #b1e97d; box-shadow: 0 0 6px #9ffa4525; transform-origin: center; }
+.ra-ouvintes { display: block; color: #efe9d6; font-weight: 600; }
+.ra-seletor { display: flex; gap: 3px; margin-top: 14px; padding: 4px; border-radius: 9px; background: #0e140e; box-shadow: 0 1px #ffffff20, inset 0 2px 4px #0009; }
+#gm-painel-radio-ao-vivo .ra-seletor button {
+    flex: 1 1 0; min-height: 44px; padding: 6px 10px;
+    border: 1px solid transparent; border-radius: 6px;
+    color: #dedbc7; background: none; box-shadow: none;
+    font: 600 1.05rem 'Barlow Condensed', Arial, sans-serif; cursor: pointer;
+}
+#gm-painel-radio-ao-vivo .ra-seletor button[aria-pressed="true"] {
+    border-color: #8caa64; color: #d6ffac;
+    background: linear-gradient(#40572c, #26351f); box-shadow: inset 0 1px #fff2;
+}
+#gm-painel-radio-ao-vivo .ra-seletor button:focus-visible { outline: 2px solid #dbdda2; outline-offset: 1px; }
+.radio-vivo-sinal:has(.radio-apocalipse) { display: block; padding: 0; border: 0; background: none; box-shadow: none; }
+.radio-vivo-cabecalho:has(.radio-apocalipse) { grid-template-columns: minmax(0, 1fr) minmax(320px, 58%); }
+#trilha-jogador .radio-vivo-recepcao:has(.radio-apocalipse) { padding: 0; border: 0; background: none; }
+#trilha-jogador .radio-apocalipse { max-width: 640px; }
+@media (max-width: 900px) {
+    .radio-vivo-cabecalho:has(.radio-apocalipse) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+    .radio-apocalipse { grid-template-columns: minmax(0, 1fr); }
+    .ra-palco { width: min(100%, 535px); margin: auto; }
+    .ra-texto { padding: 0 6% 6%; }
+    .ra-ondas { height: 40px; gap: 2px; }
+}
