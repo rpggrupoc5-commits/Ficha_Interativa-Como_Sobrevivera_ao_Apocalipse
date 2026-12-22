@@ -63,7 +63,7 @@ test('animação segue estado real e modo LEVE da conta', () => {
 
 test('versão nova nos arquivos alterados', () => {
     for (const arquivo of ['index.html', 'script.js', 'trilhas-radio.js', 'radio-ao-vivo.js'])
-        assert.match(ler(arquivo), /radio-apocalipse-5/, arquivo);
+        assert.match(ler(arquivo), /radio-apocalipse-6/, arquivo);
 });
 
 test('palco celular: objeto ocupa a maior parte da largura, sem WebGL', () => {
@@ -72,13 +72,24 @@ test('palco celular: objeto ocupa a maior parte da largura, sem WebGL', () => {
     assert.match(css, /\.ra-palco canvas \{[^}]*position: absolute; inset: 0;/s);
     const componente = ler('radio-apocalipse.js');
     assert.doesNotMatch(componente, /vendor\/three|PerspectiveCamera|WebGLRenderer/i);
-    // Recortes por fração da arte, não pixels fixos.
+    // Recortes por fração da arte, direto da imagem: sem canvas grande
+    // pré-desenhado, que no Moto G10/Brave voltava vazio (só a logo aparecia).
     assert.match(componente, /fx \* img\.naturalWidth/);
+    assert.doesNotMatch(componente, /prepararArtes|createConicGradient/);
+    assert.match(componente, /recorte\(capa, 246 \/ 1344/);
+    assert.match(componente, /recorte\(fita, 144 \/ 1152/);
+    // Reserva pintada atrás da arte: capa/carcaça nunca ficam vazias.
+    assert.match(componente, /c\.fillRect\(70, 68, 560, 560\);\s+roda\(logo, 350, 348, 235, 0\);/);
+    assert.match(componente, /carretel\(354, 344, 56/);
+    assert.match(componente, /carretel\(754, 344, 56/);
+    // Carregamento uma a uma com nova tentativa, teto de resolução baixo.
+    assert.match(componente, /tentativa < 2/);
+    assert.match(componente, /Math\.min\(simples \? 1 : 1\.5/);
     // Medida real do desenho no palco 1108x697: disco capa+vinil de x=70 a
     // x=1030 e fita de x=74 a x=1034; ambos >= 85% da largura, centrados.
-    assert.match(componente, /c\.drawImage\(frente, 70, 68, 560, 560\)/);
+    assert.match(componente, /560, 560\);/);
     assert.match(componente, /const x = 630 \+ 130 \* f/);
-    assert.match(componente, /c\.drawImage\(carcaca, 74, 28, 960, 640\)/);
+    assert.match(componente, /960, 640\);/);
     for (const largura of [280, 320, 360, 414, 640, 768, 1024, 1440]) {
         const discoPx = largura * 960 / 1108, fitaPx = largura * 960 / 1108;
         assert.ok(discoPx / largura >= .85 && fitaPx / largura >= .85, 'largura ' + largura);
