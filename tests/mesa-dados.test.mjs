@@ -429,3 +429,51 @@ test('arremessos no computador usam os dois lados, percorrem a mesa e pousam na 
         assert.ok(percurso / 10 > 450, 'percurso médio curto');
     }
 });
+
+test('TESTE PR181 no painel independente aguarda confirmação e mantém o valor e o impacto únicos', t => {
+    const { quadros, numeros, avancarQuadro } = ambiente(t);
+    const { objetos } = montarDadosCanvas(THREE, [elemento(20, 17)]);
+    let impactos = 0, pousos = 0;
+    const painel = {
+        canvas: document.createElement('canvas'), largura: 1081, altura: 360, dpr: 1, scroll: 0,
+        pendente: true, visivel: true, qualidade: 1,
+        aoPousar: () => pousos++, aoReduzir() {}
+    };
+    const mesa = jogarDadosNaMesa(THREE, null, objetos, () => impactos++, painel);
+    for (let ms = 0; ms < 3000; ms += 16) avancarQuadro(ms);
+    assert.equal(pousos, 0);
+    assert.equal(impactos, 1);
+    assert.equal(quadros.size, 1);
+    painel.visivel = false;
+    mesa.visibilidade();
+    assert.equal(quadros.size, 0);
+    painel.pendente = false;
+    painel.visivel = true;
+    mesa.visibilidade();
+    for (let ms = 6000; ms < 6500; ms += 16) avancarQuadro(ms);
+    assert.equal(pousos, 1);
+    assert.equal(quadros.size, 0);
+    assert.ok(numeros.includes('17'));
+    assert.ok(painel.canvas.width > painel.largura);
+    painel.largura = 660;
+    mesa.redimensionar();
+    assert.ok(numeros.includes('17'));
+    assert.equal(pousos, 1);
+    assert.equal(impactos, 1);
+    mesa.liberar();
+});
+
+test('TESTE PR181 fechar o painel cancela o próximo quadro independente', t => {
+    const { quadros, avancarQuadro } = ambiente(t);
+    const { objetos } = montarDadosCanvas(THREE, [elemento(6, 3)]);
+    const painel = {
+        canvas: document.createElement('canvas'), largura: 860, altura: 320, dpr: 1,
+        scroll: 0, visivel: true, qualidade: 1, pendente: false,
+        aoPousar: () => assert.fail('mesa fechada'), aoReduzir() {}
+    };
+    const mesa = jogarDadosNaMesa(THREE, null, objetos, () => assert.fail('impacto tardio'), painel);
+    avancarQuadro(0);
+    mesa.liberar();
+    assert.equal(quadros.size, 0);
+    avancarQuadro(2000);
+});

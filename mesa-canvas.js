@@ -2,8 +2,7 @@ import { dimensoesDaMarca, dadoEmRepouso } from './dados-3d.js?v=mesa-pc-5';
 
 // Usa a mesma câmera ortográfica, orientação e geometria da mesa WebGL.
 // Os sólidos são convexos, então basta desenhar as faces voltadas para a câmera.
-export function criarMesaCanvas(THREE, computador = false) {
-    const canvas = document.createElement('canvas');
+export function criarMesaCanvas(THREE, computador = false, canvas = document.createElement('canvas')) {
     const ctx = canvas.getContext('2d');
     const local = new THREE.Matrix4();
     const rotacao = new THREE.Quaternion();
@@ -35,7 +34,7 @@ export function criarMesaCanvas(THREE, computador = false) {
     function carimbo(rotulo, cor, largura, repouso) {
         const chave = cor + ':' + rotulo + ':' + repouso;
         if (!carimbos.has(chave)) {
-            const imagem = document.createElement('canvas');
+            const imagem = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
             // Duas resoluções por glifo. A menor evita reduzir um desenho enorme em cada giro.
             const escala = repouso ? 2 : computador ? 1 : 0.5;
             imagem.width = Math.ceil((largura + 8) * escala);
