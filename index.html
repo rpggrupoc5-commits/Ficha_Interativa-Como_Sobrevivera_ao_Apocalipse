@@ -1264,6 +1264,15 @@
             display: flex; align-items: center; justify-content: center;
             padding: 16px; background: rgba(0,0,0,.88);
         }
+        @media (pointer: fine) {
+            html[data-desempenho="completo"] .rolagem-overlay.rolagem-painel-pc {
+                background: #070807;
+                contain: layout paint;
+            }
+            html[data-desempenho="completo"] .rolagem-overlay.rolagem-painel-pc .rolagem-canvas-3d {
+                will-change: transform;
+            }
+        }
         .rolagem-overlay.hidden { display: none; }
         .rolagem-palco {
             width: min(1120px, 100%); height: min(550px, 100%);
@@ -4429,7 +4438,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=mesa-painel-1"
+    <script type="module" src="script.js?v=mesa-painel-3"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>

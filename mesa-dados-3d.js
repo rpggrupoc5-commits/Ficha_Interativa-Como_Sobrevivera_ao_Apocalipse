@@ -1,11 +1,11 @@
 import { planejarFaceEmRepouso } from './dados-3d.js?v=mesa-pc-5';
 import { PASSO_MS, prepararLancamento, avancarLancamento } from './fisica-dados.js?v=mesa-pc-5';
-import { criarMesaCanvas } from './mesa-canvas.js?v=mesa-pc-5';
+import { criarMesaCanvas } from './mesa-canvas.js?v=painel-3';
 
 const TEMPO_DE_LANCAMENTO = 1340;
 
 function texturaDaSombra(THREE) {
-    const canvas = document.createElement('canvas');
+    const canvas = typeof document === 'undefined' ? new OffscreenCanvas(64, 64) : document.createElement('canvas');
     canvas.width = canvas.height = 64;
     const pincel = canvas.getContext('2d');
     const degradê = pincel.createRadialGradient(32, 32, 5, 32, 32, 32);
@@ -47,18 +47,18 @@ function distribuirNaMesa(dados, largura, altura) {
     }
 }
 
-export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
+export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto, painel = null) {
     // A projeção do celular mantém a câmera e as faces 3D sem inicializar WebGL no lançamento.
-    const computador = window.matchMedia('(pointer: fine)').matches;
-    const renderizador = criarMesaCanvas(THREE, computador);
+    const computador = Boolean(painel) || window.matchMedia('(pointer: fine)').matches;
+    const renderizador = criarMesaCanvas(THREE, computador, painel?.canvas);
     const leve = globalThis.navigator?.deviceMemory <= 4 || globalThis.navigator?.hardwareConcurrency <= 4 ||
-        window.matchMedia('(pointer: coarse)').matches || objetos.length > 12;
+        (!painel && window.matchMedia('(pointer: coarse)').matches) || objetos.length > 12;
     // No computador, comece na qualidade que este aparelho já provou aguentar.
     // Assim a rolagem não nasce pesada para só aliviar no meio do giro.
     let qualidadeAprendida = 1;
     if (computador) {
         try {
-            const guardada = Number(globalThis.localStorage?.getItem('rolagem-qualidade-pc'));
+            const guardada = Number(painel?.qualidade ?? globalThis.localStorage?.getItem('rolagem-qualidade-pc'));
             if (guardada >= 0.45 && guardada <= 1) qualidadeAprendida = guardada;
         } catch { /* sem armazenamento, usa o padrão */ }
     }
@@ -72,7 +72,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
     camara.position.set(0, 1800, 900);
     camara.lookAt(0, 0, 0);
 
-    const movimentoReduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const movimentoReduzido = !painel && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const intensidade = movimentoReduzido ? 0.22 : 1;
     const textura = texturaDaSombra(THREE);
     const geometria = new THREE.PlaneGeometry(2.3, 2.0);
@@ -108,8 +108,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
     const giroDeEspera = new THREE.Quaternion();
     let ultimoQuadroPendente = null;
     const moverCamera = () => {
-        const rolagem = alvo.scrollTop;
-        renderizador.canvas.style.transform = `translateY(${rolagem}px)`;
+        const rolagem = painel ? painel.scroll : alvo.scrollTop;
+        if (!painel) renderizador.canvas.style.transform = `translateY(${rolagem}px)`;
         const profundidade = rolagem / inclinacao;
         camara.position.z = 900 + profundidade;
         camara.lookAt(0, 0, profundidade);
@@ -118,7 +118,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
     // O custo de alta resolução só é pago uma vez, ao repousar.
     let pixelsX = 0, pixelsY = 0;
     const dimensionar = (repouso = false) => {
-        const dpr = window.devicePixelRatio || 1;
+        const dpr = painel ? painel.dpr : window.devicePixelRatio || 1;
         // No computador o palco é largo: desenhar acima da resolução da tela
         // durante o giro só pesa e o navegador ainda reduz cada quadro.
         // Giro na densidade nativa com orçamento de pixels menor; ao pousar,
@@ -144,10 +144,10 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
 
     let alturaTotal = 0;
     const medir = () => {
-        const larguraAtual = alvo.clientWidth;
-        const alturaAtual = alvo.clientHeight;
+        const larguraAtual = painel ? painel.largura : alvo.clientWidth;
+        const alturaAtual = painel ? painel.altura : alvo.clientHeight;
         if (!larguraAtual || !alturaAtual) return;
-        if (larguraAtual === largura && alturaAtual === altura && alturaTotal === alvo.scrollHeight) return;
+        if (larguraAtual === largura && alturaAtual === altura && alturaTotal === (painel ? painel.altura : alvo.scrollHeight)) return;
         if (larguraAtual !== largura || alturaAtual !== altura) {
             largura = larguraAtual;
             altura = alturaAtual;
@@ -159,7 +159,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
             camara.updateProjectionMatrix();
         }
         moverCamera();
-        alturaTotal = alvo.scrollHeight;
+        alturaTotal = (painel ? painel.altura : alvo.scrollHeight);
 
         const arremesso = computador && !movimentoReduzido;
         if (arremesso) {
@@ -244,7 +244,7 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
             impactoTocado = true;
             aoImpacto?.();
         }
-        const pendente = alvo.classList.contains('rolagem-aguardando-confirmacao');
+        const pendente = painel ? painel.pendente : alvo.classList.contains('rolagem-aguardando-confirmacao');
         if (pendente) ultimoQuadroPendente = tempo;
         // Só suaviza a saída se a resposta demorou a ponto de alcançar o pouso.
         let espera = pendente ? 1 : 0;
@@ -298,15 +298,20 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         const repouso = !pendente && !emMovimento;
         if (repouso) dimensionar(true);
         renderizador.renderizar(camara, dados, repouso);
-        if (alvo.classList.contains('rolagem-em-movimento') !== emMovimento) {
+        if (painel) {
+            if (repouso && !painel.pousou) {
+                painel.pousou = true;
+                painel.aoPousar();
+            }
+        } else if (alvo.classList.contains('rolagem-em-movimento') !== emMovimento) {
             alvo.classList.toggle('rolagem-em-movimento', emMovimento);
         }
         return emMovimento;
     };
 
     const redimensionar = () => {
-        if (encerrado || !visivel || document.hidden) return;
-        const concluido = lancamento && !alvo.classList.contains('rolagem-em-movimento');
+        if (encerrado || !visivel || (!painel && document.hidden)) return;
+        const concluido = lancamento && (painel ? painel.pousou : !alvo.classList.contains('rolagem-em-movimento'));
         medir();
         if (concluido) tempo = Math.max(tempo, ...dados.map(dado => dado.fimDoAjuste));
         desenhar();
@@ -317,14 +322,14 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
         desenhar();
     };
 
-    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+    const observador = painel || typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
         if (alvo.clientWidth !== largura || alvo.clientHeight !== altura) redimensionar();
     });
     const { canvas } = renderizador;
     let visivel = true, encerrado = false, anterior, lentos = 0, resfriamento = 0, custoMedio = 0;
     function animar(agora) {
         quadro = 0;
-        if (encerrado || !visivel || document.hidden) return;
+        if (encerrado || !visivel || (!painel && document.hidden)) return;
         const intervalo = Math.max(0, agora - (anterior ?? agora));
         anterior = agora;
         if (computador) {
@@ -342,7 +347,8 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
                 lentos = 0;
                 resfriamento = 5;
                 qualidade = Math.max(0.45, qualidade * 0.78);
-                try { globalThis.localStorage?.setItem('rolagem-qualidade-pc', String(qualidade)); } catch { /* segue sem guardar */ }
+                if (painel) painel.aoReduzir(qualidade);
+                else try { globalThis.localStorage?.setItem('rolagem-qualidade-pc', String(qualidade)); } catch { /* segue sem guardar */ }
                 dimensionar();
             }
         } else {
@@ -364,12 +370,12 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
     function retomar() {
         cancelAnimationFrame(quadro);
         anterior = undefined;
-        if (visivel && !document.hidden && !encerrado) {
+        if (visivel && (painel || !document.hidden) && !encerrado) {
             medir();
             quadro = requestAnimationFrame(animar);
         }
     }
-    const intersecao = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entrada]) => {
+    const intersecao = painel || typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entrada]) => {
         if (visivel === entrada.isIntersecting) return;
         visivel = entrada.isIntersecting;
         retomar();
@@ -377,12 +383,14 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
     const liberar = () => {
         encerrado = true;
         cancelAnimationFrame(quadro);
-        intersecao?.disconnect();
-        document.removeEventListener?.('visibilitychange', retomar);
-        observador?.disconnect();
-        alvo.removeEventListener('scroll', rolarMesa);
-        window.removeEventListener('resize', redimensionar);
-        canvas.remove();
+        if (!painel) {
+            intersecao?.disconnect();
+            document.removeEventListener?.('visibilitychange', retomar);
+            observador?.disconnect();
+            alvo.removeEventListener('scroll', rolarMesa);
+            window.removeEventListener('resize', redimensionar);
+            canvas.remove();
+        }
         renderizador.liberar();
         for (const dado of dados) dado.sombra.material.dispose();
         textura.dispose();
@@ -390,6 +398,17 @@ export function jogarDadosNaMesa(THREE, alvo, objetos, aoImpacto) {
     };
 
     try {
+        // No worker não há DOM. O painel envia apenas mudanças de tamanho,
+        // visibilidade e confirmação. A física e o desenho acima são os mesmos.
+        if (painel) {
+            visivel = painel.visivel;
+            retomar();
+            return { liberar, redimensionar, rolarMesa, visibilidade() {
+                visivel = painel.visivel;
+                if (!painel.pousou) retomar();
+                else if (visivel) redimensionar();
+            } };
+        }
         canvas.className = 'rolagem-canvas-3d';
         canvas.setAttribute('aria-hidden', 'true');
         alvo.prepend(canvas);

@@ -8076,6 +8076,106 @@ function rolagemCarregarModulos3D() {
     return rolagemThreePromise;
 }
 
+// Só o painel do computador reserva um worker. A ficha, o modo leve e a
+// preferência de movimento reduzido continuam no caminho local.
+let motorPainel = null;
+let sequenciaPainel = 0;
+function prepararMotorPainel() {
+    if (motorPainel || !globalThis.Worker || !globalThis.HTMLCanvasElement?.prototype.transferControlToOffscreen ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+        const motor = new Worker(new URL('./mesa-painel-worker.js?v=3', import.meta.url), { type: 'module' });
+        motor.addEventListener('error', () => {
+            if (motorPainel === motor) motorPainel = null;
+            motor.terminate();
+        });
+        motorPainel = motor;
+    } catch { /* navegador sem suporte a workers de módulo */ }
+}
+
+function abrirMesaPainel(alvo, dados, animacao) {
+    const motor = motorPainel;
+    const id = ++sequenciaPainel;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'rolagem-canvas-3d';
+    canvas.setAttribute('aria-hidden', 'true');
+    const tela = canvas.transferControlToOffscreen();
+    const enviar = (tipo, campos = {}) => motor.postMessage({ id, tipo, ...campos });
+    const medidas = () => ({ largura: alvo.clientWidth, altura: alvo.clientHeight, dpr: devicePixelRatio });
+    let anterior, visivel = true;
+    const ajustar = () => {
+        const atual = medidas();
+        if (atual.largura && atual.altura && (anterior.largura !== atual.largura ||
+            anterior.altura !== atual.altura || anterior.dpr !== atual.dpr)) {
+            anterior = atual;
+            enviar('tamanho', { medidas: atual });
+        }
+    };
+    const mover = () => {
+        canvas.style.transform = 'translateY(' + alvo.scrollTop + 'px)';
+        enviar('rolar', { scroll: alvo.scrollTop });
+    };
+    const mostrar = () => enviar('visivel', { visivel: visivel && !document.hidden });
+    const tamanho = new ResizeObserver(ajustar);
+    const area = new IntersectionObserver(([entrada]) => {
+        if (visivel === entrada.isIntersecting) return;
+        visivel = entrada.isIntersecting;
+        mostrar();
+    });
+    const receber = ({ data }) => {
+        if (data.id !== id || rolagemAnimacaoAtual !== animacao) return;
+        if (data.tipo === 'impacto') animacao.impacto();
+        if (data.tipo === 'pouso') alvo.classList.remove('rolagem-em-movimento');
+        if (data.tipo === 'qualidade') {
+            try { localStorage.setItem('rolagem-qualidade-pc', String(data.qualidade)); } catch {}
+        }
+    };
+    const limpar = () => {
+        motor.removeEventListener('message', receber);
+        motor.removeEventListener('error', falha);
+        tamanho.disconnect();
+        area.disconnect();
+        alvo.removeEventListener('scroll', mover);
+        window.removeEventListener('resize', ajustar);
+        document.removeEventListener('visibilitychange', mostrar);
+        canvas.remove();
+        alvo.classList.remove('rolagem-com-3d', 'rolagem-em-movimento');
+        if (motor === motorPainel) enviar('fechar');
+    };
+    const falha = () => {
+        if (rolagemAnimacaoAtual !== animacao) return;
+        rolagemLimparDados3D();
+        alvo.classList.add('rolagem-preparando-3d');
+        void rolagemAtivarDados3D(alvo, animacao);
+    };
+    let qualidade = 1;
+    try { qualidade = Number(localStorage.getItem('rolagem-qualidade-pc')); } catch {}
+    try {
+        alvo.prepend(canvas);
+        alvo.classList.add('rolagem-com-3d', 'rolagem-em-movimento');
+        // Só consulte o layout após montar o palco inteiro.
+        anterior = medidas();
+        alvo.scrollTop = 0;
+        document.getElementById('rolagem-resultado-animacao').scrollTop = 0;
+        motor.addEventListener('message', receber);
+        motor.addEventListener('error', falha);
+        tamanho.observe(alvo);
+        area.observe(alvo);
+        window.addEventListener('resize', ajustar);
+        alvo.addEventListener('scroll', mover, { passive: true });
+        document.addEventListener('visibilitychange', mostrar);
+        motor.postMessage({
+            tipo: 'abrir', id, canvas: tela, qualidade, ...anterior, scroll: alvo.scrollTop,
+            visivel: !document.hidden, pendente: alvo.classList.contains('rolagem-aguardando-confirmacao'),
+            dados: dados.map(({ dataset: { lados, valor, temaDados } }) => ({ dataset: { lados, valor, temaDados } }))
+        }, [tela]);
+        return { limpar, atualizar: () => enviar('confirmar') };
+    } catch (erro) {
+        limpar();
+        throw erro;
+    }
+}
+
 async function rolagemAtivarDados3D(alvo, animacao) {
     let modelos;
     let mesa;
@@ -8086,12 +8186,26 @@ async function rolagemAtivarDados3D(alvo, animacao) {
     };
 
     try {
-        const modulos = await rolagemCarregarModulos3D();
         if (rolagemAnimacaoAtual !== animacao || animacao.estatica || !alvo.classList.contains('rolagem-preparando-3d')) return;
-        const [THREE, { montarDados3D, montarDadosCanvas }, { jogarDadosNaMesa }] = modulos;
 
         const dados = [...alvo.querySelectorAll('.dado-animado')];
         if (!dados.length) return;
+        if (animacao.painelPC && motorPainel && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            try {
+                mesa = abrirMesaPainel(alvo, dados, animacao);
+                rolagemThreeAtivo = mesa;
+                return;
+            } catch (erro) {
+                console.warn('Usando o Canvas local.', erro);
+            }
+        }
+        const modulos = await rolagemCarregarModulos3D();
+        if (rolagemAnimacaoAtual !== animacao || animacao.estatica || !alvo.classList.contains('rolagem-preparando-3d')) return;
+        const [THREE, { montarDados3D, montarDadosCanvas }, { jogarDadosNaMesa }] = modulos;
+        if (animacao.painelPC) {
+            alvo.scrollTop = 0;
+            document.getElementById('rolagem-resultado-animacao').scrollTop = 0;
+        }
         modelos = window.matchMedia('(pointer: fine)').matches
             ? montarDadosCanvas(THREE, dados) : montarDados3D(THREE, dados);
         if (modelos.objetos.length !== dados.length) {
@@ -8168,7 +8282,10 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
     // O espaço da mesa é definido antes de medir o desenho e não muda na confirmação.
     document.getElementById('rolagem-palco').classList.toggle('rolagem-com-teste',
         Boolean(rolagem.teste || /\b(SUCESSO|FALHA)\b/i.test(rolagem.expressao)));
-    resultado.scrollTop = 0;
+    const animar = !modoLeve();
+    animacao.painelPC = animar && Boolean(historicoMestrePC);
+    if (animacao.painelPC) overlay.classList.add('rolagem-painel-pc');
+    if (!animacao.painelPC) resultado.scrollTop = 0;
     if (pendente) palco.setAttribute('aria-hidden', 'true');
     else palco.removeAttribute('aria-hidden');
 
@@ -8177,8 +8294,7 @@ function rolagemMostrarAnimacao(rolagem, pendente = false) {
     titulo.replaceChildren(autor, ' está rolando os dados');
 
     palco.innerHTML = '';
-    palco.scrollTop = 0;
-    const animar = !modoLeve();
+    if (!animacao.painelPC) palco.scrollTop = 0;
     palco.classList.toggle('rolagem-preparando-3d', animar);
     palco.classList.toggle('rolagem-iniciada-aqui', Boolean(usuarioAtual?.uid && rolagem.remetenteUid === usuarioAtual.uid));
 
@@ -8304,7 +8420,10 @@ async function rolagemConfirmarNoServidor(animacao, registrar, obterRolagem = re
 function rolagemOcultarAnimacao() {
     const overlay = document.getElementById('rolagem-overlay');
 
-    if (overlay) overlay.classList.add('hidden');
+    if (overlay) {
+        overlay.classList.add('hidden');
+        if (rolagemAnimacaoAtual?.painelPC) overlay.classList.remove('rolagem-painel-pc');
+    }
 
     rolagemLimparDados3D();
     rolagemAnimacaoAtual = null;
@@ -8575,6 +8694,8 @@ async function completarHistoricoMestre(estado, recentes) {
 }
 
 function rolagemPararListener() {
+    motorPainel?.terminate();
+    motorPainel = null;
     historicoMestrePC = null;
     rolagemUnsubscribers.forEach(unsubscribe => unsubscribe());
     rolagemUnsubscribers = [];
@@ -8591,13 +8712,16 @@ function rolagemIniciarListener() {
     if (!usuarioAtual) return;
 
     rolagemPararListener();
-    // Começa a baixar o 3D antes que a primeira rolagem seja aberta.
-    if (!modoLeve()) void rolagemCarregarModulos3D().catch(() => {});
 
     const ehMestre = (usuarioAtual.email || '').trim().toLowerCase()
         === emailMestre.toLowerCase();
 
-    if (ehMestre && !fichaSolicitada() && window.matchMedia('(pointer: fine)').matches) {
+    const painelPC = ehMestre && !fichaSolicitada() && window.matchMedia('(pointer: fine)').matches;
+    if (!modoLeve()) {
+        if (painelPC) prepararMotorPainel();
+        if (!motorPainel) void rolagemCarregarModulos3D().catch(() => {});
+    }
+    if (painelPC) {
         rolagemUnsubscribers.push(ouvirRolagensMestrePC());
         return;
     }
