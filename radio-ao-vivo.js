@@ -2,7 +2,7 @@ import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
-import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-3';
+import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-4';
 
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
 export const LIMITE_OUVINTES_RADIO = 200;
@@ -217,7 +217,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         const atual = revisao;
         try {
             if (!vinheta.src) {
-                const modulo = await import('./vinheta-radio.js?v=radio-apocalipse-3');
+                const modulo = await import('./vinheta-radio.js?v=radio-apocalipse-4');
                 vinheta.src = modulo.VINHETA_RADIO_APOCALIPSE;
             }
             if (atual !== revisao || !estacao || audio.paused) return;

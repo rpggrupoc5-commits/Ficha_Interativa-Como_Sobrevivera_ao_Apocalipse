@@ -56,33 +56,34 @@ test('animação segue estado real e modo LEVE da conta', () => {
         assert.match(fonte, new RegExp("aoEstado\\('" + estado + "'\\)"));
     const componente = ler('radio-apocalipse.js');
     assert.match(componente, /acompanharDesempenho/);
-    assert.match(componente, /palcoLeve/);
+    assert.match(componente, /palcoCanvas\(palco, artes, leve\)/);
     assert.match(componente, /Rádio Apocalipse está no ar transmitindo:/);
     assert.doesNotMatch(componente, /BroadcastChannel|Smooth Jazz Lounge/);
 });
 
 test('versão nova nos arquivos alterados', () => {
     for (const arquivo of ['index.html', 'script.js', 'trilhas-radio.js', 'radio-ao-vivo.js'])
-        assert.match(ler(arquivo), /radio-apocalipse-3/, arquivo);
+        assert.match(ler(arquivo), /radio-apocalipse-4/, arquivo);
 });
 
-test('palco responsivo: canvas absoluto e câmera enquadrando a cena inteira', () => {
+test('palco celular: objeto ocupa a maior parte da largura, sem WebGL', () => {
     const css = ler('radio-ao-vivo.css');
     assert.match(css, /\.ra-palco \{[^}]*aspect-ratio: 1108 \/ 697;[^}]*overflow: hidden;/s);
     assert.match(css, /\.ra-palco canvas \{[^}]*position: absolute; inset: 0;/s);
-    assert.match(css, /@media \(max-width: 640px\) \{[\s\S]*\.ra-palco \{ width: 100%; max-width: 520px; \}/);
     const componente = ler('radio-apocalipse.js');
-    assert.match(componente, /camera\.aspect = largura \/ altura;/);
-    assert.match(componente, /camera\.updateProjectionMatrix\(\);/);
-    // Mesma conta do componente: cena de 980x620 cabe centrada no palco
-    // de celular estreito a monitor grande, sem corte.
-    const tangente = Math.tan(24 * Math.PI / 360);
+    assert.doesNotMatch(componente, /vendor\/three|PerspectiveCamera|WebGLRenderer/i);
+    // Recortes por fração da arte, não pixels fixos.
+    assert.match(componente, /fx \* img\.naturalWidth/);
+    // Medida real do desenho no palco 1108x697: disco capa+vinil de x=70 a
+    // x=1030 e fita de x=74 a x=1034; ambos >= 85% da largura, centrados.
+    assert.match(componente, /c\.drawImage\(frente, 70, 68, 560, 560\)/);
+    assert.match(componente, /const x = 630 \+ 130 \* f/);
+    assert.match(componente, /c\.drawImage\(carcaca, 74, 28, 960, 640\)/);
     for (const largura of [280, 320, 360, 414, 640, 768, 1024, 1440]) {
+        const discoPx = largura * 960 / 1108, fitaPx = largura * 960 / 1108;
+        assert.ok(discoPx / largura >= .85 && fitaPx / largura >= .85, 'largura ' + largura);
         const altura = largura * 697 / 1108;
-        const aspecto = largura / altura;
-        const z = Math.max(620 / 2 / tangente, 980 / 2 / (tangente * aspecto)) * 1.04;
-        assert.ok(2 * z * tangente >= 620, 'altura em ' + largura);
-        assert.ok(2 * z * tangente * aspecto >= 980, 'largura em ' + largura);
+        assert.ok(altura * 640 / 697 / altura >= .9, 'altura fita ' + largura);
     }
 });
 

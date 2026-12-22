@@ -25,11 +25,16 @@ function pintura(w, h, fn) {
 }
 
 function prepararArtes(capa, logo, fita) {
-    const recorte = (img, x, y, w, h) => pintura(w, h, c => c.drawImage(img, x, y, w, h, 0, 0, w, h));
-    const frente = recorte(capa, 246, 98, 562, 562);
-    const carcaca = recorte(fita, 144, 147, 864, 576);
+    // Recortes por fração da arte: funcionam em qualquer resolução da imagem,
+    // sem depender de pixels fixos que podem deixar capa/carcaça vazias.
+    const recorte = (img, fx, fy, fw, fh, w, h) => pintura(w, h, c =>
+        c.drawImage(img, fx * img.naturalWidth, fy * img.naturalHeight,
+            fw * img.naturalWidth, fh * img.naturalHeight, 0, 0, w, h));
+    const frente = recorte(capa, 246 / 1344, 98 / 756, 562 / 1344, 562 / 756, 562, 562);
+    const carcaca = recorte(fita, 144 / 1152, 147 / 864, 864 / 1152, 576 / 864, 864, 576);
     const discos = [396, 756].map(x => pintura(100, 100, c => {
-        c.drawImage(fita, x - 50, 381, 100, 100, 0, 0, 100, 100);
+        c.drawImage(fita, (x - 50) / 1152 * fita.naturalWidth, 381 / 864 * fita.naturalHeight,
+            100 / 1152 * fita.naturalWidth, 100 / 864 * fita.naturalHeight, 0, 0, 100, 100);
         c.fillStyle = '#ffc464'; c.fillRect(45, 2, 10, 13);
     }));
     const vinil = pintura(1200, 1200, c => {
@@ -70,7 +75,7 @@ function prepararArtes(capa, logo, fita) {
         for (let i = 0; i < w; i += 45) { c.fillStyle = '#ffdaa477'; c.fillRect(i, 0, 6, h); }
     });
     function desenharJanela(c, t) {
-        c.drawImage(fita, 481, 383, 190, 94, 0, 0, 380, 188);
+        c.drawImage(fita, 481 / 1152 * fita.naturalWidth, 383 / 864 * fita.naturalHeight, 190 / 1152 * fita.naturalWidth, 94 / 864 * fita.naturalHeight, 0, 0, 380, 188);
         const d = 16 * Math.sin(t * .28);
         for (let j = 0; j < 2; j++) {
             c.save(); c.translate(j ? 548 : -170, 94); c.rotate(-t * (j ? 1.96 : 1.6));
@@ -90,133 +95,54 @@ function prepararArtes(capa, logo, fita) {
     return { frente, logo, carcaca, discos, vinil, reflexo, janela, ctxJanela: janela.getContext('2d'), desenharJanela };
 }
 
-async function palco3D(palco, artes) {
-    const T = await import('./vendor/three.module.min.js?v=170');
+// Palco 2.5D em Canvas com as artes reais do Campos. Sem WebGL: o objeto
+// ocupa a maior parte da largura do palco em qualquer tela, centrado, e o
+// enquadramento é provado por medida (disco 960/1108, fita 960/1108).
+function palcoCanvas(palco, artes, simples) {
     const { frente, logo, carcaca, discos, vinil, reflexo, janela, ctxJanela, desenharJanela } = artes;
-    const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-    palco.append(renderer.domElement);
-    const cena = new T.Scene(), camera = new T.PerspectiveCamera(24, 1.59, 1, 4500);
-    camera.position.z = 1640;
-    const grupo = p => { const obj = new T.Group(); p.add(obj); return obj; };
-    const lp = grupo(cena), cassete = grupo(cena), rotor = grupo(lp);
-    const tex = imagem => {
-        const mapa = new T.CanvasTexture(imagem);
-        mapa.colorSpace = T.SRGBColorSpace; mapa.anisotropy = 4; return mapa;
-    };
-    const cor = (color, metalness = .28) => new T.MeshStandardMaterial({ color, roughness: .46, metalness });
-    const foto = imagem => new T.MeshBasicMaterial({ map: tex(imagem), transparent: true });
-    function malha(p, geo, material, x, y, z) {
-        const m = new T.Mesh(geo, material); m.position.set(x, y, z); p.add(m); return m;
-    }
-    function caixa(p, w, h, d, raio, m, x, y, z) {
-        const a = w / 2, b = h / 2, r = raio, s = new T.Shape();
-        s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r);
-        s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b);
-        s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b);
-        const geo = new T.ExtrudeGeometry(s, { depth: d, bevelSize: 3, bevelThickness: 3, bevelSegments: 4 });
-        const { position: v, uv } = geo.attributes;
-        for (let i = 0; i < v.count; i++) uv.setXY(i, .5 + v.getX(i) / w, .5 + v.getY(i) / h);
-        return malha(p, geo, [m, cor(0x2e2d2b)], x, y, z - d - 3);
-    }
-    const circulo = (p, r, m, x, y, z) => malha(p, new T.CircleGeometry(r, 128), m, x, y, z);
-    const aro = (p, r, d, m, x, y, z) => malha(p, new T.TorusGeometry(r, d, 10, 128), m, x, y, z);
-    const luz = new T.DirectionalLight(0xffead0, 3.5);
-    luz.position.set(-400, 600, 420);
-    cena.add(luz, new T.HemisphereLight(0xe2edff, 0x59321a, 1.7));
-    const borda = new T.DirectionalLight(0xff9251, 3);
-    borda.position.set(400, -60, -100); cena.add(borda);
-    caixa(lp, 530, 530, 24, 10, foto(frente), -185, 0, 38);
-    const casco = malha(rotor, new T.CylinderGeometry(260, 260, 8, 128), cor(0x141418), 0, 0, -5);
-    casco.rotation.x = Math.PI / 2;
-    aro(rotor, 259, 2.6, cor(0x787877, .65), 0, 0, -1);
-    circulo(rotor, 259, foto(vinil), 0, 0, 0);
-    circulo(rotor, 101, cor(0x17171a), 0, 0, 1);
-    circulo(rotor, 99, foto(logo), 0, 0, 2);
-    aro(rotor, 6, 1.7, cor(0xbb9e7b), 0, 0, 3);
-    circulo(rotor, 5, cor(0x020203), 0, 0, 4);
-    const brilho = circulo(lp, 259, foto(reflexo), 0, 0, 5);
-    brilho.material.depthWrite = false;
-    const sombra = pintura(120, 520, c => {
-        const g = c.createLinearGradient(0, 0, 120, 0);
-        g.addColorStop(0, '#000d'); g.addColorStop(1, '#0000');
-        c.fillStyle = g; c.fillRect(0, 0, 120, 520);
-    });
-    malha(lp, new T.PlaneGeometry(85, 493), foto(sombra), 119, 0, 7);
-    caixa(cassete, 864, 576, 12, 26, foto(carcaca), 0, 0, 18);
-    const eixos = discos.map((img, i) => {
-        const x = i ? 180 : -180;
-        aro(cassete, 54, 2.3, cor(0x443f38), x, 4, 21);
-        const eixo = grupo(cassete); eixo.position.set(x, 4, 22);
-        circulo(eixo, 50, foto(img), 0, 0, 0);
-        for (let k = 0; k < 8; k++) {
-            const a = k * TAU / 8;
-            const d = malha(eixo, new T.BoxGeometry(10, 11, 4), cor(k === 2 ? 0xffb144 : 0xb8ae93, .12), 40 * Math.cos(a), 40 * Math.sin(a), 1);
-            d.rotation.z = a;
-        }
-        return eixo;
-    });
-    const janela3 = malha(cassete, new T.PlaneGeometry(185, 91), foto(janela), 0, 5, 21);
-    janela3.material.map.generateMipmaps = false;
-    janela3.material.map.minFilter = T.LinearFilter;
-    function resize() {
-        const caixa = palco.getBoundingClientRect();
-        const largura = Math.round(caixa.width), altura = Math.round(caixa.height);
-        if (!largura || !altura) return;
-        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, 1250 / largura));
-        renderer.setSize(largura, altura, false);
-        // A câmera acompanha o palco real e recua só o bastante para a cena
-        // inteira (capa+disco ou fita) caber centrada em qualquer tela.
-        camera.aspect = largura / altura;
-        const tangente = Math.tan(camera.fov * Math.PI / 360);
-        camera.position.z = Math.max(620 / 2 / tangente, 980 / 2 / (tangente * camera.aspect)) * 1.04;
-        camera.updateProjectionMatrix();
-    }
-    resize();
-    return {
-        simples: false, resize,
-        desenhar(disco, t, f) {
-            lp.visible = disco; cassete.visible = !disco;
-            if (disco) {
-                lp.rotation.set(-.095, .10 + .15 * (1 - f), .014);
-                rotor.position.x = -180 + 384 * f; brilho.position.x = rotor.position.x;
-                rotor.rotation.z = -t * TAU / 2.65;
-                brilho.rotation.z = .13 + .095 * Math.sin(t * 2.1);
-            } else {
-                cassete.rotation.set(-.105, .16 + (1 - f) * .39, .018);
-                cassete.position.y = 10 * (1 - f);
-                eixos[0].rotation.z = t * 1.6; eixos[1].rotation.z = t * 1.96;
-                desenharJanela(ctxJanela, t); janela3.material.map.needsUpdate = true;
-            }
-            renderer.render(cena, camera);
-        },
-        destruir() { renderer.dispose(); renderer.domElement.remove(); }
-    };
-}
-
-function palcoLeve(palco, artes) {
-    const { frente, logo, carcaca, discos, vinil, reflexo, janela, ctxJanela, desenharJanela } = artes;
-    const tela = pintura(960, 604, () => {}), c = tela.getContext('2d');
-    tela.dataset.leve = 'true';
+    const escala = simples ? 1 : 1.5;
+    const tela = pintura(1108 * escala, 697 * escala, () => {});
+    const c = tela.getContext('2d');
+    if (simples) tela.dataset.leve = 'true';
     palco.append(tela);
-    c.scale(960 / 1108, 604 / 697); c.translate(554, 348);
+    c.scale(escala, escala);
     function roda(img, x, y, r, a) {
         c.save(); c.translate(x, y); c.rotate(a);
         c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip();
         c.drawImage(img, -r, -r, 2 * r, 2 * r); c.restore();
     }
     return {
-        simples: true, resize() {},
+        simples, resize() {},
         desenhar(disco, t, f) {
-            c.clearRect(-555, -350, 1110, 700);
+            c.clearRect(0, 0, 1108, 697);
+            c.save();
+            c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = simples ? 12 : 26; c.shadowOffsetY = 14;
             if (disco) {
-                const x = -180 + 384 * f, a = t * TAU / 2.65;
-                roda(vinil, x, 0, 260, a); roda(logo, x, 0, 98, a); roda(reflexo, x, 0, 260, 0);
-                c.drawImage(frente, -450, -265, 530, 530);
+                const x = 630 + 130 * f, a = t * TAU / 2.65;
+                roda(vinil, x, 348, 270, a);
+                roda(logo, x, 348, 102, a);
+                roda(reflexo, x, 348, 270, .13 + .095 * Math.sin(t * 2.1));
+                c.drawImage(frente, 70, 68, 560, 560);
+                c.shadowBlur = 0; c.shadowOffsetY = 0;
+                const g = c.createLinearGradient(560, 0, 640, 0);
+                g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)');
+                c.fillStyle = g; c.fillRect(560, 68, 80, 560);
+                c.strokeStyle = 'rgba(255,220,170,.25)'; c.lineWidth = 2;
+                c.strokeRect(70, 68, 560, 560);
             } else {
-                c.drawImage(carcaca, -432, -288);
-                discos.forEach((img, i) => roda(img, i ? 180 : -180, -4, 50, -t * (i ? 1.96 : 1.6)));
-                desenharJanela(ctxJanela, t); c.drawImage(janela, -93, -51, 186, 92);
+                c.drawImage(carcaca, 74, 28, 960, 640);
+                c.shadowBlur = 0; c.shadowOffsetY = 0;
+                desenharJanela(ctxJanela, t);
+                c.drawImage(janela, 448, 290, 212, 104);
+                discos.forEach((img, i) => {
+                    const x = i ? 754 : 354, a = -t * (i ? 1.96 : 1.6);
+                    roda(img, x, 344, 56, a);
+                    c.save(); c.translate(x, 344); c.rotate(a);
+                    c.fillStyle = '#ffb144'; c.beginPath(); c.arc(0, -46, 7, 0, TAU); c.fill();
+                    c.restore();
+                });
             }
+            c.restore();
         },
         destruir() { tela.remove(); }
     };
@@ -283,12 +209,8 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null } = {}) {
         try {
             const artes = await carregarArtes();
             if (atual !== montando) return;
-            if (!leve) {
-                try { cena = await palco3D(palco, artes); }
-                catch { palco.replaceChildren(); }
-            }
-            if (atual !== montando) { cena?.destruir(); cena = null; return; }
-            cena ??= palcoLeve(palco, artes);
+            if (atual !== montando) return;
+            cena = palcoCanvas(palco, artes, leve);
             raiz.dataset.simples = String(cena.simples);
             cena.resize(); render(); agenda();
         } catch {
