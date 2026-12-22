@@ -2,8 +2,8 @@ import { observarMidia, observarRadio } from './onda-portatil.js';
 import { priorizar } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
-import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-apocalipse-1';
-import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-1';
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-apocalipse-2';
+import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-2';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 

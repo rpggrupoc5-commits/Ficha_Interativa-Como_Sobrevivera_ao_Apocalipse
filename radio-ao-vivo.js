@@ -2,7 +2,7 @@ import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
-import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-1';
+import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-2';
 
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
 export const LIMITE_OUVINTES_RADIO = 200;
@@ -70,6 +70,17 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     let mudo = false;
     let reproduzindo = false;
     let reproduzindoAudivel = false;
+    // Vinheta da Rádio Apocalipse: toca ao começar a transmissão e repete a
+    // cada 30 minutos de música transmitida (tempo pausado não conta).
+    const VINHETA_INTERVALO_MS = 30 * 60 * 1000;
+    const vinheta = new Audio();
+    vinheta.preload = 'none';
+    let vinhetaPendente = false;
+    let vinhetaTocando = false;
+    let vinhetaCarregando = false;
+    let musicaTransmitidaMs = 0;
+    let ultimoMarcoMusica = 0;
+    const instanciaVinheta = Math.random().toString(36).slice(2);
 
     const sessao = acompanharAudio(audio, {
         titulo: () => estacao?.nome || 'Rádio ao vivo',
@@ -113,8 +124,12 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         const volume = Number(entradaVolume.value) / 100;
         const amplificando = Boolean(reproduzindo && reforco?.ganho && contexto.state === 'running');
         audio.muted = mudo || volume === 0 || amplificando;
-        audio.volume = Math.min(1, volume);
-        if (reforco?.ganho) reforco.ganho.gain.value = mudo || !reproduzindo ? 0 : volume;
+        // Durante a vinheta a estação abaixa para a voz do locutor aparecer.
+        const fatorVinheta = vinhetaTocando ? 0.18 : 1;
+        audio.volume = Math.min(1, volume) * fatorVinheta;
+        if (reforco?.ganho) reforco.ganho.gain.value = mudo || !reproduzindo ? 0 : volume * fatorVinheta;
+        vinheta.muted = mudo || volume === 0;
+        vinheta.volume = Math.min(1, volume);
         const audivel = reproduzindo && !mudo && volume > 0;
         if (reproduzindoAudivel !== audivel) {
             reproduzindoAudivel = audivel;
@@ -183,6 +198,68 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     });
     aplicarVolume();
 
+    function reivindicarVinheta() {
+        // Várias fichas/abas no mesmo aparelho: só uma toca a vinheta.
+        try {
+            const agora = Date.now();
+            const anterior = JSON.parse(localStorage.getItem('radio-vinheta-reivindicacao') || 'null');
+            if (anterior && anterior.id !== instanciaVinheta && agora - anterior.em < 9000) return false;
+            localStorage.setItem('radio-vinheta-reivindicacao',
+                JSON.stringify({ id: instanciaVinheta, em: agora }));
+        } catch {}
+        return true;
+    }
+
+    async function tocarVinheta() {
+        if (!estacao || vinhetaTocando || vinhetaCarregando || audio.paused) return;
+        if (!reivindicarVinheta()) { vinhetaPendente = false; musicaTransmitidaMs = 0; return; }
+        vinhetaCarregando = true;
+        const atual = revisao;
+        try {
+            if (!vinheta.src) {
+                const modulo = await import('./vinheta-radio.js?v=radio-apocalipse-2');
+                vinheta.src = modulo.VINHETA_RADIO_APOCALIPSE;
+            }
+            if (atual !== revisao || !estacao || audio.paused) return;
+            aplicarVolume();
+            await vinheta.play();
+            if (atual !== revisao) { vinheta.pause(); return; }
+            vinhetaTocando = true;
+            vinhetaPendente = false;
+            musicaTransmitidaMs = 0;
+            aplicarVolume();
+        } catch (erro) {
+            // Sem toque ainda o navegador bloqueia: fica pendente e toca na
+            // primeira interação, sem prometer som antes do toque.
+            if (erro?.name !== 'NotAllowedError') vinhetaPendente = false;
+        } finally {
+            vinhetaCarregando = false;
+        }
+    }
+
+    function pararVinheta() {
+        vinhetaTocando = false;
+        vinheta.pause();
+        try { vinheta.currentTime = 0; } catch {}
+    }
+    vinheta.addEventListener('ended', () => { vinhetaTocando = false; aplicarVolume(); });
+    vinheta.addEventListener('error', () => { vinhetaTocando = false; aplicarVolume(); });
+
+    // Conta só o tempo de música realmente transmitida; pausa não conta e
+    // a repetição de 30 minutos não duplica em troca de animação/ouvintes,
+    // porque atualizar() com a mesma estação nem chega aqui.
+    setInterval(() => {
+        const agora = Date.now();
+        if (estacao && reproduzindo && !audio.paused && ultimoMarcoMusica) {
+            musicaTransmitidaMs += agora - ultimoMarcoMusica;
+            if (musicaTransmitidaMs >= VINHETA_INTERVALO_MS && !vinhetaTocando) {
+                vinhetaPendente = true;
+                void tocarVinheta();
+            }
+        }
+        ultimoMarcoMusica = agora;
+    }, 1000);
+
     async function tocar() {
         if (!estacao || pendente) return;
         const atual = revisao;
@@ -217,6 +294,9 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         reforcoFalhou = false;
         estacao = proxima;
         bloqueado = pendente = contabilizada = false;
+        pararVinheta();
+        musicaTransmitidaMs = 0;
+        vinhetaPendente = Boolean(estacao);
         if (!estacao) {
             aoEstado('desligada');
             audio.removeAttribute('src');
@@ -245,6 +325,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         aplicarVolume();
         ajustarReforco();
         aoEstado('tocando');
+        if (vinhetaPendente) void tocarVinheta();
         mostrar('No ar');
         if (contabilizada) return;
         contabilizada = true;
@@ -253,6 +334,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     audio.addEventListener('pause', () => {
         if (!audio.paused) return;
         reproduzindo = false;
+        if (vinhetaTocando) pararVinheta();
         aplicarVolume();
         if (estacao) aoEstado('pausa');
         if (estacao && sessao.pausado()) mostrar('Pausada no aparelho.', 'Retomar áudio');
@@ -282,6 +364,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         },
         ouvindo: () => !audio.paused && !audio.ended && !audio.error,
         ouvirComInteracao() {
+            if (vinhetaPendente && !audio.paused) void tocarVinheta();
             if (!bloqueado) return;
             reforcoFalhou = false;
             void tocar();
