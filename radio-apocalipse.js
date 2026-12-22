@@ -11,7 +11,12 @@ function carregarArtes() {
     artesPromise ??= Promise.all(['capa.jpg', 'logo.png', 'fita.jpg'].map(async nome => {
         const img = new Image();
         img.src = arte(nome);
-        await img.decode();
+        // decode() falta em navegadores antigos; sem ele a animação sumia.
+        if (img.decode) { try { await img.decode(); } catch { /* segue pelo onload */ } }
+        if (!img.naturalWidth) await new Promise((ok, erro) => {
+            img.onload = ok; img.onerror = erro;
+            if (img.complete && img.naturalWidth) ok();
+        });
         return img;
     })).then(([capa, logo, fita]) => prepararArtes(capa, logo, fita));
     return artesPromise;
@@ -35,7 +40,6 @@ function prepararArtes(capa, logo, fita) {
     const discos = [396, 756].map(x => pintura(100, 100, c => {
         c.drawImage(fita, (x - 50) / 1152 * fita.naturalWidth, 381 / 864 * fita.naturalHeight,
             100 / 1152 * fita.naturalWidth, 100 / 864 * fita.naturalHeight, 0, 0, 100, 100);
-        c.fillStyle = '#ffc464'; c.fillRect(45, 2, 10, 13);
     }));
     const vinil = pintura(1200, 1200, c => {
         c.translate(600, 600); c.fillStyle = '#101015'; c.fillRect(-600, -600, 1200, 1200);
@@ -61,7 +65,10 @@ function prepararArtes(capa, logo, fita) {
     });
     const reflexo = pintura(900, 900, c => {
         c.translate(450, 450);
-        const g = c.createConicGradient(0, 0, 0);
+        // Sem createConicGradient (navegador antigo) usa gradiente linear:
+        // a animação nunca some por falta de um efeito de brilho.
+        const g = c.createConicGradient ? c.createConicGradient(0, 0, 0)
+            : c.createLinearGradient(-450, -450, 450, 450);
         for (let k = 0; k < 2; k++) for (const [t, v] of [[0, 0], [.058, .06], [.09, .27], [.102, .34], [.135, .1], [.18, 0], [.27, 0], [.33, .04], [.365, .19], [.38, .31], [.401, .12], [.47, 0], [.5, 0]])
             g.addColorStop(t + k / 2, 'rgba(208,219,239,' + v + ')');
         c.fillStyle = g; c.fillRect(-450, -450, 900, 900);
@@ -85,7 +92,7 @@ function prepararArtes(capa, logo, fita) {
             }
             c.restore();
         }
-        c.drawImage(faixa, -(t * 105 % 45), 136);
+        c.save(); c.globalAlpha = .55; c.drawImage(faixa, -(t * 105 % 45), 150, 540, 10); c.restore();
         c.fillStyle = '#eee7d681';
         for (let i = 0; i < 9; i++) c.fillRect(53 + i * 34, 66, 3, 48);
         c.fillStyle = '#d0e6ff16';
@@ -100,45 +107,59 @@ function prepararArtes(capa, logo, fita) {
 // enquadramento é provado por medida (disco 960/1108, fita 960/1108).
 function palcoCanvas(palco, artes, simples) {
     const { frente, logo, carcaca, discos, vinil, reflexo, janela, ctxJanela, desenharJanela } = artes;
-    const escala = simples ? 1 : 1.5;
-    const tela = pintura(1108 * escala, 697 * escala, () => {});
+    const tela = pintura(1108, 697, () => {});
     const c = tela.getContext('2d');
     if (simples) tela.dataset.leve = 'true';
     palco.append(tela);
-    c.scale(escala, escala);
+    // Resolução pelo tamanho real do palco: no celular desenha perto do
+    // tamanho da tela (leve e nítido), não um quadro gigante reduzido.
+    let escala = 1;
+    function ajustarResolucao() {
+        const largura = palco.clientWidth || 1108;
+        const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+        const alvo = Math.max(320, Math.min(1662, Math.round(largura * (simples ? 1 : dpr))));
+        if (Math.abs(alvo - tela.width) < 24) return;
+        tela.width = alvo; tela.height = Math.round(alvo * 697 / 1108);
+        escala = alvo / 1108;
+    }
+    ajustarResolucao();
     function roda(img, x, y, r, a) {
         c.save(); c.translate(x, y); c.rotate(a);
         c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip();
         c.drawImage(img, -r, -r, 2 * r, 2 * r); c.restore();
     }
     return {
-        simples, resize() {},
+        simples, resize() { ajustarResolucao(); },
         desenhar(disco, t, f) {
+            c.setTransform(escala, 0, 0, escala, 0, 0);
             c.clearRect(0, 0, 1108, 697);
             c.save();
-            c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = simples ? 12 : 26; c.shadowOffsetY = 14;
+            // Sombra elíptica desenhada: shadowBlur em imagem virava um
+            // retângulo cinza deslocado no celular.
+            c.fillStyle = 'rgba(0,0,0,.5)';
+            c.beginPath(); c.ellipse(554, 662, 470, 26, 0, 0, TAU); c.fill();
             if (disco) {
                 const x = 630 + 130 * f, a = t * TAU / 2.65;
                 roda(vinil, x, 348, 270, a);
                 roda(logo, x, 348, 102, a);
                 roda(reflexo, x, 348, 270, .13 + .095 * Math.sin(t * 2.1));
                 c.drawImage(frente, 70, 68, 560, 560);
-                c.shadowBlur = 0; c.shadowOffsetY = 0;
-                const g = c.createLinearGradient(560, 0, 640, 0);
-                g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)');
-                c.fillStyle = g; c.fillRect(560, 68, 80, 560);
+                const g = c.createLinearGradient(606, 0, 632, 0);
+                g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
+                c.fillStyle = g; c.fillRect(606, 68, 26, 560);
                 c.strokeStyle = 'rgba(255,220,170,.25)'; c.lineWidth = 2;
                 c.strokeRect(70, 68, 560, 560);
             } else {
                 c.drawImage(carcaca, 74, 28, 960, 640);
-                c.shadowBlur = 0; c.shadowOffsetY = 0;
                 desenharJanela(ctxJanela, t);
-                c.drawImage(janela, 448, 290, 212, 104);
+                c.save();
+                c.beginPath(); c.roundRect ? c.roundRect(448, 290, 212, 104, 10) : c.rect(448, 290, 212, 104);
+                c.clip(); c.drawImage(janela, 448, 290, 212, 104); c.restore();
                 discos.forEach((img, i) => {
                     const x = i ? 754 : 354, a = -t * (i ? 1.96 : 1.6);
                     roda(img, x, 344, 56, a);
                     c.save(); c.translate(x, 344); c.rotate(a);
-                    c.fillStyle = '#ffb144'; c.beginPath(); c.arc(0, -46, 7, 0, TAU); c.fill();
+                    c.fillStyle = '#ffb144'; c.beginPath(); c.arc(0, -46, 5, 0, TAU); c.fill();
                     c.restore();
                 });
             }
@@ -233,7 +254,7 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null } = {}) {
 
     return {
         atualizar(dados = {}) {
-            if (dados.nome != null && nome !== dados.nome) { nome = dados.nome; t = 0; entrada = 0; }
+            if (dados.nome != null && nome !== dados.nome) { nome = dados.nome; }
             if (dados.modo && modo !== dados.modo) {
                 modo = dados.modo; t = 0; entrada = estado === 'tocando' ? 0 : 1;
             }
