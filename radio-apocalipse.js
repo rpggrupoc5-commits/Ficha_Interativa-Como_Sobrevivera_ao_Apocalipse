@@ -7,126 +7,107 @@ const TAU = 2 * Math.PI;
 const arte = nome => new URL('./amostras/radio-3d-v1/' + nome, import.meta.url).href;
 
 let artesPromise = null;
-function carregarArtes() {
-    artesPromise ??= Promise.all(['capa.jpg', 'logo.png', 'fita.jpg'].map(async nome => {
+async function carregarImagem(nome) {
+    // Uma de cada vez e com nova tentativa: no Moto G10/Brave, carregar e
+    // decodificar três artes pesadas juntas deixava capa/carcaça vazias.
+    for (let tentativa = 0; tentativa < 2; tentativa++) {
         const img = new Image();
-        img.src = arte(nome);
-        // decode() falta em navegadores antigos; sem ele a animação sumia.
-        if (img.decode) { try { await img.decode(); } catch { /* segue pelo onload */ } }
-        if (!img.naturalWidth) await new Promise((ok, erro) => {
-            img.onload = ok; img.onerror = erro;
-            if (img.complete && img.naturalWidth) ok();
+        img.decoding = 'async';
+        const carregou = new Promise(ok => {
+            img.onload = () => ok(true);
+            img.onerror = () => ok(false);
         });
-        return img;
-    })).then(([capa, logo, fita]) => prepararArtes(capa, logo, fita));
+        img.src = arte(nome) + (tentativa ? '?v=radio-apocalipse-6-r2' : '');
+        if (await carregou && img.naturalWidth) {
+            if (img.decode) {
+                try {
+                    await Promise.race([img.decode(),
+                        new Promise(ok => setTimeout(ok, 1500))]);
+                } catch { /* onload já provou a imagem */ }
+            }
+            return img;
+        }
+    }
+    return null; // desenho de reserva cobre a falta, nunca caixa vazia
+}
+function carregarArtes() {
+    artesPromise ??= (async () => {
+        const capa = await carregarImagem('capa.jpg');
+        const logo = await carregarImagem('logo.png');
+        const fita = await carregarImagem('fita.jpg');
+        return { capa, logo, fita };
+    })();
     return artesPromise;
 }
 
-function pintura(w, h, fn) {
-    const el = document.createElement('canvas');
-    el.width = w; el.height = h;
-    fn(el.getContext('2d'), w, h);
-    return el;
-}
-
-function prepararArtes(capa, logo, fita) {
-    // Recortes por fração da arte: funcionam em qualquer resolução da imagem,
-    // sem depender de pixels fixos que podem deixar capa/carcaça vazias.
-    const recorte = (img, fx, fy, fw, fh, w, h) => pintura(w, h, c =>
-        c.drawImage(img, fx * img.naturalWidth, fy * img.naturalHeight,
-            fw * img.naturalWidth, fh * img.naturalHeight, 0, 0, w, h));
-    const frente = recorte(capa, 246 / 1344, 98 / 756, 562 / 1344, 562 / 756, 562, 562);
-    const carcaca = recorte(fita, 144 / 1152, 147 / 864, 864 / 1152, 576 / 864, 864, 576);
-    const discos = [396, 756].map(x => pintura(100, 100, c => {
-        c.drawImage(fita, (x - 50) / 1152 * fita.naturalWidth, 381 / 864 * fita.naturalHeight,
-            100 / 1152 * fita.naturalWidth, 100 / 864 * fita.naturalHeight, 0, 0, 100, 100);
-    }));
-    const vinil = pintura(1200, 1200, c => {
-        c.translate(600, 600); c.fillStyle = '#101015'; c.fillRect(-600, -600, 1200, 1200);
-        let seed = 325;
-        const aleatorio = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        for (let i = 231; i < 598; i += 1.6) {
-            const v = 12 + Math.floor(aleatorio() * 42);
-            c.strokeStyle = 'rgb(' + v + ',' + v + ',' + (v + 3) + ')'; c.lineWidth = 1;
-            c.beginPath(); c.arc(0, 0, i, 0, TAU); c.stroke();
-        }
-        for (const r of [235, 305, 386, 478, 550, 582, 593]) {
-            c.strokeStyle = '#020204'; c.lineWidth = 5;
-            c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
-            c.strokeStyle = '#9199a455'; c.lineWidth = 1;
-            c.beginPath(); c.arc(0, 0, r + 3, 0, TAU); c.stroke();
-        }
-        for (let n = 0; n < 1200; n++) {
-            const a = aleatorio() * TAU, r = 230 + aleatorio() * 360;
-            c.lineWidth = aleatorio() * 1.7;
-            c.strokeStyle = 'rgba(220,220,220,' + (aleatorio() * .2) + ')';
-            c.beginPath(); c.arc(0, 0, r, a, a + .8 * aleatorio()); c.stroke();
-        }
-    });
-    const reflexo = pintura(900, 900, c => {
-        c.translate(450, 450);
-        // Sem createConicGradient (navegador antigo) usa gradiente linear:
-        // a animação nunca some por falta de um efeito de brilho.
-        const g = c.createConicGradient ? c.createConicGradient(0, 0, 0)
-            : c.createLinearGradient(-450, -450, 450, 450);
-        for (let k = 0; k < 2; k++) for (const [t, v] of [[0, 0], [.058, .06], [.09, .27], [.102, .34], [.135, .1], [.18, 0], [.27, 0], [.33, .04], [.365, .19], [.38, .31], [.401, .12], [.47, 0], [.5, 0]])
-            g.addColorStop(t + k / 2, 'rgba(208,219,239,' + v + ')');
-        c.fillStyle = g; c.fillRect(-450, -450, 900, 900);
-        c.globalCompositeOperation = 'destination-out';
-        c.beginPath(); c.arc(0, 0, 170, 0, TAU); c.fill();
-    });
-    const faixa = pintura(540, 22, (c, w, h) => {
-        const g = c.createLinearGradient(0, 0, 0, h);
-        ['#b3815c', '#38221b', '#61402f', '#1c1412', '#b48b72'].forEach((s, i) => g.addColorStop(i / 4, s));
-        c.fillStyle = g; c.fillRect(0, 0, w, h);
-        for (let i = 0; i < w; i += 45) { c.fillStyle = '#ffdaa477'; c.fillRect(i, 0, 6, h); }
-    });
-    function desenharJanela(c, t) {
-        c.drawImage(fita, 481 / 1152 * fita.naturalWidth, 383 / 864 * fita.naturalHeight, 190 / 1152 * fita.naturalWidth, 94 / 864 * fita.naturalHeight, 0, 0, 380, 188);
-        const d = 16 * Math.sin(t * .28);
-        for (let j = 0; j < 2; j++) {
-            c.save(); c.translate(j ? 548 : -170, 94); c.rotate(-t * (j ? 1.96 : 1.6));
-            for (let r = 165; r < (j ? 263 - d : 351 + d); r += 2) {
-                c.beginPath(); c.arc(0, 0, r, 0, TAU);
-                c.strokeStyle = r % 6 === 1 ? '#513931' : '#33241e'; c.lineWidth = 2; c.stroke();
-            }
-            c.restore();
-        }
-        c.save(); c.globalAlpha = .55; c.drawImage(faixa, -(t * 105 % 45), 150, 540, 10); c.restore();
-        c.fillStyle = '#eee7d681';
-        for (let i = 0; i < 9; i++) c.fillRect(53 + i * 34, 66, 3, 48);
-        c.fillStyle = '#d0e6ff16';
-        c.beginPath(); c.moveTo(33, 0); c.lineTo(133, 0); c.lineTo(189, 188); c.lineTo(89, 188); c.fill();
-    }
-    const janela = pintura(380, 188, c => desenharJanela(c, 0));
-    return { frente, logo, carcaca, discos, vinil, reflexo, janela, ctxJanela: janela.getContext('2d'), desenharJanela };
-}
-
-// Palco 2.5D em Canvas com as artes reais do Campos. Sem WebGL: o objeto
-// ocupa a maior parte da largura do palco em qualquer tela, centrado, e o
-// enquadramento é provado por medida (disco 960/1108, fita 960/1108).
+// Palco 2.5D em Canvas com as artes reais do Campos, desenhadas DIRETO das
+// imagens a cada quadro. Sem WebGL e sem canvases grandes pré-desenhados:
+// no aparelho fraco eles voltavam vazios (só a logo aparecia). Atrás de cada
+// arte há uma reserva pintada, então capa/carcaça nunca ficam vazias.
+// Objeto ocupa 960/1108 = 86,6% da largura do palco, centrado.
 function palcoCanvas(palco, artes, simples) {
-    const { frente, logo, carcaca, discos, vinil, reflexo, janela, ctxJanela, desenharJanela } = artes;
-    const tela = pintura(1108, 697, () => {});
+    const { capa, logo, fita } = artes;
+    const tela = document.createElement('canvas');
+    tela.width = 1108; tela.height = 697;
     const c = tela.getContext('2d');
     if (simples) tela.dataset.leve = 'true';
     palco.append(tela);
-    // Resolução pelo tamanho real do palco: no celular desenha perto do
-    // tamanho da tela (leve e nítido), não um quadro gigante reduzido.
     let escala = 1;
     function ajustarResolucao() {
         const largura = palco.clientWidth || 1108;
-        const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
-        const alvo = Math.max(320, Math.min(1662, Math.round(largura * (simples ? 1 : dpr))));
+        // Teto baixo de propósito: aparelho fraco desenha perto do tamanho
+        // da tela, sem quadro gigante para a memória descartar.
+        const dpr = Math.min(simples ? 1 : 1.5, globalThis.devicePixelRatio || 1);
+        const alvo = Math.max(320, Math.min(1108, Math.round(largura * dpr)));
         if (Math.abs(alvo - tela.width) < 24) return;
         tela.width = alvo; tela.height = Math.round(alvo * 697 / 1108);
         escala = alvo / 1108;
     }
     ajustarResolucao();
+    // Recorte por fração da arte, direto da imagem (sem canvas intermediário).
+    function recorte(img, fx, fy, fw, fh, x, y, w, h) {
+        if (!img?.naturalWidth) return;
+        c.drawImage(img, fx * img.naturalWidth, fy * img.naturalHeight,
+            fw * img.naturalWidth, fh * img.naturalHeight, x, y, w, h);
+    }
     function roda(img, x, y, r, a) {
+        if (!img?.naturalWidth) return;
         c.save(); c.translate(x, y); c.rotate(a);
         c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip();
         c.drawImage(img, -r, -r, 2 * r, 2 * r); c.restore();
+    }
+    function vinil(x, y, r, a) {
+        c.save(); c.translate(x, y);
+        c.fillStyle = '#15151a';
+        c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+        c.strokeStyle = 'rgba(220,225,235,.35)'; c.lineWidth = 3;
+        c.beginPath(); c.arc(0, 0, r - 2, 0, TAU); c.stroke();
+        c.rotate(a);
+        for (let gr = r * .46; gr < r * .96; gr += r * .07) {
+            c.strokeStyle = 'rgba(200,205,215,.13)'; c.lineWidth = 2;
+            c.beginPath(); c.arc(0, 0, gr, 0, TAU); c.stroke();
+        }
+        c.fillStyle = 'rgba(208,219,239,.16)';
+        c.beginPath(); c.moveTo(0, 0);
+        c.arc(0, 0, r * .97, -.5, -.18); c.closePath(); c.fill();
+        c.beginPath(); c.arc(0, 0, r * .97, Math.PI - .5, Math.PI - .18);
+        c.closePath(); c.fill();
+        c.restore();
+    }
+    function carretel(x, y, r, a) {
+        c.save(); c.translate(x, y);
+        c.fillStyle = '#101010';
+        c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+        c.strokeStyle = 'rgba(238,231,214,.8)'; c.lineWidth = 4;
+        c.beginPath(); c.arc(0, 0, r - 3, 0, TAU); c.stroke();
+        c.rotate(a); c.strokeStyle = '#eee7d6'; c.lineWidth = 9;
+        for (let i = 0; i < 6; i++) {
+            c.rotate(TAU / 6);
+            c.beginPath(); c.moveTo(0, -r * .28); c.lineTo(0, -r * .82); c.stroke();
+        }
+        c.fillStyle = '#ffb144';
+        c.beginPath(); c.arc(0, -r * .82, 5, 0, TAU); c.fill();
+        c.restore();
     }
     return {
         simples, resize() { ajustarResolucao(); },
@@ -134,34 +115,53 @@ function palcoCanvas(palco, artes, simples) {
             c.setTransform(escala, 0, 0, escala, 0, 0);
             c.clearRect(0, 0, 1108, 697);
             c.save();
-            // Sombra elíptica desenhada: shadowBlur em imagem virava um
-            // retângulo cinza deslocado no celular.
             c.fillStyle = 'rgba(0,0,0,.5)';
             c.beginPath(); c.ellipse(554, 662, 470, 26, 0, 0, TAU); c.fill();
             if (disco) {
                 const x = 630 + 130 * f, a = t * TAU / 2.65;
-                roda(vinil, x, 348, 270, a);
+                vinil(x, 348, 270, a);
                 roda(logo, x, 348, 102, a);
-                roda(reflexo, x, 348, 270, .13 + .095 * Math.sin(t * 2.1));
-                c.drawImage(frente, 70, 68, 560, 560);
+                // Reserva da capa: fundo + logo grande. Se a arte vier vazia
+                // no aparelho fraco, a capa continua bonita, nunca quadrado vazio.
+                c.fillStyle = '#17130f'; c.fillRect(70, 68, 560, 560);
+                roda(logo, 350, 348, 235, 0);
+                recorte(capa, 246 / 1344, 98 / 756, 562 / 1344, 562 / 756, 70, 68, 560, 560);
                 const g = c.createLinearGradient(606, 0, 632, 0);
                 g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
                 c.fillStyle = g; c.fillRect(606, 68, 26, 560);
                 c.strokeStyle = 'rgba(255,220,170,.25)'; c.lineWidth = 2;
                 c.strokeRect(70, 68, 560, 560);
             } else {
-                c.drawImage(carcaca, 74, 28, 960, 640);
-                desenharJanela(ctxJanela, t);
-                c.save();
-                c.beginPath(); c.roundRect ? c.roundRect(448, 290, 212, 104, 10) : c.rect(448, 290, 212, 104);
-                c.clip(); c.drawImage(janela, 448, 290, 212, 104); c.restore();
-                discos.forEach((img, i) => {
-                    const x = i ? 754 : 354, a = -t * (i ? 1.96 : 1.6);
-                    roda(img, x, 344, 56, a);
-                    c.save(); c.translate(x, 344); c.rotate(a);
-                    c.fillStyle = '#ffb144'; c.beginPath(); c.arc(0, -46, 5, 0, TAU); c.fill();
-                    c.restore();
-                });
+                // Reserva da carcaça pintada, arte real por cima.
+                c.fillStyle = '#20201e';
+                c.beginPath();
+                c.roundRect ? c.roundRect(74, 28, 960, 640, 28) : c.rect(74, 28, 960, 640);
+                c.fill();
+                c.strokeStyle = 'rgba(255,220,170,.22)'; c.lineWidth = 3; c.stroke();
+                // Reserva identificável mesmo sem a arte: logo, título e parafusos.
+                c.fillStyle = '#2b241c'; c.fillRect(120, 70, 868, 500);
+                roda(logo, 554, 205, 105, 0);
+                c.fillStyle = '#e8d9ae'; c.textAlign = 'center';
+                c.font = 'bold 54px sans-serif';
+                c.fillText('RÁDIO APOCALIPSE', 554, 455);
+                c.fillStyle = '#0f0f0f';
+                for (const [px, py] of [[112, 66], [996, 66], [112, 630], [996, 630]]) {
+                    c.beginPath(); c.arc(px, py, 16, 0, TAU); c.fill();
+                }
+                recorte(fita, 144 / 1152, 147 / 864, 864 / 1152, 576 / 864, 74, 28, 960, 640);
+                // Janela e carretéis vetoriais por cima: giram mesmo se a arte falhar.
+                c.fillStyle = 'rgba(12,10,9,.92)';
+                c.beginPath();
+                c.roundRect ? c.roundRect(448, 290, 212, 104, 10) : c.rect(448, 290, 212, 104);
+                c.fill();
+                c.save(); c.beginPath(); c.rect(448, 290, 212, 104); c.clip();
+                c.fillStyle = '#4a3428'; c.fillRect(448, 330, 212, 24);
+                c.fillStyle = 'rgba(255,218,164,.55)';
+                for (let i = -1; i < 6; i++)
+                    c.fillRect(448 + ((i * 45 - t * 105) % 270 + 270) % 270, 330, 6, 24);
+                c.restore();
+                carretel(354, 344, 56, -t * 1.6);
+                carretel(754, 344, 56, -t * 1.96);
             }
             c.restore();
         },
