@@ -2,7 +2,7 @@ import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
-import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-6';
+import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-7';
 
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
 export const LIMITE_OUVINTES_RADIO = 200;
@@ -125,7 +125,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         const amplificando = Boolean(reproduzindo && reforco?.ganho && contexto.state === 'running');
         audio.muted = mudo || volume === 0 || amplificando;
         // Durante a vinheta a estação abaixa para a voz do locutor aparecer.
-        const fatorVinheta = vinhetaTocando ? 0.18 : 1;
+        const fatorVinheta = vinhetaTocando ? 0.12 : 1;
         audio.volume = Math.min(1, volume) * fatorVinheta;
         if (reforco?.ganho) reforco.ganho.gain.value = mudo || !reproduzindo ? 0 : volume * fatorVinheta;
         vinheta.muted = mudo || volume === 0;
@@ -217,7 +217,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         const atual = revisao;
         try {
             if (!vinheta.src) {
-                const modulo = await import('./vinheta-radio.js?v=radio-apocalipse-6');
+                const modulo = await import('./vinheta-radio.js?v=radio-apocalipse-7');
                 vinheta.src = modulo.VINHETA_RADIO_APOCALIPSE;
             }
             if (atual !== revisao || !estacao || audio.paused) return;

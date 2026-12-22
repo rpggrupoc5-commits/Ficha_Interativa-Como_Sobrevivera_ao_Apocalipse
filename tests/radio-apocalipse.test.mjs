@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -63,7 +64,7 @@ test('animação segue estado real e modo LEVE da conta', () => {
 
 test('versão nova nos arquivos alterados', () => {
     for (const arquivo of ['index.html', 'script.js', 'trilhas-radio.js', 'radio-ao-vivo.js'])
-        assert.match(ler(arquivo), /radio-apocalipse-6/, arquivo);
+        assert.match(ler(arquivo), /radio-apocalipse-7/, arquivo);
 });
 
 test('palco celular: objeto ocupa a maior parte da largura, sem WebGL', () => {
@@ -110,11 +111,22 @@ test('vinheta toca ao começar e repete a cada 30 minutos de música', () => {
 
 test('vinheta acompanha volume, pausa, desligar e bloqueio de autoplay', () => {
     assert.match(fonte, /vinheta\.volume = Math\.min\(1, volume\)/);
-    assert.match(fonte, /vinhetaTocando \? 0\.18 : 1/);
+    assert.match(fonte, /vinhetaTocando \? 0\.12 : 1/);
     assert.match(fonte, /if \(vinhetaTocando\) pararVinheta\(\);/);
     assert.match(fonte, /NotAllowedError/);
     assert.match(fonte, /radio-vinheta-reivindicacao/);
     const vinheta = ler('vinheta-radio.js');
     assert.match(vinheta, /data:audio\/mpeg;base64,/);
     assert.doesNotMatch(fonte, /salvar_auto/);
+});
+
+test('vinheta em volume alto medido, sem trocar a voz aprovada', () => {
+    const vinheta = ler('vinheta-radio.js');
+    assert.match(vinheta, /-32,9 LUFS \/ pico -12,3 dB/);
+    assert.match(vinheta, /-17,3 LUFS \/ pico verdadeiro -1,6 dB, sem clipping/);
+    const base64 = [...vinheta.matchAll(/'([A-Za-z0-9+/=]{40,})'/g)].map(m => m[1]).join('');
+    const bytes = Buffer.from(base64, 'base64');
+    assert.equal(bytes.length, 66586);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),
+        'b9279e82f13efee61d8c99a84528ecaafd546ca9cc0adc6ded6f78fb93f1ee57');
 });
