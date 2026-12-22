@@ -63,5 +63,26 @@ test('animação segue estado real e modo LEVE da conta', () => {
 
 test('versão nova nos arquivos alterados', () => {
     for (const arquivo of ['index.html', 'script.js', 'trilhas-radio.js', 'radio-ao-vivo.js'])
-        assert.match(ler(arquivo), /radio-apocalipse-1/, arquivo);
+        assert.match(ler(arquivo), /radio-apocalipse-2/, arquivo);
+});
+
+test('vinheta toca ao começar e repete a cada 30 minutos de música', () => {
+    assert.match(fonte, /VINHETA_INTERVALO_MS = 30 \* 60 \* 1000/);
+    assert.match(fonte, /vinhetaPendente = Boolean\(estacao\)/);
+    assert.match(fonte, /if \(vinhetaPendente\) void tocarVinheta\(\);/);
+    assert.match(fonte, /musicaTransmitidaMs \+= agora - ultimoMarcoMusica/);
+    assert.match(fonte, /reproduzindo && !audio\.paused/);
+    // Mesma estação republicada (animação/ouvintes) não reinicia nem duplica.
+    assert.match(fonte, /if \(estacao\?\.url === proxima\?\.url\) return;/);
+});
+
+test('vinheta acompanha volume, pausa, desligar e bloqueio de autoplay', () => {
+    assert.match(fonte, /vinheta\.volume = Math\.min\(1, volume\)/);
+    assert.match(fonte, /vinhetaTocando \? 0\.18 : 1/);
+    assert.match(fonte, /if \(vinhetaTocando\) pararVinheta\(\);/);
+    assert.match(fonte, /NotAllowedError/);
+    assert.match(fonte, /radio-vinheta-reivindicacao/);
+    const vinheta = ler('vinheta-radio.js');
+    assert.match(vinheta, /data:audio\/mpeg;base64,/);
+    assert.doesNotMatch(fonte, /salvar_auto/);
 });
