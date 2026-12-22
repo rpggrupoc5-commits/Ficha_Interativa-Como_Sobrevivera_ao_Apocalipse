@@ -2,6 +2,7 @@ import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
+import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-1';
 
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
 export const LIMITE_OUVINTES_RADIO = 200;
@@ -19,10 +20,14 @@ export function validarEstacaoRadio(estacao) {
         if (url.protocol !== 'https:' || url.username || url.password || !url.hostname.includes('.')
             || url.hostname.endsWith('.local') || /^\d+(?:\.\d+){3}$/.test(url.hostname)) return null;
         const limitar = (valor, tamanho) => typeof valor === 'string' ? valor.trim().slice(0, tamanho) : '';
-        return {
+        const resultado = {
             id: estacao.id, nome: limitar(estacao.nome, 110), url: url.href,
             pais: limitar(estacao.pais, 55), regiao: limitar(estacao.regiao, 55), codec: limitar(estacao.codec, 10)
         };
+        if (estacao.animacao === 'disco' || estacao.animacao === 'fita') resultado.animacao = estacao.animacao;
+        if (Number.isInteger(estacao.ouvintes) && estacao.ouvintes >= 0 && estacao.ouvintes <= LIMITE_OUVINTES_RADIO)
+            resultado.ouvintes = estacao.ouvintes;
+        return resultado;
     } catch {
         return null;
     }
@@ -54,7 +59,7 @@ function registrarEscuta(estacao) {
     }).catch(() => {});
 }
 
-export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avisarVolume, botaoMudo, aoReproduzir = () => {} }) {
+export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avisarVolume, botaoMudo, aoReproduzir = () => {}, aoEstado = () => {} }) {
     const audio = new Audio();
     audio.preload = 'none';
     let estacao = null;
@@ -71,6 +76,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         permitido: () => Boolean(estacao),
         aoBloquear() {
             bloqueado = true;
+            aoEstado('pausa');
             mostrar('O navegador interrompeu o som em segundo plano. Toque para retomar a emissora.', 'Retomar áudio');
         },
         fundo(oculto) {
@@ -182,6 +188,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         const atual = revisao;
         try {
             pendente = true;
+            aoEstado('carregando');
             mostrar('Conectando à emissora…');
             await audio.play();
             if (atual !== revisao) return;
@@ -190,6 +197,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
             if (atual !== revisao || erro.name === 'AbortError') return;
             reproduzindo = false;
             aplicarVolume();
+            aoEstado('pausa');
             bloqueado = erro.name === 'NotAllowedError';
             mostrar(bloqueado ? 'O navegador pediu um toque para liberar o som.' : 'Não foi possível ouvir esta estação.',
                 bloqueado ? 'Liberar áudio' : 'Tentar novamente');
@@ -210,6 +218,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         estacao = proxima;
         bloqueado = pendente = contabilizada = false;
         if (!estacao) {
+            aoEstado('desligada');
             audio.removeAttribute('src');
             audio.load();
             aplicarVolume();
@@ -235,6 +244,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         reproduzindo = true;
         aplicarVolume();
         ajustarReforco();
+        aoEstado('tocando');
         mostrar('No ar');
         if (contabilizada) return;
         contabilizada = true;
@@ -244,18 +254,21 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         if (!audio.paused) return;
         reproduzindo = false;
         aplicarVolume();
+        if (estacao) aoEstado('pausa');
         if (estacao && sessao.pausado()) mostrar('Pausada no aparelho.', 'Retomar áudio');
     });
     audio.addEventListener('waiting', () => {
         if (!estacao || audio.paused) return;
         reproduzindo = false;
         aplicarVolume();
+        aoEstado('carregando');
         mostrar('Carregando o sinal…');
     });
     function sinalInterrompido() {
         if (!estacao || bloqueado) return;
         reproduzindo = false;
         aplicarVolume();
+        aoEstado('pausa');
         mostrar('O sinal da emissora foi interrompido.', 'Tentar novamente');
     }
     audio.addEventListener('error', sinalInterrompido);
@@ -331,12 +344,17 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
     const operacaoStatus = campo('[data-vivo-operacao-status]');
     const selecionadaNome = campo('[data-vivo-escolhida]');
     const resumoNoAr = campo('[data-vivo-no-ar]');
-    const nomeNoAr = campo('[data-vivo-nome-no-ar]');
-    const quantidade = campo('[data-vivo-ouvintes]');
     const monitor = campo('[data-vivo-monitor]');
     const monitorNome = campo('[data-vivo-monitor-nome]');
     prepararPaises(procura.elements.pais);
     let localReproduzindo = false;
+    let estadoLocal = 'desligada';
+    let animacao = 'disco';
+    try {
+        const salva = localStorage.getItem('radio-apocalipse-animacao');
+        if (salva === 'disco' || salva === 'fita') animacao = salva;
+    } catch {}
+    const apresentacao = montarRadioApocalipse(resumoNoAr, { aoEscolher: escolherAnimacao });
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
         entradaVolume: volume, botaoMudo: campo('[data-vivo-monitor-mudo]'), avisarVolume: campo('[data-vivo-monitor-volume-ajuda]'),
@@ -344,6 +362,10 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             localReproduzindo = ativo;
             monitor.toggleAttribute('data-vivo-reproduzindo', ativo);
             acompanharSomDasCaixas(monitor, ativo ? audio : null);
+            atualizarControles();
+        },
+        aoEstado(estado) {
+            estadoLocal = estado;
             atualizarControles();
         }
     });
@@ -368,6 +390,29 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             if (estacao) sessionStorage.setItem(chaveEscutaLocal, JSON.stringify(estacao));
             else sessionStorage.removeItem(chaveEscutaLocal);
         } catch {}
+    }
+
+    function escolherAnimacao(nova) {
+        if (ocupado || (nova !== 'disco' && nova !== 'fita') || nova === animacao) return;
+        const anterior = animacao;
+        animacao = nova;
+        try { localStorage.setItem('radio-apocalipse-animacao', nova); } catch {}
+        atualizarControles();
+        const ativa = transmissao.values().next().value;
+        if (!ativa || !transmissao.size) return;
+        const ouvintes = jogadores.filter(jogador => transmissao.has(jogador.uid));
+        if (ouvintes.length !== transmissao.size) return;
+        void executar(async () => {
+            try {
+                await publicar(ativa, ouvintes, nova);
+                transmissao = new Map(ouvintes.map(jogador =>
+                    [jogador.uid, { ...ativa, animacao: nova, ouvintes: ouvintes.length }]));
+            } catch (erro) {
+                animacao = anterior;
+                try { localStorage.setItem('radio-apocalipse-animacao', anterior); } catch {}
+                throw erro;
+            }
+        }, 'Trocando a animação…', 'Animação enviada aos jogadores.');
     }
 
     function destinatarios() {
@@ -398,12 +443,12 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         parar.disabled = ocupado || (!estacaoLocal && !ativa);
 
         resumoNoAr.toggleAttribute('data-no-ar', Boolean(ativa) || localReproduzindo);
-        nomeNoAr.textContent = ativa ? 'No ar · ' + ativa.nome
-            : estacaoLocal ? 'Escuta do Mestre · ' + estacaoLocal.nome : 'Nenhuma estação no ar';
-        const destinos = [];
-        if (estacaoLocal) destinos.push('Mestre');
-        if (ativa) destinos.push(transmissao.size === 1 ? '1 jogador' : transmissao.size + ' jogadores');
-        quantidade.textContent = destinos.join(' e ');
+        apresentacao.atualizar({
+            modo: animacao,
+            estado: estacaoLocal ? estadoLocal : ativa ? 'carregando' : 'desligada',
+            nome: ativa?.nome || estacaoLocal?.nome || '',
+            ouvintes: transmissao.size
+        });
         selecionadaNome.textContent = estacao?.nome || 'Escolha uma estação na lista';
         for (const controle of painel.querySelectorAll('.radio-vivo-play')) atualizarPlay(controle);
     }
@@ -614,8 +659,8 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             ouvirLocalmente(proxima);
             try {
                 if (ouvintes.length || transmissao.size) {
-                    await publicar(ouvintes.length ? proxima : null, ouvintes);
-                    transmissao = new Map(ouvintes.map(jogador => [jogador.uid, proxima]));
+                    await publicar(ouvintes.length ? proxima : null, ouvintes, animacao);
+                    transmissao = new Map(ouvintes.map(jogador => [jogador.uid, { ...proxima, animacao, ouvintes: ouvintes.length }]));
                 }
                 guardarEscutaLocal(ouvintes.length ? null : proxima);
             } catch (erro) {
@@ -691,6 +736,8 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         },
         atualizar(registros) {
             transmissao = sinaisRadioAoVivo(registros);
+            const sinalAtivo = transmissao.values().next().value;
+            if (sinalAtivo?.animacao && !ocupado) animacao = sinalAtivo.animacao;
             if (!ocupado) {
                 const retomada = escutaSomenteMestre || transmissao.values().next().value || null;
                 if (retomada?.url !== estacaoLocal?.url) ouvirLocalmente(retomada);

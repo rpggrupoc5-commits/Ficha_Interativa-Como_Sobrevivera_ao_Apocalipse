@@ -1,7 +1,6 @@
 {
   "git": {
     "deploymentEnabled": {
-      "codex/amostra-radio-3d": false,
       "codex/dados-painel-mestre": false,
       "codex/dados-mesa-computador": false,
       "codex/dados-quadros-lentos": false,
