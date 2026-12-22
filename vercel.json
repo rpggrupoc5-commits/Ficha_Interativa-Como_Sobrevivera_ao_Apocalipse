@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/dados-painel-mestre": false,
       "codex/dados-mesa-computador": false,
       "codex/dados-quadros-lentos": false,
       "codex/dados-computador": false,

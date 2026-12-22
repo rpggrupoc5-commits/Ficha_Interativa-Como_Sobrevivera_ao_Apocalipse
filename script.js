@@ -44,6 +44,7 @@ import {
     where,
     documentId,
     limit,
+    startAfter,
     orderBy,
     deleteField,
     deleteDoc,
@@ -8099,7 +8100,12 @@ async function rolagemAtivarDados3D(alvo, animacao) {
         }
 
         mesa = jogarDadosNaMesa(THREE, alvo, modelos.objetos, animacao.impacto);
-        rolagemThreeAtivo = { limpar, atualizar: mesa.atualizar };
+        // Em movimento, o próximo quadro já lê a confirmação. ResizeObserver
+        // cuida do tamanho. Em repouso (inclusive movimento reduzido), repinte já.
+        rolagemThreeAtivo = { limpar, atualizar() {
+            if (historicoMestrePC && alvo.classList.contains('rolagem-em-movimento')) return;
+            mesa.atualizar();
+        } };
     } catch (erro) {
         if (rolagemAnimacaoAtual !== animacao) return;
         limpar();
@@ -8302,6 +8308,7 @@ function rolagemOcultarAnimacao() {
 
     rolagemLimparDados3D();
     rolagemAnimacaoAtual = null;
+    if (historicoMestrePC?.pendente) rolagemAtualizarLista();
     const palco = document.getElementById('rolagem-dados-animacao');
     palco?.classList.remove('rolagem-aguardando-confirmacao', 'rolagem-preparando-3d');
     palco?.removeAttribute('aria-hidden');
@@ -8313,6 +8320,21 @@ function rolagemFecharAnimacao() {
 }
 
 function rolagemAtualizarLista() {
+    if (historicoMestrePC) {
+        const estado = historicoMestrePC;
+        estado.versao++;
+        estado.pendente = Boolean(rolagemAnimacaoAtual);
+        if (estado.pendente) return;
+        const lista = [...rolagensPublicas.values()].sort((a, b) =>
+            (a.criadoEm?.toMillis() || 0) - (b.criadoEm?.toMillis() || 0));
+        const filtradas = rolagemFiltrarListaMestre(lista);
+        if (estado.cursor && filtradas.length < TAMANHO_HISTORICO) {
+            completarHistoricoMestre(estado, filtradas).catch(erro => console.error('Erro no histórico:', erro));
+        }
+        rolagemRenderizarNoHistorico(document.getElementById('rolagem-master-historico'), filtradas);
+        rolagemAtualizarContadorExclusao();
+        return;
+    }
     rolagensRecebidas = new Map([
         ...rolagensDoRadio,
         ...rolagensPublicas,
@@ -8499,7 +8521,61 @@ async function rolagemExcluirSelecionadas() {
     }
 }
 
+// O painel mostra 50 cartões. Mantenha só essa janela na escuta contínua.
+// No filtro por jogador, complete os 50 com páginas anteriores sob demanda.
+const TAMANHO_HISTORICO = 50;
+let historicoMestrePC = null;
+
+function ouvirRolagensMestrePC() {
+    const estado = historicoMestrePC = { cursor: null, pendente: false, versao: 0 };
+    const recentes = query(collection(db, 'rolagens'), orderBy('criadoEm', 'desc'), limit(TAMANHO_HISTORICO));
+    let inicial = true;
+    return onSnapshot(recentes, snapshot => {
+        if (estado !== historicoMestrePC) return;
+        const limiteAnterior = estado.cursor?.data().criadoEm;
+        const mudancas = snapshot.docChanges();
+        for (const { type, doc: registro } of mudancas) {
+            if (type === 'removed') {
+                rolagensPublicas.delete(registro.id);
+                continue;
+            }
+            const item = { id: registro.id, ...registro.data() };
+            rolagensPublicas.set(item.id, item);
+            if (inicial || type !== 'added' || item.fechada) continue;
+            // Uma exclusão pode trazer de volta o 51º registro, sem novo lançamento.
+            if (limiteAnterior && item.criadoEm && item.criadoEm < limiteAnterior) continue;
+            const testeMesa = item.visibilidade === 'privada' &&
+                item.remetenteUid === usuarioAtual.uid && item.expressao?.startsWith('Percepção: 1d20 ');
+            if (!testeMesa) rolagemMostrarAnimacao(item);
+        }
+        inicial = false;
+        estado.cursor = snapshot.size === TAMANHO_HISTORICO ? snapshot.docs.at(-1) : null;
+        rolagemAtualizarLista();
+    }, erro => console.error('Erro ao receber rolagens:', erro));
+}
+
+async function completarHistoricoMestre(estado, recentes) {
+    const versao = estado.versao;
+    let cursor = estado.cursor;
+    const lista = [...recentes];
+    while (cursor && lista.length < TAMANHO_HISTORICO) {
+        const pagina = await getDocs(query(collection(db, 'rolagens'), orderBy('criadoEm', 'desc'),
+            startAfter(cursor), limit(100)));
+        if (historicoMestrePC !== estado || versao !== estado.versao) return;
+        if (rolagemAnimacaoAtual) {
+            estado.pendente = true;
+            return;
+        }
+        const antigas = pagina.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
+        lista.unshift(...rolagemFiltrarListaMestre(antigas));
+        cursor = pagina.size === 100 ? pagina.docs.at(-1) : null;
+    }
+    rolagemRenderizarNoHistorico(document.getElementById('rolagem-master-historico'), lista);
+    rolagemAtualizarContadorExclusao();
+}
+
 function rolagemPararListener() {
+    historicoMestrePC = null;
     rolagemUnsubscribers.forEach(unsubscribe => unsubscribe());
     rolagemUnsubscribers = [];
 
@@ -8520,6 +8596,11 @@ function rolagemIniciarListener() {
 
     const ehMestre = (usuarioAtual.email || '').trim().toLowerCase()
         === emailMestre.toLowerCase();
+
+    if (ehMestre && !fichaSolicitada() && window.matchMedia('(pointer: fine)').matches) {
+        rolagemUnsubscribers.push(ouvirRolagensMestrePC());
+        return;
+    }
 
     if (ehMestre) {
         let primeiraLeitura = true;
