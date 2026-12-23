@@ -49,7 +49,7 @@ test('som tenta na hora e fica pendente para o primeiro toque', () => {
   assert.ok(index.indexOf('audio-verificacao-acesso') < index.indexOf('carregamento-relogio.js'));
 });
 test('versão nova e arte sem branco embutida', () => {
-  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-4/);
+  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-5/);
   assert.match(index, /script\.js\?v=leve-cliques-2/);
   assert.match(fonte, /data:image\/webp;base64,/);
 });
@@ -86,4 +86,28 @@ test('autoplay máximo legítimo: preload, autoplay, PWA instalável', () => {
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.prefer_related_applications, false);
   assert.ok(manifest.icons.some(i => i.sizes === '512x512'));
+});
+
+test('texto de carregamento não sobrepõe o relógio nem o nome', () => {
+  const casos = [
+    // largura, altura, topo do rodapé (texto+aviso+barra)
+    [360, 800, 638],   // celular
+    [390, 844, 682],   // celular maior
+    [1280, 720, 558],  // computador
+    [1366, 768, 606],  // notebook
+    [800, 400, 238],   // tela baixa/deitada
+    [320, 568, 406]    // celular pequeno
+  ];
+  for (const [largura, altura, topoRodape] of casos) {
+    const g = relogio.geometriaAbertura(largura, altura, topoRodape);
+    assert.ok(g.y >= 14, `topo cortado em ${largura}x${altura}`);
+    assert.ok(g.x >= 0 && g.x + g.lado <= largura, `lado cortado em ${largura}x${altura}`);
+    assert.ok(g.y + g.lado + g.respiro <= topoRodape + 0.001,
+      `relógio encosta no texto em ${largura}x${altura}`);
+    assert.ok(g.lado > 180, `relógio pequeno demais em ${largura}x${altura}`);
+  }
+  assert.match(fonte, /topoRodapeCanvas/);
+  assert.match(fonte, /geometriaAbertura\(w, h, topoRodapeCanvas\(w, h\)\)/);
+  assert.doesNotMatch(fonte, /h \* 0\.72/);
+  assert.doesNotMatch(fonte, /h \* 0\.44 - lado \/ 2/);
 });
