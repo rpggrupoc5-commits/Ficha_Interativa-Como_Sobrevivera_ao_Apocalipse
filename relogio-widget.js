@@ -1,4 +1,4 @@
-/* Widget relógio vivo da Central do Mestre (relogio-widget-4).
+/* Widget relógio vivo da Central do Mestre (relogio-widget-5).
    Pedido de Campos: como um widget no canto superior da Central, com
    opção de escolher entre ANALÓGICO (ponteiros reais) e DIGITAL (modelo
    DOOMSDAY TIMER, visor vermelho HH:MM e :SSs), marcando a hora REAL
@@ -2827,9 +2827,10 @@
     modal.innerHTML =
       '<div class="relogio-painel">' +
       '<button type="button" class="relogio-fechar" data-fechar aria-label="Fechar relógio">✕</button>' +
-      '<h2>⏰ Relógio</h2>' +
+      '<div class="relogio-esquerda">' +
       '<canvas class="relogio-grande" width="524" height="524" aria-hidden="true"></canvas>' +
-      '<div class="relogio-hora-grande">--:--:--</div>' +
+      '<div class="relogio-hora-grande">--:--:--</div></div>' +
+      '<div class="relogio-direita"><h2>⏰ Relógio</h2>' +
       '<div class="relogio-abas" role="tablist">' +
       '<button type="button" data-aba="relogio" aria-pressed="true">Relógio</button>' +
       '<button type="button" data-aba="cronometro" aria-pressed="false">Cronômetro</button>' +
@@ -2862,7 +2863,7 @@
       '<p class="relogio-status" data-alarme-status role="status"></p>' +
       '<p class="relogio-nota">Arraste o volume e ouça a sirene aumentando e diminuindo. ' +
       'O alarme toca com o app aberto; com o app fechado o navegador pode não deixar tocar.</p></section>' +
-      '</div>';
+      '</div></div>';
     document.body.appendChild(modal);
     var canvasGrande = modal.querySelector('.relogio-grande');
     var horaGrande = modal.querySelector('.relogio-hora-grande');
@@ -2987,7 +2988,7 @@
       if (!carregandoSirenes) {
         carregandoSirenes = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          s.src = 'relogio-sirenes.js?v=relogio-widget-4';
+          s.src = 'relogio-sirenes.js?v=relogio-widget-5';
           s.onload = function () { resolve(window.RELOGIO_SIRENES); };
           s.onerror = reject;
           document.head.appendChild(s);

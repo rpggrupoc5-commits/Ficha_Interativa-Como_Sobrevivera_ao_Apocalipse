@@ -2060,13 +2060,21 @@
         #dashboard-mestre .gm-dashboard-header p { margin-top: 8px; color: #bfdbf0 !important; font-size: clamp(.85rem, 2vw, 1.1rem); }
         #dashboard-mestre .gm-dashboard-header > div:last-child { width: auto; flex: none; }
         #dashboard-mestre .gm-dashboard-header button { min-height: 44px; }
-        /* Ver Relógio (relogio-widget-4): relógio livre com nome inteiro no topo,
-           sem quadrado e sem texto; toque abre grande com cronômetro/alarme. */
+        /* Ver Relógio (relogio-widget-5): relógio livre com nome inteiro no topo,
+           maior no computador usando o espaço livre; toque abre grande. */
         #dashboard-mestre .gm-dashboard-header { flex-wrap: wrap; }
         #dashboard-mestre .gm-dashboard-header > div:first-child { flex: 1 1 auto; min-width: 0; }
         #dashboard-mestre #relogio-widget { flex: none; margin-left: auto; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: transparent !important; box-shadow: none !important; cursor: pointer; min-height: 0 !important; line-height: 0; -webkit-tap-highlight-color: transparent; }
-        #dashboard-mestre #relogio-widget canvas { width: 92px; height: 92px; display: block; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
+        #dashboard-mestre #relogio-widget canvas { width: 112px; height: 112px; display: block; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
         #dashboard-mestre #relogio-widget:active canvas { transform: scale(.96); }
+        @media (min-width: 1024px) {
+            #dashboard-mestre .gm-dashboard-header { padding-block: 14px; }
+            #dashboard-mestre #relogio-widget canvas { width: 140px; height: 140px; }
+        }
+        @media (min-width: 1600px) {
+            #dashboard-mestre .gm-dashboard-header { padding-block: 10px; }
+            #dashboard-mestre #relogio-widget canvas { width: 156px; height: 156px; }
+        }
         @media (max-width: 767px) {
             #dashboard-mestre #relogio-widget canvas { width: 78px; height: 78px; }
             #dashboard-mestre .gm-dashboard-header > div:last-child { flex-basis: 100%; }
@@ -2096,6 +2104,16 @@
         #relogio-modal input[type="range"] { width: 100%; min-height: 36px; accent-color: #e8b400; }
         #relogio-modal .relogio-nota { margin: 10px 0 0; font-size: .88rem; line-height: 1.45; color: #d8c9a8; }
         #relogio-modal .relogio-status { min-height: 1.3em; margin: 8px 0 0; font-weight: 700; color: #ffd65c; }
+        /* Computador: modal horizontal, relógio esquerda e controles direita. */
+        @media (min-width: 900px) {
+            #relogio-modal .relogio-painel { width: min(920px, 96vw); display: grid; grid-template-columns: minmax(340px, 460px) minmax(300px, 1fr); gap: 10px 28px; align-items: center; padding: 24px 28px; text-align: center; }
+            #relogio-modal .relogio-esquerda { min-width: 0; }
+            #relogio-modal .relogio-direita { min-width: 0; align-self: center; }
+            #relogio-modal .relogio-grande { width: min(440px, 42vw); margin: 0 auto 4px; }
+            #relogio-modal h2 { margin: 0 44px 10px 0; text-align: left; font-size: 1.6rem; }
+            #relogio-modal .relogio-abas { margin-top: 0; }
+            #relogio-modal .relogio-voltas { max-height: 180px; }
+        }
 
         #dashboard-mestre .gm-overview-link:hover { border-color: #7ab7f3; }
         #dashboard-mestre .gm-tab-panel {
@@ -2632,7 +2650,7 @@
     </div>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" loop hidden></audio>
     <script src="carregamento-relogio.js?v=carregamento-relogio-2"></script>
-    <script src="relogio-widget.js?v=relogio-widget-4" defer></script>
+    <script src="relogio-widget.js?v=relogio-widget-5" defer></script>
     <div id="tela-transicao">
         <div class="transicao-console">
             <strong>Como Sobreviver ao Apocalipse</strong>
