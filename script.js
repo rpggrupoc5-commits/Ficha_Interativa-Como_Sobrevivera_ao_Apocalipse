@@ -11125,24 +11125,26 @@ const somCliqueCentral = new Audio('./clique-metal.wav');
 somCliqueCentral.preload = 'auto';
 sonsCliqueInterface.add(somCliqueCentral);
 
-// COMPLETO: botões das telas de rádio sempre com o clique padrão do sistema,
-// respeitando volume/mudo. Captura no documento cobre controles criados depois
-// e os que param a propagação; a marca evita clique duplicado no Painel.
+// COMPLETO: botões das telas de rádio e do modal do relógio sempre com o
+// clique padrão do sistema, respeitando volume/mudo. Captura no documento
+// cobre controles criados depois, fora do Painel (o modal do relógio fica no
+// corpo da página) e os que param a propagação; a marca evita duplicar.
 document.addEventListener('click', evento => {
     if (!evento.isTrusted || modoLeve()) return;
     const controle = evento.target.closest?.(
         '#gm-radio-mestre :is(button, [role="slider"], [role="switch"]), ' +
         '#gm-painel-radio-ao-vivo :is(button, [role="button"]), ' +
-        '#trilha-console-mestre button, #trilha-jogador button');
+        '#trilha-console-mestre button, #trilha-jogador button, ' +
+        '#relogio-modal :is(button, input[type="checkbox"], input[type="time"])');
     if (!controle || controle.matches(':disabled, [aria-disabled="true"]')) return;
-    evento.cliqueRadioTocou = true;
+    evento.cliquePadraoTocou = true;
     cliqueCentralEmCurso = true;
     setTimeout(() => { cliqueCentralEmCurso = false; }, 0);
-    tocarSom(controle.closest('#dashboard-mestre') ? somCliqueCentral : audioBotaoFicha);
+    tocarSom(controle.closest('#dashboard-mestre, #relogio-modal') ? somCliqueCentral : audioBotaoFicha);
 }, { capture: true });
 
 document.getElementById('dashboard-mestre')?.addEventListener('click', evento => {
-    if (modoLeve() || evento.cliqueRadioTocou) return;
+    if (modoLeve() || evento.cliquePadraoTocou) return;
     // O clique que escolhe LEVE já entra no padrão novo: sem som.
     if (evento.target.closest?.('.modo-opcoes [data-modo="leve"]')) return;
     if (!evento.isTrusted || evento.target.closest?.('.gm-dock-lever')) return;
