@@ -57,3 +57,10 @@ test('COMPLETO: todos os botões do modal do relógio com clique padrão; LEVE s
   assert.match(script, /sonsCliqueInterface\.add\(somCliqueCentral\)/);
   assert.match(script, /\['cliques', 'Cliques do painel', \[somCliqueCentral\]\]/);
 });
+
+test('botão DADOS com ícone d20 preenchido e legível, sem o rabisco antigo', () => {
+  assert.match(index, /class="rc-dados"[^>]*><svg class="rc-dados-icone"/);
+  assert.match(index, /rc-dados-icone[^>]*>.*fill="#8f1d2c".*>20<\/text><\/svg>DADOS/);
+  assert.doesNotMatch(index, /M12 2 22 8 20 19 12 22 4 19 2 8Z/);
+  assert.ok(index.includes('radio-campanha.css?v=icone-dados-1'));
+});

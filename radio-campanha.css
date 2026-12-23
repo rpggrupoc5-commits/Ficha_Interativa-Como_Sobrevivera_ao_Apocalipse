@@ -163,6 +163,7 @@
 .rc-chave:active .rc-plunger { transform:translateZ(-3px) translateY(3px); }
 #gm-radio-mestre .gm-radio-controles { grid-template-columns:minmax(0,1fr) auto auto auto; }
 #gm-radio-mestre .rc-dados { display:flex; align-items:center; justify-content:center; gap:6px; min-height:48px; }
+#gm-radio-mestre .rc-dados-icone { flex:0 0 auto; filter:drop-shadow(0 1px 1px rgb(0 0 0 / .55)); }
 #gm-radio-mestre .gm-radio-lista { max-height:220px; overflow:auto; }
 /* Sem trava por em-tela/simples: a linha fica sempre ativa em todo aparelho. */
 @media (prefers-reduced-motion:reduce) {
