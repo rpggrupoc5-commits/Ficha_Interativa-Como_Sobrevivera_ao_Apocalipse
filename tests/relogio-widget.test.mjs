@@ -42,15 +42,58 @@ test('widget no topo da Central sem quebrar Alertar/Sair', () => {
   assert.match(cabecalho, /<button id="relogio-widget"/);
   assert.ok(cabecalho.indexOf('relogio-widget') < cabecalho.indexOf('alertar-jogadores'));
   assert.match(cabecalho, /id="btn-sair-mestre"/);
-  assert.match(cabecalho, /relogio-widget-dica/);
-  assert.match(index, /relogio-widget\.js\?v=relogio-widget-1/);
-  assert.match(index, /#relogio-widget canvas \{ width: 104px/);
-  assert.match(index, /@media \(max-width: 767px\)[\s\S]*#relogio-widget canvas \{ width: 86px/);
+  assert.doesNotMatch(cabecalho, /relogio-widget-dica|analógico · toque/);
+  assert.match(cabecalho, /aria-label="Ver relógio, cronômetro e alarme"/);
+  assert.match(index, /relogio-widget\.js\?v=relogio-widget-2/);
+  assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 72px/);
+  assert.match(index, /background: transparent !important/);
+  assert.match(index, /@media \(max-width: 767px\)[\s\S]*#relogio-widget canvas \{ width: 58px/);
 });
 
 test('leve em aparelho fraco e artes embutidas sem branco', () => {
   assert.match(fonte, /classList\.contains\('simples'\)/);
-  assert.match(fonte, /setTimeout\(quadro, 200\)/);
+  assert.ok(fonte.includes('setTimeout(quadro, document.hidden ? 1000 : 200)'));
   assert.equal((fonte.match(/data:image\/webp;base64,/g) || []).length, 2);
   assert.match(fonte, /new Date\(\)/);
+});
+
+test('cronômetro formata tempo e voltas', () => {
+  assert.equal(widget.formatarCronometro(0), '00:00.00');
+  assert.equal(widget.formatarCronometro(75456), '01:15.45');
+  assert.equal(widget.formatarCronometro(3661007), '01:01:01.00');
+  assert.match(fonte, /data-crono="alternar"/);
+  assert.match(fonte, /data-crono="volta"/);
+  assert.match(fonte, /data-crono="zerar"/);
+});
+
+test('alarme salva hora, sirene, volume e dispara uma vez por minuto', () => {
+  const memoria = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => memoria.get(k) ?? null,
+    setItem: (k, v) => memoria.set(k, v),
+  };
+  widget.salvarAlarme({ hora: '18:30', ativo: true, repetir: true, sirene: 3, volume: 65 });
+  assert.deepEqual(widget.alarmeSalvo(), { hora: '18:30', ativo: true, repetir: true, sirene: 3, volume: 65 });
+  const quando = new Date(2026, 11, 23, 18, 30, 5);
+  const disparo = widget.deveTocarAlarme(widget.alarmeSalvo(), quando, '');
+  assert.equal(disparo, '2026-12-23 18:30');
+  assert.equal(widget.deveTocarAlarme(widget.alarmeSalvo(), quando, disparo), false);
+  assert.equal(widget.deveTocarAlarme({ ...widget.alarmeSalvo(), ativo: false }, quando, ''), false);
+  assert.deepEqual(widget.normalizarAlarme({ hora: 'x', sirene: 9, volume: 999 }),
+    { hora: '07:00', ativo: false, repetir: true, sirene: 1, volume: 100 });
+  delete globalThis.localStorage;
+});
+
+test('modal abre grande, fecha, abas e 4 sirenes com volume audível', () => {
+  const sirenes = readFileSync(new URL('../relogio-sirenes.js', import.meta.url), 'utf8');
+  assert.match(fonte, /relogio-modal/);
+  assert.match(fonte, /data-aba="cronometro"/);
+  assert.match(fonte, /data-aba="alarme"/);
+  assert.match(fonte, /data-alarme-volume/);
+  assert.match(fonte, /aumentando e diminuindo/);
+  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-2'));
+  assert.equal(sirenes.split('data:audio/mpeg;base64,').length - 1, 4);
+  for (const n of [1, 2, 3, 4]) assert.match(fonte, new RegExp('data-sirene="' + n + '"'));
+  assert.ok(index.includes('#relogio-modal { position: fixed'));
+  assert.ok(index.includes('.relogio-fechar'));
 });

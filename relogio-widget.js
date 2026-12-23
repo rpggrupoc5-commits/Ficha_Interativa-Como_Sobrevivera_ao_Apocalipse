@@ -1,4 +1,4 @@
-/* Widget relógio vivo da Central do Mestre (relogio-widget-1).
+/* Widget relógio vivo da Central do Mestre (relogio-widget-2).
    Pedido de Campos: como um widget no canto superior da Central, com
    opção de escolher entre ANALÓGICO (ponteiros reais) e DIGITAL (modelo
    DOOMSDAY TIMER, visor vermelho HH:MM e :SSs), marcando a hora REAL
@@ -29,7 +29,40 @@
   function salvarModo(modo) {
     try { localStorage.setItem(CHAVE_MODO, modo); } catch (e) {}
   }
-  var api = { angulosData: angulosData, textoHora: textoHora, textoDigital: textoDigital,
+
+  function formatarCronometro(ms) {
+    ms = Math.max(0, Math.floor(ms || 0));
+    var cs = Math.floor(ms / 10) % 100, seg = Math.floor(ms / 1000) % 60;
+    var min = Math.floor(ms / 60000), hor = Math.floor(min / 60); min = min % 60;
+    return (hor ? dois(hor) + ':' : '') + dois(min) + ':' + dois(seg) + '.' + dois(cs);
+  }
+  var CHAVE_ALARME = 'relogio-alarme-v1';
+  function normalizarAlarme(c) {
+    c = c || {};
+    var hora = /^\d{2}:\d{2}$/.test(c.hora || '') ? c.hora : '07:00';
+    var sirene = [1,2,3,4].indexOf(+c.sirene) >= 0 ? +c.sirene : 1;
+    var volume = Math.min(100, Math.max(0, isFinite(+c.volume) ? +c.volume : 80));
+    return { hora: hora, ativo: !!c.ativo, repetir: c.repetir !== false,
+             sirene: sirene, volume: volume };
+  }
+  function alarmeSalvo() {
+    try { return normalizarAlarme(JSON.parse(localStorage.getItem(CHAVE_ALARME) || '{}')); }
+    catch (e) { return normalizarAlarme({}); }
+  }
+  function salvarAlarme(c) {
+    try { localStorage.setItem(CHAVE_ALARME, JSON.stringify(normalizarAlarme(c))); } catch (e) {}
+  }
+  function deveTocarAlarme(c, data, ultimoDisparo) {
+    c = normalizarAlarme(c);
+    if (!c.ativo) return false;
+    var hm = dois(data.getHours()) + ':' + dois(data.getMinutes());
+    var chave = data.getFullYear() + '-' + dois(data.getMonth()+1) + '-' + dois(data.getDate()) + ' ' + hm;
+    return hm === c.hora && ultimoDisparo !== chave ? chave : false;
+  }
+  var api = { formatarCronometro: formatarCronometro,
+              normalizarAlarme: normalizarAlarme, alarmeSalvo: alarmeSalvo,
+              salvarAlarme: salvarAlarme, deveTocarAlarme: deveTocarAlarme,
+              CHAVE_ALARME: CHAVE_ALARME, angulosData: angulosData, textoHora: textoHora, textoDigital: textoDigital,
               modoSalvo: modoSalvo, salvarModo: salvarModo, CHAVE_MODO: CHAVE_MODO };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
@@ -630,37 +663,20 @@
   function iniciar() {
     var caixa = document.getElementById('relogio-widget');
     if (!caixa) return;
-    var canvas = caixa.querySelector('canvas');
-    var digital = caixa.querySelector('.relogio-widget-hora');
-    var dica = caixa.querySelector('.relogio-widget-dica');
-    var ctx = canvas.getContext('2d');
+    var canvasPequeno = caixa.querySelector('canvas');
     var modo = modoSalvo();
     var artes = {};
     ['analogico', 'digital'].forEach(function (nome) {
       var img = new Image();
-      img.onload = function () { desenhar(new Date()); };
+      img.onload = function () { desenharTodos(new Date()); };
       img.src = nome === 'digital' ? ARTE_DIGITAL : ARTE_ANALOGICO;
       artes[nome] = img;
     });
-    var ultimoSegundo = -1;
 
-    function aplicarModo() {
-      caixa.setAttribute('data-modo', modo);
-      caixa.setAttribute('aria-pressed', modo === 'digital' ? 'true' : 'false');
-      if (dica) dica.textContent = modo === 'digital' ? 'digital · toque p/ analógico' : 'analógico · toque p/ digital';
-      ultimoSegundo = -1;
-      desenhar(new Date());
-    }
-    caixa.addEventListener('click', function () {
-      modo = modo === 'digital' ? 'analogico' : 'digital';
-      salvarModo(modo);
-      aplicarModo();
-    });
-
-    function ponteiro(cx, cy, raio, anguloGraus, comp, cauda, larg, cor) {
+    /* ---------- desenho (pequeno livre e grande no modal) ---------- */
+    function ponteiro(ctx, cx, cy, raio, anguloGraus, comp, cauda, larg, cor) {
       var a = (anguloGraus - 90) * Math.PI / 180;
-      var px = Math.cos(a), py = Math.sin(a);
-      var nx = -py, ny = px;
+      var px = Math.cos(a), py = Math.sin(a), nx = -py, ny = px;
       ctx.beginPath();
       ctx.moveTo(cx - px * cauda + nx * larg * 0.5, cy - py * cauda + ny * larg * 0.5);
       ctx.lineTo(cx + px * comp * 0.82 + nx * larg * 0.32, cy + py * comp * 0.82 + ny * larg * 0.32);
@@ -670,65 +686,271 @@
       ctx.closePath();
       ctx.fillStyle = cor;
       ctx.shadowColor = 'rgba(0,0,0,.45)';
-      ctx.shadowBlur = raio * 0.03;
-      ctx.shadowOffsetY = raio * 0.015;
-      ctx.fill();
-      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.shadowBlur = raio * 0.03; ctx.shadowOffsetY = raio * 0.015;
+      ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     }
-    function desenharDigital(agora, lado) {
-      var t = textoDigital(agora);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ff3b1f';
-      ctx.shadowColor = 'rgba(255,60,20,.9)';
-      ctx.shadowBlur = lado * 0.035;
-      ctx.font = '700 ' + Math.round(lado * 0.155) + 'px "Courier New", monospace';
-      ctx.fillText(t.hm, lado * 0.5, lado * 0.498);
-      ctx.font = '700 ' + Math.round(lado * 0.082) + 'px "Courier New", monospace';
-      ctx.fillText(t.seg, lado * 0.517, lado * 0.675);
-      ctx.shadowBlur = 0;
-    }
-    function desenhar(agora) {
+    function desenharEm(canvas, agora) {
+      if (!canvas) return;
       var leve = document.documentElement.classList.contains('simples');
       var dpr = Math.min(window.devicePixelRatio || 1, leve ? 1 : 2);
-      var ladoCss = canvas.clientWidth || 92;
-      var lado = Math.round(ladoCss * dpr);
+      var ladoCss = canvas.clientWidth || 72;
+      var lado = Math.max(48, Math.round(ladoCss * dpr));
       if (canvas.width !== lado) { canvas.width = lado; canvas.height = lado; }
+      var ctx = canvas.getContext('2d');
       var cx = lado / 2, cy = lado / 2, raio = lado / 2;
       ctx.clearRect(0, 0, lado, lado);
       var arte = artes[modo];
       if (arte && arte.complete && arte.naturalWidth) ctx.drawImage(arte, 0, 0, lado, lado);
       else { ctx.beginPath(); ctx.arc(cx, cy, raio * 0.98, 0, 7); ctx.fillStyle = '#e8b400'; ctx.fill(); }
       if (modo === 'digital') {
-        desenharDigital(agora, lado);
+        var t = textoDigital(agora);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ff3b1f';
+        ctx.shadowColor = 'rgba(255,60,20,.9)'; ctx.shadowBlur = lado * 0.035;
+        ctx.font = '700 ' + Math.round(lado * 0.155) + 'px "Courier New", monospace';
+        ctx.fillText(t.hm, lado * 0.5, lado * 0.498);
+        ctx.font = '700 ' + Math.round(lado * 0.082) + 'px "Courier New", monospace';
+        ctx.fillText(t.seg, lado * 0.517, lado * 0.675);
+        ctx.shadowBlur = 0;
       } else {
         var ang = angulosData(agora);
-        ponteiro(cx, cy, raio, ang.hora, raio * 0.52, raio * 0.10, raio * 0.085, '#15151a');
-        ponteiro(cx, cy, raio, ang.minuto, raio * 0.76, raio * 0.12, raio * 0.065, '#15151a');
-        ponteiro(cx, cy, raio, ang.segundo, raio * 0.82, raio * 0.26, raio * 0.028, '#d81e26');
+        ponteiro(ctx, cx, cy, raio, ang.hora, raio * 0.52, raio * 0.10, raio * 0.085, '#15151a');
+        ponteiro(ctx, cx, cy, raio, ang.minuto, raio * 0.76, raio * 0.12, raio * 0.065, '#15151a');
+        ponteiro(ctx, cx, cy, raio, ang.segundo, raio * 0.82, raio * 0.26, raio * 0.028, '#d81e26');
         ctx.beginPath(); ctx.arc(cx, cy, raio * 0.075, 0, 7); ctx.fillStyle = '#15151a'; ctx.fill();
         ctx.beginPath(); ctx.arc(cx, cy, raio * 0.038, 0, 7); ctx.fillStyle = '#d81e26'; ctx.fill();
       }
-      if (agora.getSeconds() !== ultimoSegundo) {
-        ultimoSegundo = agora.getSeconds();
-        var texto = textoHora(agora);
-        if (digital) digital.textContent = texto;
-        caixa.setAttribute('aria-label', 'Relógio ' + (modo === 'digital' ? 'digital' : 'analógico') +
-          ', hora do aparelho: ' + texto + '. Toque para trocar entre analógico e digital.');
-        caixa.title = 'Hora do aparelho: ' + texto + ' — toque para trocar analógico/digital';
-      }
     }
+
+    /* ---------- modal Ver Relógio ---------- */
+    var modal = document.createElement('div');
+    modal.id = 'relogio-modal';
+    modal.hidden = true;
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Relógio, cronômetro e alarme');
+    modal.innerHTML =
+      '<div class="relogio-painel">' +
+      '<button type="button" class="relogio-fechar" data-fechar aria-label="Fechar relógio">✕</button>' +
+      '<h2>⏰ Relógio</h2>' +
+      '<canvas class="relogio-grande" width="524" height="524" aria-hidden="true"></canvas>' +
+      '<div class="relogio-hora-grande">--:--:--</div>' +
+      '<div class="relogio-abas" role="tablist">' +
+      '<button type="button" data-aba="relogio" aria-pressed="true">Relógio</button>' +
+      '<button type="button" data-aba="cronometro" aria-pressed="false">Cronômetro</button>' +
+      '<button type="button" data-aba="alarme" aria-pressed="false">Alarme</button></div>' +
+      '<section data-pagina="relogio"><div class="relogio-modos">' +
+      '<button type="button" data-modo="analogico">Analógico</button>' +
+      '<button type="button" data-modo="digital">Digital</button></div>' +
+      '<p class="relogio-nota">Hora real deste aparelho. A escolha fica salva aqui.</p></section>' +
+      '<section data-pagina="cronometro" hidden>' +
+      '<div class="relogio-crono">00:00.00</div>' +
+      '<div class="relogio-acoes">' +
+      '<button type="button" class="relogio-verde" data-crono="alternar">Iniciar</button>' +
+      '<button type="button" data-crono="volta">Volta</button>' +
+      '<button type="button" class="relogio-vermelho" data-crono="zerar">Zerar</button></div>' +
+      '<ol class="relogio-voltas"></ol></section>' +
+      '<section data-pagina="alarme" hidden>' +
+      '<label class="relogio-campo">Hora do alarme <input type="time" data-alarme-hora></label>' +
+      '<label class="relogio-campo">Alarme ligado <input type="checkbox" data-alarme-ativo></label>' +
+      '<label class="relogio-campo">Repetir todo dia <input type="checkbox" data-alarme-repetir></label>' +
+      '<div class="relogio-sirenes">' +
+      '<button type="button" data-sirene="1">Sirene 1</button>' +
+      '<button type="button" data-sirene="2">Sirene 2</button>' +
+      '<button type="button" data-sirene="3">Sirene 3</button>' +
+      '<button type="button" data-sirene="4">Sirene 4</button></div>' +
+      '<label class="relogio-campo">Volume do alarme <span data-alarme-volume-texto></span></label>' +
+      '<input type="range" min="0" max="100" step="1" data-alarme-volume aria-label="Volume do alarme">' +
+      '<div class="relogio-acoes">' +
+      '<button type="button" class="relogio-verde" data-alarme-testar>▶ Testar toque</button>' +
+      '<button type="button" class="relogio-vermelho" data-alarme-parar>■ Parar</button></div>' +
+      '<p class="relogio-status" data-alarme-status role="status"></p>' +
+      '<p class="relogio-nota">Arraste o volume e ouça a sirene aumentando e diminuindo. ' +
+      'O alarme toca com o app aberto; com o app fechado o navegador pode não deixar tocar.</p></section>' +
+      '</div>';
+    document.body.appendChild(modal);
+    var canvasGrande = modal.querySelector('.relogio-grande');
+    var horaGrande = modal.querySelector('.relogio-hora-grande');
+
+    function desenharTodos(agora) {
+      desenharEm(canvasPequeno, agora);
+      if (!modal.hidden) {
+        desenharEm(canvasGrande, agora);
+        horaGrande.textContent = textoHora(agora);
+      }
+      caixa.setAttribute('aria-label', 'Ver relógio, cronômetro e alarme. Hora do aparelho: ' + textoHora(agora));
+    }
+    function aplicarModo() {
+      caixa.setAttribute('data-modo', modo);
+      modal.querySelectorAll('[data-modo]').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-modo') === modo ? 'true' : 'false');
+      });
+      desenharTodos(new Date());
+    }
+    function mostrarAba(nome) {
+      modal.querySelectorAll('[data-aba]').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-aba') === nome ? 'true' : 'false');
+      });
+      modal.querySelectorAll('[data-pagina]').forEach(function (p) {
+        p.hidden = p.getAttribute('data-pagina') !== nome;
+      });
+      if (nome !== 'alarme') pararPrevia();
+    }
+    function abrir(aba) {
+      modal.hidden = false;
+      mostrarAba(aba || 'relogio');
+      aplicarModo(); atualizarCronometro(); atualizarAlarmeUI();
+      var fechar = modal.querySelector('[data-fechar]');
+      if (fechar) fechar.focus();
+    }
+    function fechar() { modal.hidden = true; pararPrevia(); caixa.focus(); }
+    caixa.addEventListener('click', function () { abrir('relogio'); });
+    modal.addEventListener('click', function (ev) { if (ev.target === modal) fechar(); });
+    modal.querySelector('[data-fechar]').addEventListener('click', fechar);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !modal.hidden) fechar();
+    });
+    modal.querySelectorAll('[data-aba]').forEach(function (b) {
+      b.addEventListener('click', function () { mostrarAba(b.getAttribute('data-aba')); });
+    });
+    modal.querySelectorAll('[data-modo]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        modo = b.getAttribute('data-modo'); salvarModo(modo); aplicarModo();
+      });
+    });
+
+    /* ---------- cronômetro ---------- */
+    var crono = { rodando: false, inicio: 0, acumulado: 0, voltas: [] };
+    var cronoTexto = modal.querySelector('.relogio-crono');
+    var cronoBotao = modal.querySelector('[data-crono="alternar"]');
+    var voltasLista = modal.querySelector('.relogio-voltas');
+    function cronoMs() {
+      return crono.acumulado + (crono.rodando ? Date.now() - crono.inicio : 0);
+    }
+    function atualizarCronometro() {
+      cronoTexto.textContent = formatarCronometro(cronoMs());
+      cronoBotao.textContent = crono.rodando ? 'Pausar' : (crono.acumulado ? 'Continuar' : 'Iniciar');
+    }
+    modal.querySelector('[data-crono="alternar"]').addEventListener('click', function () {
+      if (crono.rodando) { crono.acumulado = cronoMs(); crono.rodando = false; }
+      else { crono.inicio = Date.now(); crono.rodando = true; }
+      atualizarCronometro();
+    });
+    modal.querySelector('[data-crono="volta"]').addEventListener('click', function () {
+      if (!cronoMs()) return;
+      crono.voltas.push(cronoMs());
+      var li = document.createElement('li');
+      li.textContent = 'Volta ' + crono.voltas.length + ' — ' + formatarCronometro(cronoMs());
+      voltasLista.prepend(li);
+    });
+    modal.querySelector('[data-crono="zerar"]').addEventListener('click', function () {
+      crono = { rodando: false, inicio: 0, acumulado: 0, voltas: [] };
+      voltasLista.innerHTML = ''; atualizarCronometro();
+    });
+
+    /* ---------- alarme + sirenes ---------- */
+    var alarme = alarmeSalvo();
+    var ultimoDisparo = '';
+    var audio = null, previa = false, carregandoSirenes = null;
+    var campoHora = modal.querySelector('[data-alarme-hora]');
+    var campoAtivo = modal.querySelector('[data-alarme-ativo]');
+    var campoRepetir = modal.querySelector('[data-alarme-repetir]');
+    var campoVolume = modal.querySelector('[data-alarme-volume]');
+    var volumeTexto = modal.querySelector('[data-alarme-volume-texto]');
+    var alarmeStatus = modal.querySelector('[data-alarme-status]');
+    function atualizarAlarmeUI() {
+      campoHora.value = alarme.hora;
+      campoAtivo.checked = alarme.ativo;
+      campoRepetir.checked = alarme.repetir;
+      campoVolume.value = alarme.volume;
+      volumeTexto.textContent = alarme.volume + '%';
+      modal.querySelectorAll('[data-sirene]').forEach(function (b) {
+        b.setAttribute('aria-pressed', +b.getAttribute('data-sirene') === alarme.sirene ? 'true' : 'false');
+      });
+      alarmeStatus.textContent = alarme.ativo
+        ? 'Alarme ligado para ' + alarme.hora + (alarme.repetir ? ', todo dia.' : ', uma vez.')
+        : 'Alarme desligado.';
+    }
+    function gravarAlarme() { alarme = normalizarAlarme(alarme); salvarAlarme(alarme); atualizarAlarmeUI(); }
+    campoHora.addEventListener('change', function () { alarme.hora = campoHora.value; gravarAlarme(); });
+    campoAtivo.addEventListener('change', function () { alarme.ativo = campoAtivo.checked; gravarAlarme(); });
+    campoRepetir.addEventListener('change', function () { alarme.repetir = campoRepetir.checked; gravarAlarme(); });
+    modal.querySelectorAll('[data-sirene]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        alarme.sirene = +b.getAttribute('data-sirene'); gravarAlarme(); tocarSirene(true);
+      });
+    });
+    campoVolume.addEventListener('input', function () {
+      alarme.volume = +campoVolume.value;
+      volumeTexto.textContent = alarme.volume + '%';
+      salvarAlarme(alarme);
+      if (audio && !audio.paused) audio.volume = alarme.volume / 100;
+      else tocarSirene(true); /* ouvir aumentando/diminuindo ao arrastar */
+    });
+    function carregarSirenes() {
+      if (window.RELOGIO_SIRENES) return Promise.resolve(window.RELOGIO_SIRENES);
+      if (!carregandoSirenes) {
+        carregandoSirenes = new Promise(function (resolve, reject) {
+          var s = document.createElement('script');
+          s.src = 'relogio-sirenes.js?v=relogio-widget-2';
+          s.onload = function () { resolve(window.RELOGIO_SIRENES); };
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+      return carregandoSirenes;
+    }
+    function tocarSirene(ehPrevia) {
+      previa = !!ehPrevia;
+      return carregarSirenes().then(function (sirenes) {
+        pararAudio();
+        audio = new Audio(sirenes[alarme.sirene]);
+        audio.loop = true;
+        audio.volume = alarme.volume / 100;
+        return audio.play();
+      }).catch(function () {
+        alarmeStatus.textContent = 'Toque em Testar toque para ouvir a sirene.';
+      });
+    }
+    function pararAudio() {
+      if (audio) { try { audio.pause(); audio.currentTime = 0; } catch (e) {} audio = null; }
+    }
+    function pararPrevia() { if (previa) { pararAudio(); previa = false; } }
+    modal.querySelector('[data-alarme-testar]').addEventListener('click', function () { tocarSirene(true); });
+    modal.querySelector('[data-alarme-parar]').addEventListener('click', function () {
+      pararAudio(); previa = false; atualizarAlarmeUI();
+    });
+    function verificarAlarme(agora) {
+      var disparo = deveTocarAlarme(alarme, agora, ultimoDisparo);
+      if (!disparo) return;
+      ultimoDisparo = disparo;
+      if (!alarme.repetir) { alarme.ativo = false; salvarAlarme(alarme); }
+      abrir('alarme');
+      alarmeStatus.textContent = '⏰ Alarme das ' + alarme.hora + '! Toque em Parar.';
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 600]);
+      tocarSirene(false);
+    }
+
+    /* ---------- relógio vivo ---------- */
+    var ultimoSegundo = -1;
     function quadro() {
+      var agora = new Date();
       var painel = document.getElementById('dashboard-mestre');
       var visivel = painel && !painel.classList.contains('hidden') && !document.hidden;
-      if (visivel) desenhar(new Date());
-      if (document.documentElement.classList.contains('simples') || modo === 'digital') {
-        setTimeout(quadro, 200);
+      if (visivel || !modal.hidden) desenharTodos(agora);
+      if (agora.getSeconds() !== ultimoSegundo) {
+        ultimoSegundo = agora.getSeconds();
+        verificarAlarme(agora);
+      }
+      if (crono.rodando && !modal.hidden) atualizarCronometro();
+      if (document.documentElement.classList.contains('simples') || modo === 'digital' || document.hidden) {
+        setTimeout(quadro, document.hidden ? 1000 : 200);
       } else {
         requestAnimationFrame(quadro);
       }
     }
     aplicarModo();
+    atualizarAlarmeUI();
     quadro();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
