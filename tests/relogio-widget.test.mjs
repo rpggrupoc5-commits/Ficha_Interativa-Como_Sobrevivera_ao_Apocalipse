@@ -44,8 +44,10 @@ test('widget no topo da Central sem quebrar Alertar/Sair', () => {
   assert.match(cabecalho, /id="btn-sair-mestre"/);
   assert.doesNotMatch(cabecalho, /relogio-widget-dica|analógico · toque/);
   assert.match(cabecalho, /aria-label="Ver relógio, cronômetro e alarme"/);
-  assert.match(index, /relogio-widget\.js\?v=relogio-widget-4/);
-  assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 92px/);
+  assert.match(index, /relogio-widget\.js\?v=relogio-widget-5/);
+  assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 112px/);
+  assert.match(index, /@media \(min-width: 1024px\)[\s\S]*#relogio-widget canvas \{ width: 140px/);
+  assert.match(index, /@media \(min-width: 1600px\)[\s\S]*#relogio-widget canvas \{ width: 156px/);
   assert.match(index, /background: transparent !important/);
   assert.match(index, /@media \(max-width: 767px\)[\s\S]*#relogio-widget canvas \{ width: 78px/);
 });
@@ -91,7 +93,7 @@ test('modal abre grande, fecha, abas e 4 sirenes com volume audível', () => {
   assert.match(fonte, /data-aba="alarme"/);
   assert.match(fonte, /data-alarme-volume/);
   assert.match(fonte, /aumentando e diminuindo/);
-  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-4'));
+  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-5'));
   assert.equal(sirenes.split('data:audio/mpeg;base64,').length - 1, 4);
   for (const n of [1, 2, 3, 4]) assert.match(fonte, new RegExp('data-sirene="' + n + '"'));
   assert.ok(index.includes('#relogio-modal { position: fixed'));
@@ -106,4 +108,11 @@ test('relógio do topo e grande mostram nome inteiro ao redor', () => {
   assert.ok(fonte.includes("artes[modo + 'Grande']"));
   assert.doesNotMatch(fonte, /artes\[grande \? modo/);
   assert.ok(index.includes('width: min(336px, 84vw)'));
+});
+
+test('modal horizontal no computador e vertical no celular', () => {
+  assert.match(fonte, /relogio-esquerda/);
+  assert.match(fonte, /relogio-direita/);
+  assert.match(index, /@media \(min-width: 900px\)[\s\S]*\.relogio-painel \{ width: min\(920px, 96vw\); display: grid; grid-template-columns:/);
+  assert.match(index, /\.relogio-painel \{ position: relative; width: min\(430px, 100%\)/);
 });
