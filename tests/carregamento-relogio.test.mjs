@@ -22,7 +22,7 @@ test('não fecha enquanto Painel/ficha não carrega (loop até carregar)', () =>
 test('sem opção de pular (toque só destrava o som)', () => {
   assert.doesNotMatch(index, /Toque para pular|TOQUE PARA PULAR/);
   // Ouvintes de toque/tecla existem só para o som pendente, nunca fecham.
-  assert.match(fonte, /'pointerdown', 'touchstart', 'touchend', 'pointerup', 'mousedown',/);
+  assert.match(fonte, /EVENTOS_ATIVACAO = \['pointerup', 'touchend', 'click', 'keydown'\]/);
   assert.doesNotMatch(fonte, /addEventListener\(evento[^}]*fechar/);
 });
 test('ponteiros reais contam o tempo a partir de 11:57:57', () => {
@@ -49,8 +49,8 @@ test('som tenta na hora e fica pendente para o primeiro toque', () => {
   assert.ok(index.indexOf('audio-verificacao-acesso') < index.indexOf('carregamento-relogio.js'));
 });
 test('versão nova e arte sem branco embutida', () => {
-  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-3/);
-  assert.match(index, /script\.js\?v=carregamento-relogio-3/);
+  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-4/);
+  assert.match(index, /script\.js\?v=carregamento-relogio-4/);
   assert.match(fonte, /data:image\/webp;base64,/);
 });
 
@@ -66,4 +66,24 @@ test('som sem play concorrente e gesto durante tentativa vale', () => {
   assert.match(fonte, /somTentando/);
   assert.match(fonte, /somGestoDuranteTentativa/);
   assert.match(fonte, /'canplay', 'loadeddata', 'canplaythrough'/);
+  assert.match(fonte, /getAutoplayPolicy/);
+  assert.match(fonte, /userActivation/);
+  assert.match(fonte, /abertura-som/);
+  assert.equal(relogio.gestoValido('pointerup'), true);
+  assert.equal(relogio.gestoValido('pointerdown'), false);
+  assert.equal(relogio.gestoValido('touchstart'), false);
+});
+
+test('autoplay máximo legítimo: preload, autoplay, PWA instalável', () => {
+  assert.match(index, /rel="preload" href="verificacao_de_acesso\.mp3" as="audio"/);
+  assert.match(index, /preload="auto" autoplay loop/);
+  assert.match(index, /serviceWorker\.register\('sw\.js'/);
+  assert.match(index, /Toque para ouvir a abertura/);
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /addEventListener\('fetch'/);
+  assert.doesNotMatch(sw, /caches\./); // sem cache: nunca serve versão velha
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.prefer_related_applications, false);
+  assert.ok(manifest.icons.some(i => i.sizes === '512x512'));
 });

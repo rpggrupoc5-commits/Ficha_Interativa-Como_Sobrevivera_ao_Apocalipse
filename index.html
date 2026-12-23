@@ -7,6 +7,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="marca/icone-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="marca/icone-180.png">
     <link rel="manifest" href="manifest.webmanifest">
+    <link rel="preload" href="verificacao_de_acesso.mp3" as="audio" type="audio/mpeg">
     <meta name="theme-color" content="#111210">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Barlow+Condensed:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
@@ -154,8 +155,23 @@
             text-shadow: 0 1px 8px #000;
             text-align: center;
         }
+        .abertura-som {
+            position: relative; display: inline-flex; align-items: center; gap: 8px;
+            padding: 7px 13px; border: 1px solid #9b7c59; border-radius: 999px;
+            background: rgba(17,18,16,.72); color: #f1dfc7;
+            font: 600 .95rem/1.2 'Barlow Condensed', sans-serif;
+            letter-spacing: .06em; text-transform: uppercase;
+            box-shadow: 0 0 0 0 rgba(255,150,40,.45);
+            animation: abertura-som-pulso 1.6s ease-out infinite;
+        }
+        .abertura-som[hidden] { display: none !important; }
+        .abertura-som svg { width: 18px; height: 18px; fill: currentColor; }
+        @keyframes abertura-som-pulso {
+            0% { box-shadow: 0 0 0 0 rgba(255,150,40,.45); }
+            70%, 100% { box-shadow: 0 0 0 10px rgba(255,150,40,0); }
+        }
         @media (prefers-reduced-motion: reduce) {
-            .abertura-brilho, .abertura-arte { animation: none; }
+            .abertura-brilho, .abertura-arte, .abertura-som { animation: none; }
         }
 
         #loot-envio {
@@ -2685,13 +2701,23 @@
     <div id="tela-abertura" role="status" aria-label="Carregando Como Sobreviver ao Apocalipse">
         <canvas id="abertura-canvas" aria-hidden="true"></canvas>
         <p class="abertura-status" id="abertura-status">Carregando…</p>
+        <span class="abertura-som" id="abertura-som" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>Toque para ouvir a abertura</span>
         <div class="abertura-barra" role="progressbar" aria-label="Carregando o aplicativo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12">
             <div class="abertura-barra-preenchimento" id="abertura-progresso"></div>
         </div>
     </div>
-    <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" loop hidden></audio>
-    <script src="carregamento-relogio.js?v=carregamento-relogio-3"></script>
+    <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
+    <script src="carregamento-relogio.js?v=carregamento-relogio-4"></script>
     <script src="relogio-widget.js?v=relogio-widget-6" defer></script>
+    <script>
+        // PWA instalado de verdade tem exceção de autoplay no Chrome;
+        // atalho comum nem sempre. SW leve, sem cache, só para instalação.
+        if ('serviceWorker' in navigator) {
+            addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
+            });
+        }
+    </script>
     <div id="tela-transicao">
         <div class="transicao-console">
             <strong>Como Sobreviver ao Apocalipse</strong>
@@ -4490,7 +4516,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=carregamento-relogio-3"
+    <script type="module" src="script.js?v=carregamento-relogio-4"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>

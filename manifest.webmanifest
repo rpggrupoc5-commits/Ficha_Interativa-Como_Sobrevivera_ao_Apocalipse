@@ -1,4 +1,11 @@
 {
+  "id": "./",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "description": "Central do Mestre e fichas de Como Sobreviver ao Apocalipse.",
+  "categories": ["games", "entertainment"],
+  "display_override": ["standalone", "minimal-ui"],
+  "prefer_related_applications": false,
   "background_color": "#111210",
   "display": "standalone",
   "icons": [
