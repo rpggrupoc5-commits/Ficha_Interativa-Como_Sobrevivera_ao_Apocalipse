@@ -36,14 +36,24 @@ test('sons funcionais não entram no corte do LEVE', () => {
 test('COMPLETO: botões das telas de rádio com clique padrão, sem duplicar', () => {
   assert.match(script, /#gm-radio-mestre :is\(button, \[role="slider"\], \[role="switch"\]\)/);
   assert.match(script, /#gm-painel-radio-ao-vivo :is\(button, \[role="button"\]\)/);
-  assert.match(script, /evento\.cliqueRadioTocou = true;/);
-  assert.match(script, /if \(modoLeve\(\) \|\| evento\.cliqueRadioTocou\) return;/);
-  assert.match(script, /tocarSom\(controle\.closest\('#dashboard-mestre'\) \? somCliqueCentral : audioBotaoFicha\)/);
+  assert.match(script, /evento\.cliquePadraoTocou = true;/);
+  assert.match(script, /if \(modoLeve\(\) \|\| evento\.cliquePadraoTocou\) return;/);
+  assert.match(script, /tocarSom\(controle\.closest\('#dashboard-mestre, #relogio-modal'\) \? somCliqueCentral : audioBotaoFicha\)/);
 });
 
 test('versões novas para sair do cache', () => {
-  for (const v of ['desempenho.css?v=leve-cliques-1','script.js?v=leve-cliques-1'])
+  for (const v of ['desempenho.css?v=leve-cliques-1','script.js?v=leve-cliques-2'])
     assert.ok(index.includes(v), v);
   assert.ok(script.includes("walkie.js?v=leve-cliques-1"));
   assert.ok(script.includes("radio-campanha.js?v=leve-cliques-1"));
+});
+
+test('COMPLETO: todos os botões do modal do relógio com clique padrão; LEVE silencioso', () => {
+  // O modal fica fora do Painel (corpo da página): a captura no documento
+  // precisa citá-lo, senão Relógio/Cronômetro/Alarme/Analógico/Digital,
+  // cronômetro, sirenes, testar/parar e fechar ficam sem clique.
+  assert.match(script, /#relogio-modal :is\(button, input\[type="checkbox"\], input\[type="time"\]\)/);
+  assert.match(script, /if \(!evento\.isTrusted \|\| modoLeve\(\)\) return;\s*const controle = evento\.target\.closest/);
+  assert.match(script, /sonsCliqueInterface\.add\(somCliqueCentral\)/);
+  assert.match(script, /\['cliques', 'Cliques do painel', \[somCliqueCentral\]\]/);
 });
