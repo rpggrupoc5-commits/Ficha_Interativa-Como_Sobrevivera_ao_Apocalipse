@@ -21,22 +21,22 @@ test('reduzir movimento só desacelera a onda, nunca para', () => {
   assert.match(central, /\.gm-radio-traco \{ animation-duration: 6s; \}/);
 });
 
-test('LEVE mantém ondas ativas e calmas apesar do corte geral', () => {
+test('LEVE para as ondas do rádio; COMPLETO mantém sempre ativas', () => {
   assert.match(desempenho, /data-desempenho="leve"\] \*[\s\S]*animation: none !important/);
-  assert.match(desempenho, /leve"\] #gm-radio-mestre \.gm-radio-espera::before \{\s*animation: rc-escuta 3\.6s[^}]*!important/);
-  assert.match(desempenho, /leve"\] \.gm-radio-traco \{\s*animation: gm-radio-traco 5\.5s[^}]*!important/);
+  assert.match(desempenho, /leve"\] \.gm-radio-traco,[\s\S]*animation: none !important/);
+  assert.doesNotMatch(desempenho, /leve"\] \.gm-radio-traco \{\s*animation: gm-radio-traco/);
 });
 
 test('walkie: onda nasce sem IntersectionObserver e vigia religa', () => {
   assert.match(walkie, /'IntersectionObserver' in window/);
   assert.match(walkie, /visivel = true; exibir\(\)/);
-  assert.match(walkie, /setInterval\(\(\) => \{ if \(visivel && !document\.hidden\) onda\(true\); \}, 4000\)/);
+  assert.match(walkie, /setInterval\(\(\) => \{ if \(visivel && !document\.hidden && !modoLeve\(\)\) onda\(true\); \}, 4000\)/);
   assert.match(onda, /if \(mostrar && visivel\) \{ clearTimeout\(timer\); desenhar\(\); return; \}/);
   // Silêncio: pulso calmo desenhado mesmo sem nível de som.
   assert.match(onda, /const pulso = \.5 \+ \.32 \* Math\.sin/);
 });
 
 test('versões novas para sair do cache', () => {
-  for (const v of ['central-mestre.css?v=onda-sempre-1','radio-campanha.css?v=onda-sempre-1','desempenho.css?v=onda-sempre-1','script.js?v=onda-sempre-1'])
+  for (const v of ['central-mestre.css?v=leve-cliques-1','radio-campanha.css?v=leve-cliques-1','desempenho.css?v=leve-cliques-1','script.js?v=leve-cliques-1'])
     assert.ok(index.includes(v), v);
 });

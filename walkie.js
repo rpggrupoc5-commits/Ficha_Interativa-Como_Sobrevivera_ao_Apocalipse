@@ -1,4 +1,4 @@
-import { instalarOnda, observarMidia } from './onda-portatil.js?v=onda-sempre-1';
+import { instalarOnda, observarMidia } from './onda-portatil.js?v=leve-cliques-1';
 import { acompanharDesempenho, escolherDesempenho, modoLeve } from './desempenho.js';
 
 // Isolado da Central, da trilha e das rolagens.
@@ -63,6 +63,8 @@ export function instalarWalkie(raiz, alerta) {
     } catch {}
     sincronizar();
     function tocar(audio) {
+        // LEVE: nenhum clique de interface. Mensagem recebida é funcional e continua.
+        if (audio === clique && modoLeve()) return;
         if (!audio.muted && audio.volume) {
             audio.currentTime = 0;
             audio.play().catch(() => {});
@@ -77,7 +79,7 @@ export function instalarWalkie(raiz, alerta) {
         obter('.wt-nivel output').textContent = luz + '%';
         raiz.style.setProperty('--luz-wt', luz/100);
 
-        if (som) efeitos.giro();
+        if (som && !modoLeve()) efeitos.giro();
     }
     intensidade.addEventListener('input', () => ajustar(intensidade.valueAsNumber));
     volume.addEventListener('input', salvar);
@@ -202,7 +204,7 @@ export function instalarWalkie(raiz, alerta) {
     }
     new MutationObserver(atualizarTela).observe(obter('.wt-textos'),{childList:true,subtree:true,characterData:true});
     atualizarTela();
-    const onda = instalarOnda(obter('.wt-onda'), () => leve || reduzido.matches);
+    const onda = instalarOnda(obter('.wt-onda'), () => leve || reduzido.matches, () => modoLeve());
     function exibir() {
         onda(visivel && !document.hidden);
         sincronizar();
@@ -216,7 +218,8 @@ export function instalarWalkie(raiz, alerta) {
         }).observe(raiz);
     } else { visivel = true; exibir(); }
     // Vigia: se a onda parar (troca de app/aparelho fraco), religa sozinha.
-    setInterval(() => { if (visivel && !document.hidden) onda(true); }, 4000);
+    setInterval(() => { if (visivel && !document.hidden && !modoLeve()) onda(true); }, 4000);
+    acompanharDesempenho(() => exibir());
     return { mensagem:() => tocar(mensagem) };
 }
 
