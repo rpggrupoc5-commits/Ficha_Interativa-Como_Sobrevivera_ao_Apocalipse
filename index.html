@@ -2060,6 +2060,20 @@
         #dashboard-mestre .gm-dashboard-header p { margin-top: 8px; color: #bfdbf0 !important; font-size: clamp(.85rem, 2vw, 1.1rem); }
         #dashboard-mestre .gm-dashboard-header > div:last-child { width: auto; flex: none; }
         #dashboard-mestre .gm-dashboard-header button { min-height: 44px; }
+        /* Widget relógio vivo da Central (relogio-widget-1): canto superior
+           direito, hora real do aparelho, sem quebrar Alertar/Sair. */
+        #dashboard-mestre .gm-dashboard-header { flex-wrap: wrap; }
+        #dashboard-mestre .gm-dashboard-header > div:first-child { flex: 1 1 auto; min-width: 0; }
+        #relogio-widget { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-left: auto; background: none; border: 0; padding: 2px; cursor: pointer; min-height: 0 !important; }
+        #relogio-widget canvas { width: 104px; height: 104px; display: block; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
+        #relogio-widget .relogio-widget-dica { font: 600 .62rem/1.1 system-ui, sans-serif; letter-spacing: .04em; color: #bfdbf0 !important; text-shadow: 0 1px 4px #000; white-space: nowrap; }
+        #relogio-widget .relogio-widget-hora { font: 700 .95rem/1.1 system-ui, sans-serif; letter-spacing: .08em; color: #f3d27a !important; text-shadow: 0 1px 4px #000; font-variant-numeric: tabular-nums; }
+        @media (max-width: 767px) {
+            #relogio-widget canvas { width: 86px; height: 86px; }
+            #relogio-widget .relogio-widget-hora { font-size: .85rem; }
+            #dashboard-mestre .gm-dashboard-header > div:last-child { flex-basis: 100%; }
+        }
+
         #dashboard-mestre .gm-overview-link:hover { border-color: #7ab7f3; }
         #dashboard-mestre .gm-tab-panel {
             display: grid;
@@ -2595,6 +2609,7 @@
     </div>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" loop hidden></audio>
     <script src="carregamento-relogio.js?v=carregamento-relogio-2"></script>
+    <script src="relogio-widget.js?v=relogio-widget-1" defer></script>
     <div id="tela-transicao">
         <div class="transicao-console">
             <strong>Como Sobreviver ao Apocalipse</strong>
@@ -2676,6 +2691,11 @@
                         <h1 class="fonte-titulo text-4xl md:text-5xl text-[#1a110a]">CENTRAL DO MESTRE</h1>
                         <p class="text-[#3a2517] text-lg font-bold fonte-papel">Como Sobreviver ao Apocalipse</p>
                     </div>
+                    <button id="relogio-widget" type="button" aria-pressed="false" aria-label="Relógio analógico, hora do aparelho. Toque para trocar entre analógico e digital.">
+                        <canvas width="208" height="208" aria-hidden="true"></canvas>
+                        <span class="relogio-widget-hora">--:--:--</span>
+                        <span class="relogio-widget-dica">analógico · toque p/ digital</span>
+                    </button>
                     <div class="flex flex-col md:flex-row gap-2 w-full md:w-auto">
                         <button id="alertar-jogadores" type="button" aria-haspopup="dialog" aria-controls="alertas-painel" class="fonte-titulo"><i class="fa-solid fa-bell" aria-hidden="true"></i> Alertar jogadores</button>
                         <button id="btn-sair-mestre" class="fonte-titulo text-xl px-4 py-2 rounded btn-metal w-full md:w-auto">SAIR</button>
