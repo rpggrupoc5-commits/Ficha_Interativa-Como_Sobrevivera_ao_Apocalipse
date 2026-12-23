@@ -61,5 +61,5 @@ test('COMPLETO: todos os botões do modal do relógio com clique padrão; LEVE s
 test('botão DADOS usa a imagem exata do dado branco enviada, sem redesenho', () => {
   assert.match(index, /class="rc-dados"[^>]*><img class="rc-dados-icone" src="data:image\/webp;base64,[^"]+" width="42" height="42"[^>]*>DADOS/);
   assert.doesNotMatch(index, /rc-d20-claro|rc-d20-ouro/);
-  assert.ok(index.includes('radio-campanha.css?v=icone-dados-3'));
+  assert.ok(index.includes('radio-campanha.css?v=icone-dados-4'));
 });
