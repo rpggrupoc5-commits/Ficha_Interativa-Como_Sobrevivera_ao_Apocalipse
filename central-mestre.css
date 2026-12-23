@@ -376,6 +376,8 @@
         animation-name: var(--gm-caixas-ativas, none);
     }
     .gm-radio[data-alerta] .gm-radio-luz { animation: none; }
+    .gm-radio-traco { animation-duration: 6s; }
+    .gm-radio-sinal::before { animation-duration: 9s; }
     .gm-radio-trilho::after { transition: none; }
 }
 

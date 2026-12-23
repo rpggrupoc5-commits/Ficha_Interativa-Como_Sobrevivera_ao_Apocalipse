@@ -1,4 +1,4 @@
-import { observarMidia, observarRadio } from './onda-portatil.js';
+import { observarMidia, observarRadio } from './onda-portatil.js?v=onda-sempre-1';
 import { priorizar } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
