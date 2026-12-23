@@ -1752,8 +1752,13 @@ function mostrarTransicaoAcesso(texto) {
 
 function iniciarSomVerificacaoAcesso() {
     if (!audioVerificacaoAcesso || (telaTransicao.hidden && !window.carregamentoRelogio?.estaVisivel())) return;
+    // Quem controla é a tela do relógio (desde o início, com pendência
+    // para o primeiro toque se o navegador bloquear o autoplay).
+    if (window.carregamentoRelogio?.tentarSom) {
+        window.carregamentoRelogio.tentarSom();
+        return;
+    }
     audioVerificacaoAcesso.loop = true;
-    audioVerificacaoAcesso.autoplay = true;
     if (audioVerificacaoAcesso.paused) audioVerificacaoAcesso.play().catch(() => {});
 }
 
@@ -1761,7 +1766,6 @@ function encerrarTransicaoAcesso() {
     // Painel/ficha carregou, mas a tela do relógio só sai depois do
     // mínimo de 3 segundos; o som de carregamento acompanha até sair.
     const fechar = () => {
-        audioVerificacaoAcesso.autoplay = false;
         audioVerificacaoAcesso.pause();
         audioVerificacaoAcesso.currentTime = 0;
         telaTransicao.hidden = true;
