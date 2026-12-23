@@ -1,4 +1,4 @@
-/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-3).
+/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-4).
    Regras de Campos: fica até o Painel ou a ficha carregarem, sem opção de
    pular, mínimo de 3 segundos mesmo se carregar antes e, se demorar mais
    que o ciclo de 5 segundos, a animação continua em loop (ponteiros reais
@@ -32,9 +32,14 @@
   function deveTentarSom(visivel, mudo, pausado) {
     return !!visivel && !mudo && !!pausado;
   }
+  // Só eventos que concedem ativação do usuário destravam áudio:
+  // pointerdown/touchstart de dedo NÃO concedem; o "up"/click/tecla sim.
+  var EVENTOS_ATIVACAO = ['pointerup', 'touchend', 'click', 'keydown'];
+  function gestoValido(tipo) { return EVENTOS_ATIVACAO.indexOf(tipo) >= 0; }
   var api = { MINIMO_MS: MINIMO_MS, CICLO_MS: CICLO_MS,
               tempoRestante: tempoRestante, podeFechar: podeFechar,
-              angulos: angulos, deveTentarSom: deveTentarSom };
+              angulos: angulos, deveTentarSom: deveTentarSom,
+              EVENTOS_ATIVACAO: EVENTOS_ATIVACAO, gestoValido: gestoValido };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
     return;
@@ -1306,10 +1311,30 @@
   // nesse caso fica pendente e o primeiro toque/tecla destrava, sem
   // pular a tela (o toque só liga o som; mínimo/loop continuam valendo).
   var som = document.getElementById('audio-verificacao-acesso');
+  var avisoSom = document.getElementById('abertura-som');
   var somPendente = false;
   var somTentando = false;
   var somGestoDuranteTentativa = false;
+  var somBloqueado = false;
   var ultimaTentativaSom = 0;
+  var contextoAudio = null;
+  function politicaSom() {
+    try {
+      if (navigator.getAutoplayPolicy && som) return navigator.getAutoplayPolicy(som);
+      if (navigator.getAutoplayPolicy) return navigator.getAutoplayPolicy('mediaelement');
+    } catch (e) { /* navegador sem a API: play() decide */ }
+    return 'desconhecida';
+  }
+  function instalado() {
+    try {
+      return !!(matchMedia('(display-mode: standalone)').matches ||
+                matchMedia('(display-mode: fullscreen)').matches ||
+                navigator.standalone);
+    } catch (e) { return false; }
+  }
+  function atualizarAvisoSom() {
+    if (avisoSom) avisoSom.hidden = !(visivel && somBloqueado && som && som.paused);
+  }
   function aplicarVolumeSom() {
     if (!som) return true;
     var nivel = 100, mudo = false;
@@ -1325,50 +1350,82 @@
     som.muted = mudo || nivel === 0;
     return som.muted;
   }
-  function tentarSom() {
+  function retomarContexto() {
+    // Web Audio tem a mesma trava: resume() dentro do gesto, sem atrasar
+    // o play() do elemento (que vai primeiro, síncrono, no handler).
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!contextoAudio) contextoAudio = new AC();
+      if (contextoAudio.state !== 'running') {
+        var r = contextoAudio.resume();
+        if (r && r.catch) r.catch(function () {});
+      }
+    } catch (e) { /* elemento de áudio é o caminho principal */ }
+  }
+  function tentarSom(origem) {
     if (!som) return;
-    // play() concorrente aborta o anterior em vários navegadores e o
-    // toque se perde: uma tentativa por vez, gesto fica registrado.
-    if (somTentando) { somGestoDuranteTentativa = true; return; }
+    if (somTentando) {
+      if (origem === 'gesto') somGestoDuranteTentativa = true;
+      return;
+    }
     ultimaTentativaSom = performance.now();
     var mudo = aplicarVolumeSom();
     if (!deveTentarSom(visivel, mudo, som.paused)) {
-      if (!visivel || mudo) somPendente = false;
+      if (!visivel || mudo) { somPendente = false; somBloqueado = false; }
+      atualizarAvisoSom();
+      return;
+    }
+    // Bloqueado e sem gesto novo: não martelar play() rejeitado; só volta
+    // a tentar se a política liberar (instalado/MEI/permissão do site).
+    if (somBloqueado && origem !== 'gesto' && politicaSom() !== 'allowed' &&
+        !(navigator.userActivation && navigator.userActivation.hasBeenActive)) {
+      somPendente = true;
+      atualizarAvisoSom();
       return;
     }
     som.loop = true;
     somTentando = true;
     var promessa;
     try { promessa = som.play(); } catch (e) {
-      somTentando = false; somPendente = visivel; return;
+      somTentando = false; somPendente = visivel; somBloqueado = visivel;
+      atualizarAvisoSom();
+      return;
     }
     if (promessa && promessa.then) {
       promessa.then(function () {
-        somTentando = false; somPendente = false;
+        somTentando = false; somPendente = false; somBloqueado = false;
         somGestoDuranteTentativa = false;
-      }, function () {
-        somTentando = false; somPendente = visivel;
-        // Se a pessoa tocou enquanto a tentativa estava pendente, o
-        // gesto vale agora: tenta de novo já destravado pelo toque.
+        atualizarAvisoSom();
+      }, function (erro) {
+        somTentando = false;
+        somBloqueado = visivel && (!erro || erro.name === 'NotAllowedError');
+        somPendente = visivel;
+        atualizarAvisoSom();
         if (somGestoDuranteTentativa && visivel) {
           somGestoDuranteTentativa = false;
-          tentarSom();
+          tentarSom('gesto');
         }
       });
     } else {
       somTentando = false;
       somPendente = false;
+      somBloqueado = false;
+      atualizarAvisoSom();
     }
   }
   function pararSom() {
     somPendente = false;
+    somBloqueado = false;
+    atualizarAvisoSom();
     if (!som) return;
     try { som.pause(); som.currentTime = 0; } catch (e) { /* já parado */ }
   }
-  ['pointerdown', 'touchstart', 'touchend', 'pointerup', 'mousedown',
-   'keydown', 'click'].forEach(function (evento) {
+  EVENTOS_ATIVACAO.forEach(function (evento) {
     document.addEventListener(evento, function () {
-      if (visivel) tentarSom();
+      if (!visivel) return;
+      tentarSom('gesto'); // síncrono no gesto: ativação não expira
+      retomarContexto();
     }, { capture: true, passive: true });
   });
   addEventListener('pageshow', function () {
@@ -1380,9 +1437,14 @@
   document.addEventListener('visibilitychange', function () {
     if (visivel && !document.hidden) { garantirAnimacao(); tentarSom(); }
   });
-  if (som) ['canplay', 'loadeddata', 'canplaythrough'].forEach(function (evento) {
-    som.addEventListener(evento, function () { if (visivel) tentarSom(); });
-  });
+  if (som) {
+    ['canplay', 'loadeddata', 'canplaythrough'].forEach(function (evento) {
+      som.addEventListener(evento, function () { if (visivel) tentarSom(); });
+    });
+    som.addEventListener('playing', function () {
+      somPendente = false; somBloqueado = false; atualizarAvisoSom();
+    });
+  }
   var inicio = performance.now();
   var aoFechar = null;
   var raf = 0;
@@ -1557,6 +1619,16 @@
   api.estaVisivel = function () { return visivel; };
   api.tentarSom = tentarSom;
   api.somPendente = function () { return somPendente; };
+  api.estadoSom = function () {
+    return {
+      tocando: !!(som && !som.paused),
+      bloqueado: somBloqueado,
+      pendente: somPendente,
+      politica: politicaSom(),
+      ativacao: !!(navigator.userActivation && navigator.userActivation.hasBeenActive),
+      instalado: instalado()
+    };
+  };
   window.carregamentoRelogio = api;
   tentarSom();
   garantirAnimacao();
