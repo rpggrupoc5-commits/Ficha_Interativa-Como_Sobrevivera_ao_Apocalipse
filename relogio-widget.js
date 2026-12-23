@@ -1,4 +1,4 @@
-/* Widget relógio vivo da Central do Mestre (relogio-widget-5).
+/* Widget relógio vivo da Central do Mestre (relogio-widget-6).
    Pedido de Campos: como um widget no canto superior da Central, com
    opção de escolher entre ANALÓGICO (ponteiros reais) e DIGITAL (modelo
    DOOMSDAY TIMER, visor vermelho HH:MM e :SSs), marcando a hora REAL
@@ -2988,7 +2988,7 @@
       if (!carregandoSirenes) {
         carregandoSirenes = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          s.src = 'relogio-sirenes.js?v=relogio-widget-5';
+          s.src = 'relogio-sirenes.js?v=relogio-widget-6';
           s.onload = function () { resolve(window.RELOGIO_SIRENES); };
           s.onerror = reject;
           document.head.appendChild(s);
