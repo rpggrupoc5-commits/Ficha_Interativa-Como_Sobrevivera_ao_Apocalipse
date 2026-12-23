@@ -1,9 +1,11 @@
-/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-1).
+/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-2).
    Regras de Campos: fica até o Painel ou a ficha carregarem, sem opção de
    pular, mínimo de 3 segundos mesmo se carregar antes e, se demorar mais
    que o ciclo de 5 segundos, a animação continua em loop (ponteiros reais
    contando o tempo) até carregar. O som é o de carregamento que já existe
-   (verificacao_de_acesso.mp3), controlado pelo script.js.
+   (verificacao_de_acesso.mp3), controlado aqui desde o início: tenta tocar
+   assim que a tela aparece e, se o navegador bloquear o autoplay sem
+   toque, fica pendente e toca no primeiro toque/tecla, sem pular a tela.
    Arte: logo do relógio sem ponteiros, fundo transparente (sem branco nas
    letras), embutida otimizada para celular fraco/Moto G10. */
 (function () {
@@ -27,9 +29,12 @@
       segundo: (relogio % 60) * 6
     };
   }
+  function deveTentarSom(visivel, mudo, pausado) {
+    return !!visivel && !mudo && !!pausado;
+  }
   var api = { MINIMO_MS: MINIMO_MS, CICLO_MS: CICLO_MS,
               tempoRestante: tempoRestante, podeFechar: podeFechar,
-              angulos: angulos };
+              angulos: angulos, deveTentarSom: deveTentarSom };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
     return;
@@ -1291,6 +1296,63 @@
 
   var visivel = true;
   var pronto = false;
+  // Som de carregamento existente, desde o primeiro instante da tela.
+  // Navegador pode bloquear autoplay com som antes de qualquer toque:
+  // nesse caso fica pendente e o primeiro toque/tecla destrava, sem
+  // pular a tela (o toque só liga o som; mínimo/loop continuam valendo).
+  var som = document.getElementById('audio-verificacao-acesso');
+  var somPendente = false;
+  var ultimaTentativaSom = 0;
+  function aplicarVolumeSom() {
+    if (!som) return true;
+    var nivel = 100, mudo = false;
+    try {
+      var prefs = JSON.parse(localStorage.getItem('gm-volume-sistema-v1')) || {};
+      var pref = prefs['verificar-acesso'];
+      if (pref) {
+        if (Number.isFinite(Number(pref.nivel))) nivel = Math.min(100, Math.max(0, Number(pref.nivel)));
+        mudo = pref.mudo === true;
+      }
+    } catch (e) { /* sem preferência salva: volume cheio */ }
+    som.volume = nivel / 100;
+    som.muted = mudo || nivel === 0;
+    return som.muted;
+  }
+  function tentarSom() {
+    if (!som) return;
+    ultimaTentativaSom = performance.now();
+    var mudo = aplicarVolumeSom();
+    if (!deveTentarSom(visivel, mudo, som.paused)) {
+      if (!visivel || mudo) somPendente = false;
+      return;
+    }
+    som.loop = true;
+    var promessa;
+    try { promessa = som.play(); } catch (e) { somPendente = true; return; }
+    if (promessa && promessa.then) {
+      promessa.then(function () { somPendente = false; },
+                    function () { somPendente = visivel; });
+    } else {
+      somPendente = false;
+    }
+  }
+  function pararSom() {
+    somPendente = false;
+    if (!som) return;
+    try { som.pause(); som.currentTime = 0; } catch (e) { /* já parado */ }
+  }
+  ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function (evento) {
+    document.addEventListener(evento, function () {
+      if (visivel) tentarSom();
+    }, { capture: true, passive: true });
+  });
+  addEventListener('pageshow', function () { if (visivel) tentarSom(); });
+  document.addEventListener('visibilitychange', function () {
+    if (visivel && !document.hidden) tentarSom();
+  });
+  if (som) som.addEventListener('canplay', function () {
+    if (visivel) tentarSom();
+  });
   var inicio = performance.now();
   var aoFechar = null;
   var raf = 0;
@@ -1401,6 +1463,7 @@
     var tentar = document.getElementById('transicao-recarregar');
     if (tentar && !tentar.hidden) { fecharAgora(); return; }
     desenhar(agora);
+    if (somPendente && agora - ultimaTentativaSom > 1000) tentarSom();
     if (podeFechar(inicio, agora, pronto)) { fecharAgora(); return; }
     raf = requestAnimationFrame(quadro);
   }
@@ -1408,6 +1471,7 @@
   function fecharAgora() {
     if (!visivel) return;
     visivel = false;
+    pararSom();
     cancelAnimationFrame(raf);
     if (barra) barra.style.width = '100%';
     tela.classList.add('saindo');
@@ -1427,6 +1491,7 @@
       redimensionar();
       raf = requestAnimationFrame(quadro);
     }
+    tentarSom();
   };
   api.encerrar = function (callback) {
     // Painel/ficha carregou: só sai depois do mínimo de 3 segundos.
@@ -1435,6 +1500,9 @@
     if (podeFechar(inicio, performance.now(), pronto)) fecharAgora();
   };
   api.estaVisivel = function () { return visivel; };
+  api.tentarSom = tentarSom;
+  api.somPendente = function () { return somPendente; };
   window.carregamentoRelogio = api;
+  tentarSom();
   raf = requestAnimationFrame(quadro);
 })();
