@@ -1,4 +1,4 @@
-/* Widget relógio vivo da Central do Mestre (relogio-widget-3).
+/* Widget relógio vivo da Central do Mestre (relogio-widget-4).
    Pedido de Campos: como um widget no canto superior da Central, com
    opção de escolher entre ANALÓGICO (ponteiros reais) e DIGITAL (modelo
    DOOMSDAY TIMER, visor vermelho HH:MM e :SSs), marcando a hora REAL
@@ -660,7 +660,7 @@
     'kHlpPPvNJ2knxfxuPQiOw8c3SUVTM1QZXI3iZomJHWZQf3oRAvZ/83r/J5mUtVEbwVsH2FDV79LtV4fiq6cFCWBM1V6XHqTS34uF8NN8mhV5sl' +
     'BlLTmoqgsKkeby7hnqa6JGLzNLWqEHodmRvZSsa3whJriEt380AAAAAA==';
 
-  /* Artes GRANDES com nome inteiro ao redor (pedido de Campos):
+  /* Artes completas com nome inteiro ao redor, topo e grande (pedido de Campos):
      COMO SOBREVIVER AO APOCALIPSE aparece no relógio aberto. */
   var ARTE_ANALOGICO_GRANDE = 'data:image/webp;base64,' +
     'UklGRlhWAQBXRUJQVlA4WAoAAAAQAAAAfwIAfwIAQUxQSHtLAAABFAZtG0lKyp/17t48OgARMQGAlGXcz4/0flOPRq8xR3Joh2f4rlpTTaNa0Z' +
@@ -2792,9 +2792,9 @@
       var lado = Math.max(48, Math.round(ladoCss * dpr));
       if (canvas.width !== lado) { canvas.width = lado; canvas.height = lado; }
       var ctx = canvas.getContext('2d');
-      var cx = lado / 2, cy = lado / 2, raio = grande ? lado * 0.395 : lado / 2;
+      var cx = lado / 2, cy = lado / 2, raio = lado * 0.395; /* nome inteiro também no topo */
       ctx.clearRect(0, 0, lado, lado);
-      var arte = artes[grande ? modo + 'Grande' : modo];
+      var arte = artes[modo + 'Grande']; /* topo usa arte completa com nome */
       if (arte && arte.complete && arte.naturalWidth) ctx.drawImage(arte, 0, 0, lado, lado);
       else { ctx.beginPath(); ctx.arc(cx, cy, raio * 0.98, 0, 7); ctx.fillStyle = '#e8b400'; ctx.fill(); }
       if (modo === 'digital') {
@@ -2802,10 +2802,10 @@
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ff3b1f';
         ctx.shadowColor = 'rgba(255,60,20,.9)'; ctx.shadowBlur = lado * 0.035;
-        ctx.font = '700 ' + Math.round(lado * (grande ? 0.122 : 0.155)) + 'px "Courier New", monospace';
-        ctx.fillText(t.hm, lado * 0.5, lado * (grande ? 0.495 : 0.498));
-        ctx.font = '700 ' + Math.round(lado * (grande ? 0.064 : 0.082)) + 'px "Courier New", monospace';
-        ctx.fillText(t.seg, lado * (grande ? 0.505 : 0.517), lado * (grande ? 0.628 : 0.675));
+        ctx.font = '700 ' + Math.round(lado * 0.122) + 'px "Courier New", monospace';
+        ctx.fillText(t.hm, lado * 0.5, lado * 0.495);
+        ctx.font = '700 ' + Math.round(lado * 0.064) + 'px "Courier New", monospace';
+        ctx.fillText(t.seg, lado * 0.505, lado * 0.628);
         ctx.shadowBlur = 0;
       } else {
         var ang = angulosData(agora);
@@ -2987,7 +2987,7 @@
       if (!carregandoSirenes) {
         carregandoSirenes = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          s.src = 'relogio-sirenes.js?v=relogio-widget-3';
+          s.src = 'relogio-sirenes.js?v=relogio-widget-4';
           s.onload = function () { resolve(window.RELOGIO_SIRENES); };
           s.onerror = reject;
           document.head.appendChild(s);

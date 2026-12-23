@@ -44,10 +44,10 @@ test('widget no topo da Central sem quebrar Alertar/Sair', () => {
   assert.match(cabecalho, /id="btn-sair-mestre"/);
   assert.doesNotMatch(cabecalho, /relogio-widget-dica|analógico · toque/);
   assert.match(cabecalho, /aria-label="Ver relógio, cronômetro e alarme"/);
-  assert.match(index, /relogio-widget\.js\?v=relogio-widget-3/);
-  assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 72px/);
+  assert.match(index, /relogio-widget\.js\?v=relogio-widget-4/);
+  assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 92px/);
   assert.match(index, /background: transparent !important/);
-  assert.match(index, /@media \(max-width: 767px\)[\s\S]*#relogio-widget canvas \{ width: 58px/);
+  assert.match(index, /@media \(max-width: 767px\)[\s\S]*#relogio-widget canvas \{ width: 78px/);
 });
 
 test('leve em aparelho fraco e artes embutidas sem branco', () => {
@@ -91,17 +91,19 @@ test('modal abre grande, fecha, abas e 4 sirenes com volume audível', () => {
   assert.match(fonte, /data-aba="alarme"/);
   assert.match(fonte, /data-alarme-volume/);
   assert.match(fonte, /aumentando e diminuindo/);
-  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-3'));
+  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-4'));
   assert.equal(sirenes.split('data:audio/mpeg;base64,').length - 1, 4);
   for (const n of [1, 2, 3, 4]) assert.match(fonte, new RegExp('data-sirene="' + n + '"'));
   assert.ok(index.includes('#relogio-modal { position: fixed'));
   assert.ok(index.includes('.relogio-fechar'));
 });
 
-test('relógio grande mostra nome inteiro ao redor', () => {
+test('relógio do topo e grande mostram nome inteiro ao redor', () => {
   assert.match(fonte, /ARTE_ANALOGICO_GRANDE/);
   assert.match(fonte, /ARTE_DIGITAL_GRANDE/);
   assert.match(fonte, /COMO SOBREVIVER AO APOCALIPSE aparece/);
   assert.ok(fonte.includes('desenharEm(canvasGrande, agora, true)'));
+  assert.ok(fonte.includes("artes[modo + 'Grande']"));
+  assert.doesNotMatch(fonte, /artes\[grande \? modo/);
   assert.ok(index.includes('width: min(336px, 84vw)'));
 });
