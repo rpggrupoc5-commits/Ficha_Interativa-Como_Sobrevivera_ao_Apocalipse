@@ -44,7 +44,7 @@ test('widget no topo da Central sem quebrar Alertar/Sair', () => {
   assert.match(cabecalho, /id="btn-sair-mestre"/);
   assert.doesNotMatch(cabecalho, /relogio-widget-dica|analógico · toque/);
   assert.match(cabecalho, /aria-label="Ver relógio, cronômetro e alarme"/);
-  assert.match(index, /relogio-widget\.js\?v=relogio-widget-2/);
+  assert.match(index, /relogio-widget\.js\?v=relogio-widget-3/);
   assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 72px/);
   assert.match(index, /background: transparent !important/);
   assert.match(index, /@media \(max-width: 767px\)[\s\S]*#relogio-widget canvas \{ width: 58px/);
@@ -53,7 +53,7 @@ test('widget no topo da Central sem quebrar Alertar/Sair', () => {
 test('leve em aparelho fraco e artes embutidas sem branco', () => {
   assert.match(fonte, /classList\.contains\('simples'\)/);
   assert.ok(fonte.includes('setTimeout(quadro, document.hidden ? 1000 : 200)'));
-  assert.equal((fonte.match(/data:image\/webp;base64,/g) || []).length, 2);
+  assert.equal((fonte.match(/data:image\/webp;base64,/g) || []).length, 4);
   assert.match(fonte, /new Date\(\)/);
 });
 
@@ -91,9 +91,17 @@ test('modal abre grande, fecha, abas e 4 sirenes com volume audível', () => {
   assert.match(fonte, /data-aba="alarme"/);
   assert.match(fonte, /data-alarme-volume/);
   assert.match(fonte, /aumentando e diminuindo/);
-  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-2'));
+  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-3'));
   assert.equal(sirenes.split('data:audio/mpeg;base64,').length - 1, 4);
   for (const n of [1, 2, 3, 4]) assert.match(fonte, new RegExp('data-sirene="' + n + '"'));
   assert.ok(index.includes('#relogio-modal { position: fixed'));
   assert.ok(index.includes('.relogio-fechar'));
+});
+
+test('relógio grande mostra nome inteiro ao redor', () => {
+  assert.match(fonte, /ARTE_ANALOGICO_GRANDE/);
+  assert.match(fonte, /ARTE_DIGITAL_GRANDE/);
+  assert.match(fonte, /COMO SOBREVIVER AO APOCALIPSE aparece/);
+  assert.ok(fonte.includes('desenharEm(canvasGrande, agora, true)'));
+  assert.ok(index.includes('width: min(336px, 84vw)'));
 });
