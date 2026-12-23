@@ -1,4 +1,5 @@
 // Efeitos locais do receptor. A alavanca original continua dona dos alertas.
+import { modoLeve } from './desempenho.js';
 export function instalarRadioCampanha(painel) {
     if (!painel) return { volume() {}, reiniciar() {} };
     const seletor = s => painel.querySelector(s);
@@ -152,7 +153,8 @@ function criarEfeitos() {
             return true;
         },
         giro() {
-            if (!fator || !preparar()) return;
+            // LEVE: sem clique de interface. O chiado funcional continua.
+            if (modoLeve() || !fator || !preparar()) return;
             const t = contexto.currentTime;
             if (t - ultimo < .04) return;
             ultimo = t;

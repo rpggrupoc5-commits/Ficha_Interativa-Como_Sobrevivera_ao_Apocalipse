@@ -78,14 +78,15 @@ function intensidade() {
     return nivel;
 }
 
-export function instalarOnda(canvas, simples) {
+export function instalarOnda(canvas, simples, parado = () => false) {
     const tinta = canvas.getContext('2d');
     const { width, height } = canvas;
     let timer, pico = 0;
     function desenhar() {
         const leve = simples();
-        const t = performance.now() / 1000;
-        const atual = intensidade();
+        const estatica = parado();
+        const t = estatica ? .8 : performance.now() / 1000;
+        const atual = estatica ? 0 : intensidade();
         pico += (atual - pico) * (atual > pico ? .8 : .28);
         const passo = leve ? 10 : 6;
         tinta.clearRect(0, 0, width, height);
@@ -96,7 +97,7 @@ export function instalarOnda(canvas, simples) {
             const h = 2 + centro * (3 + 11 * pulso + 14 * pico * (.5 + .5 * Math.sin(x * .35 + t * 12)));
             tinta.fillRect(x, height / 2 - h, passo * .54, h * 2);
         }
-        timer = setTimeout(desenhar, leve ? 100 : 50);
+        if (!estatica) timer = setTimeout(desenhar, leve ? 100 : 50);
     }
     return mostrar => {
         if (!tinta) return;

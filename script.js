@@ -58,12 +58,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 import { bancoDeItens } from './itens.js';
-import { instalarWalkie } from './walkie.js?v=onda-sempre-1';
+import { instalarWalkie } from './walkie.js?v=leve-cliques-1';
 import { acompanharDesempenho, escolherDesempenho, identificarDesempenho, modoLeve } from './desempenho.js';
-import { instalarRadioCampanha } from './radio-campanha.js?v=1';
+import { instalarRadioCampanha } from './radio-campanha.js?v=leve-cliques-1';
 import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=onda-sempre-1';
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=leve-cliques-1';
 import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 import { descreverLoot, imagemParaLoot, posicaoLivreCofre } from './loot-cofre.js?v=descricao-catalogo-v2';
 import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
@@ -662,9 +662,13 @@ function tocarSomDado() {
 
 let cliqueCentralEmCurso = false;
 let cliqueFichaEmCurso = null;
+// LEVE: nenhum som de clique de interface, em nenhuma tela. Sons funcionais
+// (abertura, alarme, vinheta, rádio, testes, dados, salvar) continuam.
+const sonsCliqueInterface = new Set([audioTecla, audioClique, audioBotaoFicha, audioCancelarItem]);
 
 function tocarSom(audio, pausarAnterior = true) {
     if (!audio || (cliqueCentralEmCurso && audio === audioClique)) return;
+    if (modoLeve() && sonsCliqueInterface.has(audio)) return;
     if (cliqueFichaEmCurso) cliqueFichaEmCurso.somExistente = true;
     try {
         if (pausarAnterior) audio.currentTime = 0;
@@ -683,6 +687,7 @@ function finalizarSomBotaoFicha(evento) {
 }
 
 window.addEventListener('click', evento => {
+    if (modoLeve()) return;
     if (!evento.isTrusted || !document.getElementById('area-ficha')?.matches(':not(.hidden)')) return;
     const botao = evento.target.closest?.(seletorBotoesFicha);
     if (!botao?.closest(seletorPaineisFicha) || botao.matches(':disabled, [aria-disabled="true"]')) return;
@@ -11106,6 +11111,7 @@ const somAtalhoCentral = new Audio('./alavanca-metal.wav');
 somAtalhoCentral.preload = 'auto';
 somAtalhoCentral.volume = 0.65;
 function tocarSomAtalhoCentral() {
+    if (modoLeve()) return;
     try {
         somAtalhoCentral.currentTime = 0;
         const reproducao = somAtalhoCentral.play();
@@ -11117,8 +11123,28 @@ function tocarSomAtalhoCentral() {
 
 const somCliqueCentral = new Audio('./clique-metal.wav');
 somCliqueCentral.preload = 'auto';
+sonsCliqueInterface.add(somCliqueCentral);
+
+// COMPLETO: botões das telas de rádio sempre com o clique padrão do sistema,
+// respeitando volume/mudo. Captura no documento cobre controles criados depois
+// e os que param a propagação; a marca evita clique duplicado no Painel.
+document.addEventListener('click', evento => {
+    if (!evento.isTrusted || modoLeve()) return;
+    const controle = evento.target.closest?.(
+        '#gm-radio-mestre :is(button, [role="slider"], [role="switch"]), ' +
+        '#gm-painel-radio-ao-vivo :is(button, [role="button"]), ' +
+        '#trilha-console-mestre button, #trilha-jogador button');
+    if (!controle || controle.matches(':disabled, [aria-disabled="true"]')) return;
+    evento.cliqueRadioTocou = true;
+    cliqueCentralEmCurso = true;
+    setTimeout(() => { cliqueCentralEmCurso = false; }, 0);
+    tocarSom(controle.closest('#dashboard-mestre') ? somCliqueCentral : audioBotaoFicha);
+}, { capture: true });
 
 document.getElementById('dashboard-mestre')?.addEventListener('click', evento => {
+    if (modoLeve() || evento.cliqueRadioTocou) return;
+    // O clique que escolhe LEVE já entra no padrão novo: sem som.
+    if (evento.target.closest?.('.modo-opcoes [data-modo="leve"]')) return;
     if (!evento.isTrusted || evento.target.closest?.('.gm-dock-lever')) return;
     if (!evento.target.closest?.('button, summary, input[type="checkbox"], input[type="radio"], select, a[href], [role="button"]')) return;
     const rotulo = evento.target.closest?.('label');

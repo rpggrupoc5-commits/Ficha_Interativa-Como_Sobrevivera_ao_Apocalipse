@@ -79,16 +79,13 @@ html[data-desempenho="leve"] :is(.gm-radio-onda, .pv-status-linha use, .gm-pv-st
     filter: none;
 }
 html[data-desempenho="leve"] .dado-animado { transform-style: flat; }
-/* Exceção LEVE: ondas do rádio sempre ativas, só mais calmas e leves. */
-html[data-desempenho="leve"] #gm-radio-mestre .gm-radio-espera::before {
-    animation: rc-escuta 3.6s ease-in-out infinite alternate !important;
-}
-html[data-desempenho="leve"] .gm-radio-traco {
-    animation: gm-radio-traco 5.5s linear infinite !important;
-}
+/* LEVE: onda do rádio parada, estática e bonita. COMPLETO: sempre ativa. */
+html[data-desempenho="leve"] #gm-radio-mestre .gm-radio-espera::before,
+html[data-desempenho="leve"] .gm-radio-traco,
 html[data-desempenho="leve"] .gm-radio-sinal::before {
-    animation: gm-radio-varredura 8s linear infinite !important;
+    animation: none !important;
 }
+html[data-desempenho="leve"] #gm-radio-mestre .gm-radio-espera::before { opacity: .85; }
 .dado-animado:has(canvas) { margin-bottom: 22px; animation: none; filter: none; }
 .dado-animado:has(canvas)::before, .dado-animado:has(canvas) .dado-valor { display: none; }
 .dado-animado canvas { display: block; width: 100%; height: 100%; }
