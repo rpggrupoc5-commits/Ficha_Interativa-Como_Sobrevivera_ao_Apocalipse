@@ -964,7 +964,7 @@ function resumirCotaImagem(cota, agora, mostrarLocal) {
         prazo: Math.max(prazoLocal, prazoGlobal),
         limiteDiario: Boolean(prazoGlobal && prazoGlobal >= prazoLocal),
         diaVenceu,
-        restantesLocal: cota.renovaLocal && cota.renovaLocal <= agora ? 2 : cota.local
+        restantesLocal: cota.renovaLocal && cota.renovaLocal <= agora ? 1 : cota.local
     };
 }
 
@@ -1065,7 +1065,7 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
         if (!ajuda.open) return;
         explicacao.textContent = !opcoes.contexto || commEhMestre()
             ? 'O Mestre pode gerar imagens enquanto houver saldo diário. ' + AJUDA_COTA_GLOBAL_IA
-            : opcoes.ajudaCotaLocal + ' A janela começa na primeira tentativa. Quando as tentativas acabarem, o relógio informa quando você poderá gerar outra imagem. Você também pode pedir tentativas extras ao Mestre.';
+            : opcoes.ajudaCotaLocal + ' A janela começa na primeira tentativa. Quando a tentativa acabar, o relógio informa quando você poderá gerar outra imagem. Você também pode pedir tentativas extras ao Mestre.';
     });
     botao.closest('.ai-image-generator').querySelector('h3, h4').after(ajuda);
 
@@ -1092,7 +1092,7 @@ function configurarGeradorImagemIA(prefixo, opcoes = {}) {
             escreverTextoCota(renovacaoCota, textoRenovacaoCota(cota, agora));
         }
         if (mostrarLocal) {
-            escreverTextoCota(localCota, 'Tentativas restantes neste espaço: ' + restantesLocal + ' de 2.');
+            escreverTextoCota(localCota, 'Tentativas restantes neste espaço: ' + restantesLocal + ' de 1.');
         }
         contador.classList.toggle('ai-image-cota-esgotada', Boolean(prazo));
         if (prazo) {
@@ -3039,7 +3039,7 @@ btnUploadFoto.onclick = () => {
 
 const controladorImagemItem = configurarGeradorImagemIA('item', {
     contexto: () => contextoImagemDaFicha(quadradoAtual),
-    ajudaCotaLocal: 'Cada espaço da Mochila, do Equipamento e do Cofre tem seu próprio limite de 2 tentativas a cada 12 horas.',
+    ajudaCotaLocal: 'Cada espaço da Mochila, do Equipamento e do Cofre tem seu próprio limite de 1 tentativa a cada 12 horas.',
     nomeArquivo: 'imagem-item-apocalipse.png',
     descricaoPadrao: () => [inputNome.value, inputDesc.value].filter(Boolean).join('. '),
     preservarResolucao: true,
@@ -3052,7 +3052,7 @@ const controladorImagemItem = configurarGeradorImagemIA('item', {
 const controladorImagemFoto = configurarGeradorImagemIA('foto', {
     perfilImagem: 'retrato',
     contexto: () => ({ fichaId: fichaAtualId, local: 'retrato' }),
-    ajudaCotaLocal: 'O retrato tem 2 tentativas a cada 12 horas e usa um saldo separado dos espaços de itens.',
+    ajudaCotaLocal: 'O retrato tem 1 tentativa a cada 12 horas e usa um saldo separado dos espaços de itens.',
     nomeArquivo: 'retrato-apocalipse.png',
     descricaoPadrao: () => [inputFotoNome.value, inputFotoDesc.value].filter(Boolean).join('. '),
     aoUsar: imagem => { imagemFotoBase64 = imagem; atualizarPreviewFoto(); }
