@@ -1,4 +1,4 @@
-import { instalarOnda, observarMidia } from './onda-portatil.js';
+import { instalarOnda, observarMidia } from './onda-portatil.js?v=onda-sempre-1';
 import { acompanharDesempenho, escolherDesempenho, modoLeve } from './desempenho.js';
 
 // Isolado da Central, da trilha e das rolagens.
@@ -209,10 +209,14 @@ export function instalarWalkie(raiz, alerta) {
         raiz.classList.toggle('wt-visivel', visivel && !document.hidden);
     }
     document.addEventListener('visibilitychange', exibir);
-    new IntersectionObserver(([entrada]) => {
-        visivel = entrada.isIntersecting;
-        exibir();
-    }).observe(raiz);
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(([entrada]) => {
+            visivel = entrada.isIntersecting;
+            exibir();
+        }).observe(raiz);
+    } else { visivel = true; exibir(); }
+    // Vigia: se a onda parar (troca de app/aparelho fraco), religa sozinha.
+    setInterval(() => { if (visivel && !document.hidden) onda(true); }, 4000);
     return { mensagem:() => tocar(mensagem) };
 }
 

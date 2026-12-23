@@ -99,7 +99,9 @@ export function instalarOnda(canvas, simples) {
         timer = setTimeout(desenhar, leve ? 100 : 50);
     }
     return mostrar => {
-        if (!tinta || mostrar === visivel) return;
+        if (!tinta) return;
+        if (mostrar && visivel) { clearTimeout(timer); desenhar(); return; }
+        if (mostrar === visivel) return;
         visivel = mostrar;
         clearTimeout(timer);
         for (const [midia, medidor] of fontes) {
