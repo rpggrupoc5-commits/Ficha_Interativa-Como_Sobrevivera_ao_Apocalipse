@@ -2060,15 +2060,15 @@
         #dashboard-mestre .gm-dashboard-header p { margin-top: 8px; color: #bfdbf0 !important; font-size: clamp(.85rem, 2vw, 1.1rem); }
         #dashboard-mestre .gm-dashboard-header > div:last-child { width: auto; flex: none; }
         #dashboard-mestre .gm-dashboard-header button { min-height: 44px; }
-        /* Ver Relógio (relogio-widget-3): relógio livre e pequeno no topo,
+        /* Ver Relógio (relogio-widget-4): relógio livre com nome inteiro no topo,
            sem quadrado e sem texto; toque abre grande com cronômetro/alarme. */
         #dashboard-mestre .gm-dashboard-header { flex-wrap: wrap; }
         #dashboard-mestre .gm-dashboard-header > div:first-child { flex: 1 1 auto; min-width: 0; }
         #dashboard-mestre #relogio-widget { flex: none; margin-left: auto; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: transparent !important; box-shadow: none !important; cursor: pointer; min-height: 0 !important; line-height: 0; -webkit-tap-highlight-color: transparent; }
-        #dashboard-mestre #relogio-widget canvas { width: 72px; height: 72px; display: block; border-radius: 50%; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
+        #dashboard-mestre #relogio-widget canvas { width: 92px; height: 92px; display: block; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
         #dashboard-mestre #relogio-widget:active canvas { transform: scale(.96); }
         @media (max-width: 767px) {
-            #dashboard-mestre #relogio-widget canvas { width: 58px; height: 58px; }
+            #dashboard-mestre #relogio-widget canvas { width: 78px; height: 78px; }
             #dashboard-mestre .gm-dashboard-header > div:last-child { flex-basis: 100%; }
         }
         #relogio-modal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(5,5,8,.78); }
@@ -2632,7 +2632,7 @@
     </div>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" loop hidden></audio>
     <script src="carregamento-relogio.js?v=carregamento-relogio-2"></script>
-    <script src="relogio-widget.js?v=relogio-widget-3" defer></script>
+    <script src="relogio-widget.js?v=relogio-widget-4" defer></script>
     <div id="tela-transicao">
         <div class="transicao-console">
             <strong>Como Sobreviver ao Apocalipse</strong>
