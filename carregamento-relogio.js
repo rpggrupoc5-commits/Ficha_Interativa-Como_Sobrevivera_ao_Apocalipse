@@ -1,4 +1,4 @@
-/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-4).
+/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-5).
    Regras de Campos: fica até o Painel ou a ficha carregarem, sem opção de
    pular, mínimo de 3 segundos mesmo se carregar antes e, se demorar mais
    que o ciclo de 5 segundos, a animação continua em loop (ponteiros reais
@@ -36,10 +36,29 @@
   // pointerdown/touchstart de dedo NÃO concedem; o "up"/click/tecla sim.
   var EVENTOS_ATIVACAO = ['pointerup', 'touchend', 'click', 'keydown'];
   function gestoValido(tipo) { return EVENTOS_ATIVACAO.indexOf(tipo) >= 0; }
+  // O relógio (com o nome inteiro ao redor) ocupa só a área livre acima
+  // do rodapé: texto de carregamento, aviso de som e barra ficam abaixo,
+  // com respiro, sem sobrepor o nome em celular nem em computador.
+  function geometriaAbertura(largura, altura, topoRodape) {
+    var margemTopo = Math.max(24, altura * 0.03);
+    var respiro = Math.max(22, altura * 0.03);
+    var limiteInferior = Math.min(altura, topoRodape) - respiro;
+    var alturaLivre = Math.max(80, limiteInferior - margemTopo);
+    var lado = Math.min(largura * 0.94, alturaLivre);
+    return {
+      lado: lado,
+      x: (largura - lado) / 2,
+      y: margemTopo + Math.max(0, (alturaLivre - lado) / 2),
+      margemTopo: margemTopo,
+      respiro: respiro,
+      limiteInferior: limiteInferior
+    };
+  }
   var api = { MINIMO_MS: MINIMO_MS, CICLO_MS: CICLO_MS,
               tempoRestante: tempoRestante, podeFechar: podeFechar,
               angulos: angulos, deveTentarSom: deveTentarSom,
-              EVENTOS_ATIVACAO: EVENTOS_ATIVACAO, gestoValido: gestoValido };
+              EVENTOS_ATIVACAO: EVENTOS_ATIVACAO, gestoValido: gestoValido,
+              geometriaAbertura: geometriaAbertura };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
     return;
@@ -1486,15 +1505,38 @@
     });
   }
 
+  function topoRodapeCanvas(w, h) {
+    // Mede o rodapé real (texto + aviso de som + barra). O aviso entra na
+    // conta mesmo escondido, para o relógio não pular quando ele aparece.
+    try {
+      var escalaCss = innerWidth ? w / innerWidth : 1;
+      var barraEl = barra && barra.parentElement;
+      if (!barraEl || !statusEl) return h * 0.82;
+      var gap = parseFloat(getComputedStyle(tela).rowGap) || 14;
+      var alturaAviso = 38;
+      if (avisoSom && !avisoSom.hidden) {
+        alturaAviso = Math.max(alturaAviso, avisoSom.getBoundingClientRect().height);
+      }
+      var topoCss = barraEl.getBoundingClientRect().top - gap - alturaAviso -
+                    gap - statusEl.getBoundingClientRect().height;
+      return topoCss * escalaCss;
+    } catch (e) {
+      return h * 0.82;
+    }
+  }
+
   function desenhar(agora) {
     var w = canvas.width, h = canvas.height;
     var decorrido = (agora - inicio) / 1000;
     var ciclo = ((agora - inicio) % CICLO_MS) / 1000;
     ctx.clearRect(0, 0, w, h);
 
+    var geometria = geometriaAbertura(w, h, topoRodapeCanvas(w, h));
+    var centroY = geometria.y + geometria.lado / 2;
+
     // Fundo escuro com brilho de fogo lento atrás da logo (sem círculo piscando).
     var pulso = leve ? 0.5 : 0.5 + 0.5 * Math.sin(decorrido * 2.2 - 1.2);
-    var fundo = ctx.createRadialGradient(w / 2, h * 0.44, 10, w / 2, h * 0.44, Math.max(w, h) * 0.72);
+    var fundo = ctx.createRadialGradient(w / 2, centroY, 10, w / 2, centroY, Math.max(w, h) * 0.72);
     fundo.addColorStop(0, 'rgba(255,110,30,' + (0.20 + 0.10 * pulso).toFixed(3) + ')');
     fundo.addColorStop(0.45, 'rgba(42,26,14,0.55)');
     fundo.addColorStop(1, 'rgba(17,18,16,0)');
@@ -1516,8 +1558,8 @@
 
     {
       var entrada = leve ? 1 : 1 - Math.pow(1 - Math.min(1, decorrido / 1.8), 3);
-      var lado = Math.min(w * 0.94, h * 0.72) * (0.82 + 0.18 * entrada);
-      var x = (w - lado) / 2, y = h * 0.44 - lado / 2;
+      var lado = geometria.lado * (0.82 + 0.18 * entrada);
+      var x = (w - lado) / 2, y = centroY - lado / 2;
       ctx.globalAlpha = leve ? 1 : Math.min(1, decorrido / 0.5);
       if (artePronta) {
         ctx.drawImage(arte, x, y, lado, lado);
