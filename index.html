@@ -2060,7 +2060,7 @@
         #dashboard-mestre .gm-dashboard-header p { margin-top: 8px; color: #bfdbf0 !important; font-size: clamp(.85rem, 2vw, 1.1rem); }
         #dashboard-mestre .gm-dashboard-header > div:last-child { width: auto; flex: none; }
         #dashboard-mestre .gm-dashboard-header button { min-height: 44px; }
-        /* Ver Relógio (relogio-widget-5): relógio livre com nome inteiro no topo,
+        /* Ver Relógio (relogio-widget-6): relógio livre com nome inteiro no topo,
            maior no computador usando o espaço livre; toque abre grande. */
         #dashboard-mestre .gm-dashboard-header { flex-wrap: wrap; }
         #dashboard-mestre .gm-dashboard-header > div:first-child { flex: 1 1 auto; min-width: 0; }
@@ -2076,8 +2076,49 @@
             #dashboard-mestre #relogio-widget canvas { width: 156px; height: 156px; }
         }
         @media (max-width: 767px) {
-            #dashboard-mestre #relogio-widget canvas { width: 78px; height: 78px; }
-            #dashboard-mestre .gm-dashboard-header > div:last-child { flex-basis: 100%; }
+            /* Celular no padrão: título e relógio na mesma linha, sem
+               espaço morto; Alertar/Sair juntos na linha de baixo. */
+            #dashboard-mestre .gm-dashboard-header {
+                display: grid !important;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-rows: auto auto;
+                align-items: center;
+                column-gap: 10px;
+                row-gap: 12px;
+                padding: 16px 14px 14px;
+            }
+            #dashboard-mestre .gm-dashboard-header > div:first-child {
+                grid-column: 1; grid-row: 1; min-width: 0; align-self: center;
+            }
+            #dashboard-mestre .gm-dashboard-header h1 {
+                font-size: clamp(1.45rem, 7.2vw, 1.9rem) !important;
+                line-height: 1.05 !important;
+                overflow-wrap: normal !important;
+            }
+            #dashboard-mestre .gm-dashboard-header p {
+                margin-top: 5px;
+                font-size: clamp(.92rem, 4.2vw, 1.05rem);
+                line-height: 1.2;
+            }
+            #dashboard-mestre #relogio-widget {
+                grid-column: 2; grid-row: 1;
+                margin: 0 !important;
+                align-self: center; justify-self: end;
+            }
+            #dashboard-mestre #relogio-widget canvas { width: 104px; height: 104px; }
+            #dashboard-mestre .gm-dashboard-header > div:last-child {
+                grid-column: 1 / -1; grid-row: 2;
+                display: flex !important; flex-direction: row !important;
+                gap: 8px; width: 100%; flex-basis: auto;
+            }
+            #dashboard-mestre .gm-dashboard-header > div:last-child > button {
+                flex: 1 1 auto; width: auto !important; min-height: 48px;
+            }
+            #dashboard-mestre #btn-sair-mestre { flex: 0 0 92px !important; }
+        }
+        @media (max-width: 380px) {
+            #dashboard-mestre #relogio-widget canvas { width: 92px; height: 92px; }
+            #dashboard-mestre .gm-dashboard-header h1 { font-size: 1.38rem !important; }
         }
         #relogio-modal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(5,5,8,.78); }
         #relogio-modal[hidden] { display: none !important; }
@@ -2649,8 +2690,8 @@
         </div>
     </div>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" loop hidden></audio>
-    <script src="carregamento-relogio.js?v=carregamento-relogio-2"></script>
-    <script src="relogio-widget.js?v=relogio-widget-5" defer></script>
+    <script src="carregamento-relogio.js?v=carregamento-relogio-3"></script>
+    <script src="relogio-widget.js?v=relogio-widget-6" defer></script>
     <div id="tela-transicao">
         <div class="transicao-console">
             <strong>Como Sobreviver ao Apocalipse</strong>
@@ -4449,7 +4490,7 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=carregamento-relogio-2"
+    <script type="module" src="script.js?v=carregamento-relogio-3"
         onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>

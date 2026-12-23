@@ -1,4 +1,4 @@
-/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-2).
+/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-3).
    Regras de Campos: fica até o Painel ou a ficha carregarem, sem opção de
    pular, mínimo de 3 segundos mesmo se carregar antes e, se demorar mais
    que o ciclo de 5 segundos, a animação continua em loop (ponteiros reais
@@ -1291,8 +1291,13 @@
 
   var arte = new Image();
   var artePronta = false;
+  var arteFalhou = false;
   arte.onload = function () { artePronta = true; desenhar(performance.now()); };
+  arte.onerror = function () { arteFalhou = true; desenhar(performance.now()); };
   arte.src = ARTE;
+  if (arte.decode) arte.decode().then(function () {
+    artePronta = true; desenhar(performance.now());
+  }).catch(function () { /* onload/onerror decidem; reserva cobre a falha */ });
 
   var visivel = true;
   var pronto = false;
@@ -1302,6 +1307,8 @@
   // pular a tela (o toque só liga o som; mínimo/loop continuam valendo).
   var som = document.getElementById('audio-verificacao-acesso');
   var somPendente = false;
+  var somTentando = false;
+  var somGestoDuranteTentativa = false;
   var ultimaTentativaSom = 0;
   function aplicarVolumeSom() {
     if (!som) return true;
@@ -1320,6 +1327,9 @@
   }
   function tentarSom() {
     if (!som) return;
+    // play() concorrente aborta o anterior em vários navegadores e o
+    // toque se perde: uma tentativa por vez, gesto fica registrado.
+    if (somTentando) { somGestoDuranteTentativa = true; return; }
     ultimaTentativaSom = performance.now();
     var mudo = aplicarVolumeSom();
     if (!deveTentarSom(visivel, mudo, som.paused)) {
@@ -1327,12 +1337,26 @@
       return;
     }
     som.loop = true;
+    somTentando = true;
     var promessa;
-    try { promessa = som.play(); } catch (e) { somPendente = true; return; }
+    try { promessa = som.play(); } catch (e) {
+      somTentando = false; somPendente = visivel; return;
+    }
     if (promessa && promessa.then) {
-      promessa.then(function () { somPendente = false; },
-                    function () { somPendente = visivel; });
+      promessa.then(function () {
+        somTentando = false; somPendente = false;
+        somGestoDuranteTentativa = false;
+      }, function () {
+        somTentando = false; somPendente = visivel;
+        // Se a pessoa tocou enquanto a tentativa estava pendente, o
+        // gesto vale agora: tenta de novo já destravado pelo toque.
+        if (somGestoDuranteTentativa && visivel) {
+          somGestoDuranteTentativa = false;
+          tentarSom();
+        }
+      });
     } else {
+      somTentando = false;
       somPendente = false;
     }
   }
@@ -1341,17 +1365,23 @@
     if (!som) return;
     try { som.pause(); som.currentTime = 0; } catch (e) { /* já parado */ }
   }
-  ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function (evento) {
+  ['pointerdown', 'touchstart', 'touchend', 'pointerup', 'mousedown',
+   'keydown', 'click'].forEach(function (evento) {
     document.addEventListener(evento, function () {
       if (visivel) tentarSom();
     }, { capture: true, passive: true });
   });
-  addEventListener('pageshow', function () { if (visivel) tentarSom(); });
-  document.addEventListener('visibilitychange', function () {
-    if (visivel && !document.hidden) tentarSom();
+  addEventListener('pageshow', function () {
+    if (visivel) { garantirAnimacao(); tentarSom(); }
   });
-  if (som) som.addEventListener('canplay', function () {
-    if (visivel) tentarSom();
+  addEventListener('focus', function () {
+    if (visivel) { garantirAnimacao(); tentarSom(); }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (visivel && !document.hidden) { garantirAnimacao(); tentarSom(); }
+  });
+  if (som) ['canplay', 'loadeddata', 'canplaythrough'].forEach(function (evento) {
+    som.addEventListener(evento, function () { if (visivel) tentarSom(); });
   });
   var inicio = performance.now();
   var aoFechar = null;
@@ -1422,16 +1452,31 @@
       ctx.globalAlpha = 1;
     }
 
-    if (artePronta) {
+    {
       var entrada = leve ? 1 : 1 - Math.pow(1 - Math.min(1, decorrido / 1.8), 3);
       var lado = Math.min(w * 0.94, h * 0.72) * (0.82 + 0.18 * entrada);
       var x = (w - lado) / 2, y = h * 0.44 - lado / 2;
       ctx.globalAlpha = leve ? 1 : Math.min(1, decorrido / 0.5);
-      ctx.drawImage(arte, x, y, lado, lado);
+      if (artePronta) {
+        ctx.drawImage(arte, x, y, lado, lado);
+      } else {
+        // Reserva: mesmo se a arte embutida falhar neste aparelho, o
+        // relógio aparece e os ponteiros giram — nunca tela parada.
+        var rcx = x + lado / 2, rcy = y + lado / 2, rr = lado * 0.40;
+        ctx.beginPath(); ctx.arc(rcx, rcy, rr, 0, 6.283);
+        ctx.fillStyle = '#e8b400'; ctx.fill();
+        ctx.lineWidth = Math.max(3, lado * 0.025);
+        ctx.strokeStyle = '#26262a'; ctx.stroke();
+        ctx.fillStyle = '#26262a';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '700 ' + Math.round(lado * 0.052) + 'px Oswald, sans-serif';
+        ctx.fillText('COMO SOBREVIVER', rcx, y + lado * 0.055);
+        ctx.fillText('AO APOCALIPSE', rcx, y + lado * 0.945);
+      }
       // Ponteiros reais sobre o centro da arte (512,512 de 1024).
       var escala = lado / 1024;
       var cx = x + lado / 2, cy = y + lado / 2;
-      var ang = angulos(leve ? 0 : decorrido);
+      var ang = angulos(decorrido); // LEVE também gira: só brasas/brilho param
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.45)';
       ctx.shadowBlur = 6 * escala + 2;
@@ -1456,6 +1501,15 @@
     }
   }
 
+  var rafAgendado = false;
+  function garantirAnimacao() {
+    if (!visivel || rafAgendado) return;
+    rafAgendado = true;
+    raf = requestAnimationFrame(function (agora) {
+      rafAgendado = false;
+      quadro(agora);
+    });
+  }
   function quadro(agora) {
     if (!visivel) return;
     // Se o carregamento falhar e aparecer "Tentar novamente", libera a
@@ -1465,7 +1519,7 @@
     desenhar(agora);
     if (somPendente && agora - ultimaTentativaSom > 1000) tentarSom();
     if (podeFechar(inicio, agora, pronto)) { fecharAgora(); return; }
-    raf = requestAnimationFrame(quadro);
+    garantirAnimacao();
   }
 
   function fecharAgora() {
@@ -1473,6 +1527,7 @@
     visivel = false;
     pararSom();
     cancelAnimationFrame(raf);
+    rafAgendado = false;
     if (barra) barra.style.width = '100%';
     tela.classList.add('saindo');
     setTimeout(function () { tela.hidden = true; }, 380);
@@ -1489,7 +1544,7 @@
       tela.hidden = false;
       tela.classList.remove('saindo');
       redimensionar();
-      raf = requestAnimationFrame(quadro);
+      garantirAnimacao();
     }
     tentarSom();
   };
@@ -1504,5 +1559,13 @@
   api.somPendente = function () { return somPendente; };
   window.carregamentoRelogio = api;
   tentarSom();
-  raf = requestAnimationFrame(quadro);
+  garantirAnimacao();
+  // Vigia: se o navegador pausar o rAF (aba oculta, aparelho fraco,
+  // volta do segundo plano), redesenha e religa em até 250ms.
+  setInterval(function () {
+    if (!visivel) return;
+    desenhar(performance.now());
+    garantirAnimacao();
+    if (somPendente) tentarSom();
+  }, 250);
 })();

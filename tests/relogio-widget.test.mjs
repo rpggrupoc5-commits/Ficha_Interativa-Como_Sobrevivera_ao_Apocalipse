@@ -44,12 +44,16 @@ test('widget no topo da Central sem quebrar Alertar/Sair', () => {
   assert.match(cabecalho, /id="btn-sair-mestre"/);
   assert.doesNotMatch(cabecalho, /relogio-widget-dica|analógico · toque/);
   assert.match(cabecalho, /aria-label="Ver relógio, cronômetro e alarme"/);
-  assert.match(index, /relogio-widget\.js\?v=relogio-widget-5/);
+  assert.match(index, /relogio-widget\.js\?v=relogio-widget-6/);
   assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 112px/);
   assert.match(index, /@media \(min-width: 1024px\)[\s\S]*#relogio-widget canvas \{ width: 140px/);
   assert.match(index, /@media \(min-width: 1600px\)[\s\S]*#relogio-widget canvas \{ width: 156px/);
   assert.match(index, /background: transparent !important/);
-  assert.match(index, /@media \(max-width: 767px\)[\s\S]*#relogio-widget canvas \{ width: 78px/);
+  assert.match(index, /@media \(max-width: 767px\)[\s\S]*#relogio-widget canvas \{ width: 104px/);
+  // Celular no padrão: título+relógio mesma linha, botões embaixo, sem espaço morto.
+  assert.match(index, /grid-template-columns: minmax\(0, 1fr\) auto/);
+  assert.match(index, /#relogio-widget \{\s*grid-column: 2; grid-row: 1;/);
+  assert.match(index, /grid-column: 1 \/ -1; grid-row: 2;/);
 });
 
 test('leve em aparelho fraco e artes embutidas sem branco', () => {
@@ -93,7 +97,7 @@ test('modal abre grande, fecha, abas e 4 sirenes com volume audível', () => {
   assert.match(fonte, /data-aba="alarme"/);
   assert.match(fonte, /data-alarme-volume/);
   assert.match(fonte, /aumentando e diminuindo/);
-  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-5'));
+  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-6'));
   assert.equal(sirenes.split('data:audio/mpeg;base64,').length - 1, 4);
   for (const n of [1, 2, 3, 4]) assert.match(fonte, new RegExp('data-sirene="' + n + '"'));
   assert.ok(index.includes('#relogio-modal { position: fixed'));
