@@ -1745,21 +1745,29 @@ function mostrarTransicaoAcesso(texto) {
     document.getElementById('transicao-status').textContent = texto;
     telaLogin.hidden = true;
     telaTransicao.hidden = false;
+    // Tela de carregamento do relógio por cima, com o som que já existe.
+    window.carregamentoRelogio?.mostrar(texto);
     iniciarSomVerificacaoAcesso();
 }
 
 function iniciarSomVerificacaoAcesso() {
-    if (!audioVerificacaoAcesso || telaTransicao.hidden) return;
+    if (!audioVerificacaoAcesso || (telaTransicao.hidden && !window.carregamentoRelogio?.estaVisivel())) return;
     audioVerificacaoAcesso.loop = true;
     audioVerificacaoAcesso.autoplay = true;
     if (audioVerificacaoAcesso.paused) audioVerificacaoAcesso.play().catch(() => {});
 }
 
 function encerrarTransicaoAcesso() {
-    audioVerificacaoAcesso.autoplay = false;
-    audioVerificacaoAcesso.pause();
-    audioVerificacaoAcesso.currentTime = 0;
-    telaTransicao.hidden = true;
+    // Painel/ficha carregou, mas a tela do relógio só sai depois do
+    // mínimo de 3 segundos; o som de carregamento acompanha até sair.
+    const fechar = () => {
+        audioVerificacaoAcesso.autoplay = false;
+        audioVerificacaoAcesso.pause();
+        audioVerificacaoAcesso.currentTime = 0;
+        telaTransicao.hidden = true;
+    };
+    if (window.carregamentoRelogio) window.carregamentoRelogio.encerrar(fechar);
+    else fechar();
 }
 
 function mostrarLogin() {
