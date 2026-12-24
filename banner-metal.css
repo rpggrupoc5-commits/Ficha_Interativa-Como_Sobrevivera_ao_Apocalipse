@@ -1,9 +1,7 @@
-/* Banner Metal desgastado 3D (banner-metal-1)
-   Escolha do Campos na amostra 1: fonte/efeito SOMENTE nos títulos
-   grandes da parte superior (banner). Botões e corpo de texto continuam
-   na fonte limpa atual. Anton: licença livre (SIL OFL), via Google Fonts.
-   O desgaste são pontinhos escuros recortados dentro da letra e o 3D é
-   degradê metálico + profundidade em drop-shadow, sem imagem pesada. */
+/* Banner aço polido 3D (banner-aco-1)
+   Correção pedida pelo Campos: letras nítidas, sem sombra difusa,
+   cor de aço polido / lâmina afiada. Somente títulos grandes do topo;
+   botões e corpo continuam na fonte limpa. Anton: SIL OFL. */
 .titulo-banner-metal,
 .subtitulo-banner-metal {
     font-family: 'Anton', 'Oswald', sans-serif !important;
@@ -14,41 +12,29 @@
     -webkit-text-fill-color: transparent;
     -webkit-background-clip: text;
     background-clip: text;
-    background-image:
-        radial-gradient(circle at 12% 30%, rgba(26, 18, 10, .85) 0 1.6px, transparent 2.4px),
-        radial-gradient(circle at 31% 68%, rgba(26, 18, 10, .8) 0 1.3px, transparent 2.1px),
-        radial-gradient(circle at 47% 22%, rgba(26, 18, 10, .75) 0 1.8px, transparent 2.6px),
-        radial-gradient(circle at 63% 58%, rgba(26, 18, 10, .85) 0 1.4px, transparent 2.2px),
-        radial-gradient(circle at 78% 34%, rgba(26, 18, 10, .8) 0 1.7px, transparent 2.5px),
-        radial-gradient(circle at 91% 72%, rgba(26, 18, 10, .75) 0 1.3px, transparent 2.1px),
-        linear-gradient(180deg, #fff6df 0%, #f3e3bd 34%, #c9b183 52%, #8f7a55 72%, #e6d3a8 100%);
-    background-size: 180px 90px, 220px 110px, 260px 120px, 200px 100px, 240px 115px, 210px 105px, 100% 100%;
-    -webkit-text-stroke: 1px rgba(18, 12, 7, .55);
+    background-image: linear-gradient(180deg,
+        #ffffff 0%, #f4f8fa 16%, #c3ced6 34%, #ffffff 47%,
+        #7d8b96 52%, #dbe4ea 66%, #66737e 84%, #eef4f7 100%);
+    -webkit-text-stroke: .5px rgba(20, 28, 34, .9);
     text-shadow: none !important;
-    filter: drop-shadow(0 2px 0 rgba(42, 28, 16, .95)) drop-shadow(0 5px 7px rgba(0, 0, 0, .55));
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    filter: drop-shadow(0 1px 0 #2b343b) drop-shadow(0 2px 0 #12181d);
 }
-/* Subtítulo do banner: mesmo metal, desgaste mais leve para ler bem. */
 .subtitulo-banner-metal {
     letter-spacing: .06em;
-    background-image:
-        radial-gradient(circle at 22% 40%, rgba(26, 18, 10, .7) 0 1.2px, transparent 2px),
-        radial-gradient(circle at 68% 62%, rgba(26, 18, 10, .7) 0 1.2px, transparent 2px),
-        linear-gradient(180deg, #fdf3da 0%, #ecd9ae 45%, #b39868 78%, #e2cda0 100%);
-    background-size: 220px 80px, 260px 90px, 100% 100%;
-    filter: drop-shadow(0 1px 0 rgba(42, 28, 16, .95)) drop-shadow(0 3px 5px rgba(0, 0, 0, .5));
+    background-image: linear-gradient(180deg,
+        #ffffff 0%, #e8eff3 30%, #ffffff 48%,
+        #93a3ae 54%, #eef4f7 78%, #aebbc4 100%);
+    filter: drop-shadow(0 1px 0 #20282e);
 }
-/* Título sobre papel claro (Painel de Personagens): metal mais escuro
-   e contorno forte, para continuar legível sem virar botão. */
+/* Sobre papel claro: aço mais escuro, contorno fino e seco. */
 .titulo-banner-metal-claro {
-    background-image:
-        radial-gradient(circle at 14% 32%, rgba(20, 13, 7, .9) 0 1.6px, transparent 2.4px),
-        radial-gradient(circle at 42% 66%, rgba(20, 13, 7, .85) 0 1.4px, transparent 2.2px),
-        radial-gradient(circle at 71% 28%, rgba(20, 13, 7, .9) 0 1.7px, transparent 2.5px),
-        radial-gradient(circle at 90% 64%, rgba(20, 13, 7, .85) 0 1.3px, transparent 2.1px),
-        linear-gradient(180deg, #f7e8c4 0%, #d9bd85 38%, #8a6a3e 62%, #5d4526 82%, #c8a86e 100%);
-    background-size: 200px 100px, 240px 110px, 260px 120px, 220px 105px, 100% 100%;
-    -webkit-text-stroke: 1px rgba(24, 16, 9, .8);
-    filter: drop-shadow(0 2px 0 rgba(36, 24, 13, .95)) drop-shadow(0 4px 6px rgba(59, 40, 20, .45));
+    background-image: linear-gradient(180deg,
+        #fbfdff 0%, #cbd6de 28%, #ffffff 46%,
+        #65737e 52%, #aebbc4 70%, #46525c 88%, #d7e0e6 100%);
+    -webkit-text-stroke: .5px rgba(18, 25, 31, .95);
+    filter: drop-shadow(0 1px 0 #39444d) drop-shadow(0 2px 0 #1a2127);
 }
 @media (max-width: 767px) {
     .titulo-banner-metal, .subtitulo-banner-metal { letter-spacing: .025em; }
