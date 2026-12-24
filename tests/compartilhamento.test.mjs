@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const ler = caminho => readFileSync(new URL('../' + caminho, import.meta.url), 'utf8');
-const IMG = 'https://fichacomosobreviveraoapocalipse.vercel.app/marca/compartilhamento.jpg?v=compartilhar-1';
+const IMG = 'https://fichacomosobreviveraoapocalipse.vercel.app/marca/compartilhamento.jpg?v=compartilhar-2';
 
 test('prévia de link tem Open Graph completo com imagem absoluta', () => {
     const index = ler('index.html');
@@ -30,11 +30,12 @@ test('Twitter/X usa a mesma imagem grande', () => {
     assert.ok(index.includes('<meta name="twitter:title" content="Como Sobreviver ao Apocalipse">'));
 });
 
-test('imagem de compartilhamento é gerada 1200x630 com margem', () => {
+test('imagem de compartilhamento usa logo completa com nome e margem', () => {
     const gerar = ler('marca/gerar-icones.py');
     assert.match(gerar, /def compartilhamento\(\):/);
     assert.match(gerar, /largura, altura = 1200, 630/);
-    assert.match(gerar, /lado = 500/);
+    assert.match(gerar, /lado = 440/);
+    assert.ok(gerar.includes('arte = logo_completa()'));
     assert.match(gerar, /compartilhamento\(\)\.save\(MARCA \/ "compartilhamento\.jpg"/);
 });
 
