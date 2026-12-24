@@ -1,4 +1,4 @@
-import { oficiais, oficial, tipoDeMunicao, antigasDasFichas, chaveMunicao, descreverTipo, pesoTotalMunicao, formatarPesoKg } from './municoes.js?v=peso-municao-1';
+import { oficiais, oficial, tipoDeMunicao, antigasDasFichas, chaveMunicao, descreverTipo, pesoTotalMunicao, formatarPesoKg } from './municoes.js?v=peso-municao-2';
 import { interpretarDanoArsenal, MODELOS_ARMA } from './regras-ataque-arsenal.js?v=municoes';
 import { confirmar } from './confirmar.js';
 
