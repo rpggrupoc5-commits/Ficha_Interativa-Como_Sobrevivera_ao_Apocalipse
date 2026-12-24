@@ -298,3 +298,24 @@
 .radio-vivo-modulo .radio-vivo-escolher [data-jogador-procura-status] { margin-top: .45rem; }
 .radio-vivo-modulo .radio-vivo-favoritos .radio-vivo-estacoes { margin-top: .45rem; max-height: 15rem; }
 @media (max-width: 640px) { .radio-vivo-modulo .radio-vivo-favoritos .radio-vivo-estacoes { max-height: 40vh; } }
+
+
+/* Volume do Mestre dentro do card disco/fita, igual à ficha do jogador. */
+#gm-painel-radio-ao-vivo .radio-apocalipse > .radio-mestre-volume {
+    grid-column: 1 / -1;
+    position: relative;
+    z-index: 1;
+    margin: 0 14px 14px;
+    padding: 10px 12px;
+}
+#gm-painel-radio-ao-vivo .radio-mestre-volume .radio-vivo-mudo {
+    min-height: 34px;
+    padding: .25rem .55rem;
+}
+#gm-painel-radio-ao-vivo .radio-mestre-volume .radio-vivo-mudo[aria-pressed="true"] {
+    color: #ffd65c;
+    border-color: #ffd65c;
+}
+@media (max-width: 640px) {
+    #gm-painel-radio-ao-vivo .radio-apocalipse > .radio-mestre-volume { margin: 0 10px 12px; }
+}
