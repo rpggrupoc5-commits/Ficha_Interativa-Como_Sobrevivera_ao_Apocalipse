@@ -744,6 +744,10 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
         return [canal, estado];
     }));
     const radio = painel.querySelector('[data-radio-vivo-recepcao]');
+    const destinoRadio = document.querySelector('[data-radio-overlay-slot]');
+    if (radio && destinoRadio) destinoRadio.append(radio);
+    let radioOverlayAberta = false;
+    let radioAplicada = null;
     const nomeRadio = radio?.querySelector('[data-radio-vivo-nome]');
     const apresentacaoRadio = radio && montarRadioApocalipse(
         radio.querySelector('[data-radio-apocalipse-jogador]'));
@@ -761,23 +765,36 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
         entradaVolume: volume,
         avisarVolume: radio.querySelector('[data-radio-vivo-volume-ajuda]')
     });
+    const liberarRadio = painel.querySelector('.radio-vivo-liberar');
+    if (liberarRadio && destinoRadio) destinoRadio.append(liberarRadio);
+    function aplicarRadioOverlay() {
+        const proxima = radioOverlayAberta ? sinalRadioAtual : null;
+        if (radioAplicada === proxima) return;
+        radioAplicada = proxima;
+        playerRadio?.atualizar(proxima);
+        if (proxima) playerRadio?.ouvirComInteracao();
+    }
+    document.addEventListener('radio-jogador-overlay', evento => {
+        radioOverlayAberta = Boolean(evento.detail?.aberta);
+        aplicarRadioOverlay();
+        atualizarVisibilidade();
+    });
     const definirCompactacao = configurarCompactacao(painel, compacto => {
         for (const { player } of canais.values()) player.suspenderYoutube(compacto);
     });
     function atualizarVisibilidade() {
         const radioAtivo = Boolean(radio && !radio.hidden);
-        const ativos = [...canais.values()].filter(estado => !estado.elemento.hidden).length + Number(radioAtivo);
-        if (radioAtivo && painel.hidden && ativos === 1) definirCompactacao(true);
+        const ativos = [...canais.values()].filter(estado => !estado.elemento.hidden).length;
         painel.hidden = ativos === 0;
-        titulo.textContent = ativos > 1 ? 'Rádio da mesa · ' + ativos : radioAtivo ? 'Rádio ao vivo' : 'Rádio da mesa';
-        indicar(ativos > 0, radioAtivo);
+        titulo.textContent = ativos > 1 ? 'Rádio da mesa · ' + ativos : 'Rádio da mesa';
+        indicar(ativos > 0 || (radioAtivo && radioOverlayAberta), radioAtivo && radioOverlayAberta);
     }
     configurarMovimento(painel);
     configurarTransparencia(painel);
     function ativarAudioDaFicha(evento) {
         if (!evento.isTrusted || evento.target.closest?.('[data-trilha-liberar]')) return;
         for (const { player } of canais.values()) player.ativarComInteracao();
-        playerRadio?.ouvirComInteracao();
+        if (radioOverlayAberta) playerRadio?.ouvirComInteracao();
     }
     document.addEventListener('click', ativarAudioDaFicha, true);
     document.addEventListener('keydown', evento => {
@@ -796,7 +813,7 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
                     estado: estacao ? (trocou ? 'carregando' : undefined) : 'desligada',
                     nome: estacao?.nome || '', ouvintes: estacao?.ouvintes || 0
                 });
-                playerRadio.atualizar(estacao);
+                aplicarRadioOverlay();
             }
             for (const [canal, estado] of canais) {
                 const proximo = trilhasMaisRecentes(registros || [], canal).get(uid);

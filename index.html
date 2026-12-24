@@ -2695,6 +2695,7 @@
     <link rel="stylesheet" href="radio-campanha.css?v=icone-dados-4">
     <link rel="stylesheet" href="fichas-mestre.css?v=cores-234">
     <link rel="stylesheet" href="walkie.css?v=243">
+    <link rel="stylesheet" href="walk-talk-radio.css?v=walk-talk-radio-1">
     <link rel="stylesheet" href="desempenho.css?v=leve-cliques-1">
     <link rel="stylesheet" href="escala.css?v=238">
     <link rel="stylesheet" href="soundpads.css?v=monstros1">
@@ -3781,7 +3782,7 @@
                     <button type="button" data-abrigo-tab="iniciativa" aria-controls="abrigo-iniciativa" aria-pressed="false"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>Iniciativa</span></button>
                     <button type="button" data-abrigo-tab="talentos" aria-controls="abrigo-talentos" aria-pressed="false"><i class="fa-solid fa-star" aria-hidden="true"></i><span>Talentos</span></button>
                     <button type="button" data-abrigo-tab="diario" aria-controls="abrigo-diario" aria-pressed="false"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Diário</span></button>
-                    <button type="button" data-abrigo-tab="radio" aria-controls="abrigo-radio" aria-pressed="false"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span>Rádio</span></button>
+                    <button type="button" data-abrigo-tab="radio" aria-controls="abrigo-radio" aria-pressed="false"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span>Walk Talk</span></button>
                 </nav>
                 <div class="abrigo-cena">
                     <section class="abrigo-retrato" aria-label="Retrato e nome do personagem">
@@ -3835,12 +3836,15 @@
                                 <div id="pv-intensidades" class="saude-intensidades"></div>
                             </div>
                         </section>
-                        <section id="abrigo-radio" class="abrigo-radio" aria-label="Rádio">
-                            <h2 class="titulo-painel"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Rádio</h2>
+                        <section id="abrigo-radio" class="abrigo-radio" aria-label="Walk Talk">
+                            <div class="walk-talk-cabecalho">
+                                <h2 class="titulo-painel"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Walk Talk</h2>
+                                <button type="button" class="walk-talk-radio-botao" data-radio-overlay-abrir aria-haspopup="dialog" aria-controls="radio-jogador-overlay">Rádio <span aria-hidden="true">→</span></button>
+                            </div>
                             <div id="walkie-desktop-slot"></div>
                             <div id="walkie-area-home">
                             <section id="walkie-area" class="max-w-[1500px] mx-auto px-2 mt-4 mb-8 flex justify-end">
-                                <div class="walkie-device" id="wt-portatil" role="group" aria-label="Rádio comunicador portátil">
+                                <div class="walkie-device" id="wt-portatil" role="group" aria-label="Walk Talk portátil">
                                     <div class="wt-corpo">
                                         <div class="wt-metal" aria-hidden="true"></div>
                                         <div class="wt-placa" aria-hidden="true">MODO ↗</div>
@@ -3881,12 +3885,12 @@
                                         <div class="wt-serie" aria-hidden="true">SOBREVIVER AO APOCALIPSE</div>
                                     </div>
                                     <dialog id="wt-ajustes" class="wt-painel" aria-labelledby="wt-titulo">
-                                        <header><h2 id="wt-titulo">Ajustes do rádio</h2><button type="button" aria-label="Fechar ajustes" autofocus>×</button></header>
+                                        <header><h2 id="wt-titulo">Ajustes do Walk Talk</h2><button type="button" aria-label="Fechar ajustes" autofocus>×</button></header>
                                         <div class="wt-controles">
                                             <div class="wt-audio">
                                                 <button type="button" class="wt-mudo" aria-pressed="false" aria-label="Silenciar walkie-talkie">Mudo</button>
                                                 <div class="wt-ajustes">
-                                                    <label>Rádio <output>85%</output><input type="range" min="0" max="100" value="85" aria-label="Volume do portátil"></label>
+                                                    <label>Walk Talk <output>85%</output><input type="range" min="0" max="100" value="85" aria-label="Volume do portátil"></label>
                                                     <label>Luz <output>65%</output><input type="range" class="wt-luz" min="0" max="100" step="5" value="65" aria-label="Intensidade da luz"></label>
                                                 </div>
                                             </div>
@@ -4287,6 +4291,23 @@
         </div>
     </div>
 
+
+    <div id="radio-jogador-overlay" class="radio-jogador-overlay" role="dialog" aria-modal="true" aria-labelledby="radio-jogador-titulo" hidden>
+        <section class="radio-jogador-card">
+            <header class="radio-jogador-cabecalho">
+                <div><p>Rádio Apocalipse</p><h2 id="radio-jogador-titulo">Rádio ao vivo</h2></div>
+                <button type="button" class="radio-jogador-fechar" data-radio-overlay-fechar aria-label="Fechar rádio e voltar à ficha">×</button>
+            </header>
+            <div data-radio-overlay-slot></div>
+            <p class="radio-jogador-vazia" data-radio-overlay-vazia>O Mestre não está transmitindo uma estação agora. Quando transmitir, ela aparece aqui.</p>
+            <div class="radio-jogador-controles">
+                <label>Volume <input type="range" min="0" max="100" value="65" data-radio-overlay-volume aria-label="Volume da rádio"></label>
+                <button type="button" data-radio-overlay-mudo aria-pressed="false">Mudo</button>
+            </div>
+            <p class="radio-jogador-aviso">A rádio toca somente nesta tela. Ao fechar e voltar à ficha, o som para.</p>
+            <button type="button" class="radio-jogador-voltar" data-radio-overlay-fechar>← Voltar à ficha</button>
+        </section>
+    </div>
     <section id="trilha-jogador" class="trilha-radio trilha-radio-jogador" aria-labelledby="trilha-jogador-titulo" hidden>
         <header class="trilha-jogador-cabecalho">
             <h3 id="trilha-jogador-titulo">Rádio da mesa</h3>
@@ -4521,7 +4542,8 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="script.js?v=imagem-ia-1"
+    <script type="module" src="walk-talk-radio.js?v=walk-talk-radio-1"></script>
+    <script type="module" src="script.js?v=walk-talk-radio-1"
         onerror="['audio-verificacao-acesso','audio-relogio-abertura'].forEach(id=>{const som=document.getElementById(id); if(som){som.autoplay=false; som.pause();}}); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>
