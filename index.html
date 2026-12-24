@@ -2710,7 +2710,9 @@
         </div>
     </div>
     <audio id="audio-verificacao-acesso" src="verificacao_de_acesso.mp3" preload="auto" autoplay loop hidden></audio>
-    <script src="carregamento-relogio.js?v=carregamento-relogio-5"></script>
+    <audio id="audio-relogio-abertura" preload="auto" loop hidden></audio>
+    <script src="som-relogio-abertura.js?v=som-relogio-1"></script>
+    <script src="carregamento-relogio.js?v=carregamento-relogio-6"></script>
     <script src="relogio-widget.js?v=relogio-widget-6" defer></script>
     <script>
         // PWA instalado de verdade tem exceção de autoplay no Chrome;
@@ -4520,7 +4522,7 @@
         </form>
     </dialog>
     <script type="module" src="script.js?v=imagem-ia-1"
-        onerror="const som=document.getElementById('audio-verificacao-acesso'); som.autoplay=false; som.pause(); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
+        onerror="['audio-verificacao-acesso','audio-relogio-abertura'].forEach(id=>{const som=document.getElementById(id); if(som){som.autoplay=false; som.pause();}}); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>
             <h2 id="alertas-titulo" class="fonte-titulo"><i class="fa-solid fa-bell" aria-hidden="true"></i> Alertar jogadores</h2>

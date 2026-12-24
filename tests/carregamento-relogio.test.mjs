@@ -49,7 +49,7 @@ test('som tenta na hora e fica pendente para o primeiro toque', () => {
   assert.ok(index.indexOf('audio-verificacao-acesso') < index.indexOf('carregamento-relogio.js'));
 });
 test('versão nova e arte sem branco embutida', () => {
-  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-5/);
+  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-6/);
   assert.match(index, /script\.js\?v=imagem-ia-1/);
   assert.match(fonte, /data:image\/webp;base64,/);
 });
@@ -110,4 +110,20 @@ test('texto de carregamento não sobrepõe o relógio nem o nome', () => {
   assert.match(fonte, /geometriaAbertura\(w, h, topoRodapeCanvas\(w, h\)\)/);
   assert.doesNotMatch(fonte, /h \* 0\.72/);
   assert.doesNotMatch(fonte, /h \* 0\.44 - lado \/ 2/);
+});
+
+test('som do relógio toca junto, sincronizado e equilibrado', () => {
+  assert.match(index, /id="audio-relogio-abertura" preload="auto" loop/);
+  assert.match(index, /som-relogio-abertura\.js\?v=som-relogio-1/);
+  assert.ok(index.indexOf('som-relogio-abertura.js') < index.indexOf('carregamento-relogio.js'));
+  const somRelogio = readFileSync(new URL('../som-relogio-abertura.js', import.meta.url), 'utf8');
+  assert.match(somRelogio, /data:audio\/mpeg;base64,/);
+  assert.equal(relogio.GANHO_SOM_RELOGIO, 0.4);
+  assert.equal(relogio.volumeSomRelogio(100), 0.4);
+  assert.equal(relogio.volumeSomRelogio(50), 0.2);
+  assert.equal(relogio.volumeSomRelogio(0), 0);
+  assert.match(fonte, /sonsAbertura/);
+  assert.match(fonte, /a\.currentTime = tocando\.currentTime/); // entra sincronizado
+  assert.match(fonte, /Promise\.all\(promessas\)/); // os dois no mesmo gesto
+  assert.match(fonte, /somRelogio\.muted = som\.muted/); // mudo do canal vale p/ os dois
 });

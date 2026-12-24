@@ -1,9 +1,11 @@
-/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-5).
+/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-6).
    Regras de Campos: fica até o Painel ou a ficha carregarem, sem opção de
    pular, mínimo de 3 segundos mesmo se carregar antes e, se demorar mais
    que o ciclo de 5 segundos, a animação continua em loop (ponteiros reais
    contando o tempo) até carregar. O som é o de carregamento que já existe
-   (verificacao_de_acesso.mp3), controlado aqui desde o início: tenta tocar
+   (verificacao_de_acesso.mp3) junto, simultâneo e sincronizado, com o
+   som do relógio de Campos (som-relogio-abertura.js) para dar suspense,
+   controlado aqui desde o início: tenta tocar
    assim que a tela aparece e, se o navegador bloquear o autoplay sem
    toque, fica pendente e toca no primeiro toque/tecla, sem pular a tela.
    Arte: logo do relógio sem ponteiros, fundo transparente (sem branco nas
@@ -14,6 +16,12 @@
   var CICLO_MS = 5000;
   var INICIO_RELOGIO = 11 * 3600 + 57 * 60 + 57; // 11:57:57, igual à arte
   var RITMO = 3; // ponteiros contam um pouco acelerado, como na amostra v4
+  // Som do relógio medido bem mais alto que o de abertura (-23 x -31 LUFS):
+  // ganho relativo equilibra o suspense sem cobrir nem estourar.
+  var GANHO_SOM_RELOGIO = 0.4;
+  function volumeSomRelogio(nivel) {
+    return Math.min(100, Math.max(0, Number(nivel) || 0)) / 100 * GANHO_SOM_RELOGIO;
+  }
 
   function tempoRestante(inicio, agora) {
     return Math.max(0, MINIMO_MS - (agora - inicio));
@@ -58,7 +66,9 @@
               tempoRestante: tempoRestante, podeFechar: podeFechar,
               angulos: angulos, deveTentarSom: deveTentarSom,
               EVENTOS_ATIVACAO: EVENTOS_ATIVACAO, gestoValido: gestoValido,
-              geometriaAbertura: geometriaAbertura };
+              geometriaAbertura: geometriaAbertura,
+              GANHO_SOM_RELOGIO: GANHO_SOM_RELOGIO,
+              volumeSomRelogio: volumeSomRelogio };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
     return;
@@ -1330,6 +1340,14 @@
   // nesse caso fica pendente e o primeiro toque/tecla destrava, sem
   // pular a tela (o toque só liga o som; mínimo/loop continuam valendo).
   var som = document.getElementById('audio-verificacao-acesso');
+  var somRelogio = document.getElementById('audio-relogio-abertura');
+  if (somRelogio && window.SOM_RELOGIO_ABERTURA && !somRelogio.src) {
+    somRelogio.src = window.SOM_RELOGIO_ABERTURA;
+  }
+  var sonsAbertura = [som, somRelogio].filter(Boolean);
+  function algumSomPausado() {
+    return sonsAbertura.some(function (a) { return a.paused; });
+  }
   var avisoSom = document.getElementById('abertura-som');
   var somPendente = false;
   var somTentando = false;
@@ -1352,7 +1370,7 @@
     } catch (e) { return false; }
   }
   function atualizarAvisoSom() {
-    if (avisoSom) avisoSom.hidden = !(visivel && somBloqueado && som && som.paused);
+    if (avisoSom) avisoSom.hidden = !(visivel && somBloqueado && algumSomPausado());
   }
   function aplicarVolumeSom() {
     if (!som) return true;
@@ -1367,6 +1385,10 @@
     } catch (e) { /* sem preferência salva: volume cheio */ }
     som.volume = nivel / 100;
     som.muted = mudo || nivel === 0;
+    if (somRelogio) {
+      somRelogio.volume = volumeSomRelogio(nivel);
+      somRelogio.muted = som.muted;
+    }
     return som.muted;
   }
   function retomarContexto() {
@@ -1390,7 +1412,7 @@
     }
     ultimaTentativaSom = performance.now();
     var mudo = aplicarVolumeSom();
-    if (!deveTentarSom(visivel, mudo, som.paused)) {
+    if (!deveTentarSom(visivel, mudo, algumSomPausado())) {
       if (!visivel || mudo) { somPendente = false; somBloqueado = false; }
       atualizarAvisoSom();
       return;
@@ -1403,42 +1425,43 @@
       atualizarAvisoSom();
       return;
     }
-    som.loop = true;
+    // Os dois juntos: quem já toca marca a posição de quem entra, para
+    // abertura e relógio ficarem sincronizados; ambos em loop, sem duplicar.
+    var tocando = sonsAbertura.filter(function (a) { return !a.paused; })[0];
+    sonsAbertura.forEach(function (a) {
+      a.loop = true;
+      if (a.paused && tocando && isFinite(tocando.currentTime)) {
+        try { a.currentTime = tocando.currentTime; } catch (e) {}
+      }
+    });
     somTentando = true;
-    var promessa;
-    try { promessa = som.play(); } catch (e) {
-      somTentando = false; somPendente = visivel; somBloqueado = visivel;
-      atualizarAvisoSom();
-      return;
-    }
-    if (promessa && promessa.then) {
-      promessa.then(function () {
-        somTentando = false; somPendente = false; somBloqueado = false;
-        somGestoDuranteTentativa = false;
-        atualizarAvisoSom();
-      }, function (erro) {
-        somTentando = false;
-        somBloqueado = visivel && (!erro || erro.name === 'NotAllowedError');
-        somPendente = visivel;
-        atualizarAvisoSom();
-        if (somGestoDuranteTentativa && visivel) {
-          somGestoDuranteTentativa = false;
-          tentarSom('gesto');
-        }
+    var promessas = sonsAbertura.filter(function (a) { return a.paused; })
+      .map(function (a) {
+        try { return a.play() || Promise.resolve(); }
+        catch (e) { return Promise.reject(e); }
       });
-    } else {
-      somTentando = false;
-      somPendente = false;
-      somBloqueado = false;
+    Promise.all(promessas).then(function () {
+      somTentando = false; somPendente = false; somBloqueado = false;
+      somGestoDuranteTentativa = false;
       atualizarAvisoSom();
-    }
+    }, function (erro) {
+      somTentando = false;
+      somBloqueado = visivel && (!erro || erro.name === 'NotAllowedError');
+      somPendente = visivel && algumSomPausado();
+      atualizarAvisoSom();
+      if (somGestoDuranteTentativa && visivel) {
+        somGestoDuranteTentativa = false;
+        tentarSom('gesto');
+      }
+    });
   }
   function pararSom() {
     somPendente = false;
     somBloqueado = false;
     atualizarAvisoSom();
-    if (!som) return;
-    try { som.pause(); som.currentTime = 0; } catch (e) { /* já parado */ }
+    sonsAbertura.forEach(function (a) {
+      try { a.pause(); a.currentTime = 0; } catch (e) { /* já parado */ }
+    });
   }
   EVENTOS_ATIVACAO.forEach(function (evento) {
     document.addEventListener(evento, function () {
@@ -1456,14 +1479,15 @@
   document.addEventListener('visibilitychange', function () {
     if (visivel && !document.hidden) { garantirAnimacao(); tentarSom(); }
   });
-  if (som) {
+  sonsAbertura.forEach(function (a) {
     ['canplay', 'loadeddata', 'canplaythrough'].forEach(function (evento) {
-      som.addEventListener(evento, function () { if (visivel) tentarSom(); });
+      a.addEventListener(evento, function () { if (visivel) tentarSom(); });
     });
-    som.addEventListener('playing', function () {
-      somPendente = false; somBloqueado = false; atualizarAvisoSom();
+    a.addEventListener('playing', function () {
+      if (!algumSomPausado()) { somPendente = false; somBloqueado = false; }
+      atualizarAvisoSom();
     });
-  }
+  });
   var inicio = performance.now();
   var aoFechar = null;
   var raf = 0;
@@ -1663,7 +1687,8 @@
   api.somPendente = function () { return somPendente; };
   api.estadoSom = function () {
     return {
-      tocando: !!(som && !som.paused),
+      tocando: sonsAbertura.length > 0 && !algumSomPausado(),
+      relogioTocando: !!(somRelogio && !somRelogio.paused),
       bloqueado: somBloqueado,
       pendente: somPendente,
       politica: politicaSom(),
