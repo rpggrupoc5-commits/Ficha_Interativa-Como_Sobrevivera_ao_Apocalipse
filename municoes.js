@@ -1,23 +1,29 @@
 // O valor gravado continua sendo texto, para aceitar as fichas anteriores.
+// Peso unitário = cartucho COMPLETO (projétil+estojo+propelente), carga padrão
+// representativa de fabricante/militar (ex.: S&B .38 158gr=15,1g, 9mm 115gr=12,2g,
+// .40 180gr=16,7g, .357 158gr=15,7g, .45 230gr=20,9g, .308 FMJ 147gr=23,5g;
+// 5,56 M855=12,3g; 7,62x39 militar estojo de aço=16,3g; .50 M33=114,2g;
+// granada 40mm M433=230g; míssil tipo PG-7VL=2,6kg; flecha ~400gr; virote ~420gr).
+// Não existe peso único oficial: varia por marca/carga/estojo; o Mestre pode ajustar.
 export const oficiais = [
     ['.22 LR', '1d4', 0.0034, ['22','22 long rifle']],
-    ['.38 Special', '1d6', 0.015, ['38','38 spl','38 especial']],
-    ['9 mm', '1d6+1', 0.012, ['9','9x19','9x19mm','9mm luger','9mm parabellum']],
-    ['.40 S&W', '1d8+1', 0.016, ['40','40sw']],
-    ['.357 Magnum', '1d10+1', 0.017, ['357','357 mag']],
-    ['.45 ACP', '1d8+1', 0.021, ['45','45 auto']],
+    ['.38 Special', '1d6', 0.0151, ['38','38 spl','38 especial']],
+    ['9 mm', '1d6+1', 0.0122, ['9','9x19','9x19mm','9mm luger','9mm parabellum']],
+    ['.40 S&W', '1d8+1', 0.0167, ['40','40sw']],
+    ['.357 Magnum', '1d10+1', 0.0157, ['357','357 mag']],
+    ['.45 ACP', '1d8+1', 0.0209, ['45','45 auto']],
     ['Calibre 20', '2d6+2', 0.028, ['20','cal20','20ga']],
     ['Calibre 12', '3d6+1', 0.045, ['12','cal12','12ga']],
     ['Calibre 10', '3d6+2', 0.055, ['10','cal10','10ga']],
-    ['5,56 NATO', '2d6+1', 0.012, ['556','556mm','556x45','556x45mm','556mm NATO','556x45 NATO','556x45mm NATO']],
-    ['7,62×39 mm', '2d6+2', 0.016, ['762','762mm','762x39']],
-    ['.308 Winchester', '3d6+2', 0.025, ['308','308 win']],
+    ['5,56 NATO', '2d6+1', 0.0123, ['556','556mm','556x45','556x45mm','556mm NATO','556x45 NATO','556x45mm NATO']],
+    ['7,62×39 mm', '2d6+2', 0.0163, ['762','762mm','762x39']],
+    ['.308 Winchester', '3d6+2', 0.0235, ['308','308 win']],
     ['.30-06 Springfield', '3d6+3', 0.027, ['3006','30-06 sprg']],
-    ['.50 BMG', '7d6+2', 0.115, ['50']],
+    ['.50 BMG', '7d6+2', 0.1142, ['50']],
     ['Granada de 40 mm', '5d4', 0.23, ['40mm','granada 40mm','granada de 40'], '4 × 4'],
     ['Míssil', '5d6', 2.6, ['mísseis'], '9 × 9'],
-    ['Flecha', '', 0.03, ['flechas']],
-    ['Virote', '', 0.025, ['virotes']]
+    ['Flecha', '', 0.026, ['flechas']],
+    ['Virote', '', 0.027, ['virotes']]
 ].map(([nome,dano,peso,apelidos,area]) => ({ nome,dano,peso,apelidos,area }));
 
 const texto = valor => String(valor ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
