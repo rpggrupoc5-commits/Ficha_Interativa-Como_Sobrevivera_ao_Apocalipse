@@ -16,7 +16,7 @@ import base64
 import io
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 MARCA = Path(__file__).resolve().parent
 FUNDO = (17, 18, 16)  # #111210, mesmo fundo do manifest
@@ -653,6 +653,34 @@ def icone(tamanho, maskable=False):
     return img.convert("RGB")
 
 
+def compartilhamento():
+    """Imagem 1200x630 da prévia de link (WhatsApp/Open Graph).
+
+    O relógio fica inteiro, com margem generosa em volta, para nenhuma
+    prévia cortar o aro ou os símbolos.
+    """
+    largura, altura = 1200, 630
+    img = Image.new("RGBA", (largura, altura), FUNDO + (255,))
+    brilho = Image.new("RGBA", (largura, altura), (0, 0, 0, 0))
+    desenho = ImageDraw.Draw(brilho)
+    # Brilho quente atrás do relógio, no mesmo clima da abertura.
+    for raio, alfa in ((430, 26), (350, 34), (275, 42)):
+        desenho.ellipse(
+            (largura // 2 - raio, altura // 2 - raio,
+             largura // 2 + raio, altura // 2 + raio),
+            fill=(255, 110, 30, alfa),
+        )
+    img.alpha_composite(brilho.filter(ImageFilter.GaussianBlur(60)))
+    arte = relogio()
+    lado = 500
+    arte = arte.resize((lado, lado), Image.LANCZOS)
+    mascara = Image.new("L", (lado, lado), 0)
+    ImageDraw.Draw(mascara).ellipse((1, 1, lado - 2, lado - 2), fill=255)
+    arte.putalpha(mascara)
+    img.alpha_composite(arte, ((largura - lado) // 2, (altura - lado) // 2))
+    return img.convert("RGB")
+
+
 def main():
     saidas = {
         "icone-maskable-512.png": (512, True),
@@ -667,6 +695,8 @@ def main():
     for nome, (tamanho, maskable) in saidas.items():
         icone(tamanho, maskable).save(MARCA / nome, optimize=True)
         print("gerado", nome, f"{tamanho}x{tamanho}")
+    compartilhamento().save(MARCA / "compartilhamento.jpg", quality=86, optimize=True, progressive=True)
+    print("gerado compartilhamento.jpg 1200x630")
 
 
 if __name__ == "__main__":
