@@ -1,4 +1,4 @@
-import { oficiais, oficial, tipoDeMunicao, antigasDasFichas, chaveMunicao, descreverTipo, pesoTotalMunicao, formatarPesoKg } from './municoes.js?v=peso-municao-2';
+import { oficiais, oficial, tipoDeMunicao, antigasDasFichas, chaveMunicao, descreverTipo, pesoTotalMunicao, formatarPesoKg } from './municoes.js?v=alinhamento-municao-1';
 import { interpretarDanoArsenal, MODELOS_ARMA } from './regras-ataque-arsenal.js?v=municoes';
 import { confirmar } from './confirmar.js';
 
@@ -90,11 +90,16 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
         for (const seletor of [...opcoes.keys(), edicao]) selecionar(seletor);
     }
     for (const seletor of opcoes.keys()) {
-        const info = document.createElement('small');
-        info.className = 'municao-info';
-        info.id = seletor.id + '-info';
+        // No gerador, a ajuda já vem numa linha própria abaixo dos campos:
+        // dentro do rótulo ela empurrava quantidade/peso para fora do lugar.
+        let info = campo(seletor.id + '-info');
+        if (!info) {
+            info = document.createElement('small');
+            info.className = 'municao-info';
+            info.id = seletor.id + '-info';
+            seletor.after(info);
+        }
         seletor.setAttribute('aria-describedby',info.id);
-        seletor.after(info);
         seletor.addEventListener('change', () => {
             informar(seletor);
             if (seletor === item && item.value && !campo('modal-nome').value.trim()) campo('modal-nome').value = item.value;
