@@ -58,7 +58,7 @@ test('animação segue estado real e modo LEVE da conta', () => {
     const componente = ler('radio-apocalipse.js');
     assert.match(componente, /acompanharDesempenho/);
     assert.match(componente, /palcoCanvas\(palco, artes, leve\)/);
-    assert.match(componente, /Rádio Apocalipse está no ar transmitindo:/);
+    assert.doesNotMatch(componente, /está no ar transmitindo|ra-frase/);
     assert.match(componente, /Sem estação no ar/);
     assert.doesNotMatch(componente, /Nenhuma estação no ar/);
     assert.doesNotMatch(componente, /BroadcastChannel|Smooth Jazz Lounge/);
@@ -66,7 +66,7 @@ test('animação segue estado real e modo LEVE da conta', () => {
 
 test('versão nova nos arquivos alterados', () => {
     for (const arquivo of ['index.html', 'script.js', 'trilhas-radio.js', 'radio-ao-vivo.js'])
-        assert.match(ler(arquivo), /radio-jogador-5/, arquivo);
+        assert.match(ler(arquivo), /radio-textos-1/, arquivo);
 });
 
 test('palco celular: objeto ocupa a maior parte da largura, sem WebGL', () => {

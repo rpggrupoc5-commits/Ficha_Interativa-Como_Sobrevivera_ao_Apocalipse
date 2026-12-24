@@ -245,11 +245,10 @@
 .radio-apocalipse[data-estado="pausa"] .ra-sinal,
 .radio-apocalipse[data-estado="carregando"] .ra-sinal { color: #f4bf62; }
 .radio-apocalipse[data-estado="desligada"] .ra-sinal { color: #ff8679; }
-.ra-frase { margin: 12px 0 4px; color: #cdc5ac; font-size: clamp(1rem, 1.6vw, 1.3rem); }
-.ra-estacao { display: block; color: #fff1cc; font: 700 clamp(1.45rem, 2.8vw, 2.4rem)/1.16 'Oswald', Impact, sans-serif; overflow-wrap: anywhere; text-shadow: 0 3px 2px #0008; }
-.ra-ondas { display: flex; align-items: center; gap: 3px; height: clamp(38px, 5vw, 62px); margin: 10px 0; }
+.ra-estacao { display: block; margin-top: 14px; color: #fff1cc; font: 700 clamp(1.45rem, 2.8vw, 2.4rem)/1.16 'Oswald', Impact, sans-serif; overflow-wrap: anywhere; text-shadow: 0 3px 2px #0008; }
+.ra-ondas { display: flex; align-items: center; gap: 3px; height: clamp(38px, 5vw, 62px); margin: 8px 0; }
 .ra-ondas span { flex: 1; border-radius: 2px; background: #b1e97d; box-shadow: 0 0 6px #9ffa4525; transform-origin: center; }
-.ra-ouvintes { display: block; color: #efe9d6; font-weight: 600; }
+.ra-ouvintes { display: block; min-height: 1.35em; color: #b9b49c; font-size: .92rem; font-weight: 500; letter-spacing: .01em; }
 .ra-seletor { display: flex; gap: 3px; margin-top: 14px; padding: 4px; border-radius: 9px; background: #0e140e; box-shadow: 0 1px #ffffff20, inset 0 2px 4px #0009; }
 #gm-painel-radio-ao-vivo .ra-seletor button {
     flex: 1 1 0; min-height: 44px; padding: 6px 10px;
@@ -273,8 +272,7 @@
     .radio-apocalipse { grid-template-columns: minmax(0, 1fr); }
     .ra-palco { width: 100%; max-width: 520px; }
     .ra-texto { padding: 2px 16px 14px; }
-    .ra-frase { margin-top: 6px; font-size: 1rem; }
-    .ra-estacao { font-size: clamp(1.35rem, 7vw, 1.8rem); }
+    .ra-estacao { margin-top: 10px; font-size: clamp(1.35rem, 7vw, 1.8rem); }
     .ra-ondas { height: 34px; gap: 2px; margin: 6px 0; }
     .ra-seletor { margin-top: 10px; }
 }

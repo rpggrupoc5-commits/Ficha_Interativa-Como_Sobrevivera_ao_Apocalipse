@@ -177,7 +177,6 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null, rotuloOuvintes 
         '<div class="ra-palco" role="img" aria-label="Disco de vinil da Rádio Apocalipse"></div>' +
         '<div class="ra-texto">' +
         '<div class="ra-sinal"><i aria-hidden="true"></i><b>No ar</b><span aria-hidden="true"></span></div>' +
-        '<p class="ra-frase">Rádio Apocalipse</p>' +
         '<strong class="ra-estacao">Sem estação no ar</strong>' +
         '<div class="ra-ondas" aria-hidden="true"></div>' +
         '<small class="ra-ouvintes"></small>' +
@@ -189,7 +188,6 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null, rotuloOuvintes 
         '</div>';
     const palco = raiz.querySelector('.ra-palco');
     const sinal = raiz.querySelector('.ra-sinal b');
-    const frase = raiz.querySelector('.ra-frase');
     const estacaoEl = raiz.querySelector('.ra-estacao');
     const ouvintesEl = raiz.querySelector('.ra-ouvintes');
     const botoes = [...raiz.querySelectorAll('.ra-seletor button')];
@@ -262,8 +260,6 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null, rotuloOuvintes 
             if (dados.ouvintes != null) ouvintes = dados.ouvintes;
             raiz.dataset.estado = estado;
             sinal.textContent = ROTULOS[estado] || ROTULOS.desligada;
-            frase.textContent = estado === 'tocando'
-                ? 'Rádio Apocalipse está no ar transmitindo:' : 'Rádio Apocalipse';
             estacaoEl.textContent = estado === 'desligada' || !nome ? 'Sem estação no ar' : nome;
             ouvintesEl.textContent = rotuloOuvintes ? rotuloOuvintes(estado, ouvintes)
                 : estado === 'tocando' || estado === 'carregando'
