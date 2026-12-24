@@ -1,4 +1,4 @@
-import { configurarRadioAoVivoJogador } from './radio-ao-vivo.js?v=radio-jogador-3';
+import { configurarRadioAoVivoJogador } from './radio-ao-vivo.js?v=radio-compacta-1';
 
 // Rádio própria do jogador: abre em tela sobreposta a partir da aba Rádio, ao lado do Walk Talk,
 // com as mesmas funções da rádio do Mestre (catálogo, favoritos, disco/fita),

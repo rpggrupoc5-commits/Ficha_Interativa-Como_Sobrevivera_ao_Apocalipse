@@ -912,6 +912,9 @@ export function configurarRadioAoVivoJogador(painel) {
             ? 'Só você ouvindo neste aparelho'
             : 'Transmissão ' + (estado === 'pausa' ? 'pausada' : 'encerrada')
     });
+    // Volume dentro do quadrado do disco/fita (pedido do Campos), em linha
+    // inteira abaixo da animação; os controles continuam os mesmos.
+    campo('[data-jogador-apresentacao]').append(campo('.radio-jogador-volume'));
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-jogador-monitor-status]'), liberar: campo('[data-jogador-monitor-liberar]'),
         entradaVolume: volume, botaoMudo: campo('[data-jogador-mudo]'),

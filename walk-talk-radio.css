@@ -36,3 +36,11 @@
 .radio-jogador-card .radio-vivo-mudo[aria-pressed="true"]{color:#ffd65c;border-color:#ffd65c}
 .radio-jogador-aviso a{color:#dcd2b1;text-underline-offset:3px}
 @media(max-width:640px){.radio-jogador-card .radio-vivo-estacoes{max-height:40vh}}
+
+/* Escolher estação compacto, recolhível igual Favoritos; volume dentro do card disco/fita. */
+.radio-jogador-card .radio-jogador-escolher{margin-bottom:0}
+.radio-jogador-card .radio-jogador-escolher .radio-vivo-busca{margin-top:.55rem}
+.radio-jogador-card .radio-jogador-escolher [data-jogador-procura-status]{margin-top:.45rem}
+.radio-jogador-card .radio-jogador-escolher .radio-vivo-estacoes{margin-top:.45rem;max-height:15rem}
+.radio-jogador-card .radio-apocalipse>.radio-jogador-volume{grid-column:1/-1;position:relative;z-index:1;margin:0 14px 14px;padding:10px 12px}
+@media(max-width:640px){.radio-jogador-card .radio-apocalipse>.radio-jogador-volume{margin:0 10px 12px}}
