@@ -158,7 +158,8 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
             proprias.clear();
             excluidas.clear();
             for (const dados of docs) {
-                if (!dados.nome || oficial(dados.nome)) continue;
+                // Armaduras personalizadas dividem o cadastro; não são munição.
+                if (!dados.nome || oficial(dados.nome) || String(dados.dano || '').startsWith('armadura1|')) continue;
                 if (dados.dano === DANO_EXCLUIDA) excluidas.set(chaveMunicao(dados.nome),dados);
                 else proprias.set(chaveMunicao(dados.nome),{...dados, personalizada:true});
             }
