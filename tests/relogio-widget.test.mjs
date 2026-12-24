@@ -44,10 +44,12 @@ test('widget no topo da Central sem quebrar Alertar/Sair', () => {
   assert.match(cabecalho, /id="btn-sair-mestre"/);
   assert.doesNotMatch(cabecalho, /relogio-widget-dica|analógico · toque/);
   assert.match(cabecalho, /aria-label="Ver relógio, cronômetro e alarme"/);
-  assert.match(index, /relogio-widget\.js\?v=relogio-widget-7/);
+  assert.match(index, /relogio-widget\.js\?v=relogio-widget-8/);
   assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 112px/);
-  assert.match(index, /@media \(min-width: 1024px\)[\s\S]*#relogio-widget canvas \{ width: 140px/);
-  assert.match(index, /@media \(min-width: 1600px\)[\s\S]*#relogio-widget canvas \{ width: 156px/);
+  assert.match(index, /@media \(min-width: 768px\)[\s\S]*#relogio-widget canvas \{ width: clamp\(144px, 14vw, 184px\)/);
+  assert.match(index, /@media \(min-width: 1600px\)[\s\S]*#relogio-widget canvas \{ width: 192px/);
+  assert.match(index, /margin-inline: clamp\(10px, 1\.4vw, 22px\)/);
+  assert.doesNotMatch(index, /#relogio-widget canvas \{[^}]*filter:/);
   assert.match(index, /background: transparent !important/);
   assert.match(index, /@media \(max-width: 767px\)[\s\S]*#relogio-widget canvas \{ width: 104px/);
   // Celular no padrão: título+relógio mesma linha, botões embaixo, sem espaço morto.
@@ -97,7 +99,7 @@ test('modal abre grande, fecha, abas e 4 sirenes com volume audível', () => {
   assert.match(fonte, /data-aba="alarme"/);
   assert.match(fonte, /data-alarme-volume/);
   assert.match(fonte, /aumentando e diminuindo/);
-  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-6'));
+  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-8'));
   assert.equal(sirenes.split('data:audio/mpeg;base64,').length - 1, 4);
   for (const n of [1, 2, 3, 4]) assert.match(fonte, new RegExp('data-sirene="' + n + '"'));
   assert.ok(index.includes('#relogio-modal { position: fixed'));
@@ -119,4 +121,15 @@ test('modal horizontal no computador e vertical no celular', () => {
   assert.match(fonte, /relogio-direita/);
   assert.match(index, /@media \(min-width: 900px\)[\s\S]*\.relogio-painel \{ width: min\(920px, 96vw\); display: grid; grid-template-columns:/);
   assert.match(index, /\.relogio-painel \{ position: relative; width: min\(430px, 100%\)/);
+});
+
+test('relógio nítido com supersampling e tamanho real, também no LEVE', () => {
+  assert.match(fonte, /Math\.min\(3, Math\.max\(2, window\.devicePixelRatio \|\| 1\)\)/);
+  assert.match(fonte, /ResizeObserver/);
+  assert.match(fonte, /entrada\.target\._ladoCss = entrada\.target\.clientWidth/);
+  assert.doesNotMatch(fonte, /leve \? 1 : 2/);
+  assert.match(fonte, /imageSmoothingQuality = 'high'/);
+  assert.match(fonte, /artesEscaladas/);
+  assert.match(fonte, /ctx\.strokeText\(t\.hm/);
+  assert.ok(index.includes('<canvas width="576" height="576"'));
 });

@@ -38,5 +38,5 @@ test('relógio redesenha a ~30fps sem layout/aria a cada frame', () => {
   assert.match(relogio, /agora\.getTime\(\) - ultimoDesenho >= 33/);
   assert.match(relogio, /canvas\._ladoCss/);
   assert.match(relogio, /caixa\._rotulo !== rotulo/);
-  assert.match(index, /relogio-widget\.js\?v=relogio-widget-7/);
+  assert.match(index, /relogio-widget\.js\?v=relogio-widget-8/);
 });

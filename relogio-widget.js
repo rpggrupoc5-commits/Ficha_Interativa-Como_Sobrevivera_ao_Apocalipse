@@ -1,4 +1,4 @@
-/* Widget relógio vivo da Central do Mestre (relogio-widget-6).
+/* Widget relógio vivo da Central do Mestre (relogio-widget-8).
    Pedido de Campos: como um widget no canto superior da Central, com
    opção de escolher entre ANALÓGICO (ponteiros reais) e DIGITAL (modelo
    DOOMSDAY TIMER, visor vermelho HH:MM e :SSs), marcando a hora REAL
@@ -2781,30 +2781,58 @@
       ctx.closePath();
       ctx.fillStyle = cor;
       ctx.shadowColor = 'rgba(0,0,0,.45)';
-      ctx.shadowBlur = raio * 0.03; ctx.shadowOffsetY = raio * 0.015;
+      ctx.shadowBlur = raio * 0.012; ctx.shadowOffsetY = raio * 0.015;
       ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    }
+    var artesEscaladas = {};
+    function arteEscalada(arte, lado) {
+      var chave = modo + ':' + lado;
+      var pronta = artesEscaladas[chave];
+      if (pronta && pronta._fonte === arte) return pronta;
+      pronta = document.createElement('canvas');
+      pronta.width = lado; pronta.height = lado; pronta._fonte = arte;
+      var pctx = pronta.getContext('2d');
+      pctx.imageSmoothingEnabled = true;
+      pctx.imageSmoothingQuality = 'high';
+      pctx.drawImage(arte, 0, 0, lado, lado);
+      artesEscaladas[chave] = pronta;
+      return pronta;
     }
     function desenharEm(canvas, agora, grande) {
       if (!canvas) return;
-      var leve = document.documentElement.classList.contains('simples');
-      var dpr = Math.min(window.devicePixelRatio || 1, leve ? 1 : 2);
-      var ladoCss = canvas._ladoCss || (canvas._ladoCss = canvas.clientWidth || 72);
-      var lado = Math.max(48, Math.round(ladoCss * dpr));
-      if (canvas.width !== lado) { canvas.width = lado; canvas.height = lado; }
+      /* Nitidez (relogio-widget-8): a arte grande tem 640px, mas o canvas
+         era limitado a DPR 1 no LEVE e 2 no COMPLETO e ainda reutilizava
+         um tamanho CSS em cache. Em tela/escala do Windows isso ampliava
+         um bitmap menor e borrava nome e números. Agora mede o tamanho
+         real e desenha com supersampling mínimo de 2x (até 3x), também
+         no LEVE; a arte escalada fica em cache para não pesar. */
+      var escala = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+      var ladoCss = canvas._ladoCss || (canvas._ladoCss = canvas.clientWidth || 112);
+      var lado = Math.max(96, Math.round(ladoCss * escala));
+      if (canvas.width !== lado || canvas.height !== lado) {
+        canvas.width = lado; canvas.height = lado;
+      }
       var ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       var cx = lado / 2, cy = lado / 2, raio = lado * 0.395; /* nome inteiro também no topo */
       ctx.clearRect(0, 0, lado, lado);
       var arte = artes[modo + 'Grande']; /* topo usa arte completa com nome */
-      if (arte && arte.complete && arte.naturalWidth) ctx.drawImage(arte, 0, 0, lado, lado);
+      if (arte && arte.complete && arte.naturalWidth) ctx.drawImage(arteEscalada(arte, lado), 0, 0);
       else { ctx.beginPath(); ctx.arc(cx, cy, raio * 0.98, 0, 7); ctx.fillStyle = '#e8b400'; ctx.fill(); }
       if (modo === 'digital') {
         var t = textoDigital(agora);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ff3b1f';
-        ctx.shadowColor = 'rgba(255,60,20,.9)'; ctx.shadowBlur = lado * 0.035;
+        ctx.strokeStyle = 'rgba(45,0,0,.72)';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = 'rgba(255,60,20,.55)'; ctx.shadowBlur = lado * 0.008;
         ctx.font = '700 ' + Math.round(lado * 0.122) + 'px "Courier New", monospace';
+        ctx.lineWidth = Math.max(1, lado * 0.004);
+        ctx.strokeText(t.hm, lado * 0.5, lado * 0.495);
         ctx.fillText(t.hm, lado * 0.5, lado * 0.495);
         ctx.font = '700 ' + Math.round(lado * 0.064) + 'px "Courier New", monospace';
+        ctx.strokeText(t.seg, lado * 0.505, lado * 0.628);
         ctx.fillText(t.seg, lado * 0.505, lado * 0.628);
         ctx.shadowBlur = 0;
       } else {
@@ -2989,7 +3017,7 @@
       if (!carregandoSirenes) {
         carregandoSirenes = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          s.src = 'relogio-sirenes.js?v=relogio-widget-6';
+          s.src = 'relogio-sirenes.js?v=relogio-widget-8';
           s.onload = function () { resolve(window.RELOGIO_SIRENES); };
           s.onerror = reject;
           document.head.appendChild(s);
@@ -3050,7 +3078,22 @@
         requestAnimationFrame(quadro);
       }
     }
-    window.addEventListener('resize', function () { canvasPequeno._ladoCss = 0; canvasGrande._ladoCss = 0; desenharTodos(new Date()); });
+    function medirCanvas(canvas) {
+      if (canvas && canvas.clientWidth) canvas._ladoCss = canvas.clientWidth;
+    }
+    if (window.ResizeObserver) {
+      var observador = new ResizeObserver(function (entradas) {
+        entradas.forEach(function (entrada) {
+          if (entrada.target.clientWidth) entrada.target._ladoCss = entrada.target.clientWidth;
+        });
+        desenharTodos(new Date());
+      });
+      observador.observe(canvasPequeno);
+      observador.observe(canvasGrande);
+    }
+    window.addEventListener('resize', function () {
+      medirCanvas(canvasPequeno); medirCanvas(canvasGrande); desenharTodos(new Date());
+    });
     aplicarModo();
     atualizarAlarmeUI();
     quadro();
