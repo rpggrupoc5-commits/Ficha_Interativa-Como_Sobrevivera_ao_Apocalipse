@@ -49,3 +49,22 @@
 #dashboard-mestre .municao-peso-total {grid-column:1/-1;margin:0;font-weight:800;color:#ffdf98}
 #dashboard-mestre #municao-salvar {grid-template-columns:minmax(0,2fr) 1fr 1fr 1fr}
 @media(max-width:900px){#dashboard-mestre #municao-salvar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Alinhamento do gerador: rótulos e campos na mesma linha, ajuda em linha própria */
+#dashboard-mestre .municao-oficina form {align-items:start}
+#dashboard-mestre .municao-oficina label {grid-template-rows:minmax(1.35em,auto) 44px;align-content:start}
+#dashboard-mestre .municao-oficina :is(input,select) {height:44px}
+#dashboard-mestre .municao-oficina form > button {align-self:start;margin-top:calc(1.35em + 5px);height:44px;white-space:nowrap}
+#dashboard-mestre .municao-gerar-ajuda {grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;min-height:1.35em}
+#dashboard-mestre .municao-gerar-ajuda .municao-info {margin-top:0}
+#dashboard-mestre .municao-gerar-ajuda .municao-info:empty {display:none}
+#dashboard-mestre .municao-gerar-ajuda .municao-peso-total {margin:0}
+@media(max-width:900px){
+    #dashboard-mestre #municao-gerar > button {margin-top:0}
+    #dashboard-mestre #armadura-gerar {grid-template-columns:minmax(0,1fr) auto}
+    #dashboard-mestre #armadura-gerar > label:first-child,#dashboard-mestre #armadura-gerar > button {grid-column:auto}
+    #dashboard-mestre #armadura-salvar label {grid-template-rows:minmax(2.7em,auto) 44px}
+}
+#dashboard-mestre :is(#municao-salvar,#armadura-salvar) > button {margin-top:0}
+#dashboard-mestre #armadura-salvar label {grid-template-rows:minmax(2.7em,auto) 44px}
+#dashboard-mestre #armadura-salvar .armadura-maior {grid-template-rows:none}
