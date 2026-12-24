@@ -1,5 +1,10 @@
 import { oficiais, oficial, tipoDeMunicao, antigasDasFichas, chaveMunicao, descreverTipo } from './municoes.js';
 import { interpretarDanoArsenal, MODELOS_ARMA } from './regras-ataque-arsenal.js?v=municoes';
+import { confirmar } from './confirmar.js';
+
+// As regras atuais de municoesMesa só aceitam {nome,dano} e não permitem delete;
+// a exclusão é registrada nesse formato, sem precisar republicar regras.
+const DANO_EXCLUIDA = '__excluida__';
 
 export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) {
     const campo = id => document.getElementById(id);
@@ -12,15 +17,19 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
     const nome = campo('municao-nome');
     const formula = campo('municao-dano');
     const status = campo('municao-retorno');
+    const excluirBotao = campo('municao-excluir');
     const proprias = new Map();
+    const excluidas = new Map();
     let antigas = new Map();
     const tipo = valor => tipoDeMunicao(valor, proprias);
     const opcoes = new Map([[arma,'Escolha a munição'],[item,'Não é munição'],[loot,'Escolha a munição']]);
 
     function selecionar(seletor, valor = seletor.value) {
         const atual = tipo(valor);
-        const personalizadas = new Map([...antigas,...proprias]);
-        if (atual?.antiga) personalizadas.set(chaveMunicao(valor), atual);
+        const personalizadas = new Map([...antigas,...proprias].filter(([id]) => !excluidas.has(id)));
+        // Referência antiga já gravada numa arma/item continua selecionável para não
+        // ser trocada em silêncio; ela some do gerador e do cadastro.
+        if (atual?.antiga && (seletor === arma || seletor === item)) personalizadas.set(chaveMunicao(valor), atual);
         const lista = [new Option(opcoes.get(seletor) || 'Criar nova munição','')];
         function grupo(titulo, tipos) {
             if (!tipos.length) return;
@@ -67,10 +76,12 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
     }
     usa.addEventListener('change', () => informar(arma));
     function editar() {
-        const entrada = proprias.get(chaveMunicao(edicao.value)) || antigas.get(chaveMunicao(edicao.value));
+        const id = chaveMunicao(edicao.value);
+        const entrada = !excluidas.has(id) && (proprias.get(id) || antigas.get(id));
         nome.value = entrada?.nome || '';
         nome.readOnly = Boolean(entrada);
         formula.value = entrada?.dano || entrada?.sugestao || '';
+        excluirBotao.disabled = !entrada || Boolean(oficial(entrada.nome));
         status.textContent = '';
     }
     edicao.onchange = editar;
@@ -86,10 +97,13 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
             if (oficial(rotulo)) throw new Error('Essa munição já faz parte da lista oficial.');
             const id = chaveMunicao(rotulo);
             const anterior = proprias.get(id);
-            if (!edicao.value && (anterior || antigas.has(id))) throw new Error('Esse nome já existe. Selecione o cadastro para ajustar o dano.');
+            if (!edicao.value && !excluidas.has(id) && (anterior || antigas.has(id))) throw new Error('Esse nome já existe. Selecione o cadastro para ajustar o dano.');
             const dano = interpretarDanoArsenal(formula.value, () => 1).formula;
             if (/\s/.test(dano)) throw new Error('Use uma única fórmula por disparo, como 2d6+1.');
             await gravar(id,{nome:rotulo,dano},anterior);
+            excluidas.delete(id);
+            proprias.set(id,{nome:rotulo,dano,personalizada:true});
+            preencher();
             edicao.value = '';
             editar();
             selecionar(loot,rotulo);
@@ -97,6 +111,31 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
         } catch (erro) {
             status.textContent = erro.message;
         } finally { botao.disabled = false; }
+    };
+    excluirBotao.onclick = async () => {
+        if (!mestre() || excluirBotao.disabled) return;
+        const id = chaveMunicao(edicao.value);
+        const entrada = proprias.get(id) || antigas.get(id);
+        if (!entrada || oficial(entrada.nome)) return;
+        const aceitou = await confirmar('Excluir “' + entrada.nome + '” da lista de munições personalizadas? ' +
+            'Armas e munições que já estão nas fichas não serão apagadas; se alguma usar esse tipo, o dano dela volta a ficar a definir. ' +
+            'As munições oficiais não são afetadas.');
+        if (!aceitou) return;
+        excluirBotao.disabled = true;
+        try {
+            // Registro de exclusão (em vez de apagar o documento): sem ele, uma
+            // referência antiga numa ficha faria o nome reaparecer como "A definir".
+            await gravar(id,{nome:entrada.nome,dano:DANO_EXCLUIDA},proprias.get(id));
+            proprias.delete(id);
+            excluidas.set(id,{nome:entrada.nome,dano:DANO_EXCLUIDA});
+            preencher();
+            edicao.value = '';
+            editar();
+            status.textContent = '“' + entrada.nome + '” foi excluída da lista de munições personalizadas.';
+        } catch (erro) {
+            editar();
+            status.textContent = erro.message || 'Não foi possível excluir a munição.';
+        }
     };
     campo('municao-gerar').onsubmit = evento => {
         evento.preventDefault();
@@ -117,14 +156,17 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
         fichas(fichas) { antigas = antigasDasFichas(fichas); preencher(); },
         receber(docs) {
             proprias.clear();
+            excluidas.clear();
             for (const dados of docs) {
                 if (!dados.nome || oficial(dados.nome)) continue;
-                proprias.set(chaveMunicao(dados.nome),{...dados, personalizada:true});
+                if (dados.dano === DANO_EXCLUIDA) excluidas.set(chaveMunicao(dados.nome),dados);
+                else proprias.set(chaveMunicao(dados.nome),{...dados, personalizada:true});
             }
             preencher();
+            if (!edicao.value) excluirBotao.disabled = true;
             atualizarArsenal();
         },
-        limpar() { antigas.clear(); proprias.clear(); preencher(); editar(); },
+        limpar() { antigas.clear(); proprias.clear(); excluidas.clear(); preencher(); editar(); },
         falha() { status.textContent = 'Não foi possível sincronizar as munições personalizadas. Reabra a Central.'; }
     };
 }
