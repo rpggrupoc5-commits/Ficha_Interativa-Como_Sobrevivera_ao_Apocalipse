@@ -2,7 +2,7 @@ import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
-import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-jogador-5';
+import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-textos-1';
 
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
 export const LIMITE_OUVINTES_RADIO = 200;
@@ -909,8 +909,9 @@ export function configurarRadioAoVivoJogador(painel) {
             atualizarControles();
         },
         rotuloOuvintes: estado => estado === 'tocando' || estado === 'carregando'
-            ? 'Só você ouvindo neste aparelho'
-            : 'Transmissão ' + (estado === 'pausa' ? 'pausada' : 'encerrada')
+            ? 'Só você ouve neste aparelho'
+            : estado === 'pausa' ? 'Pausada neste aparelho'
+            : 'Escolha uma estação para ouvir'
     });
     // Volume dentro do quadrado do disco/fita (pedido do Campos), em linha
     // inteira abaixo da animação; os controles continuam os mesmos.

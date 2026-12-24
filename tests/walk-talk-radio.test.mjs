@@ -13,7 +13,7 @@ test('Rádio é aba da ficha ao lado do Walk Talk, sem vitrola no topo', () => {
     const fichaCss = ler('ficha-abrigo.css');
     assert.match(fichaCss, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
     assert.match(html, /id="radio-jogador-overlay"[^>]*role="dialog"[^>]*hidden/);
-    assert.match(html, /radio-compacta-1/);
+    assert.match(html, /radio-textos-1/);
 });
 test('overlay é a rádio própria do jogador: catálogo, favoritos, disco/fita', () => {
     const html = ler('index.html');
@@ -29,7 +29,7 @@ test('overlay é a rádio própria do jogador: catálogo, favoritos, disco/fita'
     assert.match(radio, /radio-jogador-favoritos-v1/);
     assert.match(radio, /radio-jogador-animacao/);
     assert.match(radio, /\/api\/radio-browser\?/);
-    assert.match(radio, /Só você ouvindo neste aparelho/);
+    assert.match(radio, /Só você ouve neste aparelho/);
     // Sem transmissão: a função do jogador não publica sinal para ninguém.
     const jogador = radio.slice(radio.indexOf('configurarRadioAoVivoJogador'));
     assert.doesNotMatch(jogador, /publicar|GRUPO_RADIO_AO_VIVO|salvarFavorito/);
