@@ -19,17 +19,19 @@ test('scanlines e grade de pontos suavizadas, blur de fundo removido', () => {
   assert.doesNotMatch(css, /repeating-linear-gradient/);
 });
 
-test('fundo animado pesado só COMPLETO em tela larga com mouse', () => {
+test('COMPLETO restaura animações Central/rádio, sem regra global que pare tudo', () => {
   assert.match(css, /background-attachment: scroll !important/);
-  assert.match(css, /@media \(max-width: 1023px\), \(pointer: coarse\)/);
-  assert.match(css, /--fundo-padrao: none/);
-  assert.match(css, /prefers-reduced-motion: reduce/);
-  assert.match(index, /desempenho\.css\?v=pixel-desempenho-1/);
+  assert.doesNotMatch(css, /animation-duration: \.01ms/);
+  assert.doesNotMatch(css, /--fundo-padrao: none/);
+  assert.match(css, /gm-radio-traco 3\.3s linear infinite !important/);
+  assert.match(css, /gm-radio-varredura 5s linear infinite !important/);
+  assert.match(css, /animation-play-state: running !important/);
+  assert.match(index, /desempenho\.css\?v=animacoes-restauradas-1/);
+  assert.doesNotMatch(index, /titulo-painel[^<]*<i[^>]*><\/i> Walk Talk/);
 });
 
-test('LEVE sem textura granulada nem filtro, animação escondida pausada', () => {
+test('LEVE sem textura granulada nem filtro', () => {
   assert.match(css, /html\[data-desempenho="leve"\] :is\(\.gm-dashboard-header/);
-  assert.match(css, /\.hidden \*, \[hidden\] \* \{ animation-play-state: paused !important; \}/);
 });
 
 test('relógio redesenha a ~30fps sem layout/aria a cada frame', () => {

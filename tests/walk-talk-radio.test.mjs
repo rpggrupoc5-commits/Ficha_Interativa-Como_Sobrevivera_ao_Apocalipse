@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 const ler = caminho => readFileSync(new URL('../' + caminho, import.meta.url), 'utf8');
-test('aba e título do jogador são Walk Talk, com widget vitrola da Rádio', () => {
+test('aba Walk Talk sem título no topo, vitrola maior da Rádio', () => {
     const html = ler('index.html');
     assert.match(html, /data-abrigo-tab="radio"[^>]*>.*<span>Walk Talk<\/span>/s);
     assert.match(html, /aria-label="Walk Talk">\s*<div class="walk-talk-cabecalho">/);
@@ -11,7 +11,7 @@ test('aba e título do jogador são Walk Talk, com widget vitrola da Rádio', ()
     assert.match(css, /\.walk-talk-radio-botao\{[^}]*background:transparent url\("data:image\/webp;base64,/);
     assert.match(css, /\.walk-talk-cabecalho\{[^}]*padding:clamp\(\.85rem/);
     assert.match(css, /\.walk-talk-radio-nome\{position:absolute;left:53%;top:20\.5%/);
-    assert.match(css, /@media\(max-width:640px\)\{\.walk-talk-cabecalho\{gap:\.55rem;padding:\.85rem \.65rem \.3rem\}\.walk-talk-radio-botao\{width:clamp\(96px,31vw,124px\)\}/);
+    assert.match(css, /@media\(max-width:640px\)\{\.walk-talk-cabecalho\{gap:\.55rem;padding:\.85rem \.65rem \.3rem\}\.walk-talk-radio-botao\{width:clamp\(152px,44vw,192px\)\}/);
     assert.match(html, /id="radio-jogador-overlay"[^>]*role="dialog"[^>]*hidden/);
     assert.match(html, /Rádio ao vivo/);
 });
