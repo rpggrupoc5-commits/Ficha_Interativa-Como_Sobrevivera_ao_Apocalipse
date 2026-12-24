@@ -454,6 +454,9 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         if (salva === 'disco' || salva === 'fita') animacao = salva;
     } catch {}
     const apresentacao = montarRadioApocalipse(resumoNoAr, { aoEscolher: escolherAnimacao });
+    // Volume do Mestre dentro do quadrado do disco/fita, igual à ficha do
+    // jogador; porcentagem, Mudo, barra e aviso continuam os mesmos.
+    resumoNoAr.append(campo('.radio-mestre-volume'));
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
         entradaVolume: volume, botaoMudo: campo('[data-vivo-monitor-mudo]'), avisarVolume: campo('[data-vivo-monitor-volume-ajuda]'),
