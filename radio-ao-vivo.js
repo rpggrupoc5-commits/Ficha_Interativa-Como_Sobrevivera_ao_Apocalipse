@@ -2,7 +2,7 @@ import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
-import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-7';
+import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-jogador-1';
 
 export const GRUPO_RADIO_AO_VIVO = 'radio_ao_vivo_v1';
 export const LIMITE_OUVINTES_RADIO = 200;
@@ -845,6 +845,275 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             ouvirLocalmente(null);
             operacaoStatus.textContent = '';
             atualizarControles();
+        }
+    };
+}
+
+
+// Rádio própria do jogador: quase as mesmas funções da rádio do Mestre
+// (catálogo Radio Browser, favoritos, disco/fita girando, vinheta, volume),
+// mas é só dele — não transmite para ninguém — e só toca com a tela da
+// rádio aberta. Favoritos, animação, volume e última emissora ficam salvos
+// neste aparelho, para ele abrir o app e ouvir mesmo sem jogar.
+export function configurarRadioAoVivoJogador(painel) {
+    const campo = seletor => painel.querySelector(seletor);
+    const procura = campo('[data-jogador-procura]');
+    const busca = campo('[data-jogador-buscar]');
+    const lista = campo('[data-jogador-estacoes]');
+    const painelFavoritos = campo('[data-jogador-favoritos]');
+    const listaFavoritos = campo('[data-jogador-lista-favoritos]');
+    const procuraStatus = campo('[data-jogador-procura-status]');
+    const selecionadaNome = campo('[data-jogador-escolhida]');
+    const tocar = campo('[data-jogador-tocar]');
+    const parar = campo('[data-jogador-parar]');
+    const volume = campo('[data-jogador-volume]');
+    const valorVolume = campo('[data-jogador-volume-valor]');
+    const monitor = campo('[data-jogador-monitor]');
+    const monitorNome = campo('[data-jogador-monitor-nome]');
+    const chaveFavoritos = 'radio-jogador-favoritos-v1';
+    const chaveAnimacao = 'radio-jogador-animacao';
+    const chaveUltima = 'radio-jogador-ultima-estacao';
+    const chaveVolume = 'radio-jogador-volume';
+    let favoritos = new Map();
+    let animacao = 'disco';
+    let selecionada = null;
+    let retomarAoAbrir = false;
+    try {
+        const salvos = JSON.parse(localStorage.getItem(chaveFavoritos) || '[]');
+        favoritos = new Map(salvos.map(validarEstacaoRadio).filter(Boolean).map(item => [item.id, item]));
+        const salva = localStorage.getItem(chaveAnimacao);
+        if (salva === 'disco' || salva === 'fita') animacao = salva;
+        const ultima = JSON.parse(localStorage.getItem(chaveUltima) || 'null');
+        selecionada = validarEstacaoRadio(ultima?.estacao);
+        retomarAoAbrir = Boolean(selecionada && ultima?.tocando);
+        const volumeSalvo = Number(localStorage.getItem(chaveVolume));
+        if (Number.isFinite(volumeSalvo) && volumeSalvo >= 0 && volumeSalvo <= 200)
+            volume.value = volumeSalvo;
+    } catch {
+        // Sem armazenamento, a rádio continua funcionando nesta abertura.
+    }
+    valorVolume.value = volume.value + '%';
+    prepararPaises(procura.elements.pais);
+    let estacoes = [];
+    let paisResultados = '';
+    let tocando = null;
+    let estadoLocal = 'desligada';
+    let iniciado = false;
+    let consulta;
+
+    const apresentacao = montarRadioApocalipse(campo('[data-jogador-apresentacao]'), {
+        aoEscolher(nova) {
+            if (nova !== 'disco' && nova !== 'fita') return;
+            animacao = nova;
+            try { localStorage.setItem(chaveAnimacao, nova); } catch {}
+            atualizarControles();
+        },
+        rotuloOuvintes: estado => estado === 'tocando' || estado === 'carregando'
+            ? 'Só você ouvindo neste aparelho'
+            : 'Transmissão ' + (estado === 'pausa' ? 'pausada' : 'encerrada')
+    });
+    const player = criarReprodutorRadioAoVivo({
+        status: campo('[data-jogador-monitor-status]'), liberar: campo('[data-jogador-monitor-liberar]'),
+        entradaVolume: volume, botaoMudo: campo('[data-jogador-mudo]'),
+        avisarVolume: campo('[data-jogador-volume-ajuda]'),
+        aoEstado(estado) {
+            estadoLocal = estado;
+            atualizarControles();
+        }
+    });
+
+    function guardarUltima(estavaTocando) {
+        retomarAoAbrir = Boolean(selecionada && estavaTocando);
+        try {
+            if (selecionada) localStorage.setItem(chaveUltima,
+                JSON.stringify({ estacao: selecionada, tocando: retomarAoAbrir }));
+            else localStorage.removeItem(chaveUltima);
+        } catch {}
+    }
+    function guardarFavoritos() {
+        try { localStorage.setItem(chaveFavoritos, JSON.stringify([...favoritos.values()])); } catch {}
+    }
+    function atualizarPlay(controle) {
+        const ouvindo = controle.dataset.estacaoId === tocando?.id && player.ouvindo();
+        controle.setAttribute('aria-pressed', String(ouvindo));
+        controle.title = (ouvindo ? 'Pausar ' : 'Ouvir ') + controle.dataset.nome + ' só neste aparelho';
+        controle.setAttribute('aria-label', controle.title);
+    }
+    function atualizarControles() {
+        apresentacao.atualizar({
+            modo: animacao,
+            estado: tocando ? estadoLocal : 'desligada',
+            nome: tocando?.nome || selecionada?.nome || ''
+        });
+        selecionadaNome.textContent = selecionada?.nome || 'Escolha uma estação na lista';
+        const ouvindoSelecionada = tocando?.id === selecionada?.id && player.ouvindo();
+        tocar.disabled = !selecionada;
+        tocar.innerHTML = ouvindoSelecionada
+            ? '<i class="fa-solid fa-pause" aria-hidden="true"></i> Pausar'
+            : '<i class="fa-solid fa-play" aria-hidden="true"></i> Ouvir rádio';
+        parar.disabled = !tocando;
+        for (const controle of painel.querySelectorAll('.radio-vivo-play')) atualizarPlay(controle);
+        for (const outro of painel.querySelectorAll('.radio-vivo-estacao'))
+            outro.setAttribute('aria-pressed', String(outro.dataset.estacaoId === selecionada?.id));
+    }
+    function ouvir(item) {
+        selecionada = item;
+        tocando = item;
+        monitor.hidden = false;
+        monitorNome.textContent = item.nome;
+        guardarUltima(true);
+        player.atualizar(item);
+        atualizarControles();
+    }
+    function pararRadio(lembrarRetomada) {
+        if (!tocando) return;
+        tocando = null;
+        estadoLocal = 'desligada';
+        monitor.hidden = true;
+        player.atualizar(null);
+        guardarUltima(lembrarRetomada);
+        atualizarControles();
+    }
+    function renderizarEstacoes(destino = lista) {
+        const mostrandoFavoritos = destino === listaFavoritos;
+        destino.replaceChildren();
+        const visiveis = mostrandoFavoritos ? [...favoritos.values()] : estacoes;
+        if (mostrandoFavoritos && !visiveis.length)
+            destino.textContent = 'Nenhuma rádio favorita. Use a estrela ao lado de uma emissora para adicioná-la.';
+        for (const item of visiveis) {
+            const linha = document.createElement('div');
+            linha.className = 'radio-vivo-linha-estacao';
+            const estrela = document.createElement('button');
+            estrela.type = 'button';
+            estrela.className = 'radio-vivo-estrela';
+            estrela.dataset.estacaoId = item.id;
+            function atualizarEstrela() {
+                const marcada = favoritos.has(item.id);
+                estrela.textContent = marcada ? '★' : '☆';
+                estrela.setAttribute('aria-pressed', String(marcada));
+                estrela.setAttribute('aria-label', 'Favoritar ' + item.nome);
+                estrela.title = marcada ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
+            }
+            estrela.onclick = async () => {
+                if (favoritos.has(item.id)) {
+                    const aceitou = await confirmar('Remover “' + item.nome + '” dos favoritos?');
+                    if (!aceitou) return;
+                    favoritos.delete(item.id);
+                } else favoritos.set(item.id, item);
+                guardarFavoritos();
+                atualizarEstrela();
+                for (const outra of painel.querySelectorAll('.radio-vivo-estrela'))
+                    if (outra.dataset.estacaoId === item.id && outra !== estrela) {
+                        const marcada = favoritos.has(item.id);
+                        outra.textContent = marcada ? '★' : '☆';
+                        outra.setAttribute('aria-pressed', String(marcada));
+                    }
+                if (painelFavoritos.open) renderizarEstacoes(listaFavoritos);
+            };
+            atualizarEstrela();
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'radio-vivo-estacao';
+            botao.dataset.estacaoId = item.id;
+            const nome = document.createElement('strong');
+            nome.textContent = item.nome;
+            const local = document.createElement('small');
+            const pais = !mostrandoFavoritos && paisResultados ? nomesDosPaises.of(paisResultados) : item.pais === 'Brazil' ? 'Brasil' : item.pais;
+            local.textContent = [item.regiao, pais, item.codec].filter(Boolean).join(' · ');
+            botao.append(nome, local);
+            botao.onclick = () => {
+                selecionada = item;
+                guardarUltima(tocando?.id === item.id);
+                atualizarControles();
+            };
+            const play = document.createElement('button');
+            play.type = 'button';
+            play.className = 'radio-vivo-play';
+            play.dataset.estacaoId = item.id;
+            play.dataset.nome = item.nome;
+            atualizarPlay(play);
+            play.onclick = () => {
+                if (tocando?.url === item.url) {
+                    const vaiTocar = !player.ouvindo();
+                    player.alternarEscuta();
+                    guardarUltima(vaiTocar);
+                } else ouvir(item);
+                atualizarControles();
+            };
+            linha.append(botao, play, estrela);
+            destino.append(linha);
+        }
+        atualizarControles();
+    }
+    painelFavoritos.addEventListener('toggle', () => {
+        if (painelFavoritos.open) renderizarEstacoes(listaFavoritos);
+    });
+    async function buscar() {
+        consulta?.abort();
+        const atual = consulta = new AbortController();
+        busca.disabled = true;
+        procuraStatus.textContent = 'Buscando estações…';
+        const parametros = new URLSearchParams({
+            nome: procura.elements.nome.value.trim(),
+            pais: procura.elements.pais.value
+        });
+        try {
+            const resposta = await fetch('/api/radio-browser?' + parametros, {
+                signal: AbortSignal.any([atual.signal, AbortSignal.timeout(13000)])
+            });
+            const dados = await resposta.json();
+            if (consulta !== atual) return;
+            if (!resposta.ok) throw new Error(dados.mensagem || 'Não foi possível consultar o catálogo.');
+            estacoes = (dados.estacoes || []).map(validarEstacaoRadio).filter(Boolean);
+            paisResultados = parametros.get('pais');
+            renderizarEstacoes();
+            procuraStatus.textContent = estacoes.length ? ''
+                : 'Nenhuma estação compatível encontrada. Experimente outro nome ou país.';
+        } catch (erro) {
+            if (consulta === atual && !atual.signal.aborted) {
+                procuraStatus.textContent = erro.name === 'TimeoutError'
+                    ? 'A busca demorou demais. Tente novamente.' : erro.message;
+            }
+        } finally {
+            if (consulta === atual) busca.disabled = false;
+        }
+    }
+    procura.addEventListener('submit', evento => {
+        evento.preventDefault();
+        iniciado = true;
+        void buscar();
+    });
+    volume.addEventListener('input', () => {
+        valorVolume.value = volume.value + '%';
+        try { localStorage.setItem(chaveVolume, volume.value); } catch {}
+    });
+    tocar.onclick = () => {
+        if (!selecionada) return;
+        if (tocando?.url === selecionada.url) {
+            const vaiTocar = !player.ouvindo();
+            player.alternarEscuta();
+            guardarUltima(vaiTocar);
+            atualizarControles();
+        } else ouvir(selecionada);
+    };
+    parar.onclick = () => pararRadio(false);
+    atualizarControles();
+
+    return {
+        abrir() {
+            player.ouvirComInteracao();
+            if (!iniciado) {
+                iniciado = true;
+                void buscar();
+            }
+            // Reabre tocando a última emissora se ela estava tocando ao fechar:
+            // o toque no botão Rádio já é a interação que libera o som.
+            if (retomarAoAbrir && selecionada && !tocando) ouvir(selecionada);
+            atualizarControles();
+        },
+        fechar() {
+            // Voltou para a ficha: o som para na hora (estação e vinheta).
+            pararRadio(player.ouvindo() || estadoLocal === 'carregando');
         }
     };
 }

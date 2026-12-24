@@ -171,7 +171,7 @@ function palcoCanvas(palco, artes, simples) {
 
 const ROTULOS = { tocando: 'No ar', carregando: 'Conectando', pausa: 'Pausada', desligada: 'Fora do ar' };
 
-export function montarRadioApocalipse(raiz, { aoEscolher = null } = {}) {
+export function montarRadioApocalipse(raiz, { aoEscolher = null, rotuloOuvintes = null } = {}) {
     raiz.classList.add('radio-apocalipse');
     raiz.innerHTML =
         '<div class="ra-palco" role="img" aria-label="Disco de vinil da Rádio Apocalipse"></div>' +
@@ -265,7 +265,8 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null } = {}) {
             frase.textContent = estado === 'tocando'
                 ? 'Rádio Apocalipse está no ar transmitindo:' : 'Rádio Apocalipse';
             estacaoEl.textContent = estado === 'desligada' || !nome ? 'Nenhuma estação no ar' : nome;
-            ouvintesEl.textContent = estado === 'tocando' || estado === 'carregando'
+            ouvintesEl.textContent = rotuloOuvintes ? rotuloOuvintes(estado, ouvintes)
+                : estado === 'tocando' || estado === 'carregando'
                 ? (ouvintes ? 'Mestre e ' + ouvintes + (ouvintes === 1 ? ' jogador' : ' jogadores') + ' ouvindo' : 'Mestre ouvindo')
                 : 'Transmissão ' + (estado === 'pausa' ? 'pausada' : 'encerrada');
             palco.setAttribute('aria-label', modo === 'disco'
