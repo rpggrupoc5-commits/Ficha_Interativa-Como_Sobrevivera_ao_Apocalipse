@@ -8,5 +8,5 @@ test('triângulo Item maior com regra do livro',()=>{
  assert.match(ajuda,/custo 2\) remove 1 ponto de cada penalidade/);
  assert.match(ajuda,/item maior adicional/);
  assert.match(css,/\.ajuda-regra::before/);
- assert.match(html,/municoes\.css\?v=item-maior-ajuda-1/);
+ assert.match(html,/municoes\.css\?v=botao-armadura-verde-1/);
 });
