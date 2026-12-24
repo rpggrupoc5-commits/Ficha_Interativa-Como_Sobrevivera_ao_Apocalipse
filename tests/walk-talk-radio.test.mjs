@@ -14,10 +14,11 @@ test('overlay é a rádio própria do jogador: catálogo, favoritos, disco/fita'
     const html = ler('index.html');
     for (const marca of ['data-jogador-apresentacao', 'data-jogador-favoritos', 'data-jogador-procura',
         'data-jogador-estacoes', 'data-jogador-tocar', 'data-jogador-parar', 'data-jogador-volume',
-        'data-jogador-mudo', 'Catálogo Radio Browser'])
+        'data-jogador-mudo'])
         assert.ok(html.includes(marca), marca);
     assert.doesNotMatch(html, /data-radio-overlay-slot|data-radio-overlay-vazia/);
-    assert.match(html, /só você ouve, sem transmitir para ninguém/);
+    assert.match(html, /Esta rádio é sua: você escolhe a emissora e, se quiser, pode favoritá-la, mas só você ouve\. Ela toca somente nesta tela — ao fechar e voltar à ficha, o som para\./);
+    assert.doesNotMatch(html, /Esta rádio é só sua|favorita-la/);
     const radio = ler('radio-ao-vivo.js');
     assert.match(radio, /export function configurarRadioAoVivoJogador/);
     assert.match(radio, /radio-jogador-favoritos-v1/);
