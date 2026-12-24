@@ -1492,6 +1492,17 @@
   var aoFechar = null;
   var raf = 0;
   var brasas = [];
+  // Fluidez (24/12): caches para nao medir layout nem recriar gradiente
+  // a cada quadro; qualidade adaptativa so reduz se o aparelho engasgar.
+  var topoRodapeCache = null;
+  var fundoCache = null;
+  var arteEscalada = null;
+  var arteEscaladaLado = 0;
+  var ultimoQuadro = 0;
+  var ultimoDesenho = 0;
+  var quadrosLentos = 0;
+  var nivelQualidade = 0; // 0 cheio, 1 medio, 2 leve automatico
+  var ultimoProgBarra = -1;
   for (var b = 0; b < 46; b++) {
     brasas.push({ x: Math.random(), y: Math.random(),
                   v: 0.012 + Math.random() * 0.025,
@@ -1499,7 +1510,12 @@
   }
 
   function redimensionar() {
-    var dpr = Math.min(window.devicePixelRatio || 1, leve ? 1 : 1.5);
+    topoRodapeCache = null;
+    fundoCache = null;
+    arteEscalada = null;
+    arteEscaladaLado = 0;
+    var tetoDpr = leve ? 1 : (nivelQualidade === 0 ? 1.5 : nivelQualidade === 1 ? 1.25 : 1);
+    var dpr = Math.min(window.devicePixelRatio || 1, tetoDpr);
     canvas.width = Math.round(innerWidth * dpr);
     canvas.height = Math.round(innerHeight * dpr);
     canvas.style.width = innerWidth + 'px';
@@ -1530,6 +1546,7 @@
   }
 
   function topoRodapeCanvas(w, h) {
+    if (topoRodapeCache !== null) return topoRodapeCache;
     // Mede o rodapé real (texto + aviso de som + barra). O aviso entra na
     // conta mesmo escondido, para o relógio não pular quando ele aparece.
     try {
@@ -1543,7 +1560,8 @@
       }
       var topoCss = barraEl.getBoundingClientRect().top - gap - alturaAviso -
                     gap - statusEl.getBoundingClientRect().height;
-      return topoCss * escalaCss;
+      topoRodapeCache = topoCss * escalaCss;
+      return topoRodapeCache;
     } catch (e) {
       return h * 0.82;
     }
@@ -1558,25 +1576,35 @@
     var geometria = geometriaAbertura(w, h, topoRodapeCanvas(w, h));
     var centroY = geometria.y + geometria.lado / 2;
 
-    // Fundo escuro com brilho de fogo lento atrás da logo (sem círculo piscando).
+    // Fundo escuro com brilho de fogo lento atrás da logo (sem círculo
+    // piscando). Pre-renderizado uma vez; o pulso varia so a opacidade.
     var pulso = leve ? 0.5 : 0.5 + 0.5 * Math.sin(decorrido * 2.2 - 1.2);
-    var fundo = ctx.createRadialGradient(w / 2, centroY, 10, w / 2, centroY, Math.max(w, h) * 0.72);
-    fundo.addColorStop(0, 'rgba(255,110,30,' + (0.20 + 0.10 * pulso).toFixed(3) + ')');
-    fundo.addColorStop(0.45, 'rgba(42,26,14,0.55)');
-    fundo.addColorStop(1, 'rgba(17,18,16,0)');
-    ctx.fillStyle = fundo;
-    ctx.fillRect(0, 0, w, h);
+    if (!fundoCache) {
+      fundoCache = document.createElement('canvas');
+      fundoCache.width = w; fundoCache.height = h;
+      var fctx = fundoCache.getContext('2d');
+      var fundo = fctx.createRadialGradient(w / 2, centroY, 10, w / 2, centroY, Math.max(w, h) * 0.72);
+      fundo.addColorStop(0, 'rgba(255,110,30,0.30)');
+      fundo.addColorStop(0.45, 'rgba(42,26,14,0.55)');
+      fundo.addColorStop(1, 'rgba(17,18,16,0)');
+      fctx.fillStyle = fundo;
+      fctx.fillRect(0, 0, w, h);
+    }
+    ctx.globalAlpha = 0.72 + 0.28 * pulso;
+    ctx.drawImage(fundoCache, 0, 0);
+    ctx.globalAlpha = 1;
 
     if (!leve) {
       ctx.fillStyle = 'rgba(255,150,40,0.75)';
-      brasas.forEach(function (br) {
+      var totalBrasas = nivelQualidade === 0 ? brasas.length : nivelQualidade === 1 ? 30 : 18;
+      for (var bi = 0; bi < totalBrasas; bi++) { var br = brasas[bi];
         var y = ((br.y - br.v * decorrido) % 1 + 1) % 1;
         var x = br.x + Math.sin(decorrido * 0.9 + br.f) * 0.012;
         ctx.globalAlpha = 0.25 + 0.55 * Math.abs(Math.sin(decorrido * 1.1 + br.f));
         ctx.beginPath();
         ctx.arc(x * w, y * h, br.r * (w / 720 + 0.6), 0, 6.283);
         ctx.fill();
-      });
+      }
       ctx.globalAlpha = 1;
     }
 
@@ -1586,7 +1614,14 @@
       var x = (w - lado) / 2, y = centroY - lado / 2;
       ctx.globalAlpha = leve ? 1 : Math.min(1, decorrido / 0.5);
       if (artePronta) {
-        ctx.drawImage(arte, x, y, lado, lado);
+        var ladoFinal = Math.round(geometria.lado);
+        if (!arteEscalada || arteEscaladaLado !== ladoFinal) {
+          arteEscalada = document.createElement('canvas');
+          arteEscalada.width = ladoFinal; arteEscalada.height = ladoFinal;
+          arteEscalada.getContext('2d').drawImage(arte, 0, 0, ladoFinal, ladoFinal);
+          arteEscaladaLado = ladoFinal;
+        }
+        ctx.drawImage(arteEscalada, x, y, lado, lado);
       } else {
         // Reserva: mesmo se a arte embutida falhar neste aparelho, o
         // relógio aparece e os ponteiros giram — nunca tela parada.
@@ -1605,15 +1640,17 @@
       var escala = lado / 1024;
       var cx = x + lado / 2, cy = y + lado / 2;
       var ang = angulos(decorrido); // LEVE também gira: só brasas/brilho param
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.45)';
-      ctx.shadowBlur = 6 * escala + 2;
-      ctx.shadowOffsetX = 5 * escala;
-      ctx.shadowOffsetY = 7 * escala;
+      // Sombra como copia deslocada translucida: mesmo visual, sem o
+      // shadowBlur que engasgava aparelho fraco.
+      var sx = cx + 5 * escala, sy = cy + 7 * escala;
+      ctx.globalAlpha = (leve ? 1 : Math.min(1, decorrido / 0.5)) * 0.35;
+      ponteiro(sx, sy, escala, ang.hora, 228, 30, 20, 13, '#000000', '#000000');
+      ponteiro(sx, sy, escala, ang.minuto, 332, 34, 17, 11, '#000000', '#000000');
+      ponteiro(sx, sy, escala, ang.segundo, 348, 122, 7, 4, '#000000', '#000000');
+      ctx.globalAlpha = leve ? 1 : Math.min(1, decorrido / 0.5);
       ponteiro(cx, cy, escala, ang.hora, 228, 30, 20, 13, '#3a3a40', '#0e0e11');
       ponteiro(cx, cy, escala, ang.minuto, 332, 34, 17, 11, '#3a3a40', '#0e0e11');
       ponteiro(cx, cy, escala, ang.segundo, 348, 122, 7, 4, '#eb2026', '#b20c14');
-      ctx.restore();
       ctx.beginPath(); ctx.arc(cx, cy, 26 * escala, 0, 6.283);
       ctx.fillStyle = '#cd121a'; ctx.fill();
       ctx.beginPath(); ctx.arc(cx, cy, 9 * escala, 0, 6.283);
@@ -1624,11 +1661,17 @@
     // Barrinha: avança no ciclo e repete junto com a animação até carregar.
     if (barra) {
       var prog = pronto ? 100 : Math.min(96, 12 + (ciclo / 5) * 84);
-      barra.style.width = prog.toFixed(1) + '%';
-      barra.parentElement.setAttribute('aria-valuenow', Math.round(prog));
+      var progInteiro = Math.round(prog);
+      if (progInteiro !== ultimoProgBarra) {
+        ultimoProgBarra = progInteiro;
+        barra.style.width = progInteiro + '%';
+        barra.parentElement.setAttribute('aria-valuenow', progInteiro);
+      }
     }
+    ultimoDesenho = agora;
   }
 
+  function decorridoQuadro(agora) { return (agora - inicio) / 1000; }
   var rafAgendado = false;
   function garantirAnimacao() {
     if (!visivel || rafAgendado) return;
@@ -1640,6 +1683,14 @@
   }
   function quadro(agora) {
     if (!visivel) return;
+    // Se os quadros vierem lentos seguidos, reduz DPR/brasas sozinho
+    // (visual igual, so resolucao interna menor) ate fluir.
+    if (ultimoQuadro && agora - ultimoQuadro > 34 && decorridoQuadro(agora) > 0.6) {
+      if (++quadrosLentos >= 12 && nivelQualidade < 2) {
+        nivelQualidade++; quadrosLentos = 0; redimensionar();
+      }
+    } else if (quadrosLentos > 0) quadrosLentos--;
+    ultimoQuadro = agora;
     // Se o carregamento falhar e aparecer "Tentar novamente", libera a
     // tela de transição para a pessoa poder tentar de novo.
     var tentar = document.getElementById('transicao-recarregar');
@@ -1703,7 +1754,9 @@
   // volta do segundo plano), redesenha e religa em até 250ms.
   setInterval(function () {
     if (!visivel) return;
-    desenhar(performance.now());
+    // So redesenha se o rAF realmente travou; antes desenhava por cima
+    // a cada 250ms e competia com a animacao.
+    if (performance.now() - ultimoDesenho > 300) desenhar(performance.now());
     garantirAnimacao();
     if (somPendente) tentarSom();
   }, 250);
