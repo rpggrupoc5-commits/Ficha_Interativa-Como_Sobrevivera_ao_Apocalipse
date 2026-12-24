@@ -1,4 +1,4 @@
-import { areaProtecao } from './regras-defesa.js?v=rolar-defesa';
+import { areaProtecao } from './regras-defesa.js?v=armaduras-personalizadas-1';
 
 const GRADE_REFERENCIA = 4;
 let carregarArte;
@@ -9,6 +9,8 @@ function posicaoReferencia(id) {
 }
 
 export async function obterImagemReferenciaProtecao(id) {
+    // Armadura personalizada não tem foto de referência; o item vai sem imagem.
+    if (Number.isInteger(id) && id >= 1000) return '';
     if (!Number.isInteger(id) || id < 1 || id > 17) throw new Error('Escolha uma proteção do catálogo.');
     if (!carregarArte) {
         const arte = new Image();
@@ -30,6 +32,8 @@ export async function obterImagemReferenciaProtecao(id) {
 }
 
 function prepararFoto(foto, item) {
+    foto.hidden = Boolean(item.personalizada);
+    if (item.personalizada) return;
     const [coluna, linha] = posicaoReferencia(item.id);
     const passo = 100 / (GRADE_REFERENCIA - 1);
     foto.style.setProperty('--foto-x', coluna * passo + '%');
@@ -211,7 +215,7 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
             catalogoAnterior = assinatura;
             const selecionado = catalogo.value;
             catalogo.replaceChildren(new Option(disponiveis.length ? 'Escolha uma proteção' : 'Nenhuma proteção disponível', ''), ...disponiveis.map(item =>
-                new Option(item.nome + ' · ' + areaProtecao(item.id), item.id)));
+                new Option(item.nome + ' · ' + areaProtecao(item) + (item.personalizada ? ' · personalizada' : ''), item.id)));
             if (disponiveis.some(item => String(item.id) === selecionado)) catalogo.value = selecionado;
         }
         const utilizaveis = registrados.filter(item => dados.protecoes[item.id].equipada && dados.protecoes[item.id].pp > 0);

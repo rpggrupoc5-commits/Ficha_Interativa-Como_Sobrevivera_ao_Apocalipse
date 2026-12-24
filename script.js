@@ -2,7 +2,8 @@ import { ALERTA, RESPOSTA, registroAlerta, novoAlerta, criarPainelAlertas, criar
 import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=monstros1';
 import { priorizar } from './prioridade-audio.js';
 import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
-import { configurarMunicoes } from './painel-municoes.js?v=excluir-municao-1';
+import { configurarMunicoes } from './painel-municoes.js?v=armaduras-personalizadas-1';
+import { configurarArmaduras } from './painel-armaduras.js?v=armaduras-personalizadas-1';
 import { confirmar } from './confirmar.js';
 import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=fichas-230';
 import { resumirVez, chaveDaVez, validarEtapa, avisoDaVez } from './turnos.js';
@@ -11,8 +12,8 @@ import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avi
 import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=municoes';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
-import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=iniciativa-rodadas';
-import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=iniciativa-rodadas';
+import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=armaduras-personalizadas-1';
+import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=armaduras-personalizadas-1';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=iniciativa-rodadas';
 import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=avisos-1';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=dados-branco-neve';
@@ -767,6 +768,10 @@ formularioEnvioLoot.addEventListener('submit', async evento => {
             dados.tipoMunicao = item.tipoMunicao;
             dados.desc = [item.desc, credito].filter(Boolean).join(' · ');
         }
+        if (item.protecaoCatalogoId) {
+            dados.protecaoCatalogoId = item.protecaoCatalogoId;
+            dados.desc = [item.desc, credito].filter(Boolean).join(' · ');
+        }
         const destinoRef = doc(db, 'fichas', fichaId);
         const entrega = await runTransaction(db, async tx => {
             const snapshot = await tx.get(destinoRef);
@@ -798,7 +803,8 @@ window.gerarLoot = function(categoria, municao) {
     tocarSomDado();
 
     const listasCategorias = {
-        municao: municao ? [municao] : [],
+        municao: municao && categoria === 'municao' ? [municao] : [],
+        armadura: municao && categoria === 'armadura' ? [municao] : [],
         comida: bancoDeItens.comida,
         bebida: bancoDeItens.bebida,
         remedio: bancoDeItens.remedio,
@@ -808,6 +814,7 @@ window.gerarLoot = function(categoria, municao) {
     const nomesCategorias = {
         item_aleatorio: "ITEM ALEATÓRIO",
         municao: "MUNIÇÃO",
+        armadura: "ARMADURA",
         comida: "COMIDA",
         bebida: "BEBIDA",
         remedio: "REMÉDIO",
@@ -829,7 +836,7 @@ window.gerarLoot = function(categoria, municao) {
     const qtdMax = Number.isFinite(Number(itemSorteado.qtdMax)) ? Number(itemSorteado.qtdMax) : qtdMin;
     const qtdSorteada = Math.floor(Math.random() * (Math.max(qtdMin, qtdMax) - qtdMin + 1)) + qtdMin;
     const pesoUnitario = Number(itemSorteado.peso) || 0;
-    const pesoTotal = (qtdSorteada * pesoUnitario).toFixed(municao ? 3 : 2);
+    const pesoTotal = (qtdSorteada * pesoUnitario).toFixed(categoria === 'municao' ? 3 : 2);
 
     let categoriaReal = categoria;
     if (categoria === 'item_aleatorio') {
@@ -855,7 +862,7 @@ window.gerarLoot = function(categoria, municao) {
         ${estado ? `<p class="mb-2 text-base text-[#d8c3a5]">Estado: <span class="font-bold text-[#fbbf24]">${estado}</span></p>` : ''}
         <dl class="loot-resumo-medidas">
             <div><dt>Quantidade</dt><dd>${qtdSorteada}</dd></div>
-            <div><dt>Peso unitário</dt><dd>${municao ? pesoUnitario : pesoUnitario.toFixed(2)} kg</dd></div>
+            <div><dt>Peso unitário</dt><dd>${categoria === 'municao' ? pesoUnitario : pesoUnitario.toFixed(2)} kg</dd></div>
             <div><dt>Peso total</dt><dd>${pesoTotal} kg</dd></div>
         </dl>
     `;
@@ -867,8 +874,9 @@ window.gerarLoot = function(categoria, municao) {
     });
     itemLoot = {
         id: doc(collection(db, 'fichas')).id,
-        nome: itemSorteado.nome, qtd: qtdSorteada, peso: municao ? String(pesoUnitario) : pesoUnitario.toFixed(2),
-        ...(municao ? {tipoMunicao:municao.tipoMunicao} : {}),
+        nome: itemSorteado.nome, qtd: qtdSorteada, peso: categoria === 'municao' ? String(pesoUnitario) : pesoUnitario.toFixed(2),
+        ...(categoria === 'municao' && municao ? {tipoMunicao:municao.tipoMunicao} : {}),
+        ...(categoria === 'armadura' && municao ? {protecaoCatalogoId:municao.protecaoCatalogoId} : {}),
         desc: descricao,
         imagem: itemSorteado.imagem || itemSorteado.img, categoria: categoriaReal
     };
@@ -1353,6 +1361,7 @@ let medicinaFicha;
 let talentosAdquiridos = [];
 let talentosCatalogo = [];
 let protecoesCatalogo = [];
+let protecoesOficiais = [];
 let protecoesEquipadas = {};
 let movimentoGasto = 0;
 let turnoArsenal = '';
@@ -1912,6 +1921,7 @@ onAuthStateChanged(auth, async (user) => {
     identificarDesempenho(user?.uid);
     pararMunicoes?.();
     municoes.limpar();
+    armaduras.limpar();
     pararTemaMesa?.();
     pararTemaMesa = null;
     pararCombateArsenal?.();
@@ -1951,8 +1961,12 @@ onAuthStateChanged(auth, async (user) => {
 
         usuarioAtual = user;
         pararMunicoes = onSnapshot(collection(db,'municoesMesa'), { includeMetadataChanges:true }, snapshot => {
-            if (usuarioAtual === user && !snapshot.metadata.hasPendingWrites) municoes.receber(snapshot.docs.map(d => d.data()));
-        }, () => municoes.falha());
+            if (usuarioAtual === user && !snapshot.metadata.hasPendingWrites) {
+                const docs = snapshot.docs.map(d => d.data());
+                municoes.receber(docs);
+                armaduras.receber(docs);
+            }
+        }, () => { municoes.falha(); armaduras.falha(); });
         pararTemaMesa = acompanharTemaMesa(emailEhDoMestre);
         iniciarCombateArsenal(user);
         aplicarVolumeSistema(emailEhDoMestre);
@@ -2884,6 +2898,27 @@ const municoes = configurarMunicoes({
         });
     }
 });
+const armaduras = configurarArmaduras({
+    mestre: commEhMestre,
+    gerar: entrada => window.gerarLoot('armadura', entrada),
+    obterOficiais: () => protecoesOficiais,
+    atualizarCatalogo: atualizarCatalogoProtecoes,
+    async gravar(chave, dados, anteriorDano) {
+        const ref = doc(db, 'municoesMesa', 'armadura-' + encodeURIComponent(chave));
+        await runTransaction(db, async tx => {
+            const registrado = (await tx.get(ref)).data();
+            if (registrado?.dano !== anteriorDano) throw new Error('O cadastro mudou. Selecione a armadura novamente.');
+            tx.set(ref, dados);
+        });
+    }
+});
+function atualizarCatalogoProtecoes() {
+    protecoesCatalogo = [...protecoesOficiais, ...armaduras.lista()];
+    if (!fichaAtualId || document.getElementById('area-ficha').classList.contains('hidden')) return;
+    renderizarProtecoes();
+    calcular();
+    recalcularPesoGeral();
+}
 function municaoDaArma(arma) {
     return arma.usaMunicao ? municoes.tipo(arma.tipoMunicao) : null;
 }
@@ -3803,7 +3838,9 @@ async function lerCatalogoRegras(arquivo) {
 Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=iniciativa-rodadas'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
     .then(([talentos, armaduras]) => {
         talentosCatalogo = talentos.talentos;
-        protecoesCatalogo = armaduras.itens;
+        protecoesOficiais = armaduras.itens;
+        atualizarCatalogoProtecoes();
+        armaduras.preencher();
     }).catch(erro => {
         erroCatalogoRegras = true;
         console.error('Catálogos da ficha:', erro);
@@ -4117,9 +4154,9 @@ async function alterarProtecaoFicha(acao, id, dano) {
             let mensagem;
             let rolagem = null;
             if (acao === 'equipar') {
-                const area = areaProtecao(id);
+                const area = areaProtecao(item);
                 if (existente?.equipada) throw new Error('Esta proteção já está equipada.');
-                const outra = Object.values(protecoes).find(atual => atual.equipada && areaProtecao(atual.itemId) === area);
+                const outra = Object.values(protecoes).find(atual => atual.equipada && areaProtecao(protecoesCatalogo.find(opcao => opcao.id === atual.itemId) || atual.itemId) === area);
                 if (outra) throw new Error('Desequipe a proteção da área “' + area + '” primeiro.');
                 protecoes[id] = { itemId: id, pp: existente?.pp ?? item.pp_max, equipada: true };
                 mensagem = item.nome + ' equipado. PP ' + protecoes[id].pp + '/' + item.pp_max + '.';
@@ -4264,7 +4301,7 @@ function localDaProtecao(item) {
 
 function destinosDaProtecao(item) {
     const { slot, nome } = localDaProtecao(item);
-    const espacos = ESPACOS_DE_PROTECAO[areaProtecao(item.id)] || [];
+    const espacos = ESPACOS_DE_PROTECAO[areaProtecao(item)] || [];
     const destinos = destinosInternos(slot, item).filter(destino =>
         !destino.id.startsWith('equipar:') || espacos.includes(destino.id.slice('equipar:'.length)));
     if (slot && !JSON.parse(slot.dataset.itemData).protecaoInventario && !slot.classList.contains('slot-bloqueado')) {

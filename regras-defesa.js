@@ -6,8 +6,10 @@ const AREAS_PROTECAO = new Map([
     [13, 'pernas'], [14, 'pés'], [15, 'pés'], [16, 'escudo'], [17, 'escudo']
 ]);
 
-export function areaProtecao(id) {
-    return AREAS_PROTECAO.get(id);
+export function areaProtecao(itemOuId) {
+    // Armaduras personalizadas carregam a própria área no cadastro.
+    if (itemOuId && typeof itemOuId === 'object') return itemOuId.area || AREAS_PROTECAO.get(itemOuId.id);
+    return AREAS_PROTECAO.get(itemOuId);
 }
 
 export function efeitosDasProtecoes(protecoes, catalogo, talentos) {
@@ -20,7 +22,7 @@ export function efeitosDasProtecoes(protecoes, catalogo, talentos) {
         return [
             { atributo: 'destreza', valor: Math.min(0, item.penalidade_destreza + reducao) },
             { atributo: 'movimentacao', valor: Math.min(0, item.penalidade_movimento + reducao) },
-            { atributo: 'percepcao', valor: item.id === 3 ? -1 : 0 }
+            { atributo: 'percepcao', valor: item.penalidade_percepcao ?? (item.id === 3 ? -1 : 0) }
         ].filter(efeito => efeito.valor !== 0).map(efeito => ({ ...efeito, origem: item.nome }));
     });
 }
