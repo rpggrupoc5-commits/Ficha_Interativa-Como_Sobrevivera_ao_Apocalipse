@@ -2788,7 +2788,7 @@
       if (!canvas) return;
       var leve = document.documentElement.classList.contains('simples');
       var dpr = Math.min(window.devicePixelRatio || 1, leve ? 1 : 2);
-      var ladoCss = canvas.clientWidth || 72;
+      var ladoCss = canvas._ladoCss || (canvas._ladoCss = canvas.clientWidth || 72);
       var lado = Math.max(48, Math.round(ladoCss * dpr));
       if (canvas.width !== lado) { canvas.width = lado; canvas.height = lado; }
       var ctx = canvas.getContext('2d');
@@ -2874,7 +2874,8 @@
         desenharEm(canvasGrande, agora, true);
         horaGrande.textContent = textoHora(agora);
       }
-      caixa.setAttribute('aria-label', 'Ver relógio, cronômetro e alarme. Hora do aparelho: ' + textoHora(agora));
+      var rotulo = 'Ver relógio, cronômetro e alarme. Hora do aparelho: ' + textoHora(agora);
+      if (caixa._rotulo !== rotulo) { caixa._rotulo = rotulo; caixa.setAttribute('aria-label', rotulo); }
     }
     function aplicarModo() {
       caixa.setAttribute('data-modo', modo);
@@ -3029,11 +3030,15 @@
 
     /* ---------- relógio vivo ---------- */
     var ultimoSegundo = -1;
+    var ultimoDesenho = 0;
     function quadro() {
       var agora = new Date();
       var painel = document.getElementById('dashboard-mestre');
       var visivel = painel && !painel.classList.contains('hidden') && !document.hidden;
-      if (visivel || !modal.hidden) desenharTodos(agora);
+      if ((visivel || !modal.hidden) && agora.getTime() - ultimoDesenho >= 33) {
+        ultimoDesenho = agora.getTime();
+        desenharTodos(agora);
+      }
       if (agora.getSeconds() !== ultimoSegundo) {
         ultimoSegundo = agora.getSeconds();
         verificarAlarme(agora);
@@ -3045,6 +3050,7 @@
         requestAnimationFrame(quadro);
       }
     }
+    window.addEventListener('resize', function () { canvasPequeno._ladoCss = 0; canvasGrande._ladoCss = 0; desenharTodos(new Date()); });
     aplicarModo();
     atualizarAlarmeUI();
     quadro();
