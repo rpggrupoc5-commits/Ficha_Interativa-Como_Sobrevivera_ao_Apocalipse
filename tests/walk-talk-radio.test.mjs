@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 const ler = caminho => readFileSync(new URL('../' + caminho, import.meta.url), 'utf8');
-test('aba e título do jogador são Walk Talk, com botão Rádio →', () => {
+test('aba e título do jogador são Walk Talk, com widget vitrola da Rádio', () => {
     const html = ler('index.html');
     assert.match(html, /data-abrigo-tab="radio"[^>]*>.*<span>Walk Talk<\/span>/s);
     assert.match(html, /aria-label="Walk Talk">\s*<div class="walk-talk-cabecalho">/);
-    assert.match(html, /data-radio-overlay-abrir[^>]*>Rádio <span[^>]*>→<\/span>/);
+    assert.match(html, /class="walk-talk-radio-botao" data-radio-overlay-abrir[^>]*aria-label="Rádio"[^>]*title="Rádio"><span class="sr-only">Rádio<\/span>/);
+    const css = ler('walk-talk-radio.css');
+    assert.match(css, /\.walk-talk-radio-botao\{[^}]*background:transparent url\("data:image\/webp;base64,/);
+    assert.match(css, /@media\(max-width:640px\)\{\.walk-talk-cabecalho\{gap:\.55rem\}\.walk-talk-radio-botao\{width:clamp\(96px,31vw,124px\)\}/);
     assert.match(html, /id="radio-jogador-overlay"[^>]*role="dialog"[^>]*hidden/);
     assert.match(html, /Rádio ao vivo/);
 });
