@@ -1,4 +1,4 @@
-import { oficiais, oficial, tipoDeMunicao, antigasDasFichas, chaveMunicao, descreverTipo } from './municoes.js';
+import { oficiais, oficial, tipoDeMunicao, antigasDasFichas, chaveMunicao, descreverTipo, pesoTotalMunicao, formatarPesoKg } from './municoes.js?v=peso-municao-1';
 import { interpretarDanoArsenal, MODELOS_ARMA } from './regras-ataque-arsenal.js?v=municoes';
 import { confirmar } from './confirmar.js';
 
@@ -16,12 +16,37 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
     const edicao = campo('municao-edicao');
     const nome = campo('municao-nome');
     const formula = campo('municao-dano');
+    const pesoCadastro = campo('municao-peso');
+    const pesoLoot = campo('loot-peso-municao');
+    const qtdLoot = campo('loot-unidades');
+    const pesoTotalLoot = campo('loot-peso-total-municao');
+    let lootPesoNome = null;
     const status = campo('municao-retorno');
     const excluirBotao = campo('municao-excluir');
     const proprias = new Map();
     const excluidas = new Map();
     let antigas = new Map();
     const tipo = valor => tipoDeMunicao(valor, proprias);
+    const decodificar = dados => {
+        const partes = String(dados.dano || '').split('|peso=');
+        const peso = Number(partes[1]);
+        return { ...dados, dano: partes[0], ...(Number.isFinite(peso) && peso >= 0 ? { peso } : {}), personalizada: true };
+    };
+    const pesoManualSalvo = nome => {
+        try { const bruto = localStorage.getItem('peso-municao:' + chaveMunicao(nome)); if (bruto === null) return null; const peso = Number(bruto); return Number.isFinite(peso) && peso >= 0 ? peso : null; } catch { return null; }
+    };
+    function atualizarPesoLoot(forcar = false) {
+        const entrada = tipo(loot.value);
+        if (entrada && (forcar || lootPesoNome !== entrada.nome)) {
+            const peso = Number.isFinite(entrada.peso) ? entrada.peso : pesoManualSalvo(entrada.nome);
+            pesoLoot.value = peso === null || peso === undefined ? '' : peso;
+            lootPesoNome = entrada.nome;
+        }
+        if (!entrada) lootPesoNome = null;
+        const total = pesoTotalMunicao(pesoLoot.valueAsNumber, qtdLoot.valueAsNumber);
+        pesoTotalLoot.textContent = total === null ? 'Peso total: —' :
+            'Peso total: ' + formatarPesoKg(total) + ' (' + (qtdLoot.value || 0) + ' × ' + formatarPesoKg(pesoLoot.valueAsNumber) + ')';
+    }
     const opcoes = new Map([[arma,'Escolha a munição'],[item,'Não é munição'],[loot,'Escolha a munição']]);
 
     function selecionar(seletor, valor = seletor.value) {
@@ -52,7 +77,8 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
         const entrada = tipo(seletor.value);
         if (seletor === edicao) return;
         const detalhe = entrada ? (entrada.personalizada ? 'Personalizada · ' : '') + descreverTipo(entrada) : '';
-        campo(seletor.id + '-info').textContent = detalhe;
+        campo(seletor.id + '-info').textContent = detalhe + (seletor === loot && Number.isFinite(entrada?.peso) ? ' · ' + formatarPesoKg(entrada.peso) + ' cada' : '');
+        if (seletor === loot) atualizarPesoLoot();
         if (seletor !== arma) return;
         const modelo = campo('arma-modal-modelo').value;
         const projetil = modelo.startsWith('arco-') || modelo.startsWith('besta-');
@@ -75,12 +101,21 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
         });
     }
     usa.addEventListener('change', () => informar(arma));
+    qtdLoot.addEventListener('input', () => atualizarPesoLoot());
+    pesoLoot.addEventListener('input', () => {
+        const entrada = tipo(loot.value);
+        if (entrada?.personalizada && Number.isFinite(pesoLoot.valueAsNumber) && pesoLoot.valueAsNumber >= 0) {
+            try { localStorage.setItem('peso-municao:' + chaveMunicao(entrada.nome), String(pesoLoot.valueAsNumber)); } catch {}
+        }
+        atualizarPesoLoot();
+    });
     function editar() {
         const id = chaveMunicao(edicao.value);
         const entrada = !excluidas.has(id) && (proprias.get(id) || antigas.get(id));
         nome.value = entrada?.nome || '';
         nome.readOnly = Boolean(entrada);
         formula.value = entrada?.dano || entrada?.sugestao || '';
+        pesoCadastro.value = entrada && Number.isFinite(entrada.peso) ? entrada.peso : (entrada ? (pesoManualSalvo(entrada.nome) ?? '') : '');
         excluirBotao.disabled = !entrada || Boolean(oficial(entrada.nome));
         status.textContent = '';
     }
@@ -99,10 +134,13 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
             const anterior = proprias.get(id);
             if (!edicao.value && !excluidas.has(id) && (anterior || antigas.has(id))) throw new Error('Esse nome já existe. Selecione o cadastro para ajustar o dano.');
             const dano = interpretarDanoArsenal(formula.value, () => 1).formula;
+            const peso = pesoCadastro.value === '' ? null : pesoCadastro.valueAsNumber;
+            if (peso !== null && (!Number.isFinite(peso) || peso < 0 || peso > 100)) throw new Error('Informe um peso unitário válido entre 0 e 100 kg.');
             if (/\s/.test(dano)) throw new Error('Use uma única fórmula por disparo, como 2d6+1.');
-            await gravar(id,{nome:rotulo,dano},anterior);
+            await gravar(id,{nome:rotulo,dano:dano + (peso === null ? '' : '|peso=' + peso)},anterior ? {nome:anterior.nome,dano:anterior.dano + (Number.isFinite(anterior.peso) ? '|peso=' + anterior.peso : '')} : anterior);
             excluidas.delete(id);
-            proprias.set(id,{nome:rotulo,dano,personalizada:true});
+            proprias.set(id,{nome:rotulo,dano,...(peso === null ? {} : {peso}),personalizada:true});
+            lootPesoNome = null;
             preencher();
             edicao.value = '';
             editar();
@@ -125,7 +163,7 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
         try {
             // Registro de exclusão (em vez de apagar o documento): sem ele, uma
             // referência antiga numa ficha faria o nome reaparecer como "A definir".
-            await gravar(id,{nome:entrada.nome,dano:DANO_EXCLUIDA},proprias.get(id));
+            const anterior = proprias.get(id); await gravar(id,{nome:entrada.nome,dano:DANO_EXCLUIDA},anterior ? {nome:anterior.nome,dano:anterior.dano + (Number.isFinite(anterior.peso) ? '|peso=' + anterior.peso : '')} : anterior);
             proprias.delete(id);
             excluidas.set(id,{nome:entrada.nome,dano:DANO_EXCLUIDA});
             preencher();
@@ -161,7 +199,7 @@ export function configurarMunicoes({ mestre, gravar, gerar, atualizarArsenal }) 
                 // Armaduras personalizadas dividem o cadastro; não são munição.
                 if (!dados.nome || oficial(dados.nome) || String(dados.dano || '').startsWith('armadura1|')) continue;
                 if (dados.dano === DANO_EXCLUIDA) excluidas.set(chaveMunicao(dados.nome),dados);
-                else proprias.set(chaveMunicao(dados.nome),{...dados, personalizada:true});
+                else proprias.set(chaveMunicao(dados.nome),decodificar(dados));
             }
             preencher();
             if (!edicao.value) excluirBotao.disabled = true;

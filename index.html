@@ -2691,7 +2691,7 @@
     <link rel="stylesheet" href="combate-ficha.css?v=2">
     <link rel="stylesheet" href="acoes-avisos.css?v=estacao">
     <link rel="stylesheet" href="estacao.css?v=237">
-    <link rel="stylesheet" href="municoes.css?v=armaduras-personalizadas-1">
+    <link rel="stylesheet" href="municoes.css?v=peso-municao-1">
     <link rel="stylesheet" href="central-compacta.css?v=aparencia-228">
     <link rel="stylesheet" href="radio-campanha.css?v=icone-dados-4">
     <link rel="stylesheet" href="fichas-mestre.css?v=cores-234">
@@ -3646,6 +3646,7 @@
                             <label>Quantidade<input id="loot-unidades" type="number" min="1" step="1" value="1" required></label>
                             <label>Peso unitário (kg)<input id="loot-peso-municao" type="number" min="0" step="any" placeholder="kg" required></label>
                             <button type="submit" class="btn-verde">Gerar munição</button>
+                            <p id="loot-peso-total-municao" class="municao-peso-total" role="status">Peso total: —</p>
                         </form>
                         <details id="municao-oficina">
                             <summary>Munições personalizadas</summary>
@@ -3654,6 +3655,7 @@
                                 <label>Cadastro<select id="municao-edicao"></select></label>
                                 <label>Nome<input id="municao-nome" required maxlength="40" placeholder="Ex. Cartucho de cobre"></label>
                                 <label>Dano base<input id="municao-dano" required maxlength="50" placeholder="Ex. 1d6+2"></label>
+                                <label>Peso unitário (kg)<input id="municao-peso" type="number" min="0" max="100" step="any" placeholder="Ex. 0,02"></label>
                                 <button type="submit" class="btn-verde">Salvar munição</button>
                                 <button type="button" id="municao-excluir" class="btn-perigo" disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Excluir munição</button>
                             </form>
@@ -4604,7 +4606,7 @@
         </form>
     </dialog>
     <script type="module" src="walk-talk-radio.js?v=radio-jogador-5"></script>
-    <script type="module" src="script.js?v=armaduras-personalizadas-1"
+    <script type="module" src="script.js?v=peso-municao-1"
         onerror="['audio-verificacao-acesso','audio-relogio-abertura'].forEach(id=>{const som=document.getElementById(id); if(som){som.autoplay=false; som.pause();}}); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>

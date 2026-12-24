@@ -45,3 +45,7 @@
     #dashboard-mestre #armadura-salvar label {grid-column:auto}
     #dashboard-mestre #armadura-salvar > :is(label:first-child,label:nth-child(2),.armadura-maior,button) {grid-column:1/-1}
 }
+
+#dashboard-mestre .municao-peso-total {grid-column:1/-1;margin:0;font-weight:800;color:#ffdf98}
+#dashboard-mestre #municao-salvar {grid-template-columns:minmax(0,2fr) 1fr 1fr 1fr}
+@media(max-width:900px){#dashboard-mestre #municao-salvar{grid-template-columns:repeat(2,minmax(0,1fr))}}

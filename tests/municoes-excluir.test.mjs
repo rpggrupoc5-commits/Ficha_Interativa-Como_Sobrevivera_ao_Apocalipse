@@ -17,7 +17,7 @@ test('botão vermelho de excluir só habilita com personalizada selecionada', ()
 
 test('excluir registra exclusão, some do gerador/cadastro e pode recriar', () => {
     const painel = ler('painel-municoes.js');
-    assert.match(painel, /gravar\(id,\{nome:entrada\.nome,dano:DANO_EXCLUIDA\},proprias\.get\(id\)\)/);
+    assert.match(painel, /gravar\(id,\{nome:entrada\.nome,dano:DANO_EXCLUIDA\},anterior/);
     assert.match(painel, /filter\(\(\[id\]\) => !excluidas\.has\(id\)\)/);
     assert.match(painel, /seletor === arma \|\| seletor === item/);
     assert.match(painel, /!excluidas\.has\(id\) && \(anterior \|\| antigas\.has\(id\)\)/);
