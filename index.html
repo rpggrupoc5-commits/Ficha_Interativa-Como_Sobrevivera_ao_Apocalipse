@@ -2082,20 +2082,22 @@
         #dashboard-mestre .gm-dashboard-header p { margin-top: 8px; color: #bfdbf0 !important; font-size: clamp(.85rem, 2vw, 1.1rem); }
         #dashboard-mestre .gm-dashboard-header > div:last-child { width: auto; flex: none; }
         #dashboard-mestre .gm-dashboard-header button { min-height: 44px; }
-        /* Ver Relógio (relogio-widget-6): relógio livre com nome inteiro no topo,
+        /* Ver Relógio (relogio-widget-8): relógio livre com nome inteiro no topo,
            maior no computador usando o espaço livre; toque abre grande. */
         #dashboard-mestre .gm-dashboard-header { flex-wrap: wrap; }
         #dashboard-mestre .gm-dashboard-header > div:first-child { flex: 1 1 auto; min-width: 0; }
-        #dashboard-mestre #relogio-widget { flex: none; margin-left: auto; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: transparent !important; box-shadow: none !important; cursor: pointer; min-height: 0 !important; line-height: 0; -webkit-tap-highlight-color: transparent; }
-        #dashboard-mestre #relogio-widget canvas { width: 112px; height: 112px; display: block; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
-        #dashboard-mestre #relogio-widget:active canvas { transform: scale(.96); }
-        @media (min-width: 1024px) {
-            #dashboard-mestre .gm-dashboard-header { padding-block: 14px; }
-            #dashboard-mestre #relogio-widget canvas { width: 140px; height: 140px; }
+        #dashboard-mestre #relogio-widget { flex: none; margin-left: auto; margin-inline: clamp(10px, 1.4vw, 22px); padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: transparent !important; box-shadow: none !important; cursor: pointer; min-height: 0 !important; line-height: 0; -webkit-tap-highlight-color: transparent; }
+        /* Sem filter no canvas: drop-shadow fazia o navegador rasterizar
+           o relógio borrado em algumas escalas do computador. */
+        #dashboard-mestre #relogio-widget canvas { width: 112px; height: 112px; display: block; }
+        #dashboard-mestre #relogio-widget:active canvas { transform: scale(.98); }
+        @media (min-width: 768px) {
+            #dashboard-mestre .gm-dashboard-header { padding-inline: clamp(22px, 3vw, 40px); padding-block: 16px; column-gap: clamp(12px, 1.8vw, 26px); }
+            #dashboard-mestre #relogio-widget canvas { width: clamp(144px, 14vw, 184px); height: clamp(144px, 14vw, 184px); }
         }
         @media (min-width: 1600px) {
-            #dashboard-mestre .gm-dashboard-header { padding-block: 10px; }
-            #dashboard-mestre #relogio-widget canvas { width: 156px; height: 156px; }
+            #dashboard-mestre .gm-dashboard-header { padding-block: 14px; }
+            #dashboard-mestre #relogio-widget canvas { width: 192px; height: 192px; }
         }
         @media (max-width: 767px) {
             /* Celular no padrão: título e relógio na mesma linha, sem
@@ -2149,7 +2151,7 @@
         @keyframes relogio-pula { from { transform: scale(.82) translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
         #relogio-modal .relogio-fechar { position: absolute; top: 10px; right: 10px; width: 42px; height: 42px; border: 1px solid #ff9a8a; border-radius: 50%; background: linear-gradient(180deg,#c93a2e,#8f1f16); color: #fff; font-size: 1.15rem; font-weight: 800; cursor: pointer; }
         #relogio-modal h2 { margin: 2px 44px 4px; font-size: 1.35rem; letter-spacing: .04em; }
-        #relogio-modal .relogio-grande { width: min(336px, 84vw); height: auto; aspect-ratio: 1; margin: 6px auto 2px; display: block; filter: drop-shadow(0 10px 22px rgba(0,0,0,.6)); }
+        #relogio-modal .relogio-grande { width: min(336px, 84vw); height: auto; aspect-ratio: 1; margin: 6px auto 2px; display: block; }
         #relogio-modal .relogio-hora-grande { font: 800 1.5rem/1.2 system-ui, sans-serif; letter-spacing: .1em; color: #f3d27a; font-variant-numeric: tabular-nums; }
         #relogio-modal .relogio-abas { display: flex; gap: 6px; margin: 14px 0 12px; }
         #relogio-modal .relogio-abas button, #relogio-modal .relogio-modos button, #relogio-modal .relogio-sirenes button { flex: 1; min-height: 44px; padding: 8px 6px; border: 1px solid #8a7148; border-radius: 10px; background: linear-gradient(180deg,#4a3a26,#2e2317); color: #f5ead2; font-weight: 700; cursor: pointer; }
@@ -2717,7 +2719,7 @@
     <audio id="audio-relogio-abertura" preload="auto" loop hidden></audio>
     <script src="som-relogio-abertura.js?v=som-relogio-1"></script>
     <script src="carregamento-relogio.js?v=carregamento-relogio-6"></script>
-    <script src="relogio-widget.js?v=relogio-widget-7" defer></script>
+    <script src="relogio-widget.js?v=relogio-widget-8" defer></script>
     <script>
         // PWA instalado de verdade tem exceção de autoplay no Chrome;
         // atalho comum nem sempre. SW leve, sem cache, só para instalação.
@@ -2809,7 +2811,7 @@
                         <p class="text-[#3a2517] text-lg font-bold fonte-papel">Como Sobreviver ao Apocalipse</p>
                     </div>
                     <button id="relogio-widget" type="button" aria-haspopup="dialog" aria-label="Ver relógio, cronômetro e alarme">
-                        <canvas width="144" height="144" aria-hidden="true"></canvas>
+                        <canvas width="576" height="576" aria-hidden="true"></canvas>
                     </button>
                     <div class="flex flex-col md:flex-row gap-2 w-full md:w-auto">
                         <button id="alertar-jogadores" type="button" aria-haspopup="dialog" aria-controls="alertas-painel" class="fonte-titulo"><i class="fa-solid fa-bell" aria-hidden="true"></i> Alertar jogadores</button>
