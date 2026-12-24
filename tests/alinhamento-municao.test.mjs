@@ -16,5 +16,5 @@ test('grade alinha rótulos, campos e botão gerar', () => {
   assert.match(css,/#armadura-gerar \{grid-template-columns:minmax\(0,1fr\) auto\}/);
 });
 test('versão nova para sair do cache', () => {
-  assert.match(ler('index.html'),/municoes\.css\?v=alinhamento-municao-1/);
+  assert.match(ler('index.html'),/municoes\.css\?v=item-maior-ajuda-1/);
 });

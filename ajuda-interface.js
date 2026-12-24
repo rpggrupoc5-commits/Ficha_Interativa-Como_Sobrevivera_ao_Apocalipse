@@ -12,7 +12,8 @@ const regras = {
     percepcao: ['Percepção', 'Some o D20 à Percepção. Se o total alcançar ou superar a dificuldade do ambiente ou o resultado da Furtividade, você percebe o perigo.'],
     rajada: ['Rajada Fixa', 'Dispara vários tiros de uma vez. Exige uma arma compatível, o talento Rajada Fixa e treinamento na família da arma.'],
     cobertura: ['Tiro de Cobertura', 'Escolha um inimigo para reduzir a chance de ele acertar um aliado no próximo ataque. Exige o talento e treinamento na família da arma.'],
-    recarregar: ['Recarregar', 'Completa a carga com munição do mesmo tipo guardada na mochila. O botão mostra o custo em Movimentação.']
+    recarregar: ['Recarregar', 'Completa a carga com munição do mesmo tipo guardada na mochila. O botão mostra o custo em Movimentação.'],
+    itemMaior: ['Item maior', 'Marque quando a armadura ou o EPI for um item de proteção maior, como um colete pesado. Pela regra do livro, o talento Uso de Equipamentos e EPIs (custo 2) remove 1 ponto de cada penalidade desse item (Destreza, Movimento e Percepção), e mais 1 ponto de cada penalidade para cada item maior adicional equipado. Exemplo: colete com −2 de Destreza e −1 de Movimento passa a −1 e 0 para quem tem o talento. Sem o talento, vale a penalidade cheia.']
 };
 
 // O botão de ajuda é independente da ação para poder ser usado mesmo quando ela está bloqueada.
