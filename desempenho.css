@@ -144,21 +144,15 @@ img, canvas, svg { image-rendering: auto; }
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
-/* Animação escondida não gasta aparelho. */
-.hidden *, [hidden] * { animation-play-state: paused !important; }
-
-/* Fundo animado (~10 MB) só no COMPLETO em tela larga com mouse:
-   celular/tablet e toque usam degradê estático do mesmo tom. */
-@media (max-width: 1023px), (pointer: coarse) {
-    html[data-desempenho="completo"] body {
-        --fundo-padrao: none;
-        background: radial-gradient(ellipse at 50% 0, #232a1a, #0d100b 70%);
-    }
+/* COMPLETO restaura animações da Central/rádio mesmo com reduzir movimento
+   do aparelho: foi a regra global do PR #302 que parou caixas, linha e Central.
+   LEVE continua parando onda/cliques pela regra própria acima. */
+html[data-desempenho="completo"] :is(.gm-radio-traco, .gm-radio-sinal::before,
+  .gm-radio-alto-falante::before, .gm-radio-luz, .ra-ondas span, .wt-onda) {
+    animation-play-state: running !important;
 }
-@media (prefers-reduced-motion: reduce) {
-    html[data-desempenho="completo"] body { --fundo-padrao: none; }
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-}
+html[data-desempenho="completo"] .gm-radio-traco { animation: gm-radio-traco 3.3s linear infinite !important; }
+html[data-desempenho="completo"] .gm-radio-sinal::before { animation: gm-radio-varredura 5s linear infinite !important; }
 
 /* LEVE de verdade: sem textura granulada, sem filtro/sombra cara,
    sem fundo animado; arte aprovada (relógio, vitrola, walkie) intacta. */
