@@ -15,7 +15,7 @@ radioTab.append(light);
 function atualizarAviso() {
     const chamando = led.hasAttribute('data-mensagem-pendente') || led.classList.contains('ativo');
     light.hidden = !chamando;
-    radioTab.setAttribute('aria-label', chamando ? 'Rádio, chamada recebida' : 'Rádio');
+    radioTab.setAttribute('aria-label', chamando ? 'Walk Talk, chamada recebida' : 'Walk Talk');
 }
 
 function abrirVista(tab, moverPagina = true) {

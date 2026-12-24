@@ -2,18 +2,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 const ler = caminho => readFileSync(new URL('../' + caminho, import.meta.url), 'utf8');
-test('aba Walk Talk sem título no topo, vitrola maior da Rádio', () => {
+test('Rádio é aba da ficha ao lado do Walk Talk, sem vitrola no topo', () => {
     const html = ler('index.html');
-    assert.match(html, /data-abrigo-tab="radio"[^>]*>.*<span>Walk Talk<\/span>/s);
-    assert.match(html, /aria-label="Walk Talk">\s*<div class="walk-talk-cabecalho">/);
-    assert.match(html, /class="walk-talk-radio-botao" data-radio-overlay-abrir[^>]*aria-label="Rádio"[^>]*title="Rádio"><span class="walk-talk-radio-nome" aria-hidden="true">Rádio<\/span>/);
+    const nav = html.slice(html.indexOf('<nav class="abrigo-tabs"'), html.indexOf('</nav>', html.indexOf('<nav class="abrigo-tabs"')));
+    assert.equal((nav.match(/<button /g) || []).length, 9);
+    assert.match(nav, /data-abrigo-tab="radio"[^>]*>.*<span>Walk Talk<\/span><\/button>\s*<button type="button" data-radio-overlay-abrir[^>]*aria-controls="radio-jogador-overlay"[^>]*><i class="fa-solid fa-radio"[^>]*><\/i><span>Rádio<\/span><\/button>/s);
+    assert.doesNotMatch(html, /walk-talk-radio-botao|walk-talk-cabecalho|walk-talk-radio-nome/);
     const css = ler('walk-talk-radio.css');
-    assert.match(css, /\.walk-talk-radio-botao\{[^}]*background:transparent url\("data:image\/webp;base64,/);
-    assert.match(css, /\.walk-talk-cabecalho\{[^}]*padding:clamp\(\.85rem/);
-    assert.match(css, /\.walk-talk-radio-nome\{position:absolute;left:53%;top:20\.5%/);
-    assert.match(css, /@media\(max-width:640px\)\{\.walk-talk-cabecalho\{gap:\.55rem;padding:\.85rem \.65rem \.3rem\}\.walk-talk-radio-botao\{width:clamp\(152px,44vw,192px\)\}/);
+    assert.doesNotMatch(css, /walk-talk-radio-botao|data:image\/webp/);
+    const fichaCss = ler('ficha-abrigo.css');
+    assert.match(fichaCss, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
     assert.match(html, /id="radio-jogador-overlay"[^>]*role="dialog"[^>]*hidden/);
-    assert.match(html, /Rádio ao vivo/);
+    assert.match(html, /radio-aba-1/);
 });
 test('overlay é a rádio própria do jogador: catálogo, favoritos, disco/fita', () => {
     const html = ler('index.html');
@@ -45,6 +45,8 @@ test('rádio do jogador para ao fechar e retoma a última emissora ao reabrir', 
     assert.match(overlay, /radio\.abrir\(\)/);
     assert.match(overlay, /radio\.fechar\(\)/);
     assert.match(overlay, /CustomEvent\('radio-jogador-overlay'/);
+    assert.match(overlay, /abrir\.setAttribute\('aria-pressed', 'true'\)/);
+    assert.match(overlay, /abaAnterior\?\.setAttribute\('aria-pressed', 'true'\)/);
 });
 test('transmissão do Mestre continua na ficha e pausa só com a rádio própria aberta', () => {
     const trilhas = ler('trilhas-radio.js');
