@@ -1641,7 +1641,7 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 
 
 /* Arte gerada: componentes compactos no padrão militar/metal do projeto. */
-.ai-image-generator{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid #706047;border-radius:9px;color:#f3ead6;background:linear-gradient(145deg,#20241b,#11130f 70%);box-shadow:inset 0 1px #fff2,0 5px 14px #0005;text-align:left}
+.ai-image-generator{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;max-width:100%;box-sizing:border-box;padding:12px;border:1px solid #706047;border-radius:9px;color:#f3ead6;background:linear-gradient(145deg,#20241b,#11130f 70%);box-shadow:inset 0 1px #fff2,0 5px 14px #0005;text-align:left}
 .ai-image-generator h3,.ai-image-generator h4{margin:0;color:#eee1c3;font:700 1.05rem/1.25 'Oswald','Barlow Condensed',sans-serif}
 .ai-image-generator p{margin:0;color:#d1c7b2;font-size:.92rem;line-height:1.35}
 .ai-image-generator label{color:#e9dec8;font-weight:700}
@@ -1657,7 +1657,8 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 .ai-image-generator .ai-image-status { font-size: 1.05rem; line-height: 1.45; }
 .ai-image-generator .ai-image-cota-esgotada { color: #ffe7a0; font-weight: 600; }
 .ai-image-cota-prazo {
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
     font: 600 .95em/1.35 ui-monospace, Consolas, monospace;
 }
 :is(.ai-image-ajuda, .trilha-ajuda, .esquiva-ajuda, .gm-dock-ajuda) > summary::after {
@@ -1716,7 +1717,11 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 .ai-image-actions button:first-child{border-color:#a4b377;background:linear-gradient(#65774b,#29371f)}
 .ai-image-actions button:last-child{background:linear-gradient(#484a47,#20221f)}
 .ai-modal-generator{width:100%;box-sizing:border-box}
-.gm-loot-ai{margin:16px auto;max-width:760px}
+.gm-loot-ai{margin:16px auto;width:min(100%,760px);max-width:100%;box-sizing:border-box}
+.ai-image-generator>*{min-width:0;max-width:100%;box-sizing:border-box}
+.ai-image-generator :is(button,textarea,label,p,summary){overflow-wrap:anywhere}
+.ai-image-generator button{white-space:normal;text-align:center}
+#resultado-loot{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 @media(max-width:520px){.ai-image-generator{padding:10px}.ai-image-actions{grid-template-columns:1fr}.ai-image-generator button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.ai-image-generator button{transition:none}}
 
