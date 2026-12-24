@@ -1,24 +1,24 @@
 // O valor gravado continua sendo texto, para aceitar as fichas anteriores.
 export const oficiais = [
-    ['.22 LR', '1d4', ['22','22 long rifle']],
-    ['.38 Special', '1d6', ['38','38 spl','38 especial']],
-    ['9 mm', '1d6+1', ['9','9x19','9x19mm','9mm luger','9mm parabellum']],
-    ['.40 S&W', '1d8+1', ['40','40sw']],
-    ['.357 Magnum', '1d10+1', ['357','357 mag']],
-    ['.45 ACP', '1d8+1', ['45','45 auto']],
-    ['Calibre 20', '2d6+2', ['20','cal20','20ga']],
-    ['Calibre 12', '3d6+1', ['12','cal12','12ga']],
-    ['Calibre 10', '3d6+2', ['10','cal10','10ga']],
-    ['5,56 NATO', '2d6+1', ['556','556mm','556x45','556x45mm','556mm NATO','556x45 NATO','556x45mm NATO']],
-    ['7,62×39 mm', '2d6+2', ['762','762mm','762x39']],
-    ['.308 Winchester', '3d6+2', ['308','308 win']],
-    ['.30-06 Springfield', '3d6+3', ['3006','30-06 sprg']],
-    ['.50 BMG', '7d6+2', ['50']],
-    ['Granada de 40 mm', '5d4', ['40mm','granada 40mm','granada de 40'], '4 × 4'],
-    ['Míssil', '5d6', ['mísseis'], '9 × 9'],
-    ['Flecha', '', ['flechas']],
-    ['Virote', '', ['virotes']]
-].map(([nome,dano,apelidos,area]) => ({ nome,dano,apelidos,area }));
+    ['.22 LR', '1d4', 0.0034, ['22','22 long rifle']],
+    ['.38 Special', '1d6', 0.015, ['38','38 spl','38 especial']],
+    ['9 mm', '1d6+1', 0.012, ['9','9x19','9x19mm','9mm luger','9mm parabellum']],
+    ['.40 S&W', '1d8+1', 0.016, ['40','40sw']],
+    ['.357 Magnum', '1d10+1', 0.017, ['357','357 mag']],
+    ['.45 ACP', '1d8+1', 0.021, ['45','45 auto']],
+    ['Calibre 20', '2d6+2', 0.028, ['20','cal20','20ga']],
+    ['Calibre 12', '3d6+1', 0.045, ['12','cal12','12ga']],
+    ['Calibre 10', '3d6+2', 0.055, ['10','cal10','10ga']],
+    ['5,56 NATO', '2d6+1', 0.012, ['556','556mm','556x45','556x45mm','556mm NATO','556x45 NATO','556x45mm NATO']],
+    ['7,62×39 mm', '2d6+2', 0.016, ['762','762mm','762x39']],
+    ['.308 Winchester', '3d6+2', 0.025, ['308','308 win']],
+    ['.30-06 Springfield', '3d6+3', 0.027, ['3006','30-06 sprg']],
+    ['.50 BMG', '7d6+2', 0.115, ['50']],
+    ['Granada de 40 mm', '5d4', 0.23, ['40mm','granada 40mm','granada de 40'], '4 × 4'],
+    ['Míssil', '5d6', 2.6, ['mísseis'], '9 × 9'],
+    ['Flecha', '', 0.03, ['flechas']],
+    ['Virote', '', 0.025, ['virotes']]
+].map(([nome,dano,peso,apelidos,area]) => ({ nome,dano,peso,apelidos,area }));
 
 const texto = valor => String(valor ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
 const chave = nome => texto(nome).toLocaleLowerCase('pt-BR');
@@ -67,4 +67,15 @@ export function danoPorTiros(formula, tiros) {
         : Array(tiros).fill(formula).join('+');
     const bonus = Number(simples[3] || 0) * tiros;
     return (Number(simples[1]) * tiros) + 'd' + simples[2] + (bonus > 0 ? '+' : '') + (bonus || '');
+}
+
+export function pesoTotalMunicao(pesoUnitario, quantidade) {
+    const peso = Number(pesoUnitario), qtd = Number(quantidade);
+    if (!Number.isFinite(peso) || peso < 0 || !Number.isFinite(qtd) || qtd < 0) return null;
+    return Math.round(peso * qtd * 10000) / 10000;
+}
+export function formatarPesoKg(peso) {
+    const numero = Number(peso);
+    if (!Number.isFinite(numero)) return '';
+    return numero.toLocaleString('pt-BR', { minimumFractionDigits: numero < 0.01 ? 4 : 3, maximumFractionDigits: 4 }) + ' kg';
 }

@@ -2,7 +2,7 @@ import { ALERTA, RESPOSTA, registroAlerta, novoAlerta, criarPainelAlertas, criar
 import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=monstros1';
 import { priorizar } from './prioridade-audio.js';
 import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
-import { configurarMunicoes } from './painel-municoes.js?v=armaduras-personalizadas-1';
+import { configurarMunicoes } from './painel-municoes.js?v=peso-municao-1';
 import { configurarArmaduras } from './painel-armaduras.js?v=armaduras-personalizadas-1';
 import { confirmar } from './confirmar.js';
 import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=fichas-230';
