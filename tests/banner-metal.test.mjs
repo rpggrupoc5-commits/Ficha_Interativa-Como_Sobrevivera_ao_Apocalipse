@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const css = readFileSync(new URL('../banner-metal.css', import.meta.url), 'utf8');
+const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+test('banner Metal desgastado 3D só nos títulos grandes do topo', () => {
+  assert.match(index, /family=Anton&family=Oswald/);
+  assert.match(index, /banner-metal\.css\?v=banner-metal-1/);
+  assert.match(index, /<h1 class="fonte-titulo titulo-banner-metal text-4xl md:text-5xl">CENTRAL DO MESTRE<\/h1>/);
+  assert.match(index, /<p class="subtitulo-banner-metal">Como Sobreviver ao Apocalipse<\/p>/);
+  assert.match(index, /titulo-banner-metal titulo-banner-metal-claro[^>]*>PAINEL DE PERSONAGENS/);
+  assert.match(css, /font-family: 'Anton'/);
+  assert.match(css, /background-clip: text/);
+  assert.match(css, /drop-shadow\(0 2px 0/);
+});
+
+test('nenhum botão recebe a fonte do banner', () => {
+  assert.doesNotMatch(index, /<button[^>]*titulo-banner-metal/);
+  assert.doesNotMatch(index, /<button[^>]*subtitulo-banner-metal/);
+  assert.doesNotMatch(css, /button/);
+  // botões do topo seguem na fonte limpa atual
+  assert.match(index, /id="alertar-jogadores"[^>]*class="fonte-titulo"/);
+  assert.match(index, /id="btn-sair-mestre" class="fonte-titulo/);
+});
+
+test('relógio maior/nítido e animações preservados', () => {
+  assert.match(index, /relogio-widget\.js\?v=relogio-widget-8/);
+  assert.match(index, /desempenho\.css\?v=animacoes-restauradas-1/);
+  assert.match(index, /walk-talk-radio\.css\?v=radio-jogador-6/);
+  assert.match(index, /marca\/cabecalho-panoramico\.jpg/);
+});
