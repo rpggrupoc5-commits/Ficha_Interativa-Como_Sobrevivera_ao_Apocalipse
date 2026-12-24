@@ -2536,7 +2536,7 @@
     <link rel="stylesheet" href="ataque-arsenal.css?v=dado-percentual-maior">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
     <link rel="stylesheet" href="central-mestre.css?v=leve-cliques-1">
-    <link rel="stylesheet" href="radio-ao-vivo.css?v=radio-jogador-1">
+    <link rel="stylesheet" href="radio-ao-vivo.css?v=radio-jogador-2">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
         #modal-item .item-editor-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -2695,7 +2695,7 @@
     <link rel="stylesheet" href="radio-campanha.css?v=icone-dados-4">
     <link rel="stylesheet" href="fichas-mestre.css?v=cores-234">
     <link rel="stylesheet" href="walkie.css?v=243">
-    <link rel="stylesheet" href="walk-talk-radio.css?v=radio-jogador-1">
+    <link rel="stylesheet" href="walk-talk-radio.css?v=radio-jogador-2">
     <link rel="stylesheet" href="desempenho.css?v=leve-cliques-1">
     <link rel="stylesheet" href="escala.css?v=238">
     <link rel="stylesheet" href="soundpads.css?v=monstros1">
@@ -4337,7 +4337,7 @@
                     <button type="button" data-jogador-monitor-liberar hidden>Liberar áudio</button>
                 </div>
             </section>
-            <p class="radio-jogador-aviso">Esta rádio é só sua: você escolhe a emissora e só você ouve, sem transmitir para ninguém. Ela toca somente nesta tela — ao fechar e voltar à ficha, o som para. <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Catálogo Radio Browser</a></p>
+            <p class="radio-jogador-aviso">Esta rádio é sua: você escolhe a emissora e, se quiser, pode favoritá-la, mas só você ouve. Ela toca somente nesta tela — ao fechar e voltar à ficha, o som para.</p>
             <button type="button" class="radio-jogador-voltar" data-radio-overlay-fechar>← Voltar à ficha</button>
         </section>
     </div>
@@ -4575,8 +4575,8 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="walk-talk-radio.js?v=radio-jogador-1"></script>
-    <script type="module" src="script.js?v=radio-jogador-1"
+    <script type="module" src="walk-talk-radio.js?v=radio-jogador-2"></script>
+    <script type="module" src="script.js?v=radio-jogador-2"
         onerror="['audio-verificacao-acesso','audio-relogio-abertura'].forEach(id=>{const som=document.getElementById(id); if(som){som.autoplay=false; som.pause();}}); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>
