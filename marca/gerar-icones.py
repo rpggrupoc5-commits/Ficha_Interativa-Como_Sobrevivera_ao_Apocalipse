@@ -6,8 +6,11 @@ perigo, sem nome e sem pontas brancas. A arte otimizada vai embutida aqui
 porque o envio ao repositório é só de texto; o build da Vercel roda este
 script e gera os PNGs em marca/.
 
-Os ícones "maskable" têm o fundo escuro preenchendo tudo e o relógio
-dentro da área segura, para o Android não cortar as bordas.
+Margem para nenhuma máscara cortar o aro nem os símbolos do relógio:
+- "maskable": relógio a 76% do lado, dentro da zona segura do Android
+  (círculo de 80%), então círculo, squircle e gota não cortam nada.
+- comum/favicon/apple: relógio a 88% do lado, com respiro em volta,
+  porque o celular e o navegador também arredondam os cantos.
 """
 import base64
 import io
@@ -643,7 +646,7 @@ def relogio():
 def icone(tamanho, maskable=False):
     arte = relogio()
     img = Image.new("RGBA", (tamanho, tamanho), FUNDO + (255,))
-    lado = round(tamanho * (0.86 if maskable else 1.0))
+    lado = round(tamanho * (0.76 if maskable else 0.88))
     arte = arte.resize((lado, lado), Image.LANCZOS)
     pos = (tamanho - lado) // 2
     img.alpha_composite(arte, (pos, pos))
@@ -657,7 +660,9 @@ def main():
         "icone-512.png": (512, False),
         "icone-192.png": (192, False),
         "icone-180.png": (180, False),
+        "icone-48.png": (48, False),
         "icone-32.png": (32, False),
+        "icone-16.png": (16, False),
     }
     for nome, (tamanho, maskable) in saidas.items():
         icone(tamanho, maskable).save(MARCA / nome, optimize=True)
