@@ -64,7 +64,7 @@ test('animação segue estado real e modo LEVE da conta', () => {
 
 test('versão nova nos arquivos alterados', () => {
     for (const arquivo of ['index.html', 'script.js', 'trilhas-radio.js', 'radio-ao-vivo.js'])
-        assert.match(ler(arquivo), /radio-jogador-3/, arquivo);
+        assert.match(ler(arquivo), /radio-jogador-4/, arquivo);
 });
 
 test('palco celular: objeto ocupa a maior parte da largura, sem WebGL', () => {
