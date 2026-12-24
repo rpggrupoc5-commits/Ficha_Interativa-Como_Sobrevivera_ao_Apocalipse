@@ -276,3 +276,25 @@
     .ra-ondas { height: 34px; gap: 2px; margin: 6px 0; }
     .ra-seletor { margin-top: 10px; }
 }
+
+/* Emissoras compactas igual às fichas: duas linhas recolhíveis fechadas. */
+.radio-vivo-modulo .radio-vivo-favoritos { margin: 0; }
+.radio-vivo-modulo .radio-vivo-favoritos > summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 9px;
+    min-height: 44px; padding: 8px 12px; border: 1px solid #817553; border-radius: 8px;
+    background: linear-gradient(140deg, #33382b, #1b2018); color: #f2ecd8;
+    font: 600 1.05rem/1.2 'Barlow Condensed', Arial, sans-serif; list-style: none; cursor: pointer;
+}
+.radio-vivo-modulo .radio-vivo-favoritos > summary::-webkit-details-marker { display: none; }
+.radio-vivo-modulo .radio-vivo-favoritos > summary::after {
+    content: ""; flex: 0 0 auto; width: 8px; height: 8px; margin-right: 3px;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+}
+.radio-vivo-modulo .radio-vivo-favoritos[open] > summary::after { transform: rotate(225deg) translate(-1px, -1px); }
+.radio-vivo-modulo .radio-vivo-favoritos > summary:focus-visible { outline: 2px solid #eac788; outline-offset: 2px; }
+.radio-vivo-modulo .radio-vivo-escolher .radio-vivo-busca { margin-top: .55rem; }
+.radio-vivo-modulo .radio-vivo-escolher [data-vivo-procura-status],
+.radio-vivo-modulo .radio-vivo-escolher [data-jogador-procura-status] { margin-top: .45rem; }
+.radio-vivo-modulo .radio-vivo-favoritos .radio-vivo-estacoes { margin-top: .45rem; max-height: 15rem; }
+@media (max-width: 640px) { .radio-vivo-modulo .radio-vivo-favoritos .radio-vivo-estacoes { max-height: 40vh; } }
