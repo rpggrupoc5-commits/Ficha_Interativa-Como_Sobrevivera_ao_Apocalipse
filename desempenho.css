@@ -94,3 +94,79 @@ html[data-desempenho="leve"] #gm-radio-mestre .gm-radio-espera::before { opacity
     top: 100%; white-space: nowrap; border-radius: 4px; padding: 3px 6px;
     color: #fff2cc; background: #10170f; font-size: max(12px, .38em);
 }
+
+/* Auditoria pixel/desempenho (pixel-desempenho-1):
+   pontos estranhos vinham de scanlines de 1px, grade de pontos 4px,
+   texturas granuladas atrás de superfícies translúcidas e do fundo
+   animado de ~10 MB com background-attachment:fixed repintando a tela. */
+html { -webkit-text-size-adjust: 100%; }
+body {
+    background-attachment: scroll !important;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeSpeed;
+}
+img, canvas, svg { image-rendering: auto; }
+
+/* Campos sempre opacos e lisos: nenhuma textura/ponto atravessa o quadrado. */
+:is(#dashboard-mestre, #area-ficha, .comm-modal-card, .arma-modal-card, #tela-login)
+    :is(select, textarea, input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"], [type="color"])) {
+    background-image: none !important;
+    text-shadow: none !important;
+    color-scheme: dark;
+}
+#dashboard-mestre .municao-oficina {
+    background: linear-gradient(125deg, #26281d, #171810);
+}
+#dashboard-mestre .municao-oficina :is(input, select) {
+    background-color: #12140d !important;
+    box-shadow: inset 0 1px 2px #0009;
+}
+
+/* Scanlines de 1px a cada 3-4px viram sujeira/pontos em tela comum:
+   telas de rádio/LCD ficam lisas, mantendo o degradê aprovado. */
+.gm-radio-tela, #gm-radio-mestre .gm-radio-tela, .radio-vivo-sinal,
+#wt-portatil .wt-lcd, .rolagem-dados-animacao {
+    background-image: radial-gradient(ellipse at 20% 15%, #1d362f, #0b1719 78%) !important;
+}
+.radio-apocalipse::after, #dashboard-mestre .gm-console-dock::before { content: none !important; }
+.gm-radio-sinal::before {
+    background: linear-gradient(90deg, transparent, #9ffd7740 80%, #d5ffa66e 92%, transparent) !important;
+    background-size: 45% 100% !important;
+    background-repeat: no-repeat !important;
+}
+/* Grade do alto-falante: pontos maiores e suaves, sem efeito pixel quebrado. */
+.gm-radio-alto-falante::after, #gm-radio-mestre .gm-radio-alto-falante::after {
+    background: radial-gradient(circle, transparent 1.6px, #101619b8 2.1px) 0 0 / 6px 6px !important;
+}
+
+/* Blur de fundo é caro e borra/pontilha o que está atrás: véu escuro liso. */
+.arma-modal, #comm-modal-jogador, .radio-jogador-overlay, .slot-bloqueado::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+/* Animação escondida não gasta aparelho. */
+.hidden *, [hidden] * { animation-play-state: paused !important; }
+
+/* Fundo animado (~10 MB) só no COMPLETO em tela larga com mouse:
+   celular/tablet e toque usam degradê estático do mesmo tom. */
+@media (max-width: 1023px), (pointer: coarse) {
+    html[data-desempenho="completo"] body {
+        --fundo-padrao: none;
+        background: radial-gradient(ellipse at 50% 0, #232a1a, #0d100b 70%);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-desempenho="completo"] body { --fundo-padrao: none; }
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* LEVE de verdade: sem textura granulada, sem filtro/sombra cara,
+   sem fundo animado; arte aprovada (relógio, vitrola, walkie) intacta. */
+html[data-desempenho="leve"] body { background: #10120e !important; }
+html[data-desempenho="leve"] :is(.gm-dashboard-header, .gm-radio, .gm-radio-instrumentos, .gm-radio-coluna, .painel-papel, #personalizar-aparencia .modo-desempenho) {
+    background-image: none !important;
+}
+html[data-desempenho="leve"] :is(button, input, select, textarea, .gm-tab-panel, .municao-oficina) {
+    filter: none !important;
+    text-shadow: none !important;
+}
