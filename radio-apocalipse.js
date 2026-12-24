@@ -178,7 +178,7 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null, rotuloOuvintes 
         '<div class="ra-texto">' +
         '<div class="ra-sinal"><i aria-hidden="true"></i><b>No ar</b><span aria-hidden="true"></span></div>' +
         '<p class="ra-frase">Rádio Apocalipse</p>' +
-        '<strong class="ra-estacao">Nenhuma estação no ar</strong>' +
+        '<strong class="ra-estacao">Sem estação no ar</strong>' +
         '<div class="ra-ondas" aria-hidden="true"></div>' +
         '<small class="ra-ouvintes"></small>' +
         (aoEscolher
@@ -264,7 +264,7 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null, rotuloOuvintes 
             sinal.textContent = ROTULOS[estado] || ROTULOS.desligada;
             frase.textContent = estado === 'tocando'
                 ? 'Rádio Apocalipse está no ar transmitindo:' : 'Rádio Apocalipse';
-            estacaoEl.textContent = estado === 'desligada' || !nome ? 'Nenhuma estação no ar' : nome;
+            estacaoEl.textContent = estado === 'desligada' || !nome ? 'Sem estação no ar' : nome;
             ouvintesEl.textContent = rotuloOuvintes ? rotuloOuvintes(estado, ouvintes)
                 : estado === 'tocando' || estado === 'carregando'
                 ? (ouvintes ? 'Mestre e ' + ouvintes + (ouvintes === 1 ? ' jogador' : ' jogadores') + ' ouvindo' : 'Mestre ouvindo')
