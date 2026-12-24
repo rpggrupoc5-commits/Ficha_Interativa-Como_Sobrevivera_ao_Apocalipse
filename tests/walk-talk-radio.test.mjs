@@ -10,19 +10,39 @@ test('aba e título do jogador são Walk Talk, com botão Rádio →', () => {
     assert.match(html, /id="radio-jogador-overlay"[^>]*role="dialog"[^>]*hidden/);
     assert.match(html, /Rádio ao vivo/);
 });
-test('rádio do jogador só toca com overlay aberto e para ao fechar', () => {
-    const trilhas = ler('trilhas-radio.js');
-    assert.match(trilhas, /let radioOverlayAberta = false/);
-    assert.match(trilhas, /const proxima = radioOverlayAberta \? sinalRadioAtual : null/);
-    assert.match(trilhas, /playerRadio\?\.atualizar\(proxima\)/);
-    assert.match(trilhas, /if \(radioOverlayAberta\) playerRadio\?\.ouvirComInteracao\(\)/);
-    assert.doesNotMatch(trilhas, /playerRadio\.atualizar\(estacao\)/);
-    const overlay = ler('walk-talk-radio.js');
-    assert.match(overlay, /CustomEvent\('radio-jogador-overlay'/);
-    assert.match(overlay, /definirAberta\(false\)/);
+test('overlay é a rádio própria do jogador: catálogo, favoritos, disco/fita', () => {
+    const html = ler('index.html');
+    for (const marca of ['data-jogador-apresentacao', 'data-jogador-favoritos', 'data-jogador-procura',
+        'data-jogador-estacoes', 'data-jogador-tocar', 'data-jogador-parar', 'data-jogador-volume',
+        'data-jogador-mudo', 'Catálogo Radio Browser'])
+        assert.ok(html.includes(marca), marca);
+    assert.doesNotMatch(html, /data-radio-overlay-slot|data-radio-overlay-vazia/);
+    assert.match(html, /só você ouve, sem transmitir para ninguém/);
+    const radio = ler('radio-ao-vivo.js');
+    assert.match(radio, /export function configurarRadioAoVivoJogador/);
+    assert.match(radio, /radio-jogador-favoritos-v1/);
+    assert.match(radio, /radio-jogador-animacao/);
+    assert.match(radio, /\/api\/radio-browser\?/);
+    assert.match(radio, /Só você ouvindo neste aparelho/);
+    // Sem transmissão: a função do jogador não publica sinal para ninguém.
+    const jogador = radio.slice(radio.indexOf('configurarRadioAoVivoJogador'));
+    assert.doesNotMatch(jogador, /publicar|GRUPO_RADIO_AO_VIVO|salvarFavorito/);
 });
-test('recepção disco/fita vai para overlay, sem seletor do jogador', () => {
+test('rádio do jogador para ao fechar e retoma a última emissora ao reabrir', () => {
+    const radio = ler('radio-ao-vivo.js');
+    const jogador = radio.slice(radio.indexOf('configurarRadioAoVivoJogador'));
+    assert.match(jogador, /fechar\(\) \{[^}]*pararRadio\(player\.ouvindo\(\)/s);
+    assert.match(jogador, /player\.atualizar\(null\)/);
+    assert.match(jogador, /retomarAoAbrir && selecionada && !tocando\) ouvir\(selecionada\)/);
+    const overlay = ler('walk-talk-radio.js');
+    assert.match(overlay, /configurarRadioAoVivoJogador\(overlay\)/);
+    assert.match(overlay, /radio\.abrir\(\)/);
+    assert.match(overlay, /radio\.fechar\(\)/);
+    assert.match(overlay, /CustomEvent\('radio-jogador-overlay'/);
+});
+test('transmissão do Mestre continua na ficha e pausa só com a rádio própria aberta', () => {
     const trilhas = ler('trilhas-radio.js');
-    assert.match(trilhas, /destinoRadio\.append\(radio\)/);
-    assert.doesNotMatch(trilhas, /aoEscolher/);
+    assert.doesNotMatch(trilhas, /destinoRadio\.append/);
+    assert.match(trilhas, /const proxima = radioOverlayAberta \? null : sinalRadioAtual/);
+    assert.match(trilhas, /if \(!radioOverlayAberta\) playerRadio\?\.ouvirComInteracao\(\)/);
 });

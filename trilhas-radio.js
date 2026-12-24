@@ -2,8 +2,8 @@ import { observarMidia, observarRadio } from './onda-portatil.js?v=onda-sempre-1
 import { priorizar } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
-import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-apocalipse-7';
-import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-apocalipse-7';
+import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-jogador-1';
+import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-jogador-1';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
@@ -744,8 +744,9 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
         return [canal, estado];
     }));
     const radio = painel.querySelector('[data-radio-vivo-recepcao]');
-    const destinoRadio = document.querySelector('[data-radio-overlay-slot]');
-    if (radio && destinoRadio) destinoRadio.append(radio);
+    // A recepção da transmissão do Mestre fica na Rádio da mesa, como antes.
+    // Enquanto a rádio própria do jogador está aberta, ela pausa neste
+    // aparelho para não misturar os sons e volta ao fechar.
     let radioOverlayAberta = false;
     let radioAplicada = null;
     const nomeRadio = radio?.querySelector('[data-radio-vivo-nome]');
@@ -765,18 +766,17 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
         entradaVolume: volume,
         avisarVolume: radio.querySelector('[data-radio-vivo-volume-ajuda]')
     });
-    const liberarRadio = painel.querySelector('.radio-vivo-liberar');
-    if (liberarRadio && destinoRadio) destinoRadio.append(liberarRadio);
     function aplicarRadioOverlay() {
-        const proxima = radioOverlayAberta ? sinalRadioAtual : null;
+        const proxima = radioOverlayAberta ? null : sinalRadioAtual;
         if (radioAplicada === proxima) return;
         radioAplicada = proxima;
         playerRadio?.atualizar(proxima);
-        if (proxima) playerRadio?.ouvirComInteracao();
+        if (proxima && !radioOverlayAberta) playerRadio?.ouvirComInteracao();
     }
     document.addEventListener('radio-jogador-overlay', evento => {
         radioOverlayAberta = Boolean(evento.detail?.aberta);
         aplicarRadioOverlay();
+        if (!radioOverlayAberta) playerRadio?.ouvirComInteracao();
         atualizarVisibilidade();
     });
     const definirCompactacao = configurarCompactacao(painel, compacto => {
@@ -785,16 +785,17 @@ export function configurarTrilhaJogador(painel, { indicar, baixarAudio, confirma
     function atualizarVisibilidade() {
         const radioAtivo = Boolean(radio && !radio.hidden);
         const ativos = [...canais.values()].filter(estado => !estado.elemento.hidden).length;
-        painel.hidden = ativos === 0;
-        titulo.textContent = ativos > 1 ? 'Rádio da mesa · ' + ativos : 'Rádio da mesa';
-        indicar(ativos > 0 || (radioAtivo && radioOverlayAberta), radioAtivo && radioOverlayAberta);
+        const total = ativos + (radioAtivo ? 1 : 0);
+        painel.hidden = total === 0;
+        titulo.textContent = total > 1 ? 'Rádio da mesa · ' + total : 'Rádio da mesa';
+        indicar(total > 0, radioAtivo && !radioOverlayAberta);
     }
     configurarMovimento(painel);
     configurarTransparencia(painel);
     function ativarAudioDaFicha(evento) {
         if (!evento.isTrusted || evento.target.closest?.('[data-trilha-liberar]')) return;
         for (const { player } of canais.values()) player.ativarComInteracao();
-        if (radioOverlayAberta) playerRadio?.ouvirComInteracao();
+        if (!radioOverlayAberta) playerRadio?.ouvirComInteracao();
     }
     document.addEventListener('click', ativarAudioDaFicha, true);
     document.addEventListener('keydown', evento => {

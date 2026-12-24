@@ -2536,7 +2536,7 @@
     <link rel="stylesheet" href="ataque-arsenal.css?v=dado-percentual-maior">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
     <link rel="stylesheet" href="central-mestre.css?v=leve-cliques-1">
-    <link rel="stylesheet" href="radio-ao-vivo.css?v=radio-apocalipse-7">
+    <link rel="stylesheet" href="radio-ao-vivo.css?v=radio-jogador-1">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
         #modal-item .item-editor-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -2695,7 +2695,7 @@
     <link rel="stylesheet" href="radio-campanha.css?v=icone-dados-4">
     <link rel="stylesheet" href="fichas-mestre.css?v=cores-234">
     <link rel="stylesheet" href="walkie.css?v=243">
-    <link rel="stylesheet" href="walk-talk-radio.css?v=walk-talk-radio-1">
+    <link rel="stylesheet" href="walk-talk-radio.css?v=radio-jogador-1">
     <link rel="stylesheet" href="desempenho.css?v=leve-cliques-1">
     <link rel="stylesheet" href="escala.css?v=238">
     <link rel="stylesheet" href="soundpads.css?v=monstros1">
@@ -4298,13 +4298,46 @@
                 <div><p>Rádio Apocalipse</p><h2 id="radio-jogador-titulo">Rádio ao vivo</h2></div>
                 <button type="button" class="radio-jogador-fechar" data-radio-overlay-fechar aria-label="Fechar rádio e voltar à ficha">×</button>
             </header>
-            <div data-radio-overlay-slot></div>
-            <p class="radio-jogador-vazia" data-radio-overlay-vazia>O Mestre não está transmitindo uma estação agora. Quando transmitir, ela aparece aqui.</p>
-            <div class="radio-jogador-controles">
-                <label>Volume <input type="range" min="0" max="100" value="65" data-radio-overlay-volume aria-label="Volume da rádio"></label>
-                <button type="button" data-radio-overlay-mudo aria-pressed="false">Mudo</button>
-            </div>
-            <p class="radio-jogador-aviso">A rádio toca somente nesta tela. Ao fechar e voltar à ficha, o som para.</p>
+            <div data-jogador-apresentacao role="status" aria-label="Rádio Apocalipse"></div>
+            <section class="radio-vivo-modulo radio-jogador-modulo" aria-labelledby="radio-jogador-emissoras">
+                <h3 id="radio-jogador-emissoras">Emissoras</h3>
+                <details class="radio-vivo-favoritos" data-jogador-favoritos>
+                    <summary>Favoritos</summary>
+                    <div class="radio-vivo-estacoes" data-jogador-lista-favoritos aria-label="Emissoras favoritas"></div>
+                </details>
+                <form class="radio-vivo-busca" data-jogador-procura>
+                    <label>Nome da estação <input type="search" name="nome" maxlength="80" placeholder="Ex.: Nacional FM"></label>
+                    <label>País <select name="pais"><option value="">Todos os países</option></select></label>
+                    <button type="submit" data-jogador-buscar>Buscar</button>
+                </form>
+                <p data-jogador-procura-status role="status"></p>
+                <div class="radio-vivo-estacoes" data-jogador-estacoes aria-label="Estações encontradas"></div>
+                <div class="radio-vivo-selecao">
+                    <small>Estação selecionada</small>
+                    <strong data-jogador-escolhida>Escolha uma estação na lista</strong>
+                </div>
+                <div class="radio-vivo-acoes">
+                    <button type="button" class="btn-verde" data-jogador-tocar disabled><i class="fa-solid fa-play" aria-hidden="true"></i> Ouvir rádio</button>
+                    <button type="button" class="btn-metal" data-jogador-parar disabled><i class="fa-solid fa-stop" aria-hidden="true"></i> Parar</button>
+                </div>
+                <div class="radio-vivo-monitor radio-vivo-volume">
+                    <div class="radio-vivo-volume-legenda">
+                        <label for="radio-jogador-volume">Seu volume</label>
+                        <span class="radio-vivo-controles-volume">
+                            <output for="radio-jogador-volume" data-jogador-volume-valor>65%</output>
+                            <button type="button" class="radio-vivo-mudo" data-jogador-mudo aria-pressed="false"><i class="fa-solid fa-volume-high radio-vivo-icone-som" aria-hidden="true"></i><i class="fa-solid fa-volume-xmark radio-vivo-icone-mudo" aria-hidden="true"></i> Mudo</button>
+                        </span>
+                    </div>
+                    <input id="radio-jogador-volume" type="range" data-jogador-volume min="0" max="200" value="65">
+                    <p data-jogador-volume-ajuda hidden>Reforço indisponível para esta estação ou navegador.</p>
+                </div>
+                <div class="radio-vivo-monitor" data-jogador-monitor hidden>
+                    <strong data-jogador-monitor-nome></strong>
+                    <p data-jogador-monitor-status role="status"></p>
+                    <button type="button" data-jogador-monitor-liberar hidden>Liberar áudio</button>
+                </div>
+            </section>
+            <p class="radio-jogador-aviso">Esta rádio é só sua: você escolhe a emissora e só você ouve, sem transmitir para ninguém. Ela toca somente nesta tela — ao fechar e voltar à ficha, o som para. <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Catálogo Radio Browser</a></p>
             <button type="button" class="radio-jogador-voltar" data-radio-overlay-fechar>← Voltar à ficha</button>
         </section>
     </div>
@@ -4542,8 +4575,8 @@
             </div>
         </form>
     </dialog>
-    <script type="module" src="walk-talk-radio.js?v=walk-talk-radio-1"></script>
-    <script type="module" src="script.js?v=walk-talk-radio-1"
+    <script type="module" src="walk-talk-radio.js?v=radio-jogador-1"></script>
+    <script type="module" src="script.js?v=radio-jogador-1"
         onerror="['audio-verificacao-acesso','audio-relogio-abertura'].forEach(id=>{const som=document.getElementById(id); if(som){som.autoplay=false; som.pause();}}); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>
