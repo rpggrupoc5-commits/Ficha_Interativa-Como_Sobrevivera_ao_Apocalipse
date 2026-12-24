@@ -396,12 +396,28 @@ function prepararPaises(campo) {
     campo.value = 'BR';
 }
 
+
+// Emissoras compactas igual às fichas: Favoritos e Escolher estação são
+// duas linhas recolhíveis fechadas; abrir uma fecha a outra.
+function compactarEmissoras(paineis) {
+    for (const painel of paineis) {
+        if (!painel) continue;
+        painel.open = false;
+        painel.addEventListener('toggle', () => {
+            if (!painel.open) return;
+            for (const outro of paineis) if (outro && outro !== painel) outro.open = false;
+        });
+    }
+}
+
 export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }) {
     const campo = seletor => painel.querySelector(seletor);
     const procura = campo('[data-vivo-procura]');
     const busca = campo('[data-vivo-buscar]');
     const lista = campo('[data-vivo-estacoes]');
     const painelFavoritos = campo('[data-vivo-favoritos]');
+    const painelEscolher = campo('[data-vivo-escolher]');
+    compactarEmissoras([painelFavoritos, painelEscolher]);
     const listaFavoritos = campo('[data-vivo-lista-favoritos]');
     const chaveFavoritos = 'radio-ao-vivo-favoritos-v1';
     let favoritos = new Map();
@@ -861,6 +877,8 @@ export function configurarRadioAoVivoJogador(painel) {
     const busca = campo('[data-jogador-buscar]');
     const lista = campo('[data-jogador-estacoes]');
     const painelFavoritos = campo('[data-jogador-favoritos]');
+    const painelEscolher = campo('[data-jogador-escolher]');
+    compactarEmissoras([painelFavoritos, painelEscolher]);
     const listaFavoritos = campo('[data-jogador-lista-favoritos]');
     const procuraStatus = campo('[data-jogador-procura-status]');
     const selecionadaNome = campo('[data-jogador-escolhida]');

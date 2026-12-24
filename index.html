@@ -2562,7 +2562,7 @@
     <link rel="stylesheet" href="ataque-arsenal.css?v=dado-percentual-maior">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
     <link rel="stylesheet" href="central-mestre.css?v=arte-item-responsiva-1">
-    <link rel="stylesheet" href="radio-ao-vivo.css?v=radio-textos-1">
+    <link rel="stylesheet" href="radio-ao-vivo.css?v=emissoras-compactas-1">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
         #modal-item .item-editor-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -3270,13 +3270,16 @@
                                 <summary>Favoritos</summary>
                                 <div class="radio-vivo-estacoes" data-vivo-lista-favoritos aria-label="Emissoras favoritas"></div>
                             </details>
-                            <form class="radio-vivo-busca" data-vivo-procura>
-                                <label>Nome da estação <input type="search" name="nome" maxlength="80" placeholder="Ex.: Nacional FM"></label>
-                                <label>País <select name="pais"><option value="">Todos os países</option></select></label>
-                                <button type="submit" data-vivo-buscar>Buscar</button>
-                            </form>
-                            <p data-vivo-procura-status role="status"></p>
-                            <div class="radio-vivo-estacoes" data-vivo-estacoes aria-label="Estações encontradas"></div>
+                            <details class="radio-vivo-favoritos radio-vivo-escolher" data-vivo-escolher>
+                                <summary>Escolher estação</summary>
+                                <form class="radio-vivo-busca" data-vivo-procura>
+                                    <label>Nome da estação <input type="search" name="nome" maxlength="80" placeholder="Ex.: Nacional FM"></label>
+                                    <label>País <select name="pais"><option value="">Todos os países</option></select></label>
+                                    <button type="submit" data-vivo-buscar>Buscar</button>
+                                </form>
+                                <p data-vivo-procura-status role="status"></p>
+                                <div class="radio-vivo-estacoes" data-vivo-estacoes aria-label="Estações encontradas"></div>
+                            </details>
                         </section>
                         <section class="radio-vivo-modulo" aria-labelledby="radio-vivo-transmissao">
                             <h3 id="radio-vivo-transmissao">Transmissão da rádio</h3>
