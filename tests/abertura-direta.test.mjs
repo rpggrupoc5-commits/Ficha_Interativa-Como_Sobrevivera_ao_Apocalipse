@@ -11,10 +11,10 @@ test('primeira pintura é a animação: crítico inline, externos não bloqueiam
   assert.ok(index.indexOf('#tela-abertura{position:fixed') < index.indexOf('cdn.tailwindcss.com'));
   assert.match(index, /cdn\.tailwindcss\.com" defer/);
   assert.match(index, /fonts\.googleapis\.com[^>]*media="print" onload="this\.media='all'"/);
-  // CSS locais assíncronos: não seguram a pintura do relógio.
-  const links = index.match(/<link rel="stylesheet" href="[^"]+\.css[^"]*"[^>]*>/g) || [];
+  // CSS locais bloqueantes (regressão login-restaurado): async com onload escapado nunca aplicava e quebrava o login.
+  const links = index.match(/<link rel="stylesheet" href="(?!https)[^"]+\.css[^"]*"[^>]*>/g) || [];
   assert.ok(links.length >= 15);
-  assert.ok(links.every(l => l.includes('media="print"')));
+  assert.ok(links.every(l => !l.includes('media="print"')));
   // Scripts da animação e do som pré-carregados e no início do body.
   assert.match(index, /rel="preload" href="carregamento-relogio\.js\?v=carregamento-relogio-8" as="script"/);
   assert.match(index, /rel="preload" href="som-relogio-abertura\.js\?v=som-relogio-1" as="script"/);
@@ -23,7 +23,7 @@ test('primeira pintura é a animação: crítico inline, externos não bloqueiam
 
 test('service worker guarda shell e serve página na hora', () => {
   assert.match(sw, /apocalipse-shell-/);
-  assert.match(sw, /2026\.12\.25-abertura-direta-1/);
+  assert.match(sw, /2026\.12\.25-login-restaurado-1/);
   assert.match(sw, /carregamento-relogio\.js\?v=carregamento-relogio-8/);
   assert.match(sw, /verificacao_de_acesso\.mp3/);
   assert.match(sw, /mode === 'navigate'/);
@@ -33,8 +33,8 @@ test('service worker guarda shell e serve página na hora', () => {
   assert.match(sw, /clients\.claim/);
   assert.match(sw, /notificationclick/); // alarme preservado
   // Registro cedo, ainda no head, sem esperar a abertura terminar.
-  assert.ok(index.indexOf("serviceWorker.register('sw.js?v=abertura-direta-1'") < index.indexOf('</head>'));
-  assert.match(atualizacao, /sw\.js\?v=abertura-direta-1/);
+  assert.ok(index.indexOf("serviceWorker.register('sw.js?v=login-restaurado-1'") < index.indexOf('</head>'));
+  assert.match(atualizacao, /sw\.js\?v=login-restaurado-1/);
   // Atualização preserva só o shell da versão nova.
   assert.match(atualizacao, /apocalipse-shell-' \+ pendente/);
 });
