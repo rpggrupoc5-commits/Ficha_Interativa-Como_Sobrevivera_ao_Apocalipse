@@ -51,8 +51,14 @@
   }
   function limparCaches() {
     if (!('caches' in window)) return Promise.resolve();
+    // Preserva só o shell da versão nova (se o service worker novo já
+    // o pré-carregou): a recarga abre direto na animação, sem splash
+    // longo. Shell antigo sai para nunca servir a página velha.
+    var manter = pendente ? 'apocalipse-shell-' + pendente : null;
     return caches.keys().then(function (nomes) {
-      return Promise.all(nomes.map(function (nome) { return caches.delete(nome); }));
+      return Promise.all(nomes.map(function (nome) {
+        return nome === manter ? Promise.resolve(false) : caches.delete(nome);
+      }));
     }).catch(function () {});
   }
   function atualizarServiceWorker() {
@@ -102,7 +108,7 @@
   }
   function registrar() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('sw.js?v=atualizacao-automatica-1', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('sw.js?v=abertura-direta-1', { updateViaCache: 'none' })
       .then(function (reg) {
         reg.addEventListener('updatefound', function () { setTimeout(verificar, 1000); });
         return reg.update().catch(function () {});

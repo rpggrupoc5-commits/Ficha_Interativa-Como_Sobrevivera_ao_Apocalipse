@@ -203,5 +203,6 @@ test('alarme usa aviso, trava de tela opcional, media session e retomada', () =>
   assert.match(sw, /notificationclick/);
   assert.match(sw, /postMessage\(\{ alarme: true \}\)/);
   assert.match(sw, /openWindow/);
-  assert.doesNotMatch(sw, /\.respondWith\(/);
+  assert.match(sw, /\.respondWith\(/); // shell da abertura servido na hora (abertura-direta-1)
+  assert.match(sw, /versao\.json/); // versão sempre da rede, sem cache
 });

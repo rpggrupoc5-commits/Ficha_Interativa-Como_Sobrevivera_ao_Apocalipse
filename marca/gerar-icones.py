@@ -8235,16 +8235,18 @@ def compartilhamento():
 
 def main():
     saidas = {
-        # Splash do Android/Chrome (tela parada antes da abertura do
-        # relógio): nomes novos para o aparelho largar o ícone antigo
-        # guardado (máscara de gás recortada em círculo). O maskable do
-        # splash usa logo a 68% — margem extra para o recorte circular
-        # nunca cortar o nome em volta do relógio; o comum, transparente
-        # a 88%, nome inteiro sobre o background_color do manifest.
-        "icone-splash-maskable-512.png": (512, True, 0.68),
-        "icone-splash-maskable-192.png": (192, True, 0.68),
-        "icone-splash-512.png": (512, False, 0.88),
-        "icone-splash-192.png": (192, False, 0.88),
+        # Abertura direta: o Android/Chrome sempre mostra um splash do
+        # sistema antes da página (não dá para desligar num PWA
+        # instalado), então ele é minimizado: ícone "any" (o que o
+        # Chrome usa no splash) com a logo completa bem pequena (28%)
+        # sobre transparência — some no fundo #111210, igual ao fundo
+        # da animação do relógio, sem relógio parado grande. O maskable
+        # (ícone do lançador) fica a 52%, nome inteiro com margem para
+        # o recorte circular nunca cortar a frase.
+        "icone-abertura-maskable-512.png": (512, True, 0.52),
+        "icone-abertura-maskable-192.png": (192, True, 0.52),
+        "icone-abertura-512.png": (512, False, 0.28),
+        "icone-abertura-192.png": (192, False, 0.28),
         "icone-maskable-512.png": (512, True),
         "icone-maskable-192.png": (192, True),
         "icone-512.png": (512, False),

@@ -20,5 +20,5 @@ test('abertura fluida: qualidade adaptativa e vigia sem redesenhar por cima', ()
 
 test('abertura preserva minimo de 3s, nome e versao nova', () => {
   assert.match(fonte, /MINIMO_MS = 3000/);
-  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-7/);
+  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-8/);
 });
