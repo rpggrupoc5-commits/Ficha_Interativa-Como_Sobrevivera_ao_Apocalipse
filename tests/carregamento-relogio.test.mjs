@@ -77,11 +77,11 @@ test('som sem play concorrente e gesto durante tentativa vale', () => {
 test('autoplay máximo legítimo: preload, autoplay, PWA instalável', () => {
   assert.match(index, /rel="preload" href="verificacao_de_acesso\.mp3" as="audio"/);
   assert.match(index, /preload="auto" autoplay loop/);
-  assert.match(index, /serviceWorker\.register\('sw\.js'/);
+  assert.match(index, /atualizacao\.js\?v=atualizacao-automatica-1/);
   assert.match(index, /Toque para ouvir a abertura/);
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(sw, /addEventListener\('fetch'/);
-  assert.doesNotMatch(sw, /caches\./); // sem cache: nunca serve versão velha
+  assert.match(sw, /caches\.delete/); // limpa caches antigos ao ativar
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.prefer_related_applications, false);

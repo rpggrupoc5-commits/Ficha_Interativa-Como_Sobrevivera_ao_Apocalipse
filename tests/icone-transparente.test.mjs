@@ -19,8 +19,8 @@ test('logo exata de Campos, fundo transparente sem quadrado preto', () => {
 test('index e manifest com cache bust do ícone transparente', () => {
     const index = ler('index.html');
     for (const tam of ['16', '32', '48', '64'])
-        assert.ok(index.includes(`marca/favicon-nome-${tam}.png?v=icone-transparente-1`), tam);
-    assert.ok(index.includes('marca/icone-180.png?v=icone-transparente-1'));
+        assert.ok(index.includes(`marca/favicon-nome-${tam}.png?v=icone-atualizacao-1`), tam);
+    assert.ok(index.includes('marca/icone-180.png?v=icone-atualizacao-1'));
     const manifest = JSON.parse(ler('manifest.webmanifest'));
-    assert.ok(manifest.icons.every(i => i.src.endsWith('?v=icone-transparente-1')));
+    assert.ok(manifest.icons.every(i => i.src.endsWith('?v=icone-atualizacao-1')));
 });
