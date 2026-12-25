@@ -1,4 +1,4 @@
-/* Service worker leve do PWA (alarme-maximo-1): sem cache de arquivos
+/* Service worker leve do PWA (atualizacao-automatica-1): sem cache de arquivos
    do app. Serve para instalação como aplicativo (standalone/WebAPK),
    condição em que o Chrome libera autoplay com som, e para o aviso
    do alarme: notificação no horário (onde o navegador suporta o
@@ -9,7 +9,14 @@ self.addEventListener('install', function (event) {
   event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('activate', function (event) {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then(function (nomes) { return Promise.all(nomes.map(function (nome) { return caches.delete(nome); })); })
+      .then(function () { return self.clients.claim(); })
+  );
+});
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.tipo === 'ativar-agora') self.skipWaiting();
 });
 self.addEventListener('fetch', function () {
   // Sem respondWith: navegador busca na rede normalmente.

@@ -97,6 +97,11 @@ let ehConvidado = false;
 let autosaveTimer = null;
 let autosaveHabilitado = false;
 let salvandoEmProgresso = false;
+// Atualização automática só recarrega fora de salvamento/combate.
+window.__apocalipseOcupado = () => {
+    try { return Boolean(salvandoEmProgresso || salvarNovamente || autosaveTimer || combateArsenalAtivo()); }
+    catch { return Boolean(salvandoEmProgresso); }
+};
 let renovandoTurnoFicha = false;
 let baseEdicaoFicha = null;
 let fichaRemotaAoVivo = null;
