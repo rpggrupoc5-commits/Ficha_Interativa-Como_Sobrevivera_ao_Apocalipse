@@ -70,5 +70,5 @@ test('login restaurado: CSS local bloqueante, sem onload escapado que nunca apli
     assert.ok(!index.includes(String.raw`onload="this.media=\'all\'"`), 'onload escapado quebrava todo CSS local');
     assert.match(index, /<link rel="stylesheet" href="login-bunker\.css\?v=login-bunker-8">/);
     assert.match(index, /<link rel="stylesheet" href="banner-metal\.css[^"]*">/);
-    assert.match(index, /content="2026\.12\.25-abertura-arte-1"/);
+    assert.match(index, /content="2026\.12\.25-abertura-nitida-1"/);
 });
