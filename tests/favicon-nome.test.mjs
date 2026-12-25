@@ -19,9 +19,9 @@ test('favicon usa logo completa com nome, margem segura, todos os tamanhos', () 
 test('index aponta favicons novos com cache bust, sem icone sem nome', () => {
     const index = ler('index.html');
     for (const tam of ['16', '32', '48', '64'])
-        assert.ok(index.includes(`marca/favicon-nome-${tam}.png?v=favicon-nome-1`), tam);
+        assert.ok(index.includes(`marca/favicon-nome-${tam}.png?v=icone-transparente-1`), tam);
     assert.ok(!index.includes('marca/icone-16.png'));
     assert.ok(!index.includes('marca/icone-32.png'));
     assert.ok(!index.includes('marca/icone-48.png'));
-    assert.ok(index.includes('marca/icone-180.png?v=icone-margem-1'));
+    assert.ok(index.includes('marca/icone-180.png?v=icone-transparente-1'));
 });

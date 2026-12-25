@@ -14,10 +14,10 @@ test('ícone tem margem: maskable dentro da zona segura e comum com respiro', ()
 test('apple e manifest usam a versão com margem; favicon usa logo com nome', () => {
     const index = ler('index.html');
     for (const tam of ['16', '32', '48', '64'])
-        assert.ok(index.includes(`marca/favicon-nome-${tam}.png?v=favicon-nome-1`), tam);
-    assert.ok(index.includes('marca/icone-180.png?v=icone-margem-1'));
+        assert.ok(index.includes(`marca/favicon-nome-${tam}.png?v=icone-transparente-1`), tam);
+    assert.ok(index.includes('marca/icone-180.png?v=icone-transparente-1'));
     const manifest = JSON.parse(ler('manifest.webmanifest'));
     assert.equal(manifest.icons.length, 4);
-    assert.ok(manifest.icons.every(i => i.src.endsWith('?v=icone-margem-1')));
+    assert.ok(manifest.icons.every(i => i.src.endsWith('?v=icone-transparente-1')));
     assert.ok(manifest.icons.some(i => i.purpose === 'maskable' && i.sizes === '512x512'));
 });
