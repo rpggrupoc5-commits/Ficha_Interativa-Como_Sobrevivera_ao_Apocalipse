@@ -1904,9 +1904,13 @@ document.getElementById('btn-verificar-email')?.addEventListener('click', async 
     }
 });
 
-document.getElementById('btn-sair-verificacao')?.addEventListener('click', async () => {
-    await signOut(auth);
-});
+async function encerrarSessaoParaLogin(audio) {
+    if (audio) tocarSom(audio);
+    try { await signOut(auth); } catch (erro) { console.error('Não foi possível encerrar a sessão:', erro); }
+    // URL limpa: sem ?ficha/convite, para não reabrir ficha nem entrar como convidado.
+    window.location.replace(window.location.pathname);
+}
+document.getElementById('btn-sair-verificacao')?.addEventListener('click', () => encerrarSessaoParaLogin());
 
 document.getElementById('btn-cadastrar').onclick = () => {
     tocarSom(audioClique);
@@ -1926,10 +1930,9 @@ document.getElementById('btn-cadastrar').onclick = () => {
 };
 
 document.getElementById('btn-sair').onclick = async () => {
-    if (fichaSolicitada() && window.opener && !window.opener.closed) return voltarAoPainel();
+    // SAIR encerra a sessão e volta ao login; voltar ao painel é o botão PAINEL.
     if (sessaoEditorItem && !await solicitarFechamentoEditorItem()) return;
-    tocarSom(audioSairFicha);
-    signOut(auth).then(() => window.location.reload());
+    await encerrarSessaoParaLogin(audioSairFicha);
 };
 
 function parametros() {
@@ -2507,7 +2510,7 @@ function mostrarTelaSolicitacao(estado) {
             </div>
         `;
         document.getElementById('btn-verificar').onclick = () => { tocarSom(audioClique); window.location.reload(); };
-        document.getElementById('btn-voltar-login').onclick = () => { tocarSom(audioSairFicha); signOut(auth).then(() => window.location.reload()); };
+        document.getElementById('btn-voltar-login').onclick = () => { encerrarSessaoParaLogin(audioSairFicha); };
     } else if (estado === 'recusado') {
         painel.innerHTML = `
             <div class="painel-papel p-6 rounded-lg w-[420px] max-w-full flex flex-col gap-4">
@@ -2518,7 +2521,7 @@ function mostrarTelaSolicitacao(estado) {
             </div>
         `;
         document.getElementById('btn-solicitar-acesso').onclick = () => { tocarSom(audioClique); solicitarAcesso(); };
-        document.getElementById('btn-voltar-login').onclick = () => { tocarSom(audioSairFicha); signOut(auth).then(() => window.location.reload()); };
+        document.getElementById('btn-voltar-login').onclick = () => { encerrarSessaoParaLogin(audioSairFicha); };
     } else if (estado === 'revogado') {
         painel.innerHTML = `
             <div class="painel-papel p-6 rounded-lg w-[420px] max-w-full flex flex-col gap-4">
@@ -2529,7 +2532,7 @@ function mostrarTelaSolicitacao(estado) {
             </div>
         `;
         document.getElementById('btn-solicitar-acesso').onclick = () => { tocarSom(audioClique); solicitarAcesso(); };
-        document.getElementById('btn-voltar-login').onclick = () => { tocarSom(audioSairFicha); signOut(auth).then(() => window.location.reload()); };
+        document.getElementById('btn-voltar-login').onclick = () => { encerrarSessaoParaLogin(audioSairFicha); };
     }
 }
 
@@ -6256,8 +6259,8 @@ document.getElementById('btn-bloquear-fichas')?.addEventListener('click', () => 
 document.getElementById('btn-desbloquear-fichas')?.addEventListener('click', () => void alterarEdicaoDasFichasEmLote(false));
 
 document.getElementById('btn-voltar-painel').onclick = voltarAoPainel;
-document.getElementById('btn-sair-jogador').onclick = () => { tocarSom(audioSairPainel); signOut(auth).then(() => window.location.reload()); };
-document.getElementById('btn-sair-mestre').onclick = () => { tocarSom(audioSairPainel); signOut(auth).then(() => window.location.reload()); };
+document.getElementById('btn-sair-jogador').onclick = () => encerrarSessaoParaLogin(audioSairPainel);
+document.getElementById('btn-sair-mestre').onclick = () => encerrarSessaoParaLogin(audioSairPainel);
 document.getElementById('btn-criar-pdm-dashboard').onclick = () => { tocarSom(audioClique); criarPDM(); };
 document.getElementById('btn-recarregar-jogador').onclick = () => window.location.reload();
 

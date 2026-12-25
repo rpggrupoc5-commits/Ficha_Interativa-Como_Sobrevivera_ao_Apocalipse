@@ -6,10 +6,10 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('banner aço polido 3D nítido só nos títulos grandes do topo', () => {
   assert.match(index, /family=Anton&family=Oswald/);
-  assert.match(index, /banner-metal\.css\?v=banner-aco-1/);
+  assert.match(index, /banner-metal\.css\?v=painel-personagens-1/);
   assert.match(index, /<h1 class="fonte-titulo titulo-banner-metal text-4xl md:text-5xl">CENTRAL DO MESTRE<\/h1>/);
   assert.match(index, /<p class="subtitulo-banner-metal">Como Sobreviver ao Apocalipse<\/p>/);
-  assert.match(index, /titulo-banner-metal titulo-banner-metal-claro[^>]*>PAINEL DE PERSONAGENS/);
+  assert.match(index, /titulo-painel-personagens[^>]*>PAINEL DE PERSONAGENS/);
   assert.match(css, /font-family: 'Anton'/);
   assert.match(css, /background-clip: text/);
   assert.match(css, /#ffffff 0%/);

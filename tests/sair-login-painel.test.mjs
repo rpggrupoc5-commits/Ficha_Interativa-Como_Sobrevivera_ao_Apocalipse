@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const script=fs.readFileSync(new URL('../script.js',import.meta.url),'utf8');
+const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const css=fs.readFileSync(new URL('../ficha-abrigo.css',import.meta.url),'utf8');
+test('SAIR da ficha encerra sessão e volta ao login, sem voltar ao painel',()=>{
+  assert.doesNotMatch(script,/btn-sair'\)\.onclick[\s\S]{0,300}voltarAoPainel/);
+  assert.match(script,/async function encerrarSessaoParaLogin\(audio\)[\s\S]*await signOut\(auth\)[\s\S]*window\.location\.replace\(window\.location\.pathname\)/);
+  assert.match(script,/btn-sair'\)\.onclick[\s\S]{0,300}encerrarSessaoParaLogin\(audioSairFicha\)/);
+  assert.match(script,/btn-voltar-painel'\)\.onclick = voltarAoPainel/);
+});
+test('SAIR dos painéis idem',()=>{
+  assert.match(script,/btn-sair-jogador'\)\.onclick = \(\) => encerrarSessaoParaLogin\(audioSairPainel\)/);
+  assert.match(script,/btn-sair-mestre'\)\.onclick = \(\) => encerrarSessaoParaLogin\(audioSairPainel\)/);
+});
+test('Painel de Personagens na Apocalipse Display com textos claros',()=>{
+  assert.match(index,/<h1 class="titulo-painel-personagens">PAINEL DE PERSONAGENS<\/h1>/);
+  assert.match(css,/\.titulo-painel-personagens\{[^}]*font-family:'Apocalipse Display'/);
+  assert.match(index,/class="painel-personagens-texto">Escolha um sobrevivente/);
+  assert.match(css,/\.painel-personagens-texto\{color:#f0dfc2/);
+  assert.match(css,/\.painel-personagens-conta\{color:#e6d3ae/);
+  assert.doesNotMatch(index,/Escolha um sobrevivente[^<]*<\/p>[\s\S]{0,200}text-\[#3a2517\]/);
+});

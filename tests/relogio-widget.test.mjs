@@ -141,7 +141,7 @@ test('Relógio é opção da ficha depois do Rádio e abre o mesmo modal', () =>
   const nav = index.slice(index.indexOf('<nav class="abrigo-tabs"'), index.indexOf('</nav>', index.indexOf('<nav class="abrigo-tabs"')));
   assert.equal((nav.match(/<button /g) || []).length, 10);
   assert.match(nav, /<span>Rádio<\/span><\/button>\s*<button type="button" data-relogio-overlay-abrir[^>]*aria-controls="relogio-modal"[^>]*><i class="fa-solid fa-clock"[^>]*><\/i><span>Relógio<\/span><\/button>/s);
-  assert.match(index, /ficha-abrigo\.css\?v=relogio-aba-1/);
+  assert.match(index, /ficha-abrigo\.css\?v=painel-personagens-1/);
   assert.match(fonte, /data-relogio-overlay-abrir/);
   assert.match(fonte, /abaAnteriorFicha/);
   assert.match(fonte, /origemAbertura\.setAttribute\('aria-pressed', 'true'\)/);

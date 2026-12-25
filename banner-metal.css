@@ -1,4 +1,4 @@
-/* Banner aço polido 3D (banner-aco-1)
+/* Banner aço polido 3D (painel-personagens-1)
    Correção pedida pelo Campos: letras nítidas, sem sombra difusa,
    cor de aço polido / lâmina afiada. Somente títulos grandes do topo;
    botões e corpo continuam na fonte limpa. Anton: SIL OFL. */
@@ -39,3 +39,4 @@
 @media (max-width: 767px) {
     .titulo-banner-metal, .subtitulo-banner-metal { letter-spacing: .025em; }
 }
+
