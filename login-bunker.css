@@ -1,10 +1,10 @@
-/* Login do bunker (login-bunker-1): cadeado exato de Campos em camadas.
+/* Login do bunker (login-bunker-2): cadeado exato de Campos em camadas.
    Banner aço só no título; campos/botões em fonte limpa e opacos. */
 #tela-login{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:center;padding:14px;overflow:auto;background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#111210 62%,#080907 100%);color:#f5ecd9}
-.login-bunker{box-sizing:border-box;width:min(100%,430px);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 22px 20px;text-align:center;border:1px solid #6d5a3d;border-radius:14px;background:linear-gradient(160deg,#211a12,#14110d 70%);box-shadow:inset 0 0 0 1px #000,inset 0 1px 0 #ffffff14,0 18px 44px #000c}
-.login-relogio{display:block;width:104px;height:104px;margin:0 auto 2px;object-fit:contain;background:transparent}
+.login-bunker{box-sizing:border-box;width:min(100%,470px);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 22px 20px;text-align:center;border:1px solid #6d5a3d;border-radius:14px;background:linear-gradient(160deg,#211a12,#14110d 70%);box-shadow:inset 0 0 0 1px #000,inset 0 1px 0 #ffffff14,0 18px 44px #000c}
+.login-visual,.login-conteudo{min-width:0}
 .login-titulo{margin:0 0 8px;font-size:clamp(1.55rem,6vw,2.1rem);line-height:1.05}
-.login-cadeado{position:relative;width:min(52vw,215px);aspect-ratio:3/4;margin:0 auto}
+.login-cadeado{position:relative;width:min(74vw,300px);aspect-ratio:3/4;margin:0 auto}
 .login-cadeado img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 .login-cadeado-arco{transform:translateY(6.5%);transform-origin:25% 41%;transition:transform .65s cubic-bezier(.34,1.35,.5,1)}
 .login-cadeado-chave{transform-origin:45.5% 72.5%;transition:transform .45s ease}
@@ -20,7 +20,8 @@
 #tela-login[data-estado="verificando"] .login-pinos i:nth-child(4){animation-delay:.24s}
 #tela-login[data-estado="verificando"] .login-pinos i:nth-child(5){animation-delay:.32s}
 @keyframes login-pino-pulso{from{opacity:.25}to{opacity:1}}
-#tela-login[data-estado="erro"] .login-cadeado{animation:login-tremer .42s ease}
+#tela-login[data-estado="erro"] .login-cadeado.login-erro-piscando{animation:login-tremer .42s ease,login-erro-piscar .9s ease}
+@keyframes login-erro-piscar{0%,100%{filter:none}18%,54%{filter:drop-shadow(0 0 18px #ff3b30) brightness(1.35)}36%,72%{filter:drop-shadow(0 0 4px #ff3b30) brightness(.82)}}
 @keyframes login-tremer{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}88%{transform:translateX(2px)}}
 .login-status{min-height:1.35em;margin:2px 0 8px;font:700 .95rem/1.3 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#d8c9a8}
 #tela-login[data-estado="verificando"] .login-status{color:#ffb52e}
@@ -42,9 +43,16 @@
 #mensagem-erro{margin:8px 0 0;color:#ff8a80;text-align:center;font:600 .9rem/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
 #aviso-verificacao-mestre{font-family:system-ui,sans-serif;color:#ead9c2}
 #aviso-verificacao-mestre button{width:100%;min-height:46px;margin:0 0 9px;border-radius:8px;cursor:pointer;font-weight:700}
-@media (max-height:760px){.login-relogio{width:76px;height:76px}.login-cadeado{width:min(40vw,165px)}.login-bunker{padding-top:12px}}
-@media (min-width:768px){.login-cadeado{width:230px}}
+@media (max-height:700px){.login-cadeado{width:min(58vw,238px)}.login-bunker{padding-top:12px}}
+@media (min-width:768px){
+ .login-bunker{width:min(100%,880px);display:grid;grid-template-columns:minmax(300px,380px) minmax(320px,1fr);align-items:center;gap:30px;padding:28px 34px;text-align:center}
+ .login-visual{display:flex;flex-direction:column;align-items:center}
+ .login-cadeado{width:min(34vw,340px)}
+ .login-titulo{font-size:2.35rem}
+ .login-status{margin-top:6px}
+ .login-conteudo{align-self:center}
+}
 /* LEVE: estático, sem giro/tremer/pulso; pinos só mudam de cor. */
 html[data-desempenho="leve"] .login-cadeado-arco,html[data-desempenho="leve"] .login-cadeado-chave,html[data-desempenho="leve"] .login-pinos i{transition:none;animation:none!important}
-html[data-desempenho="leve"] #tela-login[data-estado="erro"] .login-cadeado{animation:none}
-@media (prefers-reduced-motion:reduce){.login-cadeado-arco,.login-cadeado-chave,.login-pinos i{transition:none;animation:none!important}#tela-login[data-estado="erro"] .login-cadeado{animation:none}}
+html[data-desempenho="leve"] #tela-login[data-estado="erro"] .login-cadeado{animation:none;filter:none}
+@media (prefers-reduced-motion:reduce){.login-cadeado-arco,.login-cadeado-chave,.login-pinos i{transition:none;animation:none!important}#tela-login[data-estado="erro"] .login-cadeado{animation:none;filter:none}}

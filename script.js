@@ -1845,7 +1845,7 @@ document.getElementById('campos-login').addEventListener('submit', async (evento
     try {
         await signInWithEmailAndPassword(auth, email, senha);
         window.loginBunker?.definirEstado('aberto', 'Acesso liberado');
-        await new Promise(resolver => setTimeout(resolver, document.documentElement.dataset.desempenho === 'leve' ? 250 : 750));
+        await new Promise(resolver => setTimeout(resolver, document.documentElement.dataset.desempenho === 'leve' ? 900 : 1600));
         window.__loginBunkerSegurando = false;
         mostrarTransicaoAcesso(transicaoSeguradaLogin || 'Verificando acesso…');
         transicaoSeguradaLogin = null;
