@@ -1,4 +1,4 @@
-/* Widget relógio vivo da Central do Mestre (relogio-aba-1).
+/* Widget relógio vivo da Central do Mestre (alarme-maximo-1).
    Pedido de Campos: como um widget no canto superior da Central, com
    opção de escolher entre ANALÓGICO (ponteiros reais) e DIGITAL (modelo
    DOOMSDAY TIMER, visor vermelho HH:MM e :SSs), marcando a hora REAL
@@ -37,13 +37,66 @@
     return (hor ? dois(hor) + ':' : '') + dois(min) + ':' + dois(seg) + '.' + dois(cs);
   }
   var CHAVE_ALARME = 'relogio-alarme-v1';
+  /* Tela desligada: o sistema pode suspender a página e o minuto do
+     alarme passa sem ninguém ver. Por isso o próximo disparo fica
+     SALVO (armadoPara) e, ao voltar (desbloquear, reabrir, focar),
+     se já passou e ainda está dentro da tolerância, toca atrasado
+     na hora em vez de se perder. ultimoDisparo/tocando também ficam
+     salvos para não repetir nem calar num recarregamento. */
+  var TOLERANCIA_ATRASO_MS = 12 * 60 * 60 * 1000;
   function normalizarAlarme(c) {
     c = c || {};
     var hora = /^\d{2}:\d{2}$/.test(c.hora || '') ? c.hora : '07:00';
     var sirene = [1,2,3,4].indexOf(+c.sirene) >= 0 ? +c.sirene : 1;
     var volume = Math.min(100, Math.max(0, isFinite(+c.volume) ? +c.volume : 80));
     return { hora: hora, ativo: !!c.ativo, repetir: c.repetir !== false,
-             sirene: sirene, volume: volume };
+             sirene: sirene, volume: volume,
+             manterTela: !!c.manterTela,
+             armadoPara: isFinite(+c.armadoPara) && +c.armadoPara > 0 ? +c.armadoPara : 0,
+             ultimoDisparo: typeof c.ultimoDisparo === 'string' ? c.ultimoDisparo : '',
+             tocando: isFinite(+c.tocando) && +c.tocando > 0 ? +c.tocando : 0 };
+  }
+  function ocorrenciaNaData(hora, data) {
+    var partes = hora.split(':');
+    var d = new Date(data.getFullYear(), data.getMonth(), data.getDate(),
+                     +partes[0], +partes[1], 0, 0);
+    return d.getTime();
+  }
+  function chaveDisparo(quando) {
+    var d = new Date(quando);
+    return d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate()) +
+           ' ' + dois(d.getHours()) + ':' + dois(d.getMinutes());
+  }
+  /* Próxima ocorrência estritamente futura: ligar o alarme dentro do
+     próprio minuto não dispara na hora, arma para o dia seguinte. */
+  function proximoDisparo(c, agora) {
+    c = normalizarAlarme(c);
+    var t = ocorrenciaNaData(c.hora, agora);
+    if (t <= agora.getTime()) t += 24 * 60 * 60 * 1000;
+    return t;
+  }
+  /* Decide o que fazer agora: tocar (no horário ou atrasado),
+     reagendar (passou da tolerância) ou nada. Puro e testável. */
+  function avaliarAlarme(c, agora) {
+    c = normalizarAlarme(c);
+    if (!c.ativo) return { acao: 'nenhuma' };
+    var alvo = c.armadoPara;
+    if (!alvo) { /* alarme antigo, de antes de salvar o disparo */
+      alvo = ocorrenciaNaData(c.hora, agora);
+      if (alvo > agora.getTime()) return { acao: 'armar', armadoPara: alvo };
+    }
+    if (agora.getTime() < alvo) return { acao: 'nenhuma', armadoPara: alvo };
+    var chave = chaveDisparo(alvo);
+    if (c.ultimoDisparo === chave) {
+      return c.repetir ? { acao: 'armar', armadoPara: proximoDisparo(c, agora) }
+                       : { acao: 'desligar' };
+    }
+    if (agora.getTime() - alvo <= TOLERANCIA_ATRASO_MS) {
+      return { acao: 'tocar', disparo: chave, quando: alvo,
+               atrasado: agora.getTime() - alvo > 90000 };
+    }
+    return c.repetir ? { acao: 'armar', armadoPara: proximoDisparo(c, agora) }
+                     : { acao: 'desligar', perdido: true };
   }
   function alarmeSalvo() {
     try { return normalizarAlarme(JSON.parse(localStorage.getItem(CHAVE_ALARME) || '{}')); }
@@ -62,6 +115,8 @@
   var api = { formatarCronometro: formatarCronometro,
               normalizarAlarme: normalizarAlarme, alarmeSalvo: alarmeSalvo,
               salvarAlarme: salvarAlarme, deveTocarAlarme: deveTocarAlarme,
+              proximoDisparo: proximoDisparo, avaliarAlarme: avaliarAlarme,
+              chaveDisparo: chaveDisparo, TOLERANCIA_ATRASO_MS: TOLERANCIA_ATRASO_MS,
               CHAVE_ALARME: CHAVE_ALARME, angulosData: angulosData, textoHora: textoHora, textoDigital: textoDigital,
               modoSalvo: modoSalvo, salvarModo: salvarModo, CHAVE_MODO: CHAVE_MODO };
   if (typeof module !== 'undefined' && module.exports) {
@@ -2878,6 +2933,9 @@
       '<label class="relogio-campo">Hora do alarme <input type="time" data-alarme-hora></label>' +
       '<label class="relogio-campo">Alarme ligado <input type="checkbox" data-alarme-ativo></label>' +
       '<label class="relogio-campo">Repetir todo dia <input type="checkbox" data-alarme-repetir></label>' +
+      '<label class="relogio-campo">Manter tela acesa até tocar <input type="checkbox" data-alarme-tela></label>' +
+      '<div class="relogio-acoes">' +
+      '<button type="button" class="relogio-verde" data-alarme-aviso hidden>🔔 Permitir aviso na tela bloqueada</button></div>' +
       '<div class="relogio-sirenes">' +
       '<button type="button" data-sirene="1">Sirene 1</button>' +
       '<button type="button" data-sirene="2">Sirene 2</button>' +
@@ -2890,7 +2948,10 @@
       '<button type="button" class="relogio-vermelho" data-alarme-parar>■ Parar</button></div>' +
       '<p class="relogio-status" data-alarme-status role="status"></p>' +
       '<p class="relogio-nota">Arraste o volume e ouça a sirene aumentando e diminuindo. ' +
-      'O alarme toca com o app aberto; com o app fechado o navegador pode não deixar tocar.</p></section>' +
+      'Com a tela desligada, o celular pode suspender o navegador: permitindo o aviso, ' +
+      'a notificação aparece no horário e, ao desbloquear ou reabrir, a sirene toca ' +
+      'atrasada na hora. Instalar o app melhora. Garantia igual à do alarme do celular, ' +
+      'só com app nativo.</p></section>' +
       '</div></div>';
     document.body.appendChild(modal);
     var canvasGrande = modal.querySelector('.relogio-grande');
@@ -2996,11 +3057,13 @@
 
     /* ---------- alarme + sirenes ---------- */
     var alarme = alarmeSalvo();
-    var ultimoDisparo = '';
     var audio = null, previa = false, carregandoSirenes = null;
+    var temporizadorAlarme = null, travaTela = null, tocandoAlarme = false;
     var campoHora = modal.querySelector('[data-alarme-hora]');
     var campoAtivo = modal.querySelector('[data-alarme-ativo]');
     var campoRepetir = modal.querySelector('[data-alarme-repetir]');
+    var campoTela = modal.querySelector('[data-alarme-tela]');
+    var botaoAviso = modal.querySelector('[data-alarme-aviso]');
     var campoVolume = modal.querySelector('[data-alarme-volume]');
     var volumeTexto = modal.querySelector('[data-alarme-volume-texto]');
     var alarmeStatus = modal.querySelector('[data-alarme-status]');
@@ -3008,19 +3071,52 @@
       campoHora.value = alarme.hora;
       campoAtivo.checked = alarme.ativo;
       campoRepetir.checked = alarme.repetir;
+      campoTela.checked = alarme.manterTela;
       campoVolume.value = alarme.volume;
       volumeTexto.textContent = alarme.volume + '%';
       modal.querySelectorAll('[data-sirene]').forEach(function (b) {
         b.setAttribute('aria-pressed', +b.getAttribute('data-sirene') === alarme.sirene ? 'true' : 'false');
       });
-      alarmeStatus.textContent = alarme.ativo
-        ? 'Alarme ligado para ' + alarme.hora + (alarme.repetir ? ', todo dia.' : ', uma vez.')
-        : 'Alarme desligado.';
+      if (!tocandoAlarme) {
+        alarmeStatus.textContent = alarme.ativo
+          ? 'Alarme ligado para ' + alarme.hora + (alarme.repetir ? ', todo dia.' : ', uma vez.')
+          : 'Alarme desligado.';
+      }
+      atualizarBotaoAviso();
     }
-    function gravarAlarme() { alarme = normalizarAlarme(alarme); salvarAlarme(alarme); atualizarAlarmeUI(); }
-    campoHora.addEventListener('change', function () { alarme.hora = campoHora.value; gravarAlarme(); });
-    campoAtivo.addEventListener('change', function () { alarme.ativo = campoAtivo.checked; gravarAlarme(); });
-    campoRepetir.addEventListener('change', function () { alarme.repetir = campoRepetir.checked; gravarAlarme(); });
+    function atualizarBotaoAviso() {
+      var suporta = 'Notification' in window;
+      botaoAviso.hidden = !suporta || Notification.permission !== 'default';
+    }
+    function gravarAlarme(rearmar) {
+      alarme = normalizarAlarme(alarme);
+      if (rearmar) {
+        alarme.armadoPara = alarme.ativo ? proximoDisparo(alarme, new Date()) : 0;
+        if (!alarme.ativo) alarme.tocando = 0;
+      }
+      salvarAlarme(alarme);
+      atualizarAlarmeUI();
+      agendarAlarme();
+      sincronizarTravaTela();
+      sincronizarAvisoAgendado();
+      if (alarme.ativo) carregarSirenes().catch(function () {}); /* sirene pronta na hora */
+    }
+    campoHora.addEventListener('change', function () { alarme.hora = campoHora.value; gravarAlarme(true); });
+    campoAtivo.addEventListener('change', function () { alarme.ativo = campoAtivo.checked; gravarAlarme(true); });
+    campoRepetir.addEventListener('change', function () { alarme.repetir = campoRepetir.checked; gravarAlarme(true); });
+    campoTela.addEventListener('change', function () { alarme.manterTela = campoTela.checked; gravarAlarme(false); });
+    botaoAviso.addEventListener('click', function () {
+      if (!('Notification' in window)) return;
+      Notification.requestPermission().then(function () {
+        atualizarBotaoAviso();
+        sincronizarAvisoAgendado();
+        if (Notification.permission === 'granted') {
+          alarmeStatus.textContent = 'Aviso permitido: no horário, a notificação aparece mesmo com a tela bloqueada.';
+        } else if (Notification.permission === 'denied') {
+          alarmeStatus.textContent = 'Aviso bloqueado no navegador. Ao desbloquear, a sirene ainda toca atrasada.';
+        }
+      }).catch(function () {});
+    });
     modal.querySelectorAll('[data-sirene]').forEach(function (b) {
       b.addEventListener('click', function () {
         alarme.sirene = +b.getAttribute('data-sirene'); gravarAlarme(); tocarSirene(true);
@@ -3038,7 +3134,7 @@
       if (!carregandoSirenes) {
         carregandoSirenes = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          s.src = 'relogio-sirenes.js?v=relogio-aba-1';
+          s.src = 'relogio-sirenes.js?v=alarme-maximo-1';
           s.onload = function () { resolve(window.RELOGIO_SIRENES); };
           s.onerror = reject;
           document.head.appendChild(s);
@@ -3053,28 +3149,178 @@
         audio = new Audio(sirenes[alarme.sirene]);
         audio.loop = true;
         audio.volume = alarme.volume / 100;
+        if (!ehPrevia) registrarSessaoMidia();
         return audio.play();
       }).catch(function () {
-        alarmeStatus.textContent = 'Toque em Testar toque para ouvir a sirene.';
+        if (ehPrevia) {
+          alarmeStatus.textContent = 'Toque em Testar toque para ouvir a sirene.';
+        } else {
+          /* Autoplay barrado ao voltar da tela desligada: primeiro
+             toque em qualquer lugar libera a sirene que já está
+             tocando no estado, sem precisar caçar botão. */
+          alarmeStatus.textContent = '⏰ Alarme das ' + alarme.hora + '! Toque na tela para ouvir a sirene.';
+          var liberar = function () {
+            document.removeEventListener('pointerdown', liberar, true);
+            if (tocandoAlarme) tocarSirene(false);
+          };
+          document.addEventListener('pointerdown', liberar, true);
+        }
       });
+    }
+    function registrarSessaoMidia() {
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      } catch (e) {}
+      if (!('mediaSession' in navigator)) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'Alarme das ' + alarme.hora,
+          artist: 'Como Sobreviver ao Apocalipse',
+          album: 'Relógio do Apocalipse'
+        });
+        navigator.mediaSession.playbackState = 'playing';
+        navigator.mediaSession.setActionHandler('pause', pararAlarme);
+        navigator.mediaSession.setActionHandler('stop', pararAlarme);
+      } catch (e) {}
     }
     function pararAudio() {
       if (audio) { try { audio.pause(); audio.currentTime = 0; } catch (e) {} audio = null; }
+      if ('mediaSession' in navigator) {
+        try { navigator.mediaSession.playbackState = 'none'; } catch (e) {}
+      }
     }
     function pararPrevia() { if (previa) { pararAudio(); previa = false; } }
+    function pararAlarme() {
+      pararAudio(); previa = false; tocandoAlarme = false;
+      alarme.tocando = 0; salvarAlarme(alarme);
+      fecharAvisos();
+      atualizarAlarmeUI();
+    }
     modal.querySelector('[data-alarme-testar]').addEventListener('click', function () { tocarSirene(true); });
-    modal.querySelector('[data-alarme-parar]').addEventListener('click', function () {
-      pararAudio(); previa = false; atualizarAlarmeUI();
-    });
-    function verificarAlarme(agora) {
-      var disparo = deveTocarAlarme(alarme, agora, ultimoDisparo);
-      if (!disparo) return;
-      ultimoDisparo = disparo;
-      if (!alarme.repetir) { alarme.ativo = false; salvarAlarme(alarme); }
+    modal.querySelector('[data-alarme-parar]').addEventListener('click', pararAlarme);
+    function mostrarAviso(titulo, corpo, quando) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      var opcoes = {
+        body: corpo, tag: 'alarme-apocalipse', renotify: true,
+        requireInteraction: true, vibrate: [300, 150, 300, 150, 600],
+        icon: 'marca/icone-192.png', badge: 'marca/icone-192.png',
+        data: { alarme: true }
+      };
+      /* Notification Triggers, onde o navegador suporta: o próprio
+         sistema mostra o aviso no horário, mesmo com a página
+         suspensa. Onde não suporta, fica o aviso ao voltar. */
+      if (quando && 'showTrigger' in Notification.prototype && window.TimestampTrigger) {
+        try { opcoes.showTrigger = new TimestampTrigger(quando); } catch (e) {}
+      }
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.ready.then(function (registro) {
+          return registro.showNotification(titulo, opcoes);
+        }).catch(function () {
+          try { new Notification(titulo, opcoes); } catch (e) {}
+        });
+      } else {
+        try { new Notification(titulo, opcoes); } catch (e) {}
+      }
+    }
+    function fecharAvisos() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.ready.then(function (registro) {
+        if (registro.getNotifications) {
+          return registro.getNotifications({ tag: 'alarme-apocalipse' })
+            .then(function (lista) { lista.forEach(function (n) { n.close(); }); });
+        }
+      }).catch(function () {});
+    }
+    function sincronizarAvisoAgendado() {
+      if (alarme.ativo && alarme.armadoPara > Date.now()) {
+        mostrarAviso('⏰ Alarme das ' + alarme.hora,
+                     'Toque para abrir o Relógio do Apocalipse.', alarme.armadoPara);
+      } else if (!tocandoAlarme) {
+        fecharAvisos();
+      }
+    }
+    function sincronizarTravaTela() {
+      var quer = alarme.ativo && alarme.manterTela && !document.hidden &&
+                 'wakeLock' in navigator;
+      if (quer && !travaTela) {
+        navigator.wakeLock.request('screen').then(function (trava) {
+          travaTela = trava;
+          trava.addEventListener('release', function () { travaTela = null; });
+        }).catch(function () { travaTela = null; });
+      } else if (!quer && travaTela) {
+        var t = travaTela; travaTela = null;
+        try { t.release(); } catch (e) {}
+      }
+    }
+    function agendarAlarme() {
+      if (temporizadorAlarme) { clearTimeout(temporizadorAlarme); temporizadorAlarme = null; }
+      if (!alarme.ativo || !alarme.armadoPara) return;
+      var espera = alarme.armadoPara - Date.now();
+      if (espera <= 0) return;
+      /* Teto do setTimeout; o quadro de 1s e os eventos de volta
+         conferem de qualquer forma. */
+      temporizadorAlarme = setTimeout(function () { verificarAlarme(new Date()); },
+                                      Math.min(espera, 2147483000));
+    }
+    function dispararAlarme(atrasado) {
+      tocandoAlarme = true;
+      alarme.tocando = Date.now();
+      if (alarme.repetir) alarme.armadoPara = proximoDisparo(alarme, new Date());
+      else { alarme.ativo = false; alarme.armadoPara = 0; }
+      salvarAlarme(alarme);
       abrir('alarme');
-      alarmeStatus.textContent = '⏰ Alarme das ' + alarme.hora + '! Toque em Parar.';
+      alarmeStatus.textContent = atrasado
+        ? '⏰ Alarme das ' + alarme.hora + ' tocou atrasado (a tela estava desligada). Toque em Parar.'
+        : '⏰ Alarme das ' + alarme.hora + '! Toque em Parar.';
       if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 600]);
+      mostrarAviso('⏰ Alarme das ' + alarme.hora,
+                   atrasado ? 'Tocou atrasado: a tela estava desligada. Toque para abrir e parar.'
+                            : 'Toque para abrir o Relógio do Apocalipse e parar.');
       tocarSirene(false);
+      agendarAlarme();
+      sincronizarTravaTela();
+    }
+    function verificarAlarme(agora) {
+      /* Recarregou no meio do toque: volta a tocar em vez de calar. */
+      if (!tocandoAlarme && alarme.tocando &&
+          agora.getTime() - alarme.tocando < 15 * 60 * 1000) {
+        tocandoAlarme = true;
+        abrir('alarme');
+        alarmeStatus.textContent = '⏰ Alarme das ' + alarme.hora + '! Toque em Parar.';
+        tocarSirene(false);
+        return;
+      }
+      var decisao = avaliarAlarme(alarme, agora);
+      if (decisao.acao === 'armar') {
+        alarme.armadoPara = decisao.armadoPara; salvarAlarme(alarme);
+        agendarAlarme(); sincronizarAvisoAgendado();
+      } else if (decisao.acao === 'desligar') {
+        alarme.ativo = false; alarme.armadoPara = 0; salvarAlarme(alarme);
+        atualizarAlarmeUI(); agendarAlarme(); fecharAvisos();
+        if (decisao.perdido) {
+          alarmeStatus.textContent = 'O alarme das ' + alarme.hora +
+            ' passou com o aparelho desligado por muito tempo e foi desligado.';
+        }
+      } else if (decisao.acao === 'tocar') {
+        alarme.ultimoDisparo = decisao.disparo;
+        dispararAlarme(decisao.atrasado);
+      }
+    }
+    /* Voltar da tela desligada/minimizado: conferir na hora, sem
+       esperar o próximo tique do relógio. */
+    function aoVoltar() {
+      sincronizarTravaTela();
+      verificarAlarme(new Date());
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) aoVoltar(); });
+    document.addEventListener('resume', aoVoltar);
+    window.addEventListener('pageshow', aoVoltar);
+    window.addEventListener('focus', aoVoltar);
+    window.addEventListener('online', aoVoltar);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.alarme) { abrir('alarme'); aoVoltar(); }
+      });
     }
 
     /* ---------- relógio vivo ---------- */
@@ -3117,6 +3363,10 @@
     });
     aplicarModo();
     atualizarAlarmeUI();
+    agendarAlarme();
+    sincronizarTravaTela();
+    sincronizarAvisoAgendado();
+    verificarAlarme(new Date()); /* atrasado ao abrir já toca */
     quadro();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);

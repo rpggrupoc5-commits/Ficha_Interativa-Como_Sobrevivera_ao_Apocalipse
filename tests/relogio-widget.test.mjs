@@ -44,7 +44,7 @@ test('widget no topo da Central sem quebrar Alertar/Sair', () => {
   assert.match(cabecalho, /id="btn-sair-mestre"/);
   assert.doesNotMatch(cabecalho, /relogio-widget-dica|analógico · toque/);
   assert.match(cabecalho, /aria-label="Ver relógio, cronômetro e alarme"/);
-  assert.match(index, /relogio-widget\.js\?v=relogio-aba-1/);
+  assert.match(index, /relogio-widget\.js\?v=alarme-maximo-1/);
   assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 112px/);
   assert.match(index, /@media \(min-width: 768px\)[\s\S]*#relogio-widget canvas \{ width: clamp\(144px, 14vw, 184px\)/);
   assert.match(index, /@media \(min-width: 1600px\)[\s\S]*#relogio-widget canvas \{ width: 192px/);
@@ -81,14 +81,16 @@ test('alarme salva hora, sirene, volume e dispara uma vez por minuto', () => {
     setItem: (k, v) => memoria.set(k, v),
   };
   widget.salvarAlarme({ hora: '18:30', ativo: true, repetir: true, sirene: 3, volume: 65 });
-  assert.deepEqual(widget.alarmeSalvo(), { hora: '18:30', ativo: true, repetir: true, sirene: 3, volume: 65 });
+  assert.deepEqual(widget.alarmeSalvo(), { hora: '18:30', ativo: true, repetir: true, sirene: 3, volume: 65,
+    manterTela: false, armadoPara: 0, ultimoDisparo: '', tocando: 0 });
   const quando = new Date(2026, 11, 23, 18, 30, 5);
   const disparo = widget.deveTocarAlarme(widget.alarmeSalvo(), quando, '');
   assert.equal(disparo, '2026-12-23 18:30');
   assert.equal(widget.deveTocarAlarme(widget.alarmeSalvo(), quando, disparo), false);
   assert.equal(widget.deveTocarAlarme({ ...widget.alarmeSalvo(), ativo: false }, quando, ''), false);
   assert.deepEqual(widget.normalizarAlarme({ hora: 'x', sirene: 9, volume: 999 }),
-    { hora: '07:00', ativo: false, repetir: true, sirene: 1, volume: 100 });
+    { hora: '07:00', ativo: false, repetir: true, sirene: 1, volume: 100,
+      manterTela: false, armadoPara: 0, ultimoDisparo: '', tocando: 0 });
   delete globalThis.localStorage;
 });
 
@@ -99,7 +101,7 @@ test('modal abre grande, fecha, abas e 4 sirenes com volume audível', () => {
   assert.match(fonte, /data-aba="alarme"/);
   assert.match(fonte, /data-alarme-volume/);
   assert.match(fonte, /aumentando e diminuindo/);
-  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-aba-1'));
+  assert.ok(fonte.includes('relogio-sirenes.js?v=alarme-maximo-1'));
   assert.equal(sirenes.split('data:audio/mpeg;base64,').length - 1, 4);
   for (const n of [1, 2, 3, 4]) assert.match(fonte, new RegExp('data-sirene="' + n + '"'));
   assert.ok(index.includes('#relogio-modal { position: fixed'));
@@ -147,4 +149,59 @@ test('Relógio é opção da ficha depois do Rádio e abre o mesmo modal', () =>
   const css = readFileSync(new URL('../ficha-abrigo.css', import.meta.url), 'utf8');
   assert.match(css, /Dez opções/);
   assert.match(css, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
+});
+
+test('alarme com tela desligada toca atrasado ao voltar, sem se perder', () => {
+  const base = { hora: '07:00', ativo: true, repetir: true, sirene: 2, volume: 80 };
+  // Armado na véspera, celular suspenso: desbloqueia 07:20 -> toca atrasado.
+  const armado = widget.proximoDisparo(base, new Date(2026, 11, 24, 22, 0));
+  assert.equal(new Date(armado).getDate(), 25);
+  const cfg = { ...base, armadoPara: armado };
+  assert.equal(widget.avaliarAlarme(cfg, new Date(2026, 11, 25, 6, 59)).acao, 'nenhuma');
+  const noHorario = widget.avaliarAlarme(cfg, new Date(2026, 11, 25, 7, 0, 20));
+  assert.equal(noHorario.acao, 'tocar');
+  assert.equal(noHorario.atrasado, false);
+  const atrasado = widget.avaliarAlarme(cfg, new Date(2026, 11, 25, 7, 20));
+  assert.equal(atrasado.acao, 'tocar');
+  assert.equal(atrasado.atrasado, true);
+  assert.equal(atrasado.disparo, '2026-12-25 07:00');
+  // Já disparou: não repete, reagenda para o dia seguinte.
+  const jaTocou = widget.avaliarAlarme({ ...cfg, ultimoDisparo: '2026-12-25 07:00' },
+                                       new Date(2026, 11, 25, 7, 21));
+  assert.equal(jaTocou.acao, 'armar');
+  assert.equal(new Date(jaTocou.armadoPara).getDate(), 26);
+  // Passou da tolerância (12h): diário reagenda, uma vez desliga.
+  assert.equal(widget.avaliarAlarme(cfg, new Date(2026, 11, 25, 20, 0)).acao, 'armar');
+  const perdido = widget.avaliarAlarme({ ...cfg, repetir: false }, new Date(2026, 11, 25, 20, 0));
+  assert.equal(perdido.acao, 'desligar');
+  assert.equal(perdido.perdido, true);
+  // Ligar dentro do próprio minuto arma para amanhã, não dispara na hora.
+  assert.equal(new Date(widget.proximoDisparo(base, new Date(2026, 11, 25, 7, 0, 30))).getDate(), 26);
+  // Alarme antigo sem disparo salvo: hoje ainda por vir arma; recém-passado toca.
+  assert.equal(widget.avaliarAlarme(base, new Date(2026, 11, 25, 6, 0)).acao, 'armar');
+  assert.equal(widget.avaliarAlarme(base, new Date(2026, 11, 25, 7, 5)).acao, 'tocar');
+  assert.equal(widget.avaliarAlarme({ ...base, ativo: false }, new Date(2026, 11, 25, 7, 5)).acao, 'nenhuma');
+});
+
+test('alarme usa aviso, trava de tela opcional, media session e retomada', () => {
+  assert.match(fonte, /data-alarme-aviso/);
+  assert.match(fonte, /Permitir aviso na tela bloqueada/);
+  assert.match(fonte, /requestPermission/);
+  assert.match(fonte, /showNotification/);
+  assert.match(fonte, /TimestampTrigger/);
+  assert.match(fonte, /requireInteraction: true/);
+  assert.match(fonte, /data-alarme-tela/);
+  assert.match(fonte, /wakeLock\.request\('screen'\)/);
+  assert.match(fonte, /mediaSession\.metadata/);
+  assert.match(fonte, /setActionHandler\('stop', pararAlarme\)/);
+  for (const ev of ['visibilitychange', 'pageshow', 'focus', 'online', 'resume']) {
+    assert.ok(fonte.includes("'" + ev + "'"), ev);
+  }
+  assert.match(fonte, /tocou atrasado \(a tela estava desligada\)/);
+  assert.match(fonte, /só com app nativo/);
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /notificationclick/);
+  assert.match(sw, /postMessage\(\{ alarme: true \}\)/);
+  assert.match(sw, /openWindow/);
+  assert.doesNotMatch(sw, /\.respondWith\(/);
 });
