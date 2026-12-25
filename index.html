@@ -2728,7 +2728,7 @@
     <link rel="stylesheet" href="soundpads.css?v=monstros1">
     <link rel="stylesheet" href="alertas.css">
     <link rel="stylesheet" href="banner-metal.css?v=banner-aco-1">
-    <link rel="stylesheet" href="login-bunker.css?v=login-bunker-1">
+    <link rel="stylesheet" href="login-bunker.css?v=login-bunker-2">
 </head>
 <body>
     <div id="tela-abertura" role="status" aria-label="Carregando Como Sobreviver ao Apocalipse">
@@ -2766,7 +2766,7 @@
     </div>
     <div id="tela-login" data-estado="fechado" hidden>
         <div class="login-bunker">
-            <img class="login-relogio" src="marca/icone-192.png?v=icone-transparente-1" alt="Como Sobreviver ao Apocalipse" width="192" height="192">
+          <div class="login-visual">
             <h2 class="login-titulo titulo-banner-metal">Central do Mestre</h2>
             <div class="login-cadeado" aria-hidden="true">
                 <img data-camada-cadeado="corpo" alt="">
@@ -2776,6 +2776,8 @@
                 <span class="login-pinos"><i></i><i></i><i></i><i></i><i></i></span>
             </div>
             <p class="login-status" id="login-status" role="status" aria-live="polite"></p>
+          </div>
+          <div class="login-conteudo">
             <form id="campos-login" class="login-form" novalidate>
                 <label for="login-email">E-mail
                     <input type="email" id="login-email" name="email" autocomplete="email" inputmode="email" required>
@@ -2800,9 +2802,10 @@
                 <button id="btn-sair-verificacao" type="button" class="btn-metal">SAIR DA CONTA</button>
             </div>
             <p id="mensagem-erro" class="hidden" role="alert"></p>
+          </div>
         </div>
     </div>
-    <script type="module" src="login-bunker.js?v=login-bunker-1"></script>
+    <script type="module" src="login-bunker.js?v=login-bunker-2"></script>
 
     <div id="site-principal" class="hidden">
         <section id="painel-entrada-ficha" class="fixed inset-0 z-40 overflow-auto bg-black/90 p-4" aria-labelledby="titulo-entrada-ficha" hidden>
