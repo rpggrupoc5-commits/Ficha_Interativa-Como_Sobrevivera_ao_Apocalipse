@@ -5,7 +5,7 @@ const ler = caminho => readFileSync(new URL('../' + caminho, import.meta.url), '
 test('Rádio é aba da ficha ao lado do Walk Talk, sem vitrola no topo', () => {
     const html = ler('index.html');
     const nav = html.slice(html.indexOf('<nav class="abrigo-tabs"'), html.indexOf('</nav>', html.indexOf('<nav class="abrigo-tabs"')));
-    assert.equal((nav.match(/<button /g) || []).length, 9);
+    assert.equal((nav.match(/<button /g) || []).length, 10);
     assert.match(nav, /data-abrigo-tab="radio"[^>]*>.*<span>Walk Talk<\/span><\/button>\s*<button type="button" data-radio-overlay-abrir[^>]*aria-controls="radio-jogador-overlay"[^>]*><i class="fa-solid fa-radio"[^>]*><\/i><span>Rádio<\/span><\/button>/s);
     assert.doesNotMatch(html, /walk-talk-radio-botao|walk-talk-cabecalho|walk-talk-radio-nome/);
     const css = ler('walk-talk-radio.css');

@@ -1,4 +1,4 @@
-/* Widget relógio vivo da Central do Mestre (relogio-widget-8).
+/* Widget relógio vivo da Central do Mestre (relogio-aba-1).
    Pedido de Campos: como um widget no canto superior da Central, com
    opção de escolher entre ANALÓGICO (ponteiros reais) e DIGITAL (modelo
    DOOMSDAY TIMER, visor vermelho HH:MM e :SSs), marcando a hora REAL
@@ -2800,7 +2800,7 @@
     }
     function desenharEm(canvas, agora, grande) {
       if (!canvas) return;
-      /* Nitidez (relogio-widget-8): a arte grande tem 640px, mas o canvas
+      /* Nitidez (relogio-aba-1): a arte grande tem 640px, mas o canvas
          era limitado a DPR 1 no LEVE e 2 no COMPLETO e ainda reutilizava
          um tamanho CSS em cache. Em tela/escala do Windows isso ampliava
          um bitmap menor e borrava nome e números. Agora mede o tamanho
@@ -2921,15 +2921,36 @@
       });
       if (nome !== 'alarme') pararPrevia();
     }
-    function abrir(aba) {
+    var origemAbertura = null;
+    var abaAnteriorFicha = null;
+    function abrir(aba, origem) {
+      if (modal.hidden) {
+        origemAbertura = origem || caixa;
+        abaAnteriorFicha = document.querySelector('[data-abrigo-tab][aria-pressed="true"]');
+        if (origemAbertura.hasAttribute('data-relogio-overlay-abrir')) {
+          document.querySelectorAll('[data-abrigo-tab]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+          origemAbertura.setAttribute('aria-pressed', 'true');
+        }
+      }
       modal.hidden = false;
       mostrarAba(aba || 'relogio');
       aplicarModo(); atualizarCronometro(); atualizarAlarmeUI();
       var fechar = modal.querySelector('[data-fechar]');
       if (fechar) fechar.focus();
     }
-    function fechar() { modal.hidden = true; pararPrevia(); caixa.focus(); }
-    caixa.addEventListener('click', function () { abrir('relogio'); });
+    function fechar() {
+      modal.hidden = true; pararPrevia();
+      var botaoFicha = document.querySelector('[data-relogio-overlay-abrir]');
+      if (botaoFicha) botaoFicha.setAttribute('aria-pressed', 'false');
+      if (abaAnteriorFicha) abaAnteriorFicha.setAttribute('aria-pressed', 'true');
+      abaAnteriorFicha = null;
+      (origemAbertura || caixa).focus();
+      origemAbertura = null;
+    }
+    caixa.addEventListener('click', function () { abrir('relogio', caixa); });
+    document.querySelectorAll('[data-relogio-overlay-abrir]').forEach(function (botao) {
+      botao.addEventListener('click', function () { abrir('relogio', botao); });
+    });
     modal.addEventListener('click', function (ev) { if (ev.target === modal) fechar(); });
     modal.querySelector('[data-fechar]').addEventListener('click', fechar);
     document.addEventListener('keydown', function (ev) {
@@ -3017,7 +3038,7 @@
       if (!carregandoSirenes) {
         carregandoSirenes = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          s.src = 'relogio-sirenes.js?v=relogio-widget-8';
+          s.src = 'relogio-sirenes.js?v=relogio-aba-1';
           s.onload = function () { resolve(window.RELOGIO_SIRENES); };
           s.onerror = reject;
           document.head.appendChild(s);
