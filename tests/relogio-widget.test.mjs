@@ -44,7 +44,7 @@ test('widget no topo da Central sem quebrar Alertar/Sair', () => {
   assert.match(cabecalho, /id="btn-sair-mestre"/);
   assert.doesNotMatch(cabecalho, /relogio-widget-dica|analógico · toque/);
   assert.match(cabecalho, /aria-label="Ver relógio, cronômetro e alarme"/);
-  assert.match(index, /relogio-widget\.js\?v=relogio-widget-8/);
+  assert.match(index, /relogio-widget\.js\?v=relogio-aba-1/);
   assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 112px/);
   assert.match(index, /@media \(min-width: 768px\)[\s\S]*#relogio-widget canvas \{ width: clamp\(144px, 14vw, 184px\)/);
   assert.match(index, /@media \(min-width: 1600px\)[\s\S]*#relogio-widget canvas \{ width: 192px/);
@@ -99,7 +99,7 @@ test('modal abre grande, fecha, abas e 4 sirenes com volume audível', () => {
   assert.match(fonte, /data-aba="alarme"/);
   assert.match(fonte, /data-alarme-volume/);
   assert.match(fonte, /aumentando e diminuindo/);
-  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-widget-8'));
+  assert.ok(fonte.includes('relogio-sirenes.js?v=relogio-aba-1'));
   assert.equal(sirenes.split('data:audio/mpeg;base64,').length - 1, 4);
   for (const n of [1, 2, 3, 4]) assert.match(fonte, new RegExp('data-sirene="' + n + '"'));
   assert.ok(index.includes('#relogio-modal { position: fixed'));
@@ -132,4 +132,19 @@ test('relógio nítido com supersampling e tamanho real, também no LEVE', () =>
   assert.match(fonte, /artesEscaladas/);
   assert.match(fonte, /ctx\.strokeText\(t\.hm/);
   assert.ok(index.includes('<canvas width="576" height="576"'));
+});
+
+
+test('Relógio é opção da ficha depois do Rádio e abre o mesmo modal', () => {
+  const nav = index.slice(index.indexOf('<nav class="abrigo-tabs"'), index.indexOf('</nav>', index.indexOf('<nav class="abrigo-tabs"')));
+  assert.equal((nav.match(/<button /g) || []).length, 10);
+  assert.match(nav, /<span>Rádio<\/span><\/button>\s*<button type="button" data-relogio-overlay-abrir[^>]*aria-controls="relogio-modal"[^>]*><i class="fa-solid fa-clock"[^>]*><\/i><span>Relógio<\/span><\/button>/s);
+  assert.match(index, /ficha-abrigo\.css\?v=relogio-aba-1/);
+  assert.match(fonte, /data-relogio-overlay-abrir/);
+  assert.match(fonte, /abaAnteriorFicha/);
+  assert.match(fonte, /origemAbertura\.setAttribute\('aria-pressed', 'true'\)/);
+  assert.match(fonte, /abaAnteriorFicha\.setAttribute\('aria-pressed', 'true'\)/);
+  const css = readFileSync(new URL('../ficha-abrigo.css', import.meta.url), 'utf8');
+  assert.match(css, /Dez opções/);
+  assert.match(css, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
 });
