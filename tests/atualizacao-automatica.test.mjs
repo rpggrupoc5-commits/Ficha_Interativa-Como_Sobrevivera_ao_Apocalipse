@@ -30,8 +30,8 @@ test('service worker ativa limpa caches antigos e assume clientes',()=>{
   assert.match(js,/updateViaCache: 'none'/);
 });
 test('ícone favicon share e manifest com cache bust novo',()=>{
-  assert.match(index,/favicon-nome-16\.png\?v=splash-relogio-1/);
+  assert.match(index,/favicon-nome-16\.png\?v=abertura-direta-1/);
   assert.match(index,/compartilhamento\.jpg\?v=compartilhar-atualizacao-1/);
-  assert.match(index,/manifest\.webmanifest\?v=splash-relogio-1/);
-  assert.ok(manifest.icons.every(i=>i.src.includes('splash-relogio-1')));
+  assert.match(index,/manifest\.webmanifest\?v=abertura-direta-1/);
+  assert.ok(manifest.icons.every(i=>i.src.includes('abertura-direta-1')));
 });
