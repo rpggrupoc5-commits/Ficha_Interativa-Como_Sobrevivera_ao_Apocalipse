@@ -1,4 +1,4 @@
-/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-6).
+/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-10).
    Regras de Campos: fica até o Painel ou a ficha carregarem, sem opção de
    pular, mínimo de 3 segundos mesmo se carregar antes e, se demorar mais
    que o ciclo de 5 segundos, a animação continua em loop (ponteiros reais
@@ -360,24 +360,9 @@
     var geometria = geometriaAbertura(w, h, topoRodapeCanvas(w, h));
     var centroY = geometria.y + geometria.lado / 2;
 
-    // Fundo escuro com brilho de fogo lento atrás da logo (sem círculo
-    // piscando). Pre-renderizado uma vez; o pulso varia so a opacidade.
-    var pulso = leve ? 0.5 : 0.5 + 0.5 * Math.sin(decorrido * 2.2 - 1.2);
-    if (!fundoCache) {
-      fundoCache = document.createElement('canvas');
-      fundoCache.width = w; fundoCache.height = h;
-      var fctx = fundoCache.getContext('2d');
-      var fundo = fctx.createRadialGradient(w / 2, centroY, 10, w / 2, centroY, Math.max(w, h) * 0.72);
-      fundo.addColorStop(0, 'rgba(255,110,30,0.30)');
-      fundo.addColorStop(0.45, 'rgba(42,26,14,0.55)');
-      fundo.addColorStop(1, 'rgba(17,18,16,0)');
-      fctx.fillStyle = fundo;
-      fctx.fillRect(0, 0, w, h);
-    }
-    ctx.globalAlpha = 0.72 + 0.28 * pulso;
-    ctx.drawImage(fundoCache, 0, 0);
-    ctx.globalAlpha = 1;
-
+    // Brilho de fogo lento fica ATRAS da arte (div .abertura-brilho):
+    // desenhar o gradiente aqui, no canvas acima do <img>, lavava a
+    // arte e tirava brilho/nitidez. Canvas so brasas e ponteiros.
     if (!leve) {
       ctx.fillStyle = 'rgba(255,150,40,0.75)';
       var totalBrasas = nivelQualidade === 0 ? brasas.length : nivelQualidade === 1 ? 30 : 18;
