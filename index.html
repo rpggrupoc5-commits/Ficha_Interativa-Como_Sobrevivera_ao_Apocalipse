@@ -2713,7 +2713,7 @@
         .iniciativa-movimento { display: block; }
         .iniciativa-tabela small { display: block; color: #e3cb9a; }
     </style>
-    <link rel="stylesheet" href="ficha-abrigo.css?v=relogio-aba-1">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=painel-personagens-1">
     <link rel="stylesheet" href="combate-ficha.css?v=2">
     <link rel="stylesheet" href="acoes-avisos.css?v=estacao">
     <link rel="stylesheet" href="estacao.css?v=237">
@@ -2727,7 +2727,7 @@
     <link rel="stylesheet" href="escala.css?v=238">
     <link rel="stylesheet" href="soundpads.css?v=monstros1">
     <link rel="stylesheet" href="alertas.css">
-    <link rel="stylesheet" href="banner-metal.css?v=banner-aco-1">
+    <link rel="stylesheet" href="banner-metal.css?v=painel-personagens-1">
     <link rel="stylesheet" href="fontes/apocalipse-display.css?v=apocalipse-display-1">
     <link rel="stylesheet" href="login-bunker.css?v=login-bunker-7">
 </head>
@@ -2825,9 +2825,9 @@
                 <div class="jogo-banner jogo-banner-painel"><img src="marca/cabecalho-panoramico.jpg?v=a7bf38da735b" width="1740" height="544" alt="Como Sobreviver ao Apocalipse"></div>
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 border-b-2 border-[#3a2517] pb-4">
                     <div class="min-w-0">
-                        <h1 class="fonte-titulo titulo-banner-metal titulo-banner-metal-claro text-4xl md:text-5xl">PAINEL DE PERSONAGENS</h1>
-                        <p class="text-[#3a2517] text-lg font-bold fonte-papel">Escolha um sobrevivente para abrir sua ficha.</p>
-                        <p id="painel-email-conta" class="mt-2 text-base leading-snug text-[#3a2517] [overflow-wrap:anywhere]" hidden>
+                        <h1 class="titulo-painel-personagens">PAINEL DE PERSONAGENS</h1>
+                        <p class="painel-personagens-texto">Escolha um sobrevivente para abrir sua ficha.</p>
+                        <p id="painel-email-conta" class="painel-personagens-conta" hidden>
                             <strong>Conta conectada</strong> <span></span>
                         </p>
                     </div>
@@ -4654,7 +4654,7 @@
         </form>
     </dialog>
     <script type="module" src="walk-talk-radio.js?v=radio-textos-1"></script>
-    <script type="module" src="script.js?v=alinhamento-municao-1"
+    <script type="module" src="script.js?v=sair-login-1"
         onerror="['audio-verificacao-acesso','audio-relogio-abertura'].forEach(id=>{const som=document.getElementById(id); if(som){som.autoplay=false; som.pause();}}); document.getElementById('transicao-status').textContent='Não foi possível carregar o sistema.'; document.querySelector('.transicao-sinal').hidden=true; document.getElementById('transicao-recarregar').hidden=false"></script>
     <dialog id="alertas-painel" aria-labelledby="alertas-titulo">
         <header>
