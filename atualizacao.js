@@ -108,7 +108,7 @@
   }
   function registrar() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('sw.js?v=abertura-direta-1', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('sw.js?v=login-restaurado-1', { updateViaCache: 'none' })
       .then(function (reg) {
         reg.addEventListener('updatefound', function () { setTimeout(verificar, 1000); });
         return reg.update().catch(function () {});

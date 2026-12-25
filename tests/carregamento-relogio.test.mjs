@@ -77,7 +77,7 @@ test('som sem play concorrente e gesto durante tentativa vale', () => {
 test('autoplay máximo legítimo: preload, autoplay, PWA instalável', () => {
   assert.match(index, /rel="preload" href="verificacao_de_acesso\.mp3" as="audio"/);
   assert.match(index, /preload="auto" autoplay loop/);
-  assert.match(index, /atualizacao\.js\?v=abertura-direta-1/);
+  assert.match(index, /atualizacao\.js\?v=login-restaurado-1/);
   assert.match(index, /Toque para ouvir a abertura/);
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(sw, /addEventListener\('fetch'/);
