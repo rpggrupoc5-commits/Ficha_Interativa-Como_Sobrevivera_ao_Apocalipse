@@ -8,11 +8,13 @@ const script = readFileSync(new URL('../script.js', import.meta.url), 'utf8');
 test('login bunker: sem relógio, título Como Sobreviver ao Apocalipse metal/fogo, e-mail/senha sem OTP', () => {
   assert.doesNotMatch(html.slice(html.indexOf('id="tela-login"'), html.indexOf('id="site-principal"')), /login-relogio|marca\/icone-192/);
   const loginHtml = html.slice(html.indexOf('id="tela-login"'), html.indexOf('id="site-principal"'));
-  assert.match(loginHtml, /aria-label="Como Sobreviver ao Apocalipse"/);
-  assert.match(loginHtml, /login-titulo-como">Como<\/span><span class="login-titulo-sobreviver">Sobreviver ao<\/span><span class="login-titulo-apocalipse">Apocalipse/);
+  assert.match(loginHtml, /<h2 class="login-titulo"><span>Como Sobreviver ao Apocalipse<\/span><\/h2>/);
+  assert.ok(loginHtml.indexOf('login-titulo') < loginHtml.indexOf('login-visual'), 'título reto no topo, antes do cadeado');
   assert.doesNotMatch(loginHtml, /Central do Mestre/);
   assert.match(css, /\.login-titulo span\{[^}]*background-clip:text[^}]*repeating-linear-gradient/);
-  assert.match(css, /\.login-titulo-apocalipse\{[^}]*#ff5c14|\.login-titulo-apocalipse\{[^}]*255,92,20/);
+  assert.match(css, /\.login-titulo\{[^}]*white-space:nowrap/);
+  assert.match(css, /\.login-titulo span\{[^}]*font-size:clamp\(1rem,6vw,3\.35rem\)[^}]*255,92,20/);
+  assert.doesNotMatch(css, /login-titulo-como|login-titulo-sobreviver|login-titulo-apocalipse/);
   assert.match(html, /autocomplete="email"/); assert.match(html, /autocomplete="current-password"/);
   assert.doesNotMatch(html.slice(html.indexOf('id="tela-login"'), html.indexOf('id="site-principal"')), /otp|código de verificação/i);
 });
@@ -32,8 +34,8 @@ test('LEVE estático e acessibilidade preservada', () => {
 
 test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repetido', () => {
   assert.match(html, /login-visual/); assert.match(html, /login-conteudo/);
-  assert.match(css, /min-width:768px[\s\S]*grid-template-columns:minmax\(300px,380px\)/);
-  assert.match(css, /\.login-cadeado\{[^}]*width:min\(74vw,300px,calc\(\(100dvh - 452px\)\*\.75\)\)/);
+  assert.match(css, /min-width:768px[\s\S]*grid-template-columns:minmax\(300px,380px\)[\s\S]*grid-template-areas:'titulo titulo' 'visual conteudo'/);
+  assert.match(css, /\.login-cadeado\{[^}]*width:min\(74vw,300px,calc\(\(100dvh - 384px\)\*\.75\)\)/);
   assert.match(css, /\.login-bunker\{[^}]*height:calc\(100dvh - 16px\)[^}]*overflow:hidden/);
   assert.match(css, /max-height:560px[\s\S]*overflow:auto/);
   assert.match(js, /Som_cofre1\/2/); assert.match(js, /Som_cofre__erro3\/4/); assert.doesNotMatch(js, /erro1\.\.4/);
@@ -43,7 +45,7 @@ test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repet
   assert.match(js, /tocarSomCofre\('acerto'\)/); assert.match(js, /tocarSomCofre\('erro'\)/);
   assert.match(js, /classList\.remove\('login-erro-piscando'\)[\s\S]*void cadeado\.offsetWidth[\s\S]*classList\.add\('login-erro-piscando'\)/);
   assert.match(css, /login-erro-piscando[^}]*login-erro-piscar/);
-  assert.match(html, /login-bunker\.css\?v=login-bunker-5/);
+  assert.match(html, /login-bunker\.css\?v=login-bunker-6/);
   assert.match(html, /login-bunker\.js\?v=login-bunker-3/);
 });
 
