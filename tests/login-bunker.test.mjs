@@ -45,8 +45,8 @@ test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repet
   assert.match(js, /tocarSomCofre\('acerto'\)/); assert.match(js, /tocarSomCofre\('erro'\)/);
   assert.match(js, /classList\.remove\('login-erro-piscando'\)[\s\S]*void cadeado\.offsetWidth[\s\S]*classList\.add\('login-erro-piscando'\)/);
   assert.match(css, /login-erro-piscando[^}]*login-erro-piscar/);
-  assert.match(html, /login-bunker\.css\?v=login-bunker-6/);
-  assert.match(html, /login-bunker\.js\?v=login-bunker-3/);
+  assert.match(html, /login-bunker\.css\?v=login-bunker-7/);
+  assert.match(html, /login-bunker\.js\?v=login-bunker-4/);
 });
 
 test('fonte original Apocalipse Display reutilizável, sem recorte', () => {
@@ -57,4 +57,10 @@ test('fonte original Apocalipse Display reutilizável, sem recorte', () => {
   assert.match(fonte, /@font-face\{font-family:'Apocalipse Display';src:url\(data:font\/woff2;base64,/);
   assert.match(fonte, /Nenhum glifo foi recortado/);
   assert.match(licenca, /Licença interna/);
+});
+
+test('camadas sem emenda: arco limpo, frente suave, chave isolada', () => {
+  assert.match(js, /arco limpo sem lascas da tampa/);
+  assert.match(js, /frente com borda suave e chave isolada sem pedaço do corpo/);
+  assert.match(js, /login-bunker-4/);
 });
