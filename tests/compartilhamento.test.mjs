@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const ler = caminho => readFileSync(new URL('../' + caminho, import.meta.url), 'utf8');
-const IMG = 'https://fichacomosobreviveraoapocalipse.vercel.app/marca/compartilhamento.jpg?v=compartilhar-2';
+const IMG = 'https://fichacomosobreviveraoapocalipse.vercel.app/marca/compartilhamento.jpg?v=compartilhar-3';
 
 test('prévia de link tem Open Graph completo com imagem absoluta', () => {
     const index = ler('index.html');
@@ -42,10 +42,10 @@ test('imagem de compartilhamento usa logo completa com nome e margem', () => {
 test('favicon com nome; apple e manifest continuam como estavam', () => {
     const index = ler('index.html');
     for (const tam of ['16', '32', '48', '64'])
-        assert.ok(index.includes(`marca/favicon-nome-${tam}.png?v=favicon-nome-1`), tam);
-    assert.ok(index.includes('marca/icone-180.png?v=icone-margem-1'));
+        assert.ok(index.includes(`marca/favicon-nome-${tam}.png?v=icone-transparente-1`), tam);
+    assert.ok(index.includes('marca/icone-180.png?v=icone-transparente-1'));
     assert.ok(index.includes('<link rel="manifest" href="manifest.webmanifest">'));
     const manifest = JSON.parse(ler('manifest.webmanifest'));
     assert.equal(manifest.icons.length, 4);
-    assert.ok(manifest.icons.every(i => i.src.endsWith('?v=icone-margem-1')));
+    assert.ok(manifest.icons.every(i => i.src.endsWith('?v=icone-transparente-1')));
 });
