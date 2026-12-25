@@ -8175,11 +8175,13 @@ def logo_completa():
     return Image.open(io.BytesIO(dados)).convert("RGBA")
 
 
-def icone(tamanho, maskable=False):
+def icone(tamanho, maskable=False, fracao=None):
     arte = logo_completa()
     fundo = FUNDO + (255,) if maskable else (0, 0, 0, 0)
     img = Image.new("RGBA", (tamanho, tamanho), fundo)
-    lado = round(tamanho * (0.76 if maskable else 0.88))
+    if fracao is None:
+        fracao = 0.76 if maskable else 0.88
+    lado = round(tamanho * fracao)
     arte = arte.resize((lado, lado), Image.LANCZOS)
     pos = (tamanho - lado) // 2
     img.alpha_composite(arte, (pos, pos))
@@ -8233,14 +8235,25 @@ def compartilhamento():
 
 def main():
     saidas = {
+        # Splash do Android/Chrome (tela parada antes da abertura do
+        # relógio): nomes novos para o aparelho largar o ícone antigo
+        # guardado (máscara de gás recortada em círculo). O maskable do
+        # splash usa logo a 68% — margem extra para o recorte circular
+        # nunca cortar o nome em volta do relógio; o comum, transparente
+        # a 88%, nome inteiro sobre o background_color do manifest.
+        "icone-splash-maskable-512.png": (512, True, 0.68),
+        "icone-splash-maskable-192.png": (192, True, 0.68),
+        "icone-splash-512.png": (512, False, 0.88),
+        "icone-splash-192.png": (192, False, 0.88),
         "icone-maskable-512.png": (512, True),
         "icone-maskable-192.png": (192, True),
         "icone-512.png": (512, False),
         "icone-192.png": (192, False),
         "icone-180.png": (180, False),
     }
-    for nome, (tamanho, maskable) in saidas.items():
-        icone(tamanho, maskable).save(MARCA / nome, optimize=True)
+    for nome, valores in saidas.items():
+        icone(*valores).save(MARCA / nome, optimize=True)
+        tamanho = valores[0]
         print("gerado", nome, f"{tamanho}x{tamanho}")
     for tamanho in (16, 32, 48, 64):
         nome = f"favicon-nome-{tamanho}.png"
