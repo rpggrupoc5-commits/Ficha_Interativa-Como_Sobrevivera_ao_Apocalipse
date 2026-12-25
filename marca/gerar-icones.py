@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Gera os ícones do aplicativo a partir do relógio do apocalipse.
 
-Ícone aprovado por Campos: só o relógio redondo amarelo com símbolos de
-perigo, sem nome e sem pontas brancas. A arte otimizada vai embutida aqui
-porque o envio ao repositório é só de texto; o build da Vercel roda este
-script e gera os PNGs em marca/.
+Ícone do celular aprovado por Campos: só o relógio redondo amarelo com
+símbolos de perigo, sem nome e sem pontas brancas. O favicon do navegador,
+a pedido dele, usa a logo completa com o nome COMO SOBREVIVER AO
+APOCALIPSE em volta do relógio. A arte otimizada vai embutida aqui porque
+o envio ao repositório é só de texto; o build da Vercel roda este script e
+gera os PNGs em marca/.
 
 Margem para nenhuma máscara cortar o aro nem os símbolos do relógio:
 - "maskable": relógio a 76% do lado, dentro da zona segura do Android
   (círculo de 80%), então círculo, squircle e gota não cortam nada.
-- comum/favicon/apple: relógio a 88% do lado, com respiro em volta,
-  porque o celular e o navegador também arredondam os cantos.
+- comum/apple: relógio a 88% do lado, com respiro em volta, porque o
+  celular também arredonda os cantos.
+- favicon: logo completa a 88% do lado; a frase fica pequena em 16px,
+  mas inteira, sem corte lateral nem superior/inferior.
 """
 import base64
 import io
@@ -638,7 +642,7 @@ ARTE_B64 = (
 )
 
 # Logo completa, com o nome COMO SOBREVIVER AO APOCALIPSE em volta do
-# relogio, so para a imagem de compartilhamento. Otimizada e embutida
+# relogio, para compartilhamento e favicon. Otimizada e embutida
 # pelo mesmo motivo da arte do icone: o envio ao repositorio e so texto.
 LOGO_B64 = (
     'UklGRkIbAQBXRUJQVlA4WAoAAAAQAAAALwIALwIAQUxQSJQ/AAABFMdtIzmSlH/Y7efMOyImQKWrSC3gFGv8aOqMYTbvuf6ElacN'
@@ -1631,6 +1635,23 @@ def icone(tamanho, maskable=False):
     return img.convert("RGB")
 
 
+def favicon(tamanho):
+    """Favicon do navegador com a logo completa e o nome em volta.
+
+    A logo inteira ocupa 88% do lado, centrada sobre o fundo do app:
+    margem segura dos quatro lados para o navegador não cortar a frase
+    COMO SOBREVIVER AO APOCALIPSE. Em 16px a frase fica pequena, mas
+    continua inteira; em 32/48/64px ela já se distingue no zoom da aba.
+    """
+    arte = logo_completa()
+    img = Image.new("RGBA", (tamanho, tamanho), FUNDO + (255,))
+    lado = round(tamanho * 0.88)
+    arte = arte.resize((lado, lado), Image.LANCZOS)
+    pos = (tamanho - lado) // 2
+    img.alpha_composite(arte, (pos, pos))
+    return img.convert("RGB")
+
+
 def compartilhamento():
     """Imagem 1200x630 da prévia de link (WhatsApp/Open Graph).
 
@@ -1666,12 +1687,13 @@ def main():
         "icone-512.png": (512, False),
         "icone-192.png": (192, False),
         "icone-180.png": (180, False),
-        "icone-48.png": (48, False),
-        "icone-32.png": (32, False),
-        "icone-16.png": (16, False),
     }
     for nome, (tamanho, maskable) in saidas.items():
         icone(tamanho, maskable).save(MARCA / nome, optimize=True)
+        print("gerado", nome, f"{tamanho}x{tamanho}")
+    for tamanho in (16, 32, 48, 64):
+        nome = f"favicon-nome-{tamanho}.png"
+        favicon(tamanho).save(MARCA / nome, optimize=True)
         print("gerado", nome, f"{tamanho}x{tamanho}")
     compartilhamento().save(MARCA / "compartilhamento.jpg", quality=86, optimize=True, progressive=True)
     print("gerado compartilhamento.jpg 1200x630")
