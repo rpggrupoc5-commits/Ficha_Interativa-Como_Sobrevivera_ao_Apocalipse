@@ -28,7 +28,9 @@ test('LEVE estático e acessibilidade preservada', () => {
 test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repetido', () => {
   assert.match(html, /login-visual/); assert.match(html, /login-conteudo/);
   assert.match(css, /min-width:768px[\s\S]*grid-template-columns:minmax\(300px,380px\)/);
-  assert.match(css, /\.login-cadeado\{[^}]*width:min\(74vw,300px\)/);
+  assert.match(css, /\.login-cadeado\{[^}]*width:min\(74vw,300px,calc\(\(100dvh - 386px\)\*\.75\)\)/);
+  assert.match(css, /\.login-bunker\{[^}]*height:calc\(100dvh - 16px\)[^}]*overflow:hidden/);
+  assert.match(css, /max-height:560px[\s\S]*overflow:auto/);
   assert.match(js, /Som_cofre1\/2/); assert.match(js, /Som_cofre__erro1\.\.4/);
   assert.equal((js.match(/data:audio\/mpeg;base64,/g)||[]).length, 6);
   assert.match(js, /email\?\.addEventListener\('input', tocarTecla\)/);
@@ -36,6 +38,6 @@ test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repet
   assert.match(js, /tocarSomCofre\('acerto'\)/); assert.match(js, /tocarSomCofre\('erro'\)/);
   assert.match(js, /classList\.remove\('login-erro-piscando'\)[\s\S]*void cadeado\.offsetWidth[\s\S]*classList\.add\('login-erro-piscando'\)/);
   assert.match(css, /login-erro-piscando[^}]*login-erro-piscar/);
-  assert.match(html, /login-bunker\.css\?v=login-bunker-2/);
+  assert.match(html, /login-bunker\.css\?v=login-bunker-3/);
   assert.match(html, /login-bunker\.js\?v=login-bunker-2/);
 });
