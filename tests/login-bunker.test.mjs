@@ -43,6 +43,16 @@ test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repet
   assert.match(js, /tocarSomCofre\('acerto'\)/); assert.match(js, /tocarSomCofre\('erro'\)/);
   assert.match(js, /classList\.remove\('login-erro-piscando'\)[\s\S]*void cadeado\.offsetWidth[\s\S]*classList\.add\('login-erro-piscando'\)/);
   assert.match(css, /login-erro-piscando[^}]*login-erro-piscar/);
-  assert.match(html, /login-bunker\.css\?v=login-bunker-4/);
+  assert.match(html, /login-bunker\.css\?v=login-bunker-5/);
   assert.match(html, /login-bunker\.js\?v=login-bunker-3/);
+});
+
+test('fonte original Apocalipse Display reutilizável, sem recorte', () => {
+  const fonte = readFileSync(new URL('../fontes/apocalipse-display.css', import.meta.url), 'utf8');
+  const licenca = readFileSync(new URL('../fontes/LICENCA-APOCALIPSE-DISPLAY.md', import.meta.url), 'utf8');
+  assert.match(html, /fontes\/apocalipse-display\.css\?v=apocalipse-display-1/);
+  assert.match(css, /\.login-titulo\{[^}]*font-family:'Apocalipse Display'/);
+  assert.match(fonte, /@font-face\{font-family:'Apocalipse Display';src:url\(data:font\/woff2;base64,/);
+  assert.match(fonte, /Nenhum glifo foi recortado/);
+  assert.match(licenca, /Licença interna/);
 });

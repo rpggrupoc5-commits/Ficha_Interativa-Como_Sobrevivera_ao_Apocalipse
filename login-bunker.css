@@ -1,11 +1,11 @@
-/* Login do bunker (login-bunker-4): cadeado exato de Campos em camadas.
-   Título COMO SOBREVIVER AO APOCALIPSE em metal rachado/enferrujado
-   com fogo interno, inspirado na referência de Campos (sem copiar a
-   imagem inteira); campos/botões em fonte limpa e opacos. */
+/* Login do bunker (login-bunker-5): cadeado exato de Campos em camadas.
+   Título na fonte original reutilizável Apocalipse Display
+   (fontes/apocalipse-display.css), efeito metal/fogo só neste CSS;
+   campos/botões em fonte limpa e opacos. */
 #tela-login{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:center;padding:8px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#111210 62%,#080907 100%);color:#f5ecd9}
 .login-bunker{box-sizing:border-box;display:flex;flex-direction:column;width:min(100%,470px);height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);overflow:hidden;padding:10px 16px 12px;text-align:center;border:1px solid #6d5a3d;border-radius:14px;background:linear-gradient(160deg,#211a12,#14110d 70%);box-shadow:inset 0 0 0 1px #000,inset 0 1px 0 #ffffff14,0 18px 44px #000c}
 .login-visual{display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0}.login-conteudo{flex:none;min-width:0}
-.login-titulo{margin:0 0 2px;font-family:'Anton','Oswald',sans-serif;font-weight:400;text-transform:uppercase;text-align:center;line-height:.92;letter-spacing:.025em}
+.login-titulo{margin:0 0 2px;font-family:'Apocalipse Display','Anton',sans-serif;font-weight:400;text-transform:uppercase;text-align:center;line-height:.92;letter-spacing:.025em}
 .login-titulo span{display:block;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:.6px rgba(24,15,10,.92);filter:drop-shadow(0 1px 0 #120d09) drop-shadow(0 2px 1px #0009);background-image:repeating-linear-gradient(112deg,transparent 0 17px,rgba(25,18,14,.72) 17px 18px,transparent 18px 39px),repeating-linear-gradient(24deg,transparent 0 29px,rgba(92,45,24,.55) 29px 31px,transparent 31px 58px),radial-gradient(circle at 22% 78%,rgba(146,68,28,.95) 0 7%,transparent 18%),radial-gradient(circle at 78% 66%,rgba(116,51,24,.9) 0 6%,transparent 16%),linear-gradient(180deg,#fff8ec 0%,#d8d2c8 20%,#8f9296 42%,#f2e7d7 52%,#6f6259 68%,#b96a32 86%,#5c2d1b 100%)}
 .login-titulo-como{font-size:clamp(1.05rem,4.8vw,1.35rem)}
 .login-titulo-sobreviver{font-size:clamp(1.55rem,7.4vw,2rem)}
