@@ -2728,6 +2728,7 @@
     <link rel="stylesheet" href="soundpads.css?v=monstros1">
     <link rel="stylesheet" href="alertas.css">
     <link rel="stylesheet" href="banner-metal.css?v=banner-aco-1">
+    <link rel="stylesheet" href="login-bunker.css?v=login-bunker-1">
 </head>
 <body>
     <div id="tela-abertura" role="status" aria-label="Carregando Como Sobreviver ao Apocalipse">
@@ -2763,36 +2764,45 @@
             <noscript><p>Ative o JavaScript para acessar a ficha.</p></noscript>
         </div>
     </div>
-    <div id="tela-login" class="fixed inset-0 bg-black/90 z-50 flex justify-center items-center p-4" hidden>
-        <div class="painel-papel p-6 md:p-8 rounded-lg w-full max-w-[400px] flex flex-col gap-4 relative">
-            <h2 class="fonte-titulo text-5xl text-center text-[#1a110a] mb-4 border-b-2 border-[#3a2517] pb-2">ACESSO</h2>
-            <div id="campos-login" class="fonte-papel">
-                <label class="flex flex-col text-sm font-bold text-[#1a110a] mb-2">E-mail: <input type="email" id="login-email" class="input-campo p-2 mt-1"></label>
-                <label class="flex flex-col text-sm font-bold text-[#1a110a] mb-2">
-                    Senha: 
-                    <div class="relative flex items-center mt-1">
-                        <input type="password" id="login-senha" class="input-campo p-2 w-full pr-10">
-                        <button id="toggle-senha" aria-label="Mostrar senha" aria-controls="login-senha" type="button" class="absolute right-2 text-[#3a2517] hover:text-[#8a1313] transition">
-                            <i class="fa-solid fa-eye"></i>
-                        </button>
-                    </div>
-                </label>
-                <div class="flex justify-end mb-4">
-                    <button id="btn-esqueci-senha" type="button" class="text-sm font-bold text-[#3a2517] hover:text-[#8a1313] hover:underline">Esqueci a senha</button>
-                </div>
-                <button id="btn-entrar" class="btn-perigo w-full p-3 rounded mb-2 text-xl">ENTRAR</button>
-                <button id="btn-cadastrar" class="btn-metal w-full p-3 rounded mb-2 text-xl">CRIAR CONTA</button>
+    <div id="tela-login" data-estado="fechado" hidden>
+        <div class="login-bunker">
+            <img class="login-relogio" src="marca/icone-192.png?v=icone-transparente-1" alt="Como Sobreviver ao Apocalipse" width="192" height="192">
+            <h2 class="login-titulo titulo-banner-metal">Central do Mestre</h2>
+            <div class="login-cadeado" aria-hidden="true">
+                <img data-camada-cadeado="corpo" alt="">
+                <img class="login-cadeado-arco" data-camada-cadeado="arco" alt="">
+                <img data-camada-cadeado="frente" alt="">
+                <img class="login-cadeado-chave" data-camada-cadeado="chave" alt="">
+                <span class="login-pinos"><i></i><i></i><i></i><i></i><i></i></span>
             </div>
-            <div id="aviso-verificacao-mestre" class="hidden fonte-papel text-center text-[#1a110a]">
+            <p class="login-status" id="login-status" role="status" aria-live="polite"></p>
+            <form id="campos-login" class="login-form" novalidate>
+                <label for="login-email">E-mail
+                    <input type="email" id="login-email" name="email" autocomplete="email" inputmode="email" required>
+                </label>
+                <label for="login-senha">Senha
+                    <span class="login-senha-linha">
+                        <input type="password" id="login-senha" name="password" autocomplete="current-password" required>
+                        <button id="toggle-senha" aria-label="Mostrar senha" aria-controls="login-senha" type="button"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                    </span>
+                </label>
+                <div class="login-esqueci">
+                    <button id="btn-esqueci-senha" type="button">Esqueci a senha</button>
+                </div>
+                <button id="btn-entrar" type="submit">ENTRAR</button>
+                <button id="btn-cadastrar" class="btn-metal" type="button">CRIAR CONTA</button>
+            </form>
+            <div id="aviso-verificacao-mestre" class="hidden">
                 <p class="font-bold mb-3">A conta do Mestre precisa confirmar o e-mail antes de abrir o painel. Confira também a caixa de spam.</p>
                 <p id="verificacao-mestre-status" class="text-sm mb-3"></p>
-                <button id="btn-enviar-verificacao" type="button" class="btn-perigo w-full p-3 rounded mb-2 font-bold">ENVIAR LINK DE CONFIRMAÇÃO</button>
-                <button id="btn-verificar-email" type="button" class="btn-metal w-full p-3 rounded mb-2 font-bold">JÁ CONFIRMEI — VERIFICAR</button>
-                <button id="btn-sair-verificacao" type="button" class="btn-metal w-full p-3 rounded font-bold">SAIR DA CONTA</button>
+                <button id="btn-enviar-verificacao" type="button" class="btn-perigo">ENVIAR LINK DE CONFIRMAÇÃO</button>
+                <button id="btn-verificar-email" type="button" class="btn-metal">JÁ CONFIRMEI — VERIFICAR</button>
+                <button id="btn-sair-verificacao" type="button" class="btn-metal">SAIR DA CONTA</button>
             </div>
-            <p id="mensagem-erro" class="text-red-800 text-center font-bold text-sm hidden"></p>
+            <p id="mensagem-erro" class="hidden" role="alert"></p>
         </div>
     </div>
+    <script type="module" src="login-bunker.js?v=login-bunker-1"></script>
 
     <div id="site-principal" class="hidden">
         <section id="painel-entrada-ficha" class="fixed inset-0 z-40 overflow-auto bg-black/90 p-4" aria-labelledby="titulo-entrada-ficha" hidden>

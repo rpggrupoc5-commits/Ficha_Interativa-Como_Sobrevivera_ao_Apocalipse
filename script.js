@@ -1755,7 +1755,9 @@ const audioVerificacaoAcesso = document.getElementById('audio-verificacao-acesso
 const sitePrincipal = document.getElementById('site-principal');
 const mensagemErro = document.getElementById('mensagem-erro');
 
+let transicaoSeguradaLogin = null;
 function mostrarTransicaoAcesso(texto) {
+    if (window.__loginBunkerSegurando) { transicaoSeguradaLogin = texto; return; }
     document.getElementById('transicao-status').textContent = texto;
     telaLogin.hidden = true;
     telaTransicao.hidden = false;
@@ -1789,6 +1791,8 @@ function encerrarTransicaoAcesso() {
 }
 
 function mostrarLogin() {
+    window.__loginBunkerSegurando = false;
+    transicaoSeguradaLogin = null;
     sitePrincipal.classList.add('hidden');
     encerrarTransicaoAcesso();
     telaLogin.hidden = false;
@@ -1819,24 +1823,43 @@ document.getElementById('btn-esqueci-senha').onclick = () => {
         .catch((error) => alert(`Erro ao enviar e-mail: ${error.message}`));
 };
 
-document.getElementById('btn-entrar').onclick = () => {
+document.getElementById('campos-login').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const email = document.getElementById('login-email').value;
+    const senha = document.getElementById('login-senha').value;
+    const botao = document.getElementById('btn-entrar');
+    if (!email || !senha) {
+        mensagemErro.innerText = 'Digite e-mail e senha para entrar.';
+        mensagemErro.classList.remove('hidden');
+        window.loginBunker?.definirEstado('erro', 'Senha incorreta');
+        return;
+    }
     commRadioAudio.play().then(() => {
         commRadioAudio.pause();
         commRadioAudio.currentTime = 0;
     }).catch(() => {});
-
-    const email = document.getElementById('login-email').value;
-    const senha = document.getElementById('login-senha').value;
     mensagemErro.classList.add('hidden');
-    mostrarTransicaoAcesso('Verificando acesso…');
-
-    signInWithEmailAndPassword(auth, email, senha).catch((error) => {
+    botao.disabled = true;
+    window.__loginBunkerSegurando = true;
+    window.loginBunker?.definirEstado('verificando', 'Verificando…');
+    try {
+        await signInWithEmailAndPassword(auth, email, senha);
+        window.loginBunker?.definirEstado('aberto', 'Acesso liberado');
+        await new Promise(resolver => setTimeout(resolver, document.documentElement.dataset.desempenho === 'leve' ? 250 : 750));
+        window.__loginBunkerSegurando = false;
+        mostrarTransicaoAcesso(transicaoSeguradaLogin || 'Verificando acesso…');
+        transicaoSeguradaLogin = null;
+    } catch (error) {
         console.error("Falha no login Firebase:", error);
+        window.__loginBunkerSegurando = false;
         mensagemErro.innerText = `Erro no login (${error.code || "desconhecido"}): ${error.message}`;
         mensagemErro.classList.remove('hidden');
         mostrarLogin();
-    });
-};
+        window.loginBunker?.definirEstado('erro', 'Senha incorreta');
+    } finally {
+        botao.disabled = false;
+    }
+});
 
 document.getElementById('btn-enviar-verificacao')?.addEventListener('click', async () => {
     const user = auth.currentUser;
@@ -1890,12 +1913,15 @@ document.getElementById('btn-cadastrar').onclick = () => {
     const email = document.getElementById('login-email').value;
     const senha = document.getElementById('login-senha').value;
     mensagemErro.classList.add('hidden');
+    window.loginBunker?.definirEstado('verificando', 'Verificando…');
     createUserWithEmailAndPassword(auth, email, senha).then(() => {
+        window.loginBunker?.definirEstado('aberto', 'Acesso liberado');
         alert("Conta criada! Você já pode fazer login.");
     }).catch((error) => {
         console.error("Falha no cadastro Firebase:", error);
         mensagemErro.innerText = `Erro no cadastro (${error.code || "desconhecido"}): ${error.message}`;
         mensagemErro.classList.remove('hidden');
+        window.loginBunker?.definirEstado('erro', 'Senha incorreta');
     });
 };
 
