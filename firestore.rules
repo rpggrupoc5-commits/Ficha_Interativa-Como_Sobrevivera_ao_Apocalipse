@@ -260,26 +260,6 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/combatesArsenal/$(corrida.combateId)).data.iniciativa.rodada == corrida.rodada);
     }
 
-    // Uma edição manual pode ajustar efeitos, sem trocar a identidade ou devolver pontos.
-    function edicaoManual(anterior, novo) {
-      let saiu = anterior.removeAll(novo);
-      let entrou = novo.removeAll(anterior);
-      return anterior.size() == novo.size() && saiu.size() == 1 && entrou.size() == 1
-        && saiu[0].talentoId == 0 && entrou[0].diff(saiu[0]).affectedKeys().hasOnly(['efeitos', 'outros']);
-    }
-
-    function preservarTalentos() {
-      let antes = resource.data.get('talentosAdquiridos', []);
-      let depois = request.resource.data.get('talentosAdquiridos', []);
-      let antigos = resource.data.get('talentos', []).removeAll(['']);
-      let nomes = request.resource.data.get('talentos', []).removeAll(['']);
-      let convertidos = antigos.removeAll(nomes);
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['talentosAdquiridos','talentos'])
-        || (depois.size() >= antes.size() && (depois.hasAll(antes) || edicaoManual(antes, depois))
-          && (nomes.hasAll(antigos) || (convertidos.size() == 1 && depois.size() == antes.size() + 1
-            && depois[antes.size()].talentoId == 0 && depois[antes.size()].nome == convertidos[0])));
-    }
-
     match /fichas/{fichaId} {
       allow get: if mestre() || (logado()
         && (fichaId == request.auth.uid || resource.data.proprietarioUid == request.auth.uid
@@ -295,13 +275,13 @@ service cloud.firestore {
             && !request.resource.data.keys().hasAny(['corridaAuditoriaId'])
             && request.resource.data.keys().hasOnly(camposFicha()));
 
-      allow update: if preservarTalentos() && (mestre()
+      allow update: if mestre()
         || (edicaoLiberada(fichaId) && preservarPrevia(fichaId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha())
           && preservarDefesaSurpresa(fichaId)
           && preservarCorrida(fichaId)
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['movimentoGasto', 'movimentoReposicaoId', 'movimentoAuditoriaId'])
-              || preservarRegistroDeReposicao(fichaId))));
+              || preservarRegistroDeReposicao(fichaId)));
 
       allow delete: if mestre();
 

@@ -6,7 +6,7 @@ import {
     finalizarCorrida, recalcularCorrida, saldoParaAcao, estimarAtaque, gastoInspiracao,
     ajusteCorrendo, conferirVez, marcaDaVez, encerrarCorrida, motivoAtaqueCorrendo, motivoIniciarCorrida, PENALIDADE_ATAQUE_CORRENDO
 } from '../regras-corrida.js';
-import { validarCompraTalento, validarRemocaoTalento } from '../regras-talentos.js';
+import { validarCompraTalento, removerRegistroTalento } from '../regras-talentos.js';
 import { calcularSaudeFicha } from '../regras-saude.js';
 import { resolverTesteDefesa } from '../regras-defesa.js';
 import { ajusteTreinamentoAtaque, perfilJogadaArsenal, planejarAtaqueArsenal, penalidadeCobertura } from '../regras-ataque-arsenal.js';
@@ -103,9 +103,9 @@ test('compra de Corrida e Corrida Aprimorada confere custo e pré-requisitos', (
     assert.equal(validarCompraTalento({ ...base, talento: aprimorada, registros: prontos }), '');
     const semEsquiva = [103, 22, 19].map(registro);
     assert.match(validarCompraTalento({ ...base, talento: aprimorada, registros: semEsquiva }), /Pré-requisito/);
-    // Remover um pré-requisito com Corrida Aprimorada comprada é bloqueado.
+    // Corrigir um lançamento não deve apagar as demais compras.
     const todos = [...prontos, registro(104)];
-    assert.match(validarRemocaoTalento(registro(103), catalogo.talentos, todos, 30), /não pode ser removido/);
+    assert.deepEqual(removerRegistroTalento(todos[0], todos), todos.slice(1));
 });
 
 test('corrida dobra a Movimentação RESTANTE: gastou 2 de 6, corre 8', () => {
@@ -189,9 +189,9 @@ test('Estimativa e rolagens normal e rajada mostram 60% − 10% = 50%', () => {
     assert.equal(estimarAtaque(60, 0, null).chance, 60);
 });
 
-test('Talentos aprendidos são permanentes, inclusive manual, treinamento e EPIs', () => {
+test('Edição permite retirar o registro escolhido sem apagar o restante da ficha', () => {
     for (const id of [0, 1, 16, 102, 103, 104]) {
-        assert.match(validarRemocaoTalento(registro(id), [], [registro(id)], 30), /não pode ser removido/);
+        assert.deepEqual(removerRegistroTalento(registro(id), [registro(id), registro(22)]), [registro(22)]);
     }
 });
 

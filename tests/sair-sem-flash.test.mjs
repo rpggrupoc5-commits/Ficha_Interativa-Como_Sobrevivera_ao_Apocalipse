@@ -33,8 +33,8 @@ test('todos os SAIR passam pela mesma sequência (ficha, painéis, verificação
 });
 
 test('versao fila-sons-1 em todos os lugares (atualização automática)',()=>{
-  assert.equal(versao.versao,'2026.12.26-corrida-3');
-  assert.match(index,/content="2026\.12\.26-corrida-3"/);
-  assert.match(index,/script\.js\?v=corrida-3/);
-  assert.match(sw,/2026\.12\.26-corrida-3/);
+  assert.equal(versao.versao,'2026.12.26-talentos-1');
+  assert.match(index,/content="2026\.12\.26-talentos-1"/);
+  assert.match(index,/script\.js\?v=talentos-1/);
+  assert.match(sw,/2026\.12\.26-talentos-1/);
 });

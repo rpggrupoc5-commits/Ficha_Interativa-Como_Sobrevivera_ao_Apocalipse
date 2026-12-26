@@ -73,14 +73,13 @@ export function validarCompraTalento({ talento, catalogo, registros, idade, idad
     return '';
 }
 
-export function validarRemocaoTalento() {
-    return 'Talento aprendido não pode ser removido.';
+export function removerRegistroTalento(registro, registros) {
+    const restantes = registros.filter(item => item.id !== registro.id);
+    if (registro.talentoId !== TALENTO_USO_EPIS || registro.custo !== 2) return restantes;
+    const especializacao = restantes.find(item => item.talentoId === TALENTO_USO_EPIS);
+    if (!especializacao) return restantes;
+    return restantes.map(item => item === especializacao ? { ...item, custo: 2 } : item);
 }
-
-export function removerRegistroTalento() {
-    throw new Error(validarRemocaoTalento());
-}
-
 
 export function efeitosPermanentesTalentos(registros) {
     return registros.flatMap(({ talentoId, escolha, nome, efeitos }) => {

@@ -14,9 +14,9 @@ import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecurso
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=armaduras-personalizadas-1';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=corrida-2';
-import { custoTalento, validarCompraTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=corrida-2';
+import { custoTalento, validarCompraTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=talentos-1';
 import { iniciarCorrida, corridaAtiva, descontarDaCorrida, finalizarCorrida, recalcularCorrida, saldoParaAcao, estimarAtaque, gastoInspiracao, ajusteCorrendo, marcaDaVez, conferirVez, AVISO_VEZ_PASSOU, motivoAtaqueCorrendo, motivoIniciarCorrida, quadradosDaCorrida, PENALIDADE_ATAQUE_CORRENDO } from './regras-corrida.js?v=corrida-2';
-import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=corrida-2';
+import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=talentos-1';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=dados-branco-neve';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=iniciativa-rodadas';
@@ -3787,7 +3787,6 @@ slotsEquipamento.forEach(slot => {
 });
 
 async function atualizarTalentoFicha({ id, escolha, manual, removerId }) {
-    if (removerId) throw new Error('Talento aprendido não pode ser removido.');
     if (modoAcesso === 'convidado-visualizar' || fichaBloqueada) throw new Error('A ficha está em modo de consulta.');
     const autorUid = usuarioAtual?.uid;
     if (!autorUid || !fichaAtualId) throw new Error('Abra a ficha para editar os talentos.');
@@ -3805,7 +3804,14 @@ async function atualizarTalentoFicha({ id, escolha, manual, removerId }) {
         const idade = Number(ficha.idade);
         const nivel = Number(ficha.nivel);
         let atualizados, mensagem, talentosRestantes;
-        if (manual) {
+        if (removerId) {
+            const registro = registros.find(item => item.id === removerId);
+            if (!registro) throw new Error('Este talento já foi removido.');
+            atualizados = removerRegistroTalento(registro, registros);
+            const devolvidos = registros.reduce((total, item) => total + item.custo, 0)
+                - atualizados.reduce((total, item) => total + item.custo, 0);
+            mensagem = (registro.nome || talentosCatalogo.find(item => item.id === registro.talentoId)?.nome || 'Talento') + ' removido. Pontos devolvidos: ' + devolvidos + '.';
+        } else if (manual) {
             const nome = manual.nome.trim();
             const custo = Number(manual.custo);
             if (!nome || nome.length > 100 || !Number.isSafeInteger(custo) || custo < 1) throw new Error('Informe um nome e um custo inteiro de pelo menos 1 ponto.');
@@ -3815,8 +3821,6 @@ async function atualizarTalentoFicha({ id, escolha, manual, removerId }) {
             }
             const anterior = manual.id ? registros.find(item => item.id === manual.id && item.talentoId === 0) : null;
             if (manual.id && !anterior) throw new Error('O talento manual não está mais disponível.');
-            if (anterior && (anterior.nome !== nome || anterior.custo !== custo)) throw new Error('Não é possível substituir um talento aprendido.');
-            if (!anterior && manual.rascunho?.trim() && manual.rascunho.trim() !== nome) throw new Error('Preserve o nome do talento.');
             const saldo = saldoPontosTalento(idade, nivel, registros);
             if (saldo === null) throw new Error('Preencha idade e nível da ficha para calcular os pontos.');
             if (saldo + (anterior?.custo || 0) < custo) throw new Error('Pontos de Talento insuficientes.');
@@ -3848,8 +3852,8 @@ async function atualizarTalentoFicha({ id, escolha, manual, removerId }) {
             mensagem = talento.nome + ' adquirido. Pontos usados: ' + custo + '.';
         }
         // Preserve os registros originais, inclusive os anteriores à separação de Defesa e EPIs.
-        const alteracoes = { talentosAdquiridos: atualizados.map((registro, i) =>
-            registro === registros[i] ? ficha.talentosAdquiridos[i] : registro) };
+        const originais = new Map(registros.map((item, i) => [item, ficha.talentosAdquiridos[i]]));
+        const alteracoes = { talentosAdquiridos: atualizados.map(item => originais.get(item) ?? item) };
         if (talentosRestantes) alteracoes.talentos = talentosRestantes;
         const campos = [mensagem, ...auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, Object.keys(alteracoes))];
         tx.update(ref, alteracoes);
@@ -3904,6 +3908,7 @@ const renderizarTalentosCatalogo = configurarPainelTalentos(document.getElementB
         editavel: !!fichaAtualId && modoAcesso !== 'convidado-visualizar' && !fichaBloqueada
     }),
     comprar: (id, escolha) => atualizarTalentoFicha({ id, escolha }),
+    remover: removerId => atualizarTalentoFicha({ removerId }),
     exibirAdquiridos: editorTalentosManuais.exibirAdquiridos
 });
 for (const id of ['idade', 'nivel']) document.getElementById(id).addEventListener('input', renderizarTalentosCatalogo);
@@ -3913,7 +3918,7 @@ async function lerCatalogoRegras(arquivo) {
     if (!resposta.ok) throw new Error('Catálogo indisponível');
     return resposta.json();
 }
-const catalogosDaFicha = Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=corrida-2'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
+const catalogosDaFicha = Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=talentos-1'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
     .then(([talentos, catalogoArmaduras]) => {
         talentosCatalogo = talentos.talentos;
         protecoesOficiais = catalogoArmaduras.itens;
@@ -4795,9 +4800,6 @@ async function salvarFicha(opcoes = {}) {
                 if (pesoCofre > 100 + 1e-9) throw new Error('O Cofre comporta no máximo 100 kg.');
             }
             if (alterouManuais) {
-                if (talentosManuaisDaFicha(remoto.talentos || []).some((nome, i) => nome.trim() && manuais[i] !== nome)) {
-                    throw new Error('Talento salvo não pode ser apagado. Reabra a ficha antes de continuar.');
-                }
                 alteracoes.talentos = [...manuais,
                     ...(remoto.talentos?.includes(TALENTO_ID_ESQUIVA) ? [TALENTO_ID_ESQUIVA] : [])];
             } else {
