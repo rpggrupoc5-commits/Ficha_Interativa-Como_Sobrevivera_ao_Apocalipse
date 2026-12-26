@@ -32,9 +32,9 @@ test('todos os SAIR passam pela mesma sequência (ficha, painéis, verificação
   assert.match(script,/btn-sair-verificacao'\)\?\.addEventListener\('click', \(\) => encerrarSessaoParaLogin\(\)\)/);
 });
 
-test('versao cadeado-pc-1 em todos os lugares (atualização automática)',()=>{
-  assert.equal(versao.versao,'2026.12.25-cadeado-pc-1');
-  assert.match(index,/content="2026\.12\.25-cadeado-pc-1"/);
+test('versao login-status-1 em todos os lugares (atualização automática)',()=>{
+  assert.equal(versao.versao,'2026.12.25-login-status-1');
+  assert.match(index,/content="2026\.12\.25-login-status-1"/);
   assert.match(index,/script\.js\?v=sair-sem-flash-1/);
-  assert.match(sw,/2026\.12\.25-cadeado-pc-1/);
+  assert.match(sw,/2026\.12\.25-login-status-1/);
 });

@@ -21,9 +21,9 @@ test('brilho atras da arte, sem lavagem do canvas sobre ela', () => {
   assert.doesNotMatch(js, /drawImage\(fundoCache/);
   assert.doesNotMatch(js, /createRadialGradient/);
 });
-test('versao cadeado-pc-1 em todos os lugares', () => {
+test('versao login-status-1 em todos os lugares', () => {
   for (const f of ['index.html','atualizacao.js','sw.js','versao.json']) {
     const s = fs.readFileSync(new URL('../'+f, import.meta.url), 'utf8');
-    assert.match(s, /cadeado-pc-1/, f);
+    assert.match(s, /login-status-1/, f);
   }
 });
