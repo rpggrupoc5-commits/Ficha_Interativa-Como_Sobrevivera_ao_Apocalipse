@@ -54,3 +54,21 @@
 @layer acoes {
     a.walkie-dados { background: linear-gradient(180deg, #22c55e, #14532d) !important; color: white !important; }
 }
+
+/* Dados de rolagem soltos (dados-sem-verde-1): nunca caixa verde/cinza atras
+   do dado, nem desativado. Mesma camada das cores de acao para vencer. */
+@layer acoes {
+    button:is([data-rolagem-atributo], [data-defesa-testar], [data-ataque-rolar]),
+    button:is([data-rolagem-atributo], [data-defesa-testar], [data-ataque-rolar]):is(:hover, :active, :disabled, [aria-disabled="true"]) {
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        color: #e8c97a !important;
+        filter: none !important;
+        opacity: 1 !important;
+    }
+    button:is([data-defesa-testar], [data-ataque-rolar]):disabled {
+        opacity: .55 !important;
+        cursor: not-allowed !important;
+    }
+}

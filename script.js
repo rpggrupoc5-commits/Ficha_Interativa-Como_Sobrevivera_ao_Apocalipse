@@ -5,7 +5,7 @@ import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './ima
 import { configurarMunicoes } from './painel-municoes.js?v=alinhamento-municao-1';
 import { configurarArmaduras } from './painel-armaduras.js?v=armaduras-personalizadas-1';
 import { confirmar } from './confirmar.js';
-import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=fichas-230';
+import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=dados-sem-verde-1';
 import { resumirVez, chaveDaVez, validarEtapa, avisoDaVez } from './turnos.js';
 import { instalarAjuda, prepararAjudas, instalarAjudaSaude, instalarAjudaFerimentos, instalarAjudaCondicao } from './ajuda-interface.js?v=item-maior-ajuda-1';
 import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avisos-1';
@@ -10895,7 +10895,7 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
     painel.className = 'arma-ataque';
     painel.innerHTML = `
         <div class="arma-ataque-acoes">
-            <button type="button" class="btn-verde" data-ataque-rolar><img class="arma-dado-percentual" src="dado-percentual-3d.png?v=branco-neve" alt="D100" width="26" height="25"> Rolar ataque</button>
+            <button type="button" class="dado-rolagem-solto" data-ataque-rolar><img class="arma-dado-percentual" src="dado-percentual-3d.png?v=branco-neve" alt="D100" width="26" height="25"> Rolar ataque</button>
             <button type="button" class="btn-metal" data-ataque-configurar>Configurar ataque</button>
             <span data-ajuda-regra="rajada"><button type="button" class="btn-metal" data-ataque-rajada></button></span>
             <span data-ajuda-regra="cobertura"><button type="button" class="btn-metal" data-ataque-cobertura></button></span>

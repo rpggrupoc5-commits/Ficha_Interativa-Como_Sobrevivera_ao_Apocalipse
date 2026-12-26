@@ -1093,7 +1093,12 @@ img[src*="dado-percentual-3d.png"] { content: url("data:image/webp;base64,UklGRs
 #area-ficha .rolagens-atributo-duplas { gap: 8px; }
 #area-ficha .linha-esquiva { grid-template-columns: minmax(0,1fr) 54px 68px 46px !important; gap: 8px !important; }
 #area-ficha .linha-esquiva .rolagem-atributo-trigger { width: 46px; justify-self: end; }
-button[data-defesa-testar] img, button[data-ataque-rolar] img { width: 34px !important; height: 34px !important; object-fit: contain; vertical-align: middle; }
+button[data-defesa-testar], button[data-ataque-rolar] { background: transparent !important; border: 0 !important; box-shadow: none !important;
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    padding: 2px 6px; color: #e8c97a; font: 700 .82rem/1.15 'Oswald',sans-serif; cursor: pointer; }
+button[data-defesa-testar]:hover, button[data-ataque-rolar]:hover { background: transparent !important; transform: translateY(-2px); }
+button[data-defesa-testar]:disabled { cursor: not-allowed; opacity: .55 !important; }
+button[data-defesa-testar] img, button[data-ataque-rolar] img { width: 46px !important; height: 46px !important; object-fit: contain; vertical-align: middle; filter: drop-shadow(0 3px 4px #000a); }
 @container atributos (min-width: 460px) {
     #area-ficha .linha-atributos {
         --rolagem-largura: 64px; --rolagem-espaco: 8px;
