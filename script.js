@@ -675,11 +675,31 @@ const sonsCliqueInterface = new Set([audioTecla, audioClique, audioBotaoFicha, a
 function tocarSom(audio, pausarAnterior = true) {
     if (!audio || (cliqueCentralEmCurso && audio === audioClique)) return;
     if (modoLeve() && sonsCliqueInterface.has(audio)) return;
+    // Clique de interface não toca por cima de som de transição (fila).
+    if (sonsCliqueInterface.has(audio) && window.FilaSonsTransicao?.ocupada()) return;
     if (cliqueFichaEmCurso) cliqueFichaEmCurso.somExistente = true;
     try {
         if (pausarAnterior) audio.currentTime = 0;
         audio.play().catch(e => {});
     } catch (e) {}
+}
+
+// Sons característicos de transição na fila única (fila-sons-1): um só
+// entra quando o anterior termina, sem cortar e sem segurar a tela.
+// No LEVE continuam (são funcionais, não clique de interface).
+const nomesSonsTransicao = new Map([
+    [audioEntrarFicha, 'entrar-ficha'],
+    [audioSairFicha, 'sair-ficha'],
+    [audioEntrarPainel, 'entrar-painel'],
+    [audioSairPainel, 'sair-painel']
+]);
+function tocarSomTransicao(audio) {
+    if (!audio) return Promise.resolve();
+    if (window.FilaSonsTransicao) {
+        return window.FilaSonsTransicao.enfileirar(nomesSonsTransicao.get(audio) || null, audio);
+    }
+    tocarSom(audio);
+    return Promise.resolve();
 }
 
 const seletorBotoesFicha = 'button, a[href], [role="button"], summary, input[type="button"], input[type="submit"], .slot-vazio, .foto-personagem';
@@ -1921,7 +1941,10 @@ document.getElementById('btn-verificar-email')?.addEventListener('click', async 
 async function encerrarSessaoParaLogin(audio) {
     if (saindoParaLogin) return;
     saindoParaLogin = true;
-    if (audio) tocarSom(audio);
+    // Som de sair na fila; a abertura do relógio desta tela fica sem som
+    // (o som dela começa depois do recarregamento), p/ não embolar.
+    window.__saindoParaLoginSemSomAbertura = true;
+    const somSair = audio ? tocarSomTransicao(audio) : Promise.resolve();
     // Sequência de saída sem flash: primeiro o carregamento do relógio
     // direto (escondendo sistema e cadeado), só depois encerrar a sessão
     // e recarregar — na volta, relógio e então o login estável.
@@ -1931,6 +1954,9 @@ async function encerrarSessaoParaLogin(audio) {
     telaLogin.hidden = true;
     mostrarTransicaoAcesso('Saindo…');
     try { await signOut(auth); } catch (erro) { console.error('Não foi possível encerrar a sessão:', erro); }
+    // Não corta o som de sair no recarregamento, com teto p/ não travar
+    // a saída em aparelho lento (a tela do relógio já está visível).
+    await Promise.race([somSair, new Promise(resolve => setTimeout(resolve, 4500))]);
     // URL limpa: sem ?ficha/convite, para não reabrir ficha nem entrar como convidado.
     window.location.replace(window.location.pathname);
 }
@@ -2069,7 +2095,8 @@ onAuthStateChanged(auth, async (user) => {
         } finally {
             if (usuarioAtual === user) {
                 encerrarTransicaoAcesso();
-                tocarSom(audioEntrarPainel);
+                // Na fila: só entra quando a abertura do relógio fecha.
+                tocarSomTransicao(audioEntrarPainel);
             }
         }
     } else {
@@ -2371,7 +2398,7 @@ function criarControlesEntradaFicha(idFicha, uid) {
 }
 
 async function abrirRotaFicha(fichaId, veioDeConvite) {
-    tocarSom(audioEntrarFicha);
+    tocarSomTransicao(audioEntrarFicha);
     fichaAtualId = fichaId;
     const mestreLogado = (usuarioAtual.email || '').trim().toLowerCase() === emailMestre.toLowerCase();
     const user = usuarioAtual;
@@ -2522,7 +2549,7 @@ function mostrarTelaSolicitacao(estado) {
             </div>
         `;
         document.getElementById('btn-solicitar-acesso').onclick = () => { tocarSom(audioClique); solicitarAcesso(); };
-        document.getElementById('btn-voltar-login').onclick = () => { tocarSom(audioSairFicha); window.location.href = window.location.pathname; };
+        document.getElementById('btn-voltar-login').onclick = () => { tocarSomTransicao(audioSairFicha); window.location.href = window.location.pathname; };
     } else if (estado === 'pendente') {
         painel.innerHTML = `
             <div class="painel-papel p-6 rounded-lg w-[420px] max-w-full flex flex-col gap-4">
@@ -6219,22 +6246,22 @@ async function atualizarPainelMestre() { return carregarDashboardMestre(); }
 
 async function voltarAoPainel() {
     if (sessaoEditorItem && !await solicitarFechamentoEditorItem()) return;
-    tocarSom(audioSairFicha);
+    const somSair = tocarSomTransicao(audioSairFicha);
     if (autosaveHabilitado) {
-        salvarFicha({ silencioso: true, semAlerta: true }).finally(() => {
+        salvarFicha({ silencioso: true, semAlerta: true }).finally(async () => {
             window.close();
-            setTimeout(() => {
-                const url = new URL(window.location.href); url.searchParams.delete('ficha'); url.searchParams.delete('convite');
-                window.location.href = url.toString();
-            }, 100);
+            // Espera o som de sair terminar (teto 4,5s) p/ não cortar
+            // nem embolar com a abertura depois do recarregamento.
+            await Promise.race([somSair, new Promise(resolve => setTimeout(resolve, 4500))]);
+            const url = new URL(window.location.href); url.searchParams.delete('ficha'); url.searchParams.delete('convite');
+            window.location.href = url.toString();
         });
         return;
     }
     window.close();
-    setTimeout(() => {
-        const url = new URL(window.location.href); url.searchParams.delete('ficha'); url.searchParams.delete('convite');
-        window.location.href = url.toString();
-    }, 100);
+    await Promise.race([somSair, new Promise(resolve => setTimeout(resolve, 4500))]);
+    const url = new URL(window.location.href); url.searchParams.delete('ficha'); url.searchParams.delete('convite');
+    window.location.href = url.toString();
 }
 
 async function alterarEdicaoDasFichasEmLote(bloqueada) {

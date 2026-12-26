@@ -46,7 +46,7 @@ test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repet
   assert.match(js, /classList\.remove\('login-erro-piscando'\)[\s\S]*void cadeado\.offsetWidth[\s\S]*classList\.add\('login-erro-piscando'\)/);
   assert.match(css, /login-erro-piscando[^}]*login-erro-piscar/);
   assert.match(html, /login-bunker\.css\?v=login-bunker-10/);
-  assert.match(html, /login-bunker\.js\?v=login-bunker-5/);
+  assert.match(html, /login-bunker\.js\?v=login-bunker-6/);
 });
 
 test('fonte original Apocalipse Display reutilizável, sem recorte', () => {
@@ -70,10 +70,10 @@ test('login restaurado: CSS local bloqueante, sem onload escapado que nunca apli
     assert.ok(!index.includes(String.raw`onload="this.media=\'all\'"`), 'onload escapado quebrava todo CSS local');
     assert.match(index, /<link rel="stylesheet" href="login-bunker\.css\?v=login-bunker-10">/);
     assert.match(index, /<link rel="stylesheet" href="banner-metal\.css[^"]*">/);
-    assert.match(index, /content="2026\.12\.25-login-status-1"/);
+    assert.match(index, /content="2026\.12\.25-fila-sons-1"/);
 });
 
-test('login-status-1: chave gira no centro do cilindro sem faixa', () => {
+test('fila-sons-1: chave gira no centro do cilindro sem faixa', () => {
   const css = readFileSync(new URL('../login-bunker.css', import.meta.url), 'utf8');
   const js = readFileSync(new URL('../login-bunker.js', import.meta.url), 'utf8');
   assert.match(css, /transform-origin:50% 74\.2%/);
@@ -81,9 +81,9 @@ test('login-status-1: chave gira no centro do cilindro sem faixa', () => {
   assert.match(js, /girarChave\(20\)/);
 });
 
-test('login-status-1: status com espaço próprio, sem sobrepor e-mail no celular', () => {
+test('fila-sons-1: status com espaço próprio, sem sobrepor e-mail no celular', () => {
   assert.match(css, /\.login-visual\{flex:none;/);
   assert.match(css, /\.login-status\{flex:none;min-height:1\.35em;margin:8px 0 4px;/);
   assert.match(css, /\.login-cadeado\{[^}]*calc\(\(100dvh - 448px\)\*\.75\)/);
-  assert.match(html, /content="2026\.12\.25-login-status-1"/);
+  assert.match(html, /content="2026\.12\.25-fila-sons-1"/);
 });

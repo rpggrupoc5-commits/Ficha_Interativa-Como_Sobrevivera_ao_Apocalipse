@@ -37,6 +37,6 @@ test('walkie: onda nasce sem IntersectionObserver e vigia religa', () => {
 });
 
 test('versões novas para sair do cache', () => {
-  for (const v of ['central-mestre.css?v=arte-item-responsiva-1','radio-campanha.css?v=icone-dados-4','desempenho.css?v=animacoes-restauradas-1','script.js?v=sair-sem-flash-1'])
+  for (const v of ['central-mestre.css?v=arte-item-responsiva-1','radio-campanha.css?v=icone-dados-4','desempenho.css?v=animacoes-restauradas-1','script.js?v=fila-sons-1'])
     assert.ok(index.includes(v), v);
 });
