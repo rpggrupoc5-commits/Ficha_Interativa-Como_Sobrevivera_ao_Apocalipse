@@ -990,7 +990,7 @@
 }
 
 /* Painel de Personagens: título na fonte original Apocalipse Display,
-   metal enferrujado/fogo; textos secundários claros sobre o fundo escuro. */
+   metal enferrujado/fogo; textos secundários escuros sobre o papel claro (Campos 26/12/2026). */
 .titulo-painel-personagens{
     font-family:'Apocalipse Display','Anton',sans-serif;
     font-weight:400;text-transform:uppercase;line-height:1.02;letter-spacing:.01em;
@@ -1001,9 +1001,9 @@
     filter:drop-shadow(0 1px 0 #120d09) drop-shadow(0 3px 2px rgba(0,0,0,.6));
     background-image:repeating-linear-gradient(108deg,transparent 0 19px,rgba(28,16,10,.72) 19px 20px,transparent 20px 43px),repeating-linear-gradient(28deg,transparent 0 31px,rgba(105,48,20,.55) 31px 33px,transparent 33px 63px),radial-gradient(circle at 18% 86%,rgba(255,92,20,.95) 0 7%,transparent 18%),radial-gradient(circle at 74% 80%,rgba(255,126,24,.92) 0 6%,transparent 16%),linear-gradient(180deg,#fff6e8 0%,#ddd4c8 18%,#92969a 39%,#f5e9d6 50%,#7b675a 63%,#e06a1f 82%,#ffb02e 93%,#7a2d12 100%);
 }
-.painel-personagens-texto{color:#f0dfc2;font-size:1.125rem;font-weight:700;line-height:1.35;margin:.35rem 0 0}
-.painel-personagens-conta{color:#e6d3ae;font-size:1rem;line-height:1.35;margin:.5rem 0 0;overflow-wrap:anywhere}
-.painel-personagens-conta strong{color:#fff3da}
+.painel-personagens-texto{color:#2a1a0e;font-size:1.125rem;font-weight:700;line-height:1.35;margin:.35rem 0 0}
+.painel-personagens-conta{color:#3a2517;font-size:1rem;line-height:1.35;margin:.5rem 0 0;overflow-wrap:anywhere}
+.painel-personagens-conta strong{color:#1a110a}
 
 /* Chevron compacto de ajuda dentro do cabeçalho do catálogo */
 #area-ficha .abrigo-main .talentos-catalogo-cabecalho {
