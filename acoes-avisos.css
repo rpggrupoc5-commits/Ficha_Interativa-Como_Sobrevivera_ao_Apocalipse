@@ -63,12 +63,27 @@
         background: transparent !important;
         border-color: transparent !important;
         box-shadow: none !important;
-        color: #e8c97a !important;
         filter: none !important;
         opacity: 1 !important;
     }
     button:is([data-defesa-testar], [data-ataque-rolar]):disabled {
         opacity: .55 !important;
         cursor: not-allowed !important;
+    }
+}
+
+/* Rotulo sob o dado (dados-rotulo-1): claro so no fundo escuro dos
+   atributos; marrom bem escuro no papel claro (Esquiva, Defesa, Arsenal). */
+@layer acoes {
+    button[data-rolagem-atributo],
+    button[data-rolagem-atributo]:is(:hover, :active, :disabled, [aria-disabled="true"]) {
+        color: #e8c97a !important;
+    }
+    .linha-esquiva button[data-rolagem-atributo],
+    .linha-esquiva button[data-rolagem-atributo]:is(:hover, :active, :disabled, [aria-disabled="true"]),
+    button:is([data-defesa-testar], [data-ataque-rolar]),
+    button:is([data-defesa-testar], [data-ataque-rolar]):is(:hover, :active, :disabled, [aria-disabled="true"]) {
+        color: #2a1708 !important;
+        font-weight: 700 !important;
     }
 }
