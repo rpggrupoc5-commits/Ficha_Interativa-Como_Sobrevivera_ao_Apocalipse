@@ -3913,7 +3913,7 @@ async function lerCatalogoRegras(arquivo) {
     if (!resposta.ok) throw new Error('Catálogo indisponível');
     return resposta.json();
 }
-Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=corrida-2'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
+const catalogosDaFicha = Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=corrida-2'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
     .then(([talentos, catalogoArmaduras]) => {
         talentosCatalogo = talentos.talentos;
         protecoesOficiais = catalogoArmaduras.itens;
@@ -3940,16 +3940,18 @@ function calcularRegrasDaFicha(ficha) {
     }).atributos;
 }
 
-// Atualiza na mesma transação que muda PV ou equipamento. Uma Defesa
-// pode gastar quadrados e causar ferimento na mesma transação.
+// Somente a Central pode mudar o total. A ficha continua debitando reações
+// em transação, mesmo enquanto outro participante está na vez.
 function ajustarCorridaNaFicha(tx, ref, ficha, alteracoes) {
+    if (!commEhMestre()) return;
     const corrida = alteracoes.corrida ?? ficha.corrida;
     if (!corrida?.ativa || !combateArsenalAtivo() || corrida.combateId !== combateArsenal.id ||
         !protecoesCatalogo.length || erroCatalogoRegras) return;
-    const anterior = calcularRegrasDaFicha(ficha).movimentacao.final;
     const atual = calcularRegrasDaFicha({ ...ficha, ...alteracoes }).movimentacao.final;
-    if (atual === anterior || !Number.isFinite(atual)) return;
-    alteracoes.corrida = recalcularCorrida(corrida, ficha, atual);
+    if (!Number.isFinite(atual)) return;
+    const nova = recalcularCorrida(corrida, ficha, atual);
+    if (nova.total === corrida.total) return;
+    alteracoes.corrida = nova;
     // Movimento convertido em quadrados não pode ficar disponível também fora da corrida.
     if (Math.floor(atual) > ficha.movimentoGasto) {
         alteracoes.movimentoGasto = Math.floor(atual);
@@ -3967,13 +3969,23 @@ function fichaPermiteAjusteEmJogo(ficha) {
     if (ficha.edicaoBloqueada && !commEhMestre()) throw new Error('A edição desta ficha está bloqueada.');
 }
 
-function auditarRegraNaTransacao(tx, ref, campos, autorUid = usuarioAtual.uid, movimento) {
+function debitoQuadrados(ficha, antes, depois) {
+    if (!antes || !depois || antes.restantes <= depois.restantes || commEhMestre()) return undefined;
+    const maximo = calcularRegrasDaFicha(ficha).movimentacao.final;
+    if (recalcularCorrida(antes, ficha, maximo).total !== antes.total) {
+        throw new Error('Aguarde a atualização dos quadrados pelo Mestre e tente novamente.');
+    }
+    return { antes: antes.restantes, depois: depois.restantes };
+}
+
+function auditarRegraNaTransacao(tx, ref, campos, autorUid = usuarioAtual.uid, movimento, quadrados) {
     const auditoria = doc(collection(ref, 'historicoEdicoes'));
     const gasto = movimento && movimento.depois > movimento.antes;
     if (gasto) tx.update(ref, { movimentoAuditoriaId: auditoria.id });
+    if (quadrados) tx.update(ref, { corridaAuditoriaId: auditoria.id });
     tx.set(auditoria, {
         campos, imagens: [], autorUid, quando: serverTimestamp(),
-        ...(gasto ? { movimento } : {})
+        ...(gasto ? { movimento } : {}), ...(quadrados ? { quadrados } : {})
     });
 }
 
@@ -4222,7 +4234,8 @@ document.getElementById('inspiracao-enviar').addEventListener('click', async eve
             tx.update(origem, gasto);
             tx.set(destino, { origem: origem.id, autorUid: usuarioAtual.uid, criadoEm: serverTimestamp() });
             auditarRegraNaTransacao(tx, origem, [mensagem], usuarioAtual.uid,
-                corrida ? undefined : { antes: ficha.movimentoGasto || 0, depois: gasto.movimentoGasto });
+                corrida ? undefined : { antes: ficha.movimentoGasto || 0, depois: gasto.movimentoGasto },
+                debitoQuadrados(ficha, corrida, gasto.corrida));
         });
         statusInspiracao.textContent = regra.nome + ' enviada para ' + nomeAlvo + '.';
     } catch (erro) {
@@ -4347,7 +4360,8 @@ async function alterarProtecaoFicha(acao, id, dano) {
             tx.update(ref, alteracoes);
             if ('pontosVidaAtual' in alteracoes) monitorarPreviaEntrada(tx, ref.id, ficha, alteracoes);
             auditarRegraNaTransacao(tx, ref, [mensagem, ...calculos], autor.uid, !alteracoes.corrida && 'movimentoGasto' in alteracoes
-                ? { antes: ficha.movimentoGasto || 0, depois: alteracoes.movimentoGasto } : undefined);
+                ? { antes: ficha.movimentoGasto || 0, depois: alteracoes.movimentoGasto } : undefined,
+                debitoQuadrados(ficha, ficha.corrida, alteracoes.corrida));
             return { mensagem, rolagem, protecao: protecoes[id] };
         });
     };
@@ -9627,6 +9641,20 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
                     throw new Error('A ficha ou a rodada mudou. Faça o pedido novamente.');
                 }
                 const entrada = fichaEmEntrada(estado, pedido.fichaId);
+                // A fila pode voltar antes do observador de saúde após reconectar.
+                if (corridaAtiva(ficha, combate.id, estado?.rodada) &&
+                    ['andar', 'acao-corrida', 'encerrar-corrida'].includes(pedido.acao)) {
+                    const ajuste = {};
+                    ajustarCorridaNaFicha(tx, fichaRef, ficha, ajuste);
+                    if (ajuste.corrida) {
+                        tx.update(fichaRef, ajuste);
+                        Object.assign(ficha, ajuste);
+                        if (!ajuste.corrida.ativa) {
+                            tx.update(pedidoRef, { estado: 'rejeitado', motivo: 'Sem quadrados de corrida restantes.' });
+                            return;
+                        }
+                    }
+                }
                 let retorno = '';
                 if (pedido.acao === 'esgueirar') {
                     const furtividadeRef = refTesteFurtividade(combate.id, pedido.fichaId);
@@ -9771,6 +9799,28 @@ const refCombateArsenal = () => doc(db, 'configuracoes', 'combateArsenal');
 const refElencoArsenal = id => doc(db, 'combatesArsenal', id);
 const refCoberturaArsenal = (id, alvo) => doc(refElencoArsenal(id), 'coberturas', alvo);
 const combateArsenalAtivo = () => combateArsenal?.ativo === true;
+
+// Releitura transacional evita que um snapshot antigo restaure quadrados
+// gastos em outra aba ou em uma reação que chegou durante o recálculo.
+async function reconciliarCorrida(combateId, id, ficha) {
+    if (!commEhMestre() || !ficha?.corrida?.ativa || ficha.corrida.combateId !== combateId) return;
+    await catalogosDaFicha;
+    if (!commEhMestre() || erroCatalogoRegras || !protecoesCatalogo.length) return;
+    const maximo = calcularRegrasDaFicha(ficha).movimentacao.final;
+    if (recalcularCorrida(ficha.corrida, ficha, maximo).total === ficha.corrida.total) return;
+    const ref = doc(db, 'fichas', id);
+    await runTransaction(db, async tx => {
+        const [config, mesa, registro] = await Promise.all([
+            tx.get(refCombateArsenal()), tx.get(refElencoArsenal(combateId)), tx.get(ref)
+        ]);
+        if (!config.data()?.ativo || config.data().id !== combateId) return;
+        const atual = registro.data();
+        if (!corridaAtiva(atual, combateId, mesa.data()?.iniciativa?.rodada)) return;
+        const alteracoes = {};
+        ajustarCorridaNaFicha(tx, ref, atual, alteracoes);
+        if (alteracoes.corrida) tx.update(ref, alteracoes);
+    });
+}
 
 function publicarMovimentoIniciativa(combateId, id, ficha) {
     if (erroCatalogoRegras || !protecoesCatalogo.length || !ficha) return;
@@ -9967,6 +10017,8 @@ function acompanharPainelIniciativa(combate, autor) {
                 if (item.type === 'removed') continue;
                 const ficha = item.doc.data();
                 publicarMovimentoIniciativa(combate.id, item.doc.id, ficha);
+                void reconciliarCorrida(combate.id, item.doc.id, ficha)
+                    .catch(erro => console.warn('Recálculo da corrida:', erro));
                 const nome = String(ficha.nome || 'Personagem').slice(0,100);
                 if (nomesAtuais.get(item.doc.id) === nome) continue;
                 nomesAtuais.set(item.doc.id, nome);
@@ -10208,7 +10260,8 @@ async function alterarMunicaoArsenal(id, ajuste = 0) {
             armas[indice] = arma;
             tx.update(ref, dados);
             auditarRegraNaTransacao(tx, ref, [texto], autor.uid, 'movimentoGasto' in dados
-                ? { antes: ficha.movimentoGasto || 0, depois: dados.movimentoGasto } : undefined);
+                ? { antes: ficha.movimentoGasto || 0, depois: dados.movimentoGasto } : undefined,
+                debitoQuadrados(ficha, ficha.corrida, dados.corrida));
             return texto;
         });
         if (fichaAtualId === fichaId && usuarioAtual === autor) estado.textContent = mensagem;
@@ -10336,7 +10389,7 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
             corrida ? 'Correndo · Quadrados ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento)
                 : 'Movimentação ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento),
             'Munição ' + arma.municao + ' → ' + gastos.municao
-        ], autorUid, corrida ? undefined : { antes: ficha.movimentoGasto || 0, depois: movimentoDepois });
+        ], autorUid, corrida ? undefined : { antes: ficha.movimentoGasto || 0, depois: movimentoDepois }, debitoQuadrados(ficha, corrida, corridaDepois));
         return null;
     }
     const acerto = dado <= perfil.chance;
@@ -10368,7 +10421,7 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
     ].filter(Boolean).join(' · ');
     const expressao = 'ATQ ' + perfil.chance + '%=' + perfil.chance + (acerto ? ' SUCESSO' : ' FALHA') + ' 1d100';
     auditarRegraNaTransacao(tx, fichaRef, [expressao, detalheCalculo], autorUid,
-        corrida ? undefined : { antes: ficha.movimentoGasto || 0, depois: movimentoDepois });
+        corrida ? undefined : { antes: ficha.movimentoGasto || 0, depois: movimentoDepois }, debitoQuadrados(ficha, corrida, corridaDepois));
     return { ...registro, dados: [dado], total: dado, expressao, detalheCalculo };
 }
 
@@ -10474,8 +10527,10 @@ async function gravarRolagem(ref, registro, fichaId, destinatarios = [], context
                         ? ' · Correndo · Quadrados ' + disponivel + ' → ' + (disponivel - 2)
                         : ' · Movimento ' + disponivel + ' → ' + (disponivel - 2));
                 if (corrida) {
-                    transacao.update(dadosRef, { corrida: descontarDaCorrida(corrida, 2, 'Esquiva') });
-                    auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo], registro.remetenteUid);
+                    const depois = descontarDaCorrida(corrida, 2, 'Esquiva');
+                    transacao.update(dadosRef, { corrida: depois });
+                    auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo],
+                        registro.remetenteUid, undefined, debitoQuadrados(ficha, corrida, depois));
                 } else {
                     transacao.update(dadosRef, { movimentoGasto: (ficha.movimentoGasto || 0) + 2 });
                     auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo], registro.remetenteUid,

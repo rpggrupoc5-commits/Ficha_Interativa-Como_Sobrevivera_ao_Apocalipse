@@ -28,7 +28,7 @@ test('gerador: any a 28% transparente, maskable a 52% nome inteiro', () => {
 test('versão nova dispara a atualização automática (meta e versao.json juntos)', () => {
     const index = ler('index.html');
     const versao = JSON.parse(ler('versao.json'));
-    assert.equal(versao.versao, '2026.12.26-corrida-2');
+    assert.equal(versao.versao, '2026.12.26-corrida-3');
     assert.ok(index.includes(`<meta name="apocalipse-versao" content="${versao.versao}">`));
     assert.ok(index.includes('<link rel="manifest" href="manifest.webmanifest?v=abertura-direta-1">'));
 });
