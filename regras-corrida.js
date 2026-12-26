@@ -1,0 +1,68 @@
+// Regra de Correr do Livro de Regras SIGLAS-v5 (26/12/2026).
+// Quadrados da corrida = Movimentação restante × 2 (+2 com o talento Corrida).
+// Ao começar a correr, a Movimentação restante da rodada é consumida e vira
+// quadrados; cada ação feita correndo subtrai seu custo de Movimentação dos
+// quadrados restantes (ex.: 12 − 1 − 2 = 9). Sem Corrida Aprimorada, só ações
+// defensivas/não ofensivas; com ela e treinamento na arma usada, pode atacar
+// com −10% na AÇÃO% e o custo do ataque subtrai dos quadrados.
+
+export const TALENTO_CORRIDA = 103;
+export const TALENTO_CORRIDA_APRIMORADA = 104;
+export const PENALIDADE_ATAQUE_CORRENDO = -10;
+
+const temTalento = (talentos, id) => (talentos || []).some(registro => registro.talentoId === id);
+
+export function quadradosDaCorrida(movimentacaoRestante, talentos = []) {
+    if (!Number.isSafeInteger(movimentacaoRestante) || movimentacaoRestante < 0) return null;
+    return movimentacaoRestante * 2 + (temTalento(talentos, TALENTO_CORRIDA) ? 2 : 0);
+}
+
+export function iniciarCorrida({ maximo, gastos = 0, talentos = [], combateId, rodada }) {
+    if (!Number.isFinite(maximo) || maximo < 0) throw new Error('Preencha a Movimentação da ficha.');
+    const restante = Math.max(0, Math.floor(maximo) - (Number(gastos) || 0));
+    if (restante < 1) throw new Error('Sem Movimentação restante para correr.');
+    if (!combateId || !Number.isSafeInteger(rodada) || rodada < 1) {
+        throw new Error('A corrida acontece durante a rodada do combate.');
+    }
+    const total = quadradosDaCorrida(restante, talentos);
+    return {
+        movimentoGasto: Math.floor(maximo),
+        corrida: { combateId, rodada, total, restantes: total, ativa: true }
+    };
+}
+
+export function corridaAtiva(ficha, combateId, rodada) {
+    const corrida = ficha?.corrida;
+    if (!corrida?.ativa || corrida.combateId !== combateId || corrida.rodada !== rodada) return null;
+    if (!Number.isSafeInteger(corrida.total) || !Number.isSafeInteger(corrida.restantes) || corrida.restantes < 0) return null;
+    return corrida;
+}
+
+export function descontarDaCorrida(corrida, custo, acao = 'ação') {
+    if (!corrida?.ativa) throw new Error('O personagem não está correndo.');
+    if (!Number.isSafeInteger(custo) || custo < 0) throw new Error('Informe um custo válido para a ' + acao + '.');
+    if (custo > corrida.restantes) {
+        throw new Error('Quadrados de corrida insuficientes para a ' + acao +
+            ' (restam ' + corrida.restantes + ', custa ' + custo + ').');
+    }
+    const restantes = corrida.restantes - custo;
+    return { ...corrida, restantes, ativa: restantes > 0 };
+}
+
+export function encerrarCorrida(corrida) {
+    return corrida ? { ...corrida, restantes: 0, ativa: false } : null;
+}
+
+// familiaId é o talento de treinamento da arma usada (1–9 fogo, 13 arremesso,
+// 17 desarmado, 18 armas brancas). Retorna '' quando o ataque correndo é
+// permitido, ou o motivo visível do bloqueio.
+export function motivoAtaqueCorrendo(corrida, talentos = [], familiaId) {
+    if (!corrida?.ativa) return '';
+    if (!temTalento(talentos, TALENTO_CORRIDA_APRIMORADA)) {
+        return 'Correndo: só ações defensivas ou não ofensivas. Para atacar correndo, adquira Corrida Aprimorada.';
+    }
+    if (!temTalento(talentos, familiaId)) {
+        return 'Corrida Aprimorada exige treinamento/perícia na arma usada para atacar correndo.';
+    }
+    return '';
+}

@@ -2,7 +2,7 @@
   "versao": "1.0",
   "pontos_iniciais_adulto_nivel_1": 6,
   "pontos_por_nivel": 2,
-  "total_talentos": 102,
+  "total_talentos": 104,
   "talentos": [
     {
       "id": 1,
@@ -921,6 +921,24 @@
       "onde_se_aplica": "Um item maior de proteção escolhido: Colete Leve, Colete Médio, Colete Pesado, Escudo Improvisado, Escudo Balístico, Roupa de Bombeiro, Macacão Químico ou Jaqueta Reforçada",
       "bonus": "Remove 1 ponto de cada penalidade do item escolhido. Ex.: DES -1 e Movimento -1 ficam sem penalidade; DES -2 e Movimento -2 ficam DES -1 e Movimento -1. Cada item maior adicional na árvore custa +1 Ponto de Talento. Itens menores, como capacete, botas e luvas, não entram na árvore. Não aumenta a chance de Esquiva/Defesa.",
       "pre_requisito": null
+    },
+    {
+      "id": 103,
+      "nome": "Corrida",
+      "custo": 1,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Quadrados ao correr em combate",
+      "bonus": "Ao correr, ganha +2 quadrados além do dobro da Movimentação restante. Ex.: Movimentação 6 correndo vira 12 + 2 = 14 quadrados. Correndo, só ações defensivas ou não ofensivas (esquivar, Teste de Defesa, recarregar, pular, pegar algo), e o custo de Movimentação de cada ação subtrai dos quadrados da corrida.",
+      "pre_requisito": null
+    },
+    {
+      "id": 104,
+      "nome": "Corrida Aprimorada",
+      "custo": 3,
+      "categoria": "Corpo e Exploração",
+      "onde_se_aplica": "Ataques feitos correndo",
+      "bonus": "Permite correr e atacar. O custo de Movimentação do ataque subtrai dos quadrados da corrida e o ataque correndo sofre -10% na AÇÃO%. Exige treinamento/perícia na arma usada em cada ataque correndo.",
+      "pre_requisito": "Corrida e Atletismo e Defesa Aprimorada e Esquiva Aprimorada e treinamento/perícia na arma usada"
     }
   ]
 }

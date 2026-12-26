@@ -22,7 +22,7 @@ service cloud.firestore {
         'forcaAcao', 'destrezaAcao', 'constituicao', 'inteligencia',
         'percepcao', 'vontade', 'carisma', 'esquiva', 'movimentacao',
         'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude',
-        'diario', 'talentos', 'talentosAdquiridos', 'idadeInicialTalentos', 'protecoesEquipadas', 'movimentoGasto', 'movimentoReposicaoId', 'movimentoAuditoriaId', 'defesaNaSurpresa', 'defesaNaSurpresaRolagemId', 'combateMovimentoId', 'fotoPersonagem', 'itensMochila',
+        'diario', 'talentos', 'talentosAdquiridos', 'idadeInicialTalentos', 'protecoesEquipadas', 'movimentoGasto', 'movimentoReposicaoId', 'movimentoAuditoriaId', 'defesaNaSurpresa', 'defesaNaSurpresaRolagemId', 'combateMovimentoId', 'corrida', 'fotoPersonagem', 'itensMochila',
         'itensEquipamento', 'armas', 'altura', 'sexo', 'etnia', 'corPele',
         'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc',
         'ultimaAuditoria'
@@ -600,7 +600,11 @@ service cloud.firestore {
           let config = get(/databases/$(database)/documents/configuracoes/combateArsenal).data;
           let dados = request.resource.data;
           return config.ativo == true && config.id == combateId
-            && dados.keys().hasOnly(['maximo', 'gasto'])
+            && dados.keys().hasOnly(['maximo', 'gasto', 'corrida'])
+            && (dados.get('corrida', null) == null || (dados.corrida.keys().hasOnly(['restantes', 'total', 'rodada'])
+              && dados.corrida.restantes is int && dados.corrida.restantes >= 0
+              && dados.corrida.total is int && dados.corrida.total >= dados.corrida.restantes
+              && dados.corrida.rodada is int && dados.corrida.rodada >= 1))
             && (dados.maximo == null || ((dados.maximo is int || dados.maximo is float) && dados.maximo >= 0))
             && dados.gasto == get(caminhoFicha(fichaId)).data.get('movimentoGasto', 0);
         }
@@ -633,7 +637,7 @@ service cloud.firestore {
           && request.resource.data.criadoEm == request.time
           && request.resource.data.fichaId is string
           && (mestre() || edicaoLiberada(request.resource.data.fichaId))
-          && request.resource.data.acao in ['entrar', 'atrasar', 'andar', 'perceber', 'esgueirar', 'desempatar']
+          && request.resource.data.acao in ['entrar', 'atrasar', 'andar', 'perceber', 'esgueirar', 'desempatar', 'correr', 'encerrar-corrida', 'acao-corrida']
           && request.resource.data.estado == 'pendente'
           && request.resource.data.motivo == ''
           && request.resource.data.rodada is int && request.resource.data.rodada >= 0
@@ -642,7 +646,7 @@ service cloud.firestore {
           && (request.resource.data.acao in ['entrar', 'perceber', 'esgueirar', 'desempatar']
             ? request.resource.data.dado >= 1 && request.resource.data.dado <= 20 : request.resource.data.dado == 0)
           && request.resource.data.quadrados is int
-          && (request.resource.data.acao == 'andar' ? request.resource.data.quadrados > 0 : request.resource.data.quadrados == 0);
+          && (request.resource.data.acao in ['andar', 'acao-corrida'] ? request.resource.data.quadrados > 0 : request.resource.data.quadrados == 0);
         allow update: if mestre() && resource.data.estado == 'pendente'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'motivo'])
           && request.resource.data.estado in ['aceito', 'rejeitado'];

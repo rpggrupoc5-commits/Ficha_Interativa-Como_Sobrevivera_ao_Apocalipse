@@ -32,6 +32,9 @@ function atendePreRequisito(talento, catalogo, registros, idade) {
     const texto = talento.pre_requisito;
     if (!texto || talento.id === 89) return true; // O talento ensinado é conferido no momento de usar.
     const adquiridos = new Set(registros.map(registro => registro.talentoId));
+    // Corrida Aprimorada: o treinamento/perícia na arma usada é conferido em
+    // cada ataque correndo, não na compra (vale para a arma de cada jogada).
+    if (talento.id === 104) return [103, 22, 19, 16].every(id => adquiridos.has(id));
     if (talento.id === 10) return [2, 3, 6, 7].some(id => adquiridos.has(id));
     if (talento.id === 11) return ARMAS_FOGO.some(id => adquiridos.has(id));
     const porNome = new Map(catalogo.map(item => [item.nome, item.id]));

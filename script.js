@@ -14,7 +14,8 @@ import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecurso
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=armaduras-personalizadas-1';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=armaduras-personalizadas-1';
-import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=iniciativa-rodadas';
+import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=corrida-1';
+import { iniciarCorrida, corridaAtiva, descontarDaCorrida, encerrarCorrida, motivoAtaqueCorrendo, quadradosDaCorrida, PENALIDADE_ATAQUE_CORRENDO } from './regras-corrida.js?v=corrida-1';
 import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=avisos-1';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=dados-branco-neve';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
@@ -3915,7 +3916,7 @@ async function lerCatalogoRegras(arquivo) {
     if (!resposta.ok) throw new Error('Catálogo indisponível');
     return resposta.json();
 }
-Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=iniciativa-rodadas'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
+Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=corrida-1'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
     .then(([talentos, armaduras]) => {
         talentosCatalogo = talentos.talentos;
         protecoesOficiais = armaduras.itens;
@@ -4019,7 +4020,7 @@ async function reporMovimentoFicha(ref) {
         const capacidade = calcularRegrasDaFicha(ficha).movimentacao;
         if (capacidade.final === null) throw new Error('Preencha o Movimento da ficha.');
         const anterior = pontosMovimentoRestantes(capacidade.final, ficha.movimentoGasto);
-        tx.update(ref, { movimentoGasto: 0, movimentoReposicaoId: movimentoRef.id });
+        tx.update(ref, { movimentoGasto: 0, movimentoReposicaoId: movimentoRef.id, corrida: null });
         tx.set(movimentoRef, {
             fichaId: ref.id, personagem: String(ficha.nome || 'Personagem').slice(0, 120),
             fonte: commEhMestre() ? 'Mestre' : 'Jogador',
@@ -4268,9 +4269,12 @@ async function alterarProtecaoFicha(acao, id, dano) {
                 if (fase && (!fase.rodada || !fichaEmEntrada(fase, ref.id))) throw new Error('Aguarde a entrada da ficha na rodada.');
                 const naSurpresa = fase?.rodada === 1 && fichaEmEntrada(fase, ref.id)?.surpreendido;
                 const defesaNaSurpresa = ficha.combateMovimentoId === combate?.id ? ficha.defesaNaSurpresa || 0 : 0;
-                const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, naSurpresa ? defesaNaSurpresa : ficha.movimentoGasto);
-                const gasto = custoMovimentacao({ maximo: calculo.movimentacao.final, gastos: ficha.movimentoGasto || 0,
+                const corrida = !naSurpresa && combate?.ativo ? corridaAtiva(ficha, combate.id, fase?.rodada) : null;
+                const disponivel = corrida ? corrida.restantes
+                    : pontosMovimentoRestantes(calculo.movimentacao.final, naSurpresa ? defesaNaSurpresa : ficha.movimentoGasto);
+                const gasto = corrida ? null : custoMovimentacao({ maximo: calculo.movimentacao.final, gastos: ficha.movimentoGasto || 0,
                     custo: 2, rodada: fase?.rodada, surpreendido: naSurpresa, acao: 'defesa', defesaNaSurpresa });
+                const corridaDepois = corrida ? descontarDaCorrida(corrida, 2, 'Teste de Defesa') : null;
                 const pv = String(ficha.pontosVidaAtual ?? '').trim() ? Number(ficha.pontosVidaAtual) : null;
                 const resultado = resolverTesteDefesa({
                     chance: calculo.defesa.final, dado, dano, pp: existente.pp, pv, movimento: disponivel
@@ -4285,6 +4289,8 @@ async function alterarProtecaoFicha(acao, id, dano) {
                     alteracoes.defesaNaSurpresa = gasto.defesaNaSurpresa;
                     alteracoes.combateMovimentoId = combate.id;
                     alteracoes.defesaNaSurpresaRolagemId = rolagemRef.id;
+                } else if (corrida) {
+                    alteracoes.corrida = corridaDepois;
                 } else {
                     alteracoes.movimentoGasto = gasto.gastos;
                 }
@@ -4293,7 +4299,8 @@ async function alterarProtecaoFicha(acao, id, dano) {
                 mensagem = 'Teste de Defesa · ' + item.nome + ' · ' + (resultado.sucesso ? 'Sucesso' : 'Falha') +
                     ' · D100 ' + dado + ' contra ' + calculo.defesa.final.toLocaleString('pt-BR') + '% · ' +
                     impacto + (naSurpresa ? ' · Desconto na próxima rodada: ' + gasto.defesaNaSurpresa :
-                        ' · Movimento ' + disponivel + ' → ' + (disponivel - 2)) + '.';
+                        corrida ? ' · Correndo · Quadrados ' + disponivel + ' → ' + (disponivel - 2)
+                        : ' · Movimento ' + disponivel + ' → ' + (disponivel - 2)) + '.';
                 const chance = Math.min(100, Math.max(0, Math.floor(calculo.defesa.final)));
                 const temaDados = normalizarPerfilDados(ficha.temaDados);
                 rolagem = {
@@ -4473,7 +4480,9 @@ function renderizarMovimentoFicha() {
     document.getElementById('saldo-combate').textContent = capacidade == null ? '—' : atual + ' / ' + capacidade;
     const naSurpresa = combateArsenalAtivo() && iniciativaMesa?.rodada === 1 &&
         fichaEmEntrada(iniciativaMesa, fichaAtualId)?.surpreendido;
+    const corridaEsquiva = corridaLocal();
     const motivoEsquiva = motivoAguardarRodada(iniciativaMesa, fichaAtualId) || (naSurpresa ? 'O personagem surpreendido não pode esquivar na primeira rodada.'
+        : corridaEsquiva ? (corridaEsquiva.restantes < 2 ? 'A Esquiva correndo custa 2 quadrados da corrida.' : '')
         : atual < 2 ? 'São necessários 2 Pontos de Movimentação para esquivar.' : '');
     const botaoEsquiva = document.querySelector('[data-rolagem-atributo][data-valor-id="esquiva"]');
     botaoEsquiva.disabled = Boolean(motivoEsquiva);
@@ -9062,6 +9071,8 @@ const fichaEmEntrada = (estado, id) => estado?.entradas.find(item => item.membro
 const motivoAguardarRodada = (estado, fichaId) => estado && (!estado.rodada || !fichaEmEntrada(estado, fichaId))
     ? (!estado.rodada ? 'Aguardando o Mestre iniciar a rodada.' : 'Aguarde a entrada da ficha na rodada.') : '';
 const ancoraDaRodada = (combate, rodada) => 'rodada_' + combate.id + '_' + rodada;
+const corridaLocal = () => combateArsenalAtivo() && iniciativaMesa
+    ? corridaAtiva(fichaRemotaAoVivo, combateArsenal.id, iniciativaMesa.rodada) : null;
 
 const estacao = document.getElementById('gm-estacao');
 const comandos = [...estacao.querySelectorAll('[data-etapa]')];
@@ -9186,8 +9197,10 @@ function renderizarTabelaIniciativa(alvo, estado) {
         rotulo.textContent = nomeEntrada(item);
         const marcas = document.createElement('small');
         const perdeuVez = estado.rodada === 1 && item.surpreendido;
+        const correndo = item.membros.some(id => movimentosIniciativa.get(id)?.corrida?.rodada === estado.rodada);
         marcas.textContent = [item.tipo, naVez && 'Vez atual', proxima && 'Entra na próxima rodada', item.empatado && 'Empate',
-            perdeuVez && 'Surpreendido', !perdeuVez && estado.agiram.includes(item.id) && 'Já agiu'].filter(Boolean).join(' · ');
+            perdeuVez && 'Surpreendido', correndo && 'Correndo',
+            !perdeuVez && estado.agiram.includes(item.id) && 'Já agiu'].filter(Boolean).join(' · ');
         nome.append(rotulo, marcas);
         if (!item.posicao && alvo === campoIniciativa('ordem')) nome.append(rolarAgora(item));
         linha.insertCell().textContent = !item.posicao ? 'Aguardando'
@@ -9200,7 +9213,9 @@ function renderizarTabelaIniciativa(alvo, estado) {
             verso.className = 'iniciativa-movimento';
             const membro = item.membros.length > 1 ? elencoIniciativa.find(ficha => ficha.id === id)?.nome || 'PDM' : '';
             verso.textContent = (membro ? membro + ' · ' : '') + (movimento?.maximo == null ? '—'
-                : pontosMovimentoRestantes(movimento.maximo, movimento.gasto) + ' / ' + movimento.maximo);
+                : pontosMovimentoRestantes(movimento.maximo, movimento.gasto) + ' / ' + movimento.maximo) +
+                (movimento?.corrida?.rodada === estado.rodada
+                    ? ' · Correndo ' + movimento.corrida.restantes + '/' + movimento.corrida.total + ' quadrados' : '');
             celula.append(verso);
         }
     }
@@ -9214,7 +9229,7 @@ function renderizarAvisoIniciativa() {
     aviso.textContent = !combateArsenalAtivo() ? '' : pendente
         ? 'Seu pedido está na fila. Se o Mestre estiver em outro aplicativo, a Central vai processá-lo quando ele voltar. Não repita a ação.'
         : semPresenca ? 'Sem sinal recente. O Mestre precisa manter a Central aberta. Os pedidos ficam na fila até ele voltar.' : '';
-    for (const acao of ['entrar', 'andar', 'atrasar', 'desempatar']) {
+    for (const acao of ['entrar', 'andar', 'atrasar', 'desempatar', 'correr', 'encerrar-corrida', 'acao-corrida']) {
         if (pedidosDaFicha.has(fichaAtualId + ':' + acao)) campoIniciativaFicha(acao).disabled = true;
     }
 }
@@ -9314,9 +9329,28 @@ function renderizarIniciativa() {
     avisar('iniciativa', 'vez', vez ? combateArsenal.id + ':' + estado.rodada + ':' + propria.id : null);
     const andar = campoIniciativaFicha('andar');
     const movimento = pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto);
-    const motivo = motivoAguardarRodada(estado, fichaAtualId) || (movimento === 0 ? 'Sem Movimentação restante para andar.' : '');
+    const corrida = corridaLocal();
+    const motivo = motivoAguardarRodada(estado, fichaAtualId) || (corrida
+        ? (corrida.restantes === 0 ? 'Sem quadrados de corrida restantes.' : '')
+        : movimento === 0 ? 'Sem Movimentação restante para andar.' : '');
     andar.disabled = Boolean(motivo) || !fichaRegrasEditavel();
+    andar.textContent = corrida ? 'Andar correndo · desconta dos quadrados' : 'Andar · 1 de Movimentação por quadrado';
     campoIniciativaFicha('motivo-andar').textContent = motivo === titulo ? '' : motivo;
+    const quadradosCorrida = quadradosDaCorrida(movimento, talentosAdquiridos);
+    const correr = campoIniciativaFicha('correr');
+    correr.textContent = corrida
+        ? 'Correndo · ' + corrida.restantes + ' de ' + corrida.total + ' quadrados'
+        : 'Correr · ' + (quadradosCorrida === null ? '—' : quadradosCorrida) + ' quadrados';
+    correr.disabled = Boolean(corrida) || Boolean(motivoAguardarRodada(estado, fichaAtualId)) ||
+        movimento < 1 || !fichaRegrasEditavel();
+    campoIniciativaFicha('encerrar-corrida').disabled = !corrida || !fichaRegrasEditavel();
+    campoIniciativaFicha('acao-corrida').disabled = !corrida || !fichaRegrasEditavel();
+    campoIniciativaFicha('motivo-correr').textContent = corrida
+        ? 'Correndo: só ações defensivas ou não ofensivas descontam dos quadrados' +
+          (motivoAtaqueCorrendo(corrida, talentosAdquiridos, -1) && !talentosAdquiridos.some(item => item.talentoId === 104)
+              ? '; ataques bloqueados sem Corrida Aprimorada.' : '; ataque correndo com −10% na AÇÃO%.')
+        : movimento < 1 && !motivoAguardarRodada(estado, fichaAtualId)
+            ? 'Sem Movimentação restante para correr.' : '';
     renderizarAvisoIniciativa();
 }
 
@@ -9378,7 +9412,7 @@ async function executarIniciativaMestre(acao, individual, chave) {
             if (estado.rodada) {
                 for (const { ref: fichaRef } of fichas) tx.update(fichaRef, {
                     movimentoGasto: 0, movimentoReposicaoId: ancoraDaRodada(combate, estado.rodada),
-                    defesaNaSurpresa: 0, combateMovimentoId: combate.id
+                    defesaNaSurpresa: 0, combateMovimentoId: combate.id, corrida: null
                 });
             }
         } else if (acao === 'desempatar') {
@@ -9401,7 +9435,7 @@ async function executarIniciativaMestre(acao, individual, chave) {
                     proximo.rodada === 2 ? ficha.defesaNaSurpresa || 0 : 0);
                 tx.update(fichaRef, {
                     movimentoGasto: reposicao.gastos, movimentoReposicaoId: ancoraDaRodada(combate, proximo.rodada),
-                    defesaNaSurpresa: 0, combateMovimentoId: combate.id
+                    defesaNaSurpresa: 0, combateMovimentoId: combate.id, corrida: null
                 });
                 auditarRegraNaTransacao(tx, fichaRef, ['Rodada ' + proximo.rodada + ' · Movimentação disponível: ' + reposicao.restante]);
             }
@@ -9585,15 +9619,42 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
                     const proximo = registrarDesempateDaVez(estado, entrada?.id, total);
                     tx.update(refMesa, { iniciativa: gravarOrdemDeIniciativa(proximo) });
                     retorno = 'Desempate registrado. Total ' + total + '.';
-                } else if (pedido.acao === 'andar') {
-                    if (!entrada || !estado.rodada) throw new Error('Entre na iniciativa antes de andar.');
+                } else if (pedido.acao === 'correr') {
+                    if (!entrada || !estado.rodada) throw new Error('Entre na iniciativa antes de correr.');
+                    if (corridaAtiva(ficha, combate.id, estado.rodada)) throw new Error('O personagem já está correndo nesta rodada.');
                     const { movimentacao } = calcularRegrasDaFicha(ficha);
-                    const gasto = custoMovimentacao({
-                        maximo: movimentacao.final, gastos: ficha.movimentoGasto || 0, custo: pedido.quadrados
-                    });
-                    tx.update(fichaRef, { movimentoGasto: gasto.gastos });
-                    auditarRegraNaTransacao(tx, fichaRef, ['Andou ' + pedido.quadrados + ' quadrado(s) · Rodada ' + estado.rodada],
-                        usuarioAtual.uid, { antes: ficha.movimentoGasto || 0, depois: gasto.gastos });
+                    const inicio = iniciarCorrida({ maximo: movimentacao.final, gastos: ficha.movimentoGasto || 0,
+                        talentos: ficha.talentosAdquiridos, combateId: combate.id, rodada: estado.rodada });
+                    tx.update(fichaRef, { movimentoGasto: inicio.movimentoGasto, corrida: inicio.corrida });
+                    retorno = 'Correndo · ' + inicio.corrida.total + ' quadrados nesta rodada.';
+                    auditarRegraNaTransacao(tx, fichaRef, [retorno + ' · Rodada ' + estado.rodada],
+                        usuarioAtual.uid, { antes: ficha.movimentoGasto || 0, depois: inicio.movimentoGasto });
+                } else if (pedido.acao === 'encerrar-corrida') {
+                    const corrida = corridaAtiva(ficha, combate.id, estado.rodada);
+                    if (!corrida) throw new Error('O personagem não está correndo.');
+                    tx.update(fichaRef, { corrida: encerrarCorrida(corrida) });
+                    retorno = 'Corrida encerrada · Restavam ' + corrida.restantes + ' quadrados.';
+                    auditarRegraNaTransacao(tx, fichaRef, [retorno + ' · Rodada ' + estado.rodada], usuarioAtual.uid);
+                } else if (pedido.acao === 'andar' || pedido.acao === 'acao-corrida') {
+                    if (!entrada || !estado.rodada) throw new Error('Entre na iniciativa antes de andar.');
+                    const corrida = corridaAtiva(ficha, combate.id, estado.rodada);
+                    if (pedido.acao === 'acao-corrida' && !corrida) throw new Error('O personagem não está correndo.');
+                    if (corrida) {
+                        const nova = descontarDaCorrida(corrida, pedido.quadrados,
+                            pedido.acao === 'andar' ? 'andar correndo' : 'ação correndo');
+                        tx.update(fichaRef, { corrida: nova });
+                        retorno = (pedido.acao === 'andar' ? 'Andou correndo ' : 'Ação correndo · custo ') +
+                            pedido.quadrados + ' quadrado(s) · Restam ' + nova.restantes + ' de ' + nova.total + '.';
+                        auditarRegraNaTransacao(tx, fichaRef, [retorno + ' · Rodada ' + estado.rodada], usuarioAtual.uid);
+                    } else {
+                        const { movimentacao } = calcularRegrasDaFicha(ficha);
+                        const gasto = custoMovimentacao({
+                            maximo: movimentacao.final, gastos: ficha.movimentoGasto || 0, custo: pedido.quadrados
+                        });
+                        tx.update(fichaRef, { movimentoGasto: gasto.gastos });
+                        auditarRegraNaTransacao(tx, fichaRef, ['Andou ' + pedido.quadrados + ' quadrado(s) · Rodada ' + estado.rodada],
+                            usuarioAtual.uid, { antes: ficha.movimentoGasto || 0, depois: gasto.gastos });
+                    }
                 } else {
                     const proximo = pedido.acao === 'entrar'
                         ? registrarIniciativasNoEstado(estado, [{ id: pedido.fichaId, ficha }], false, false, false, [pedido.dado])
@@ -9601,7 +9662,7 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
                     tx.update(refMesa, { iniciativa: gravarOrdemDeIniciativa(proximo) });
                     if (pedido.acao === 'entrar' && estado.rodada) tx.update(fichaRef, {
                         movimentoGasto: 0, movimentoReposicaoId: ancoraDaRodada(combate, estado.rodada),
-                        defesaNaSurpresa: 0, combateMovimentoId: combate.id
+                        defesaNaSurpresa: 0, combateMovimentoId: combate.id, corrida: null
                     });
                 }
                 if (testePrivado) {
@@ -9630,12 +9691,12 @@ async function executarIniciativaFicha(acao, solicitacao = '', aoLancar) {
     if (!iniciativaMesa) throw new Error('A ordem da rodada ainda não está disponível.');
     const chave = id + ':' + acao;
     if (pedidosDaFicha.has(chave)) throw new Error('Já existe um pedido dessa ação aguardando a Central do Mestre.');
-    if (acao === 'andar' && (!Number.isSafeInteger(quadrados) || quadrados < 1)) throw new Error('Informe quantos quadrados vai andar.');
+    if (['andar', 'acao-corrida'].includes(acao) && (!Number.isSafeInteger(quadrados) || quadrados < 1)) throw new Error('Informe quantos quadrados vai andar.');
     const pedidoRef = doc(collection(refElencoArsenal(combate.id), 'acoesIniciativa'));
     const pedido = {
         fichaId: id, autorUid: usuarioAtual.uid, rodada: iniciativaMesa.rodada, acao, destino,
         dado: ['entrar', 'perceber', 'esgueirar', 'desempatar'].includes(acao) ? d20Iniciativa() : 0,
-        quadrados: acao === 'andar' ? quadrados : 0,
+        quadrados: ['andar', 'acao-corrida'].includes(acao) ? quadrados : 0,
         estado: 'pendente', motivo: '', criadoEm: serverTimestamp()
     };
     pedidosDaFicha.set(chave, pedidoRef.id);
@@ -9653,7 +9714,7 @@ async function executarIniciativaFicha(acao, solicitacao = '', aoLancar) {
     }
 
 }
-for (const acao of ['entrar', 'atrasar', 'andar', 'desempatar']) {
+for (const acao of ['entrar', 'atrasar', 'andar', 'desempatar', 'correr', 'encerrar-corrida', 'acao-corrida']) {
     ligarIniciativa(campoIniciativaFicha(acao), () => executarIniciativaFicha(acao), campoIniciativaFicha('retorno'));
 }
 
@@ -9666,15 +9727,18 @@ function publicarMovimentoIniciativa(combateId, id, ficha) {
     if (erroCatalogoRegras || !protecoesCatalogo.length || !ficha) return;
     const maximo = calcularRegrasDaFicha(ficha).movimentacao.final;
     const gasto = Number(ficha.movimentoGasto) || 0;
+    const corrida = ficha.corrida?.ativa && ficha.corrida.combateId === combateId
+        ? { restantes: ficha.corrida.restantes, total: ficha.corrida.total, rodada: ficha.corrida.rodada } : null;
     const chave = combateId + ':' + id;
-    const assinatura = maximo + '/' + gasto;
+    const assinatura = maximo + '/' + gasto + '/' + JSON.stringify(corrida);
     if (movimentosPublicados.get(chave) === assinatura) return;
     const primeiraPublicacao = !movimentosPublicados.has(chave);
     movimentosPublicados.set(chave, assinatura);
     // Ao reabrir a Central, o saldo já pode estar publicado pela ficha.
     const publicado = movimentosIniciativa.get(id);
-    if (primeiraPublicacao && publicado && publicado.maximo === maximo && publicado.gasto === gasto) return;
-    void setDoc(doc(refElencoArsenal(combateId), 'movimentacao', id), { maximo, gasto }).catch(erro => {
+    if (primeiraPublicacao && publicado && publicado.maximo === maximo && publicado.gasto === gasto &&
+        JSON.stringify(publicado.corrida || null) === JSON.stringify(corrida)) return;
+    void setDoc(doc(refElencoArsenal(combateId), 'movimentacao', id), { maximo, gasto, corrida }).catch(erro => {
         if (movimentosPublicados.get(chave) === assinatura) movimentosPublicados.delete(chave);
         if (combateArsenal?.id === combateId && combateArsenalAtivo()) console.warn('Movimentação da iniciativa:', erro);
     });
@@ -10077,12 +10141,18 @@ async function alterarMunicaoArsenal(id, ajuste = 0) {
                 texto = 'Ajuste manual · ' + arma.nome + ' · Munição ' + arma.municao + ' → ' + nova;
                 arma.municao = nova;
             } else {
-                const movimento = pontosMovimentoRestantes(calcularRegrasDaFicha(ficha).movimentacao.final, ficha.movimentoGasto);
+                const faseRecarga = combate?.ativo
+                    ? (await tx.get(refElencoArsenal(combate.id))).data()?.iniciativa : null;
+                const corrida = combate?.ativo ? corridaAtiva(ficha, combate.id, faseRecarga?.rodada) : null;
+                const movimento = corrida ? corrida.restantes
+                    : pontosMovimentoRestantes(calcularRegrasDaFicha(ficha).movimentacao.final, ficha.movimentoGasto);
                 const recarga = planejarRecargaArsenal(arma, ficha.itensMochila || [], movimento);
                 arma.municao = recarga.municao;
                 dados.itensMochila = recarga.itensMochila;
-                dados.movimentoGasto = (ficha.movimentoGasto || 0) + recarga.custo;
-                texto = 'Recarga · ' + arma.nome + ' · +' + recarga.transferir + ' do tipo ' + arma.tipoMunicao + ' · ' + recarga.custo + ' Movimentação';
+                if (corrida) dados.corrida = descontarDaCorrida(corrida, recarga.custo, 'recarga');
+                else dados.movimentoGasto = (ficha.movimentoGasto || 0) + recarga.custo;
+                texto = 'Recarga · ' + arma.nome + ' · +' + recarga.transferir + ' do tipo ' + arma.tipoMunicao + ' · ' +
+                    recarga.custo + (corrida ? ' quadrados da corrida' : ' Movimentação');
             }
             armas[indice] = arma;
             tx.update(ref, dados);
@@ -10170,11 +10240,18 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
         penalidade = penalidadeCobertura(cobertura, combate,
             !cobertura?.encerrada && Boolean(cobertura?.aliados.includes(contexto.alvoPressionado)));
     }
-    const perfil = perfilJogadaArsenal(arma, atributos, ficha.talentosAdquiridos, modo, extra + penalidade, inspirado, municaoDaArma(arma));
-    if (!perfil) throw new Error('Esta arma ou os talentos atuais não permitem esta ação.');
-    const movimentoAntes = pontosMovimentoRestantes(atributos.movimentacao.final, ficha.movimentoGasto);
+    const corrida = combate?.ativo ? corridaAtiva(ficha, combate.id, estado?.rodada) : null;
+    const perfilBase = perfilJogadaArsenal(arma, atributos, ficha.talentosAdquiridos, modo, extra + penalidade, inspirado, municaoDaArma(arma));
+    if (!perfilBase) throw new Error('Esta arma ou os talentos atuais não permitem esta ação.');
+    const motivoCorrida = motivoAtaqueCorrendo(corrida, ficha.talentosAdquiridos, perfilBase.familia?.id);
+    if (motivoCorrida) throw new Error(motivoCorrida);
+    const perfil = corrida ? perfilJogadaArsenal(arma, atributos, ficha.talentosAdquiridos, modo,
+        extra + penalidade + PENALIDADE_ATAQUE_CORRENDO, inspirado, municaoDaArma(arma)) : perfilBase;
+    const movimentoAntes = corrida ? corrida.restantes
+        : pontosMovimentoRestantes(atributos.movimentacao.final, ficha.movimentoGasto);
     const gastos = planejarAtaqueArsenal(arma, perfil, movimentoAntes, ficha.movimentoReposicaoId);
-    const movimentoDepois = (ficha.movimentoGasto || 0) + perfil.movimento;
+    const movimentoDepois = corrida ? (ficha.movimentoGasto || 0) : (ficha.movimentoGasto || 0) + perfil.movimento;
+    const corridaDepois = corrida ? descontarDaCorrida(corrida, perfil.movimento, 'ataque correndo') : null;
     if (modo === 'cobertura') {
         if (!combate?.ativo || combate.id !== contexto.combateId) throw new Error('O Mestre precisa iniciar o combate.');
         const { elenco = [] } = (await tx.get(refElencoArsenal(combate.id))).data() || {};
@@ -10195,12 +10272,13 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
         });
         arma.ultimaCobertura = { id: idRolagem, inimigo, alvoId, combateId: combate.id };
         armas[indice] = { ...arma, ...gastos };
-        tx.update(fichaRef, { armas, movimentoGasto: movimentoDepois });
+        tx.update(fichaRef, { armas, movimentoGasto: movimentoDepois, ...(corrida ? { corrida: corridaDepois } : {}) });
         auditarRegraNaTransacao(tx, fichaRef, [
             'Tiro de Cobertura · ' + nome + ' · ' + inimigo + ' · −' + (fontes.length * 10) + '%',
-            'Movimentação ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento),
+            corrida ? 'Correndo · Quadrados ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento)
+                : 'Movimentação ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento),
             'Munição ' + arma.municao + ' → ' + gastos.municao
-        ], autorUid, { antes: ficha.movimentoGasto || 0, depois: movimentoDepois });
+        ], autorUid, corrida ? undefined : { antes: ficha.movimentoGasto || 0, depois: movimentoDepois });
         return null;
     }
     const acerto = dado <= perfil.chance;
@@ -10216,7 +10294,7 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
     armas[indice] = { ...arma, ...gastos };
     if (inspirado) tx.delete(inspiracaoRef);
     if (penalidade) tx.update(coberturaRef, { encerrada: true, motivo: 'ataque', rolagemId: idRolagem });
-    tx.update(fichaRef, { armas, movimentoGasto: movimentoDepois });
+    tx.update(fichaRef, { armas, movimentoGasto: movimentoDepois, ...(corrida ? { corrida: corridaDepois } : {}) });
     const detalheCalculo = [
         nome + ' · ' + perfil.familia.nome,
         modo === 'rajada' ? 'Rajada Fixa · ' + perfil.municao + ' tiros · área ' + perfil.area : '',
@@ -10224,13 +10302,15 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
         (perfil.atributo === 'forca' ? 'Força' : 'Destreza') + ' ' + numeroPercentualArsenal.format(perfil.base) + '%',
         textoTreinamentoArsenal(perfil), extra ? 'Ajuste ' + formatoAjusteSaude(extra) + '%' : '',
         inspirado ? 'Inspiração Tática usada' : '', penalidade ? 'Tiro de Cobertura ' + penalidade + '%' : '',
-        'Movimentação ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento),
+        corrida ? 'Correndo −10% na AÇÃO%' : '',
+        corrida ? 'Quadrados da corrida ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento)
+            : 'Movimentação ' + movimentoAntes + ' → ' + (movimentoAntes - perfil.movimento),
         perfil.municao ? 'Munição ' + arma.municao + ' → ' + gastos.municao : '',
         acerto && !danoPendente && !rajada && !explosao ? 'Sem fórmula de dano para rolar' : ''
     ].filter(Boolean).join(' · ');
     const expressao = 'ATQ ' + perfil.chance + '%=' + perfil.chance + (acerto ? ' SUCESSO' : ' FALHA') + ' 1d100';
     auditarRegraNaTransacao(tx, fichaRef, [expressao, detalheCalculo], autorUid,
-        { antes: ficha.movimentoGasto || 0, depois: movimentoDepois });
+        corrida ? undefined : { antes: ficha.movimentoGasto || 0, depois: movimentoDepois });
     return { ...registro, dados: [dado], total: dado, expressao, detalheCalculo };
 }
 
@@ -10306,8 +10386,15 @@ async function gravarRolagem(ref, registro, fichaId, destinatarios = [], context
             if (contexto?.atributoId === 'esquiva') {
                 fichaPermiteAjusteEmJogo(ficha);
                 const calculo = calcularRegrasDaFicha(ficha);
-                const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto);
-                if (disponivel < 2) throw new Error('A Esquiva custa 2 Pontos de Movimentação.');
+                const combateEsquiva = (await transacao.get(refCombateArsenal())).data();
+                const faseEsquiva = combateEsquiva?.ativo
+                    ? (await transacao.get(refElencoArsenal(combateEsquiva.id))).data()?.iniciativa : null;
+                const corrida = combateEsquiva?.ativo
+                    ? corridaAtiva(ficha, combateEsquiva.id, faseEsquiva?.rodada) : null;
+                const disponivel = corrida ? corrida.restantes
+                    : pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto);
+                if (disponivel < 2) throw new Error(corrida
+                    ? 'A Esquiva correndo custa 2 quadrados da corrida.' : 'A Esquiva custa 2 Pontos de Movimentação.');
                 if (calculo.esquiva.final === null) throw new Error('Preencha a Destreza antes de esquivar.');
                 const chance = Math.max(0, Math.min(100, Math.floor(calculo.esquiva.final) + contexto.bonus));
                 const sucesso = resultado.dados[0] <= chance ? 'SUCESSO' : 'FALHA';
@@ -10315,10 +10402,17 @@ async function gravarRolagem(ref, registro, fichaId, destinatarios = [], context
                 const extra = contexto.bonus ? (contexto.bonus > 0 ? '+' : '') + contexto.bonus : '';
                 resultado.expressao = `ESQ ${base}%${extra}=${chance} ${sucesso} 1d100`;
                 resultado.detalheCalculo = formatarCalculoSaude(calculo.esquiva, true) + ' · Chance ' + chance + '% · D100 ' +
-                    resultado.dados[0] + ' · Movimento ' + disponivel + ' → ' + (disponivel - 2);
-                transacao.update(dadosRef, { movimentoGasto: (ficha.movimentoGasto || 0) + 2 });
-                auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo], registro.remetenteUid,
-                    { antes: ficha.movimentoGasto || 0, depois: (ficha.movimentoGasto || 0) + 2 });
+                    resultado.dados[0] + (corrida
+                        ? ' · Correndo · Quadrados ' + disponivel + ' → ' + (disponivel - 2)
+                        : ' · Movimento ' + disponivel + ' → ' + (disponivel - 2));
+                if (corrida) {
+                    transacao.update(dadosRef, { corrida: descontarDaCorrida(corrida, 2, 'Esquiva') });
+                    auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo], registro.remetenteUid);
+                } else {
+                    transacao.update(dadosRef, { movimentoGasto: (ficha.movimentoGasto || 0) + 2 });
+                    auditarRegraNaTransacao(transacao, dadosRef, [resultado.expressao, resultado.detalheCalculo], registro.remetenteUid,
+                        { antes: ficha.movimentoGasto || 0, depois: (ficha.movimentoGasto || 0) + 2 });
+                }
             }
             return gravar(transacao, normalizarPerfilDados(ficha?.temaDados), resultado);
         });
@@ -10702,17 +10796,22 @@ function criarAreaAtaqueArsenal(arma, detalhesAbertos) {
 function atualizarAreaAtaqueArsenal(arma, painel) {
     const campo = nome => painel.querySelector('[data-ataque-' + nome + ']');
     atualizarBotaoNovoTurno(campo('novo-turno'));
-    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, 'normal', 0, false, municaoDaArma(arma));
-    const movimento = pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto);
+    const corrida = corridaLocal();
+    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, 'normal',
+        corrida ? PENALIDADE_ATAQUE_CORRENDO : 0, false, municaoDaArma(arma));
+    const movimento = corrida ? corrida.restantes
+        : pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto);
     const turno = usosArmaTurno(arma, turnoArsenal);
     const motivoLimite = custo => turno.restantes !== null && turno.restantes < custo.usos ? 'Limite de tiros ou ataques deste turno atingido.' : '';
-    const aviso = validarRecursosAtaque(perfil, movimento, arma.municao) || motivoLimite(perfil);
+    const aviso = motivoAtaqueCorrendo(corrida, talentosAdquiridos, perfil.familia?.id) ||
+        validarRecursosAtaque(perfil, movimento, arma.municao) || motivoLimite(perfil);
     const configurada = perfil.familia && perfil.movimento !== null;
     campo('chance').textContent = configurada && perfil.chance !== null ? perfil.chance + '%' : 'D100';
     campo('familia').textContent = perfil.familia?.nome || 'Ataque por configurar';
     campo('formula').textContent = danoDaArma(arma) ? 'Dano · ' + danoDaArma(arma) : '';
     campo('calculo').textContent = perfil.familia && perfil.chance !== null
-        ? (perfil.atributo === 'forca' ? 'Força' : 'Destreza') + ' ' + numeroPercentualArsenal.format(perfil.base) + '% · ' + textoTreinamentoArsenal(perfil)
+        ? (perfil.atributo === 'forca' ? 'Força' : 'Destreza') + ' ' + numeroPercentualArsenal.format(perfil.base) + '% · ' + textoTreinamentoArsenal(perfil) +
+          (corrida ? ' · Correndo −10%' : '')
         : '';
     campo('custos').textContent = configurada ? 'Custo por ataque · ' + textoCustoArsenal(perfil) +
         (perfil.explosao ? ' · Área ' + perfil.explosao.area + ' · ' + perfil.explosao.formula : '') : '';
@@ -10739,7 +10838,8 @@ function atualizarAreaAtaqueArsenal(arma, painel) {
         const custo = especial.perfil;
         const botao = campo(modo);
         botao.textContent = rotulo + (custo ? ' · ' + textoCustoArsenal(custo) : '');
-        const motivo = especial.motivo || (modo === 'cobertura' && !combateArsenalAtivo() ? 'O Mestre precisa iniciar o combate.'
+        const motivo = especial.motivo || motivoAtaqueCorrendo(corrida, talentosAdquiridos, perfil.familia?.id) ||
+            (modo === 'cobertura' && !combateArsenalAtivo() ? 'O Mestre precisa iniciar o combate.'
             : validarRecursosAtaque({ ...perfil, ...custo, requisito: '' }, movimento, arma.municao) || motivoLimite(custo));
         botao.disabled = Boolean(motivo) || !fichaRegrasEditavel() || executandoAtaqueArsenal;
         botao.title = motivo;
@@ -10864,7 +10964,9 @@ function atualizarResumoAtaqueArsenal() {
     const efeito = coberturasArsenal.get(fichaAtualId);
     const penalidade = modo === 'cobertura' ? 0 : penalidadeCobertura(efeito, combateArsenal, Boolean(efeito?.aliados.includes(alvo)));
     const extra = Number(formAtaqueArsenal.elements.ajuste.value);
-    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, modo, extra + penalidade, inspirado, municaoDaArma(arma));
+    const corrida = corridaLocal();
+    const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, modo,
+        extra + penalidade + (corrida ? PENALIDADE_ATAQUE_CORRENDO : 0), inspirado, municaoDaArma(arma));
     if (!perfil) return;
     document.getElementById('ataque-arsenal-chance').textContent = perfil.chance === null ? '—' : perfil.chance + '%';
     document.getElementById('ataque-arsenal-custos').textContent = textoCustoArsenal(perfil) +
@@ -10887,8 +10989,9 @@ function atualizarResumoAtaqueArsenal() {
     ];
     if (extra) linhas.push(textoEfeitoRolagem({ valor: extra, origem: 'ajuste informado nesta jogada' }, true));
     if (penalidade) linhas.push(textoEfeitoRolagem({ valor: penalidade, origem: 'Tiro de Cobertura inimigo' }, true));
+    if (corrida) linhas.push(textoEfeitoRolagem({ valor: PENALIDADE_ATAQUE_CORRENDO, origem: 'ataque correndo (Corrida Aprimorada)' }, true));
     if (perfil.inspiracao) linhas.push(textoEfeitoRolagem({ valor: perfil.inspiracao, origem: 'Inspiração Tática' }, true));
-    const soma = Math.floor(perfil.base) + perfil.ajuste + extra + penalidade + perfil.inspiracao;
+    const soma = Math.floor(perfil.base) + perfil.ajuste + extra + penalidade + (corrida ? PENALIDADE_ATAQUE_CORRENDO : 0) + perfil.inspiracao;
     if (perfil.chance !== soma) linhas.push('A chance de acerto fica entre 0% e 100%.');
     linhas.push(perfil.chance ? 'Acerte com ' + perfil.chance + ' ou menos no D100.' : 'Com 0% de chance, o ataque falha.');
     renderizarOrigensRolagem(listaAjustes, linhas);
