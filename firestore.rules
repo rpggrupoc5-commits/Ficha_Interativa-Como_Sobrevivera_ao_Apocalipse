@@ -22,7 +22,7 @@ service cloud.firestore {
         'forcaAcao', 'destrezaAcao', 'constituicao', 'inteligencia',
         'percepcao', 'vontade', 'carisma', 'esquiva', 'movimentacao',
         'pontosVidaAtual', 'pontosVidaMaximo', 'condicoesSaude',
-        'diario', 'talentos', 'talentosAdquiridos', 'idadeInicialTalentos', 'protecoesEquipadas', 'movimentoGasto', 'movimentoReposicaoId', 'movimentoAuditoriaId', 'defesaNaSurpresa', 'defesaNaSurpresaRolagemId', 'combateMovimentoId', 'corrida', 'fotoPersonagem', 'itensMochila',
+        'diario', 'talentos', 'talentosAdquiridos', 'idadeInicialTalentos', 'protecoesEquipadas', 'movimentoGasto', 'movimentoReposicaoId', 'movimentoAuditoriaId', 'defesaNaSurpresa', 'defesaNaSurpresaRolagemId', 'combateMovimentoId', 'corrida', 'corridaAuditoriaId', 'fotoPersonagem', 'itensMochila',
         'itensEquipamento', 'armas', 'altura', 'sexo', 'etnia', 'corPele',
         'pesoPersonagem', 'fotoPersonagemNome', 'fotoPersonagemDesc',
         'ultimaAuditoria'
@@ -203,6 +203,46 @@ service cloud.firestore {
                 && request.resource.data.allowedUids[1] != request.auth.uid));
     }
 
+    function corridaDaRodada(c) {
+      let config = get(/databases/$(database)/documents/configuracoes/combateArsenal).data;
+      return c is map && c.keys().hasOnly(['combateId','rodada','total','restantes','ativa','gastosAntes','bonus','disponivelInicial'])
+        && c.ativa == true && c.combateId is string && c.rodada is int && c.rodada > 0
+        && c.total is int && c.total > 0 && c.total <= 9007199254740991
+        && c.restantes is int && c.restantes > 0 && c.restantes <= c.total
+        && config.ativo == true && config.id == c.combateId
+        && get(/databases/$(database)/documents/combatesArsenal/$(config.id)).data.iniciativa.rodada == c.rodada;
+    }
+
+    // O jogador só debita da corrida já autorizada. O comprovante nasce no
+    // mesmo commit e não pode ser reutilizado, nem transferido entre fichas.
+    function debitoCorrida(id, antes, depois) {
+      let novo = request.resource.data;
+      let recibo = novo.get('corridaAuditoriaId', '');
+      let caminho = /databases/$(database)/documents/fichas/$(id)/historicoEdicoes/$(recibo);
+      return depois is map && antes is map && corridaDaRodada(antes)
+        && depois.diff(antes).affectedKeys().hasOnly(['restantes','ativa'])
+        && depois.restantes is int && depois.restantes >= 0 && depois.restantes < antes.restantes
+        && depois.ativa == (depois.restantes > 0)
+        && novo.movimentoGasto == resource.data.movimentoGasto
+        && recibo is string && recibo.matches('[a-zA-Z0-9]{20}')
+        && recibo != resource.data.get('corridaAuditoriaId', '')
+        && !exists(caminho) && existsAfter(caminho)
+        && getAfter(caminho).data.autorUid == request.auth.uid
+        && getAfter(caminho).data.quando == request.time
+        && getAfter(caminho).data.quadrados == { 'antes': antes.restantes, 'depois': depois.restantes };
+    }
+
+    function preservarCorrida(id) {
+      let novo = request.resource.data;
+      let campos = novo.diff(resource.data).affectedKeys();
+      let config = /databases/$(database)/documents/configuracoes/combateArsenal;
+      return !campos.hasAny(['corrida', 'corridaAuditoriaId'])
+        || (novo.get('corrida', null) == null && !campos.hasAny(['corridaAuditoriaId'])
+          && (!exists(config) || get(config).data.ativo == false)
+          && campos.hasAny(['movimentoReposicaoId']) && novo.movimentoGasto == 0)
+        || debitoCorrida(id, resource.data.get('corrida', null), novo.get('corrida', null));
+    }
+
     function pagouAcao(id, custo) {
       let antes = get(caminhoFicha(id)).data;
       let depois = getAfter(caminhoFicha(id)).data;
@@ -251,12 +291,15 @@ service cloud.firestore {
 
       allow create: if mestre()
         || (logado() && fichaId == request.auth.uid && entradaAutorizada(fichaId)
+            && request.resource.data.get('corrida', null) == null
+            && !request.resource.data.keys().hasAny(['corridaAuditoriaId'])
             && request.resource.data.keys().hasOnly(camposFicha()));
 
       allow update: if preservarTalentos() && (mestre()
         || (edicaoLiberada(fichaId) && preservarPrevia(fichaId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha())
           && preservarDefesaSurpresa(fichaId)
+          && preservarCorrida(fichaId)
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['movimentoGasto', 'movimentoReposicaoId', 'movimentoAuditoriaId'])
               || preservarRegistroDeReposicao(fichaId))));
 
@@ -265,7 +308,9 @@ service cloud.firestore {
       match /historicoEdicoes/{registroId} {
         allow read, delete: if mestre();
         allow create: if logado() && (mestre() || edicaoLiberada(fichaId))
-          && request.resource.data.keys().hasOnly(['autorUid', 'quando', 'campos', 'imagens', 'movimento'])
+          && request.resource.data.keys().hasOnly(['autorUid', 'quando', 'campos', 'imagens', 'movimento', 'quadrados'])
+          && (!request.resource.data.keys().hasAny(['quadrados'])
+              || getAfter(caminhoFicha(fichaId)).data.corridaAuditoriaId == registroId)
           && request.resource.data.autorUid == request.auth.uid
           && request.resource.data.quando == request.time
           && request.resource.data.campos is list
@@ -632,17 +677,22 @@ service cloud.firestore {
           && request.resource.data.vistoEm == request.time;
       }
       match /movimentacao/{fichaId} {
+        function mesmoSaldo(c, espelho) {
+          return (c == null || c.ativa == false || c.combateId != combateId)
+            ? espelho == null
+            : corridaDaRodada(c) && espelho is map
+              && espelho == { 'restantes': c.restantes, 'total': c.total, 'rodada': c.rodada }
+              && espelho.restantes is int && espelho.total is int && espelho.rodada is int;
+        }
         function publicacaoValida() {
           let config = get(/databases/$(database)/documents/configuracoes/combateArsenal).data;
           let dados = request.resource.data;
+          let ficha = getAfter(caminhoFicha(fichaId)).data;
           return config.ativo == true && config.id == combateId
             && dados.keys().hasOnly(['maximo', 'gasto', 'corrida'])
-            && (dados.get('corrida', null) == null || (dados.corrida.keys().hasOnly(['restantes', 'total', 'rodada'])
-              && dados.corrida.restantes is int && dados.corrida.restantes >= 0
-              && dados.corrida.total is int && dados.corrida.total >= dados.corrida.restantes
-              && dados.corrida.rodada is int && dados.corrida.rodada >= 1))
+            && mesmoSaldo(ficha.get('corrida', null), dados.get('corrida', null))
             && (dados.maximo == null || ((dados.maximo is int || dados.maximo is float) && dados.maximo >= 0))
-            && dados.gasto == get(caminhoFicha(fichaId)).data.get('movimentoGasto', 0);
+            && dados.gasto == ficha.get('movimentoGasto', 0);
         }
         allow read: if mestre() || (logado() && participanteDaMesa());
         allow create, update: if (mestre() || edicaoLiberada(fichaId)) && publicacaoValida();
