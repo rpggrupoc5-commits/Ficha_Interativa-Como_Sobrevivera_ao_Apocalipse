@@ -18,9 +18,15 @@ test('manifest tem ícones maskable 192 e 512 e mantém os any', () => {
         porFinalidade('any').map(icone => icone.sizes).sort(),
         ['192x192', '512x512']
     );
+    assert.equal(manifest.icons.length, 4);
+    // A Vercel gera os PNGs no build. O parâmetro de versão não faz parte do nome.
     for (const icone of manifest.icons) {
         assert.equal(icone.type, 'image/png');
-        assert.match(icone.src, /^marca\/icone-[\w-]+\.png$/);
+        const tamanho = icone.sizes.split('x')[0];
+        const prefixo = icone.purpose === 'maskable' ? 'maskable-' : '';
+        const arquivo = 'marca/icone-abertura-' + prefixo + tamanho + '.png';
+        assert.ok(icone.src.startsWith(arquivo));
+        assert.match(icone.src.slice(arquivo.length), /^\?v=[\w-]+$/);
     }
 });
 
@@ -31,14 +37,15 @@ test('fundo da abertura do celular combina com o fundo da abertura animada', () 
     assert.match(index, /#tela-abertura \{[^}]*#111210/s);
 });
 
-test('abertura animada é curta, pulável, sem som e respeita o modo leve', () => {
-    assert.match(index, /id="tela-abertura"/);
-    assert.match(index, /marca\/cabecalho-1408\.jpg/);
-    assert.match(index, /setTimeout\(fechar, 1500\)/);
-    assert.match(index, /addEventListener\('pointerdown', fechar\)/);
-    assert.match(index, /desempenho-v1:/);
-    assert.match(index, /prefers-reduced-motion/);
+test('abertura usa a arte incorporada e o relógio com suporte ao modo LEVE', async () => {
+    const controlador = await readFile(new URL('../carregamento-relogio.js', import.meta.url), 'utf8');
     const inicio = index.indexOf('id="tela-abertura"');
-    const abertura = index.slice(inicio, index.indexOf('</script>', inicio));
-    assert.doesNotMatch(abertura, /<audio|\.mp3/);
+    assert.ok(inicio >= 0);
+    const abertura = index.slice(inicio, index.indexOf('id="tela-transicao"', inicio));
+    assert.match(abertura, /<img id="abertura-arte"[^>]*src="data:image\/webp;base64,UklGR/);
+    assert.match(abertura, /<canvas id="abertura-canvas"/);
+    assert.match(abertura, /<script src="carregamento-relogio\.js\?v=[\w-]+"/);
+    assert.match(controlador, /desempenho-v1:/);
+    assert.match(controlador, /prefers-reduced-motion: reduce/);
+    assert.match(controlador, /tela\.classList\.toggle\('abertura-leve', leve\)/);
 });
