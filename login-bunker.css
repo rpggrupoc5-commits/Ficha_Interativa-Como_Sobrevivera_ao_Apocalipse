@@ -1,4 +1,4 @@
-/* Login do bunker (login-bunker-7): cadeado exato de Campos em camadas.
+/* Login do bunker (login-bunker-9): cadeado exato de Campos em camadas.
    Título na fonte original reutilizável Apocalipse Display
    (fontes/apocalipse-display.css), efeito metal/fogo só neste CSS;
    campos/botões em fonte limpa e opacos. */
@@ -10,7 +10,7 @@
 .login-cadeado{position:relative;width:min(74vw,300px,calc((100dvh - 384px)*.75));aspect-ratio:3/4;margin:0 auto}
 .login-cadeado img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 .login-cadeado-arco{transform:translateY(6.5%);transform-origin:25% 41%;transition:transform .65s cubic-bezier(.34,1.35,.5,1)}
-.login-cadeado-chave{transform-origin:45.5% 72.5%;transition:transform .45s ease}
+.login-cadeado-chave{transform-origin:50% 74.2%;transition:transform .45s ease}
 #tela-login[data-estado="aberto"] .login-cadeado-arco{transform:translateY(0) rotate(-4deg)}
 .login-pinos{position:absolute;left:35.5%;top:47.2%;width:29%;height:4%;display:flex;justify-content:space-between}
 .login-pinos i{width:13%;height:100%;border-radius:2px;background:#ffb52e;opacity:.12;box-shadow:0 0 7px #ffb52e;transition:opacity .18s ease,background .18s ease}
