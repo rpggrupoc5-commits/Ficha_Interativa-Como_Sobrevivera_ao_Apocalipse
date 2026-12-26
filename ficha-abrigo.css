@@ -688,6 +688,16 @@
 }
 
 
+#titulo-talentos-catalogo {
+    margin: 18px 0 14px;
+    padding: 10px 14px;
+    border-bottom: 2px solid #c7b589;
+    background: linear-gradient(120deg, #474831, #2c2e22);
+    color: #f4e9c8;
+    font: 700 clamp(1.45rem, 4.5vw, 1.9rem)/1.15 'Oswald', sans-serif;
+    letter-spacing: .02em;
+    text-shadow: 0 2px 3px #000c;
+}
 #area-ficha .abrigo-main #talentos :is(span, input) { color: var(--abrigo-tinta); }
 #area-ficha .abrigo-main #talentos > div { border-color: #d6c8a940; }
 #area-ficha .abrigo-main .diario-subpanel textarea { padding: 8px; }
