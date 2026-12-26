@@ -99,13 +99,19 @@ const acoesFichas = new Map([
 
 function classificar(botao) {
     if (botao.matches('[data-abrigo-tab], [data-gm-open], [role="tab"]')) return;
+    // Dados de rolagem ficam soltos sobre o fundo da ficha, sem caixa verde:
+    // nao classificar como avancar/recuar (a camada pintaria o fundo).
+    if (botao.matches('[data-rolagem-atributo], [data-defesa-testar], [data-ataque-rolar]')) {
+        if (botao.dataset.sentido) delete botao.dataset.sentido;
+        return;
+    }
     const nome = botao.getAttribute('aria-label') || botao.title || '';
     const acao = botao.closest('#gm-painel-jogadores')
         ? acoesFichas.get(botao.textContent.trim().toLowerCase()) : null;
     if (acao) botao.dataset.iconeFicha = acao[0];
     else if (botao.hasAttribute('data-icone-ficha')) delete botao.dataset.iconeFicha;
     const valor = acao?.[1] || sentido(botao.textContent) || sentido(nome)
-        || (botao.matches('[data-rolagem-atributo]') ? 'avancar' : '');
+        || '';
     if ((botao.dataset.sentido || '') === valor) return;
     if (valor) botao.dataset.sentido = valor;
     else delete botao.dataset.sentido;
