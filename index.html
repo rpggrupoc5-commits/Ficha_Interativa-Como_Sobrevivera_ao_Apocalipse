@@ -68,7 +68,7 @@
     <style>html,body{background:#111210;margin:0}#tela-abertura{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 42%,#2a1a0e 0%,#111210 62%);color:#f5ecd9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:16px;padding:20px 20px max(28px,7vh);box-sizing:border-box}.abertura-brilho{position:absolute;width:min(128vw,980px);aspect-ratio:1;left:50%;top:calc((100dvh - 190px)/2);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,116,26,.52) 0%,rgba(255,84,18,.30) 34%,rgba(255,110,30,.12) 56%,rgba(255,110,30,0) 72%);animation:abertura-fogo 1.5s ease-in-out infinite alternate;pointer-events:none}@keyframes abertura-fogo{from{opacity:.58;transform:translate(-50%,-50%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1.04)}}#abertura-arte{position:absolute;width:min(94vw,calc(100dvh - 240px));aspect-ratio:1;left:50%;top:calc((100dvh - 190px)/2);transform:translate(-50%,-50%);filter:brightness(1.05) contrast(1.07) saturate(1.14) drop-shadow(0 0 26px rgba(255,116,26,.48)) drop-shadow(0 10px 22px rgba(0,0,0,.55))}#abertura-canvas{position:absolute;inset:0}.abertura-status{position:relative;margin:0;font:600 1.05rem/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.abertura-barra{position:relative;width:min(72vw,420px);height:10px;overflow:hidden;border:1px solid #69755a;border-radius:5px;background:#10170e}.abertura-barra-preenchimento{height:100%;width:15%;background:linear-gradient(90deg,#53783d,#d0f19c)}</style>
     <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=fila-sons-1',{updateViaCache:'none'}).catch(function(){})}</script>
     <meta name="theme-color" content="#111210">
-    <meta name="apocalipse-versao" content="2026.12.26-fonte-colorida-2">
+    <meta name="apocalipse-versao" content="2026.12.26-fonte-vermelho-1">
     <script src="https://cdn.tailwindcss.com" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2793,7 +2793,7 @@
         .iniciativa-movimento { display: block; }
         .iniciativa-tabela small { display: block; color: #e3cb9a; }
     </style>
-    <link rel="stylesheet" href="ficha-abrigo.css?v=talentos-5">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=fonte-vermelho-1">
     <link rel="stylesheet" href="combate-ficha.css?v=2">
     <link rel="stylesheet" href="acoes-avisos.css?v=estacao">
     <link rel="stylesheet" href="estacao.css?v=237">
@@ -2808,7 +2808,7 @@
     <link rel="stylesheet" href="soundpads.css?v=monstros1">
     <link rel="stylesheet" href="alertas.css">
     <link rel="stylesheet" href="banner-metal.css?v=painel-personagens-1">
-    <link rel="stylesheet" href="fontes/apocalipse-display.css?v=fonte-colorida-2">
+    <link rel="stylesheet" href="fontes/apocalipse-display.css?v=fonte-vermelho-1">
     <link rel="stylesheet" href="login-bunker.css?v=login-bunker-10">
 </head>
 <body>
@@ -2919,7 +2919,7 @@
                 <header class="gm-dashboard-header">
                     <div>
                         <h1 class="fonte-titulo titulo-banner-metal titulo-fonte-colorida text-4xl md:text-5xl">CENTRAL DO MESTRE</h1>
-                        <p class="subtitulo-banner-metal">Como Sobreviver ao Apocalipse</p>
+                        <p class="subtitulo-banner-metal titulo-fonte-colorida">Como Sobreviver ao Apocalipse</p>
                     </div>
                     <button id="relogio-widget" type="button" aria-haspopup="dialog" aria-label="Ver relógio, cronômetro e alarme">
                         <canvas width="576" height="576" aria-hidden="true"></canvas>
