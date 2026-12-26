@@ -79,7 +79,7 @@ test('árvore da Defesa cobra 2 no primeiro item e 1 por especialização', () =
     const epi = talentos.find(item => item.id === 102);
     assert.equal(custoTalento(epi, []), 2);
     assert.equal(custoTalento(epi, [primeira]), 1);
-    assert.throws(() => removerRegistroTalento(primeira, [primeira, outra]), /não pode ser removido/);
+    assert.deepEqual(removerRegistroTalento(primeira, [primeira, outra]), [{ ...outra, custo: 2 }]);
     assert.equal(pesoDasProtecoes({ 6: { itemId: 6, pp: 5 } }, itens), 14);
     assert.deepEqual(efeitosDasProtecoes({ 6: { itemId: 6, pp: 5 }, 3: { itemId: 3, pp: 0 } }, itens, [outra]),
         [{ atributo: 'destreza', origem: 'Colete de placas pesado', valor: -1 }]);

@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/talentos-edicao-catalogo": false,
       "codex/seguranca-quadrados-corrida": false,
       "codex/corrida-campos": false,
       "codex/dados-painel-mestre": false,
