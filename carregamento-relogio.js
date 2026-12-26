@@ -1,4 +1,4 @@
-/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-10).
+/* Tela de carregamento do relógio do apocalipse (carregamento-relogio-11).
    Regras de Campos: fica até o Painel ou a ficha carregarem, sem opção de
    pular, mínimo de 3 segundos mesmo se carregar antes e, se demorar mais
    que o ciclo de 5 segundos, a animação continua em loop (ponteiros reais
@@ -123,7 +123,24 @@
   // Navegador pode bloquear autoplay com som antes de qualquer toque:
   // nesse caso fica pendente e o primeiro toque/tecla destrava, sem
   // pular a tela (o toque só liga o som; mínimo/loop continuam valendo).
-  var som = document.getElementById('audio-verificacao-acesso');
+  // O som principal ja tenta tocar no <head> (som-abertura-auto-1),
+  // antes do CSS e do corpo da pagina. Aqui a tela adota esse mesmo
+  // elemento (sem duplicar nem reiniciar) e junta o som do relogio
+  // sincronizado; se o navegador bloqueou, tenta de novo com espera
+  // crescente e no primeiro gesto, sem truque de mudo.
+  var precoce = window.__somAberturaPrecoce || null;
+  function adotarPrecoce(id, elementoPrecoce) {
+    var atual = document.getElementById(id);
+    if (!elementoPrecoce || elementoPrecoce === atual) return atual;
+    elementoPrecoce.id = id;
+    elementoPrecoce.hidden = true;
+    if (atual && atual.parentNode) {
+      try { atual.pause(); } catch (e) { /* elemento da pagina parado */ }
+      atual.parentNode.replaceChild(elementoPrecoce, atual);
+    }
+    return elementoPrecoce;
+  }
+  var som = adotarPrecoce('audio-verificacao-acesso', precoce && precoce.som);
   var somRelogio = document.getElementById('audio-relogio-abertura');
   if (somRelogio && window.SOM_RELOGIO_ABERTURA && !somRelogio.src) {
     somRelogio.src = window.SOM_RELOGIO_ABERTURA;
@@ -138,6 +155,8 @@
   var somGestoDuranteTentativa = false;
   var somBloqueado = false;
   var ultimaTentativaSom = 0;
+  var tentativasBloqueadas = 0;
+  var proximaTentativaSom = 0;
   var contextoAudio = null;
   function politicaSom() {
     try {
@@ -201,9 +220,13 @@
       atualizarAvisoSom();
       return;
     }
-    // Bloqueado e sem gesto novo: não martelar play() rejeitado; só volta
-    // a tentar se a política liberar (instalado/MEI/permissão do site).
-    if (somBloqueado && origem !== 'gesto' && politicaSom() !== 'allowed' &&
+    // Bloqueado e sem gesto novo: tenta de novo com espera crescente
+    // (600ms, 1,2s, 2,4s, teto 4s), porque a politica pode liberar
+    // durante a abertura (app instalado, engajamento, volta do fundo).
+    // Gesto sempre tenta na hora. Sem truque de mudo.
+    if (somBloqueado && origem !== 'gesto' &&
+        performance.now() < proximaTentativaSom &&
+        politicaSom() !== 'allowed' &&
         !(navigator.userActivation && navigator.userActivation.hasBeenActive)) {
       somPendente = true;
       atualizarAvisoSom();
@@ -226,11 +249,18 @@
       });
     Promise.all(promessas).then(function () {
       somTentando = false; somPendente = false; somBloqueado = false;
+      tentativasBloqueadas = 0; proximaTentativaSom = 0;
       somGestoDuranteTentativa = false;
+      retomarContexto();
       atualizarAvisoSom();
     }, function (erro) {
       somTentando = false;
       somBloqueado = visivel && (!erro || erro.name === 'NotAllowedError');
+      if (somBloqueado) {
+        tentativasBloqueadas++;
+        proximaTentativaSom = performance.now() +
+          Math.min(4000, 600 * Math.pow(2, tentativasBloqueadas - 1));
+      }
       somPendente = visivel && algumSomPausado();
       atualizarAvisoSom();
       if (somGestoDuranteTentativa && visivel) {
@@ -475,7 +505,7 @@
     var tentar = document.getElementById('transicao-recarregar');
     if (tentar && !tentar.hidden) { fecharAgora(); return; }
     desenhar(agora);
-    if (somPendente && agora - ultimaTentativaSom > 1000) tentarSom();
+    if (somPendente && agora >= proximaTentativaSom) tentarSom();
     if (podeFechar(inicio, agora, pronto)) { fecharAgora(); return; }
     garantirAnimacao();
   }
@@ -523,6 +553,8 @@
       pendente: somPendente,
       politica: politicaSom(),
       ativacao: !!(navigator.userActivation && navigator.userActivation.hasBeenActive),
+      precoce: !!(precoce && precoce.som),
+      tentativasBloqueadas: tentativasBloqueadas,
       instalado: instalado()
     };
   };

@@ -21,9 +21,9 @@ test('brilho atras da arte, sem lavagem do canvas sobre ela', () => {
   assert.doesNotMatch(js, /drawImage\(fundoCache/);
   assert.doesNotMatch(js, /createRadialGradient/);
 });
-test('versao sair-sem-flash-1 em todos os lugares', () => {
+test('versao som-abertura-auto-1 em todos os lugares', () => {
   for (const f of ['index.html','atualizacao.js','sw.js','versao.json']) {
     const s = fs.readFileSync(new URL('../'+f, import.meta.url), 'utf8');
-    assert.match(s, /sair-sem-flash-1/, f);
+    assert.match(s, /som-abertura-auto-1/, f);
   }
 });
