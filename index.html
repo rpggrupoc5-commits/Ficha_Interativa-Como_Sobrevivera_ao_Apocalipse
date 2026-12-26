@@ -1306,8 +1306,20 @@
         #lista-talentos::backdrop { background: #080704bd; }
         #lista-talentos > div:first-child { background: #272019; color: #fff2d8; padding: .55rem .8rem; display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
         #lista-talentos [data-talentos-fechar] { width: 2.5rem; height: 2.5rem; font-size: 22px; border-radius: .35rem; }
-        #lista-talentos [data-talentos-lista] { max-height: min(74dvh, calc(90dvh - 4rem)); overflow-y: auto; overscroll-behavior: contain; }
-        #lista-talentos section + section { margin-top: 1rem; border-top: 2px solid #836239; }
+        #lista-talentos[open] { margin-top: 5dvh; display: flex; flex-direction: column; overflow: hidden; }
+        #lista-talentos .busca-talentos { position: relative; margin: .5rem; flex: none; }
+        #lista-talentos .busca-talentos svg { position: absolute; top: 50%; left: .7rem; transform: translateY(-50%); pointer-events: none; }
+        #area-ficha #lista-talentos [data-talentos-busca] { box-sizing: border-box; padding: .5rem 2.7rem .5rem 2.25rem; font: 16px Arial, sans-serif; }
+        #area-ficha #lista-talentos .busca-talentos [data-talentos-limpar] {
+            position: absolute; right: 1px; top: 1px; bottom: 1px; width: 2.5rem;
+            color: #842923 !important; font-size: 24px; text-shadow: none !important;
+            background: transparent !important; border: none !important; box-shadow: none !important;
+        }
+        #lista-talentos [data-talentos-busca]::placeholder { color: #705d48; }
+        #lista-talentos [data-talentos-vazio] { padding: .75rem; }
+        #lista-talentos [hidden] { display: none !important; }
+        #lista-talentos [data-talentos-lista] { max-height: 74dvh; overflow-y: auto; overscroll-behavior: contain; }
+        #lista-talentos section:not([hidden]) ~ section { margin-top: 1rem; border-top: 2px solid #836239; }
         #area-ficha #lista-talentos :is(h5, strong, small, #titulo-lista-talentos) { font-weight: 700 !important; }
         #lista-talentos h5 { font: bold 21px/1.2 Arial, sans-serif; padding: .65rem; background: #ddc6a0; color: #37200e; }
         #lista-talentos section button {
@@ -4369,7 +4381,13 @@
                                             <div><span id="titulo-lista-talentos">Catálogo de talentos</span>
                                                 <button type="button" class="btn-perigo" data-talentos-fechar aria-label="Fechar catálogo" autofocus>×</button>
                                             </div>
-                                            <div data-talentos-lista></div>
+                                            <div class="busca-talentos" role="search" aria-label="Talentos">
+                                                <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                                                <input data-talentos-busca type="text" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Nome, categoria ou efeito" aria-label="Buscar por nome, categoria ou efeito" aria-controls="resultados-talentos">
+                                                <button type="button" data-talentos-limpar aria-label="Limpar busca" hidden>×</button>
+                                            </div>
+                                            <div id="resultados-talentos" data-talentos-lista></div>
+                                            <p data-talentos-vazio role="status" hidden>Nenhum talento encontrado com esse nome.</p>
                                         </dialog>
                                         <div data-talentos-detalhes hidden>
                                             <p><strong>Custo</strong> <span data-talentos-custo></span></p>

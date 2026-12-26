@@ -74,7 +74,6 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
         if (dados.catalogo !== catalogoAnterior) {
             catalogoAnterior = dados.catalogo;
             opcoesDoCatalogo.clear();
-            const lista = campo('lista');
             lista.replaceChildren();
             const categorias = new Map();
             for (const talento of dados.catalogo) {
@@ -89,6 +88,7 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
                 const opcao = document.createElement('button');
                 opcao.type = 'button';
                 opcao.value = talento.id;
+                opcao.dataset.busca = [talento.nome, talento.categoria, talento.resumo].map(normalizar).join('\n');
                 const nome = document.createElement('strong');
                 const pagina = document.createElement('small');
                 pagina.textContent = 'Livro p. ' + talento.pagina_livro;
@@ -132,11 +132,46 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
     }
 
     const dialogo = campo('dialogo');
+    const lista = campo('lista');
+    const busca = campo('busca');
+    const limpar = campo('limpar');
+    const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+    let posicaoAntesDaBusca = null;
+
+    function filtrar() {
+        const termo = normalizar(busca.value);
+        if (termo && posicaoAntesDaBusca === null) posicaoAntesDaBusca = lista.scrollTop;
+        let encontrou = false;
+        for (const opcao of opcoesDoCatalogo.values()) {
+            opcao.hidden = !opcao.dataset.busca.includes(termo);
+            if (!opcao.hidden) encontrou = true;
+        }
+        for (const grupo of lista.children) grupo.hidden = !grupo.querySelector('button:not([hidden])');
+        campo('vazio').hidden = !termo || encontrou;
+        limpar.hidden = !busca.value;
+        if (termo) lista.scrollTop = 0;
+        else if (posicaoAntesDaBusca !== null) {
+            lista.scrollTop = posicaoAntesDaBusca;
+            posicaoAntesDaBusca = null;
+        }
+    }
+
+    busca.oninput = filtrar;
+    busca.onkeydown = evento => {
+        if (evento.key === 'Enter') evento.preventDefault();
+    };
+    limpar.onclick = () => {
+        busca.value = '';
+        filtrar();
+        busca.focus();
+    };
     selecionar.onclick = () => {
+        busca.value = '';
+        filtrar();
         dialogo.showModal();
         const atual = opcoesDoCatalogo.get(Number(selecionar.value));
         if (atual) atual.focus();
-        else campo('lista').scrollTop = 0;
+        else lista.scrollTop = 0;
     };
     campo('fechar').onclick = () => dialogo.close();
     function escolher(valor) {

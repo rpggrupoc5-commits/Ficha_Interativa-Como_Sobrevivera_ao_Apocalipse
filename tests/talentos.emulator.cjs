@@ -77,6 +77,10 @@ async function conferir(browser, mestre) {
     await abrir();
     const botao = p.locator('[data-talentos-catalogo]');
     const lista = p.locator('#lista-talentos');
+    await botao.click();
+    await lista.locator('button[value="1"]').click();
+    const selecionado = await botao.textContent();
+    const saldoInicial = await p.locator('[data-talentos-saldo]').textContent();
     for (const modo of ['completo','leve']) {
         await p.evaluate(async modo => {
             const url = performance.getEntriesByType('resource').find(e=>e.name.includes('/desempenho.js')).name;
@@ -85,6 +89,41 @@ async function conferir(browser, mestre) {
         await botao.click();
         for (const width of [360,1366]) {
             await p.setViewportSize({width,height:800});
+            const busca = lista.locator('[data-talentos-busca]');
+            const limpar = lista.locator('[data-talentos-limpar]');
+            const itens = lista.locator('[data-talentos-lista] button:visible');
+            const visiveis = () => itens.evaluateAll(bs => bs.map(b => b.value));
+            const todos = await visiveis();
+            assert.equal(todos.length, 104);
+            await lista.locator('button[value="22"]').evaluate(b => b.scrollIntoView({block:'start'}));
+            const rolagem = () => lista.locator('[data-talentos-lista]').evaluate(el => el.scrollTop);
+            const posicao = await rolagem();
+            const topo = (await busca.boundingBox()).y;
+            assert(posicao > 0);
+            assert(await busca.isVisible());
+            for (const [texto,id] of [['esquiva','16'], ['NATAÇÃO','27'], ['natacao','27'], ['combate','1'], ['penalidade','2']]) {
+                await busca.fill(texto);
+                assert.equal((await busca.boundingBox()).y, topo);
+                assert((await visiveis()).includes(id), texto);
+                const categoria = lista.locator('section:visible').filter({has: p.locator('button[value="'+id+'"]:visible')});
+                assert(await categoria.locator('h5').isVisible());
+                assert.equal(await lista.locator('section:visible:not(:has(button:visible))').count(), 0);
+                if (texto === 'natacao' && process.env.PR181_PRINTS) {
+                    await p.screenshot({path:path.join(process.env.PR181_PRINTS,perfil+'-'+modo+'-'+width+'-busca.png')});
+                }
+            }
+            await busca.fill('semresultadoPR181');
+            assert.equal(await itens.count(),0);
+            assert.equal(await lista.locator('section:visible').count(),0);
+            assert.equal(await lista.locator('[data-talentos-vazio]:visible').innerText(),'Nenhum talento encontrado com esse nome.');
+            await limpar.click();
+            assert.equal(await busca.inputValue(),'');
+            assert.deepEqual(await visiveis(),todos);
+            assert.equal(await rolagem(),posicao);
+            assert.equal(await botao.textContent(),selecionado);
+            assert.equal(await p.locator('[data-talentos-saldo]').textContent(),saldoInicial);
+            await lista.locator('[data-talentos-lista]').evaluate(el => el.scrollTop = 0);
+            console.log('OK busca e limpeza', perfil,modo,width);
             const medidas = await lista.evaluate(el => {
                 const grupos = [...el.querySelectorAll('section')];
                 const itens = [...el.querySelectorAll('[data-talentos-lista] section button')];
