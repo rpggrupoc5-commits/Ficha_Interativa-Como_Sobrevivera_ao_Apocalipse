@@ -13,10 +13,10 @@ import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa
 import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=municoes';
 import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=armaduras-personalizadas-1';
-import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=armaduras-personalizadas-1';
-import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=corrida-1';
-import { iniciarCorrida, corridaAtiva, descontarDaCorrida, encerrarCorrida, motivoAtaqueCorrendo, motivoIniciarCorrida, quadradosDaCorrida, PENALIDADE_ATAQUE_CORRENDO } from './regras-corrida.js?v=corrida-1';
-import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=avisos-1';
+import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=corrida-2';
+import { custoTalento, validarCompraTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=corrida-2';
+import { iniciarCorrida, corridaAtiva, descontarDaCorrida, finalizarCorrida, recalcularCorrida, saldoParaAcao, estimarAtaque, gastoInspiracao, ajusteCorrendo, marcaDaVez, conferirVez, AVISO_VEZ_PASSOU, motivoAtaqueCorrendo, motivoIniciarCorrida, quadradosDaCorrida, PENALIDADE_ATAQUE_CORRENDO } from './regras-corrida.js?v=corrida-2';
+import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=corrida-2';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=dados-branco-neve';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
     configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=iniciativa-rodadas';
@@ -2679,6 +2679,8 @@ function configurarAutosave() {
             agendarAutosave();
         });
         el.addEventListener('change', () => {
+            // O listener de saúde já agendou o recálculo em 350 ms.
+            if ((el.id === 'pv-atual' || el.id === 'pv-maximo') && corridaLocal()) return;
             if (!el.closest('#modal-arma-ficha')) agendarAutosave();
         });
     });
@@ -3784,7 +3786,8 @@ slotsEquipamento.forEach(slot => {
     }
 });
 
-async function atualizarTalentoFicha({ id, escolha, removerId, manual }) {
+async function atualizarTalentoFicha({ id, escolha, manual, removerId }) {
+    if (removerId) throw new Error('Talento aprendido não pode ser removido.');
     if (modoAcesso === 'convidado-visualizar' || fichaBloqueada) throw new Error('A ficha está em modo de consulta.');
     const autorUid = usuarioAtual?.uid;
     if (!autorUid || !fichaAtualId) throw new Error('Abra a ficha para editar os talentos.');
@@ -3802,16 +3805,7 @@ async function atualizarTalentoFicha({ id, escolha, removerId, manual }) {
         const idade = Number(ficha.idade);
         const nivel = Number(ficha.nivel);
         let atualizados, mensagem, talentosRestantes;
-        if (removerId) {
-            const registro = registros.find(item => item.id === removerId);
-            if (!registro) throw new Error('Este talento já foi removido.');
-            const erro = validarRemocaoTalento(registro, talentosCatalogo, registros, idade);
-            if (erro) throw new Error(erro);
-            atualizados = removerRegistroTalento(registro, registros);
-            const devolvidos = registros.reduce((total, item) => total + item.custo, 0)
-                - atualizados.reduce((total, item) => total + item.custo, 0);
-            mensagem = (registro.nome || talentosCatalogo.find(item => item.id === registro.talentoId)?.nome || 'Talento') + ' removido. Pontos devolvidos: ' + devolvidos + '.';
-        } else if (manual) {
+        if (manual) {
             const nome = manual.nome.trim();
             const custo = Number(manual.custo);
             if (!nome || nome.length > 100 || !Number.isSafeInteger(custo) || custo < 1) throw new Error('Informe um nome e um custo inteiro de pelo menos 1 ponto.');
@@ -3821,6 +3815,8 @@ async function atualizarTalentoFicha({ id, escolha, removerId, manual }) {
             }
             const anterior = manual.id ? registros.find(item => item.id === manual.id && item.talentoId === 0) : null;
             if (manual.id && !anterior) throw new Error('O talento manual não está mais disponível.');
+            if (anterior && (anterior.nome !== nome || anterior.custo !== custo)) throw new Error('Não é possível substituir um talento aprendido.');
+            if (!anterior && manual.rascunho?.trim() && manual.rascunho.trim() !== nome) throw new Error('Preserve o nome do talento.');
             const saldo = saldoPontosTalento(idade, nivel, registros);
             if (saldo === null) throw new Error('Preencha idade e nível da ficha para calcular os pontos.');
             if (saldo + (anterior?.custo || 0) < custo) throw new Error('Pontos de Talento insuficientes.');
@@ -3851,7 +3847,9 @@ async function atualizarTalentoFicha({ id, escolha, removerId, manual }) {
             atualizados = [...registros, { id: compraId, talentoId: id, nivel, custo, escolha: escolha ?? '' }];
             mensagem = talento.nome + ' adquirido. Pontos usados: ' + custo + '.';
         }
-        const alteracoes = { talentosAdquiridos: atualizados };
+        // Preserve os registros originais, inclusive os anteriores à separação de Defesa e EPIs.
+        const alteracoes = { talentosAdquiridos: atualizados.map((registro, i) =>
+            registro === registros[i] ? ficha.talentosAdquiridos[i] : registro) };
         if (talentosRestantes) alteracoes.talentos = talentosRestantes;
         const campos = [mensagem, ...auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, Object.keys(alteracoes))];
         tx.update(ref, alteracoes);
@@ -3906,7 +3904,6 @@ const renderizarTalentosCatalogo = configurarPainelTalentos(document.getElementB
         editavel: !!fichaAtualId && modoAcesso !== 'convidado-visualizar' && !fichaBloqueada
     }),
     comprar: (id, escolha) => atualizarTalentoFicha({ id, escolha }),
-    remover: removerId => atualizarTalentoFicha({ removerId }),
     exibirAdquiridos: editorTalentosManuais.exibirAdquiridos
 });
 for (const id of ['idade', 'nivel']) document.getElementById(id).addEventListener('input', renderizarTalentosCatalogo);
@@ -3916,10 +3913,10 @@ async function lerCatalogoRegras(arquivo) {
     if (!resposta.ok) throw new Error('Catálogo indisponível');
     return resposta.json();
 }
-Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=corrida-1'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
-    .then(([talentos, armaduras]) => {
+Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=corrida-2'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
+    .then(([talentos, catalogoArmaduras]) => {
         talentosCatalogo = talentos.talentos;
-        protecoesOficiais = armaduras.itens;
+        protecoesOficiais = catalogoArmaduras.itens;
         atualizarCatalogoProtecoes();
         armaduras.preencher();
     }).catch(erro => {
@@ -3941,6 +3938,24 @@ function calcularRegrasDaFicha(ficha) {
         esquivaAprimorada: possuiEsquivaAprimorada(ficha.talentos || [], registros),
         defesaAprimorada: registros.some(item => item.talentoId === TALENTO_DEFESA_APRIMORADA)
     }).atributos;
+}
+
+// Atualiza na mesma transação que muda PV ou equipamento. Uma Defesa
+// pode gastar quadrados e causar ferimento na mesma transação.
+function ajustarCorridaNaFicha(tx, ref, ficha, alteracoes) {
+    const corrida = alteracoes.corrida ?? ficha.corrida;
+    if (!corrida?.ativa || !combateArsenalAtivo() || corrida.combateId !== combateArsenal.id ||
+        !protecoesCatalogo.length || erroCatalogoRegras) return;
+    const anterior = calcularRegrasDaFicha(ficha).movimentacao.final;
+    const atual = calcularRegrasDaFicha({ ...ficha, ...alteracoes }).movimentacao.final;
+    if (atual === anterior || !Number.isFinite(atual)) return;
+    alteracoes.corrida = recalcularCorrida(corrida, ficha, atual);
+    // Movimento convertido em quadrados não pode ficar disponível também fora da corrida.
+    if (Math.floor(atual) > ficha.movimentoGasto) {
+        alteracoes.movimentoGasto = Math.floor(atual);
+        auditarRegraNaTransacao(tx, ref, ['Movimentação adicional convertida em quadrados da corrida.'],
+            usuarioAtual.uid, { antes: ficha.movimentoGasto, depois: alteracoes.movimentoGasto });
+    }
 }
 
 function fichaRegrasEditavel() {
@@ -4185,8 +4200,11 @@ document.getElementById('inspiracao-enviar').addEventListener('click', async eve
     const nomeAlvo = alvoInspiracao.selectedOptions[0].text;
     const origem = doc(db, 'fichas', fichaAtualId);
     const destino = doc(db, 'fichas', alvoInspiracao.value, 'inspiracoes', tipo);
+    const vezInspiracao = corridaLocal() ? marcaDaVez(iniciativaMesa, origem.id) : '';
     botao.disabled = true;
     try {
+        if (corridaLocal()) await salvarFicha({ silencioso: true, semAlerta: true, exigirGravacao: true });
+        if (fichaAtualId !== origem.id) throw new Error('A ficha ativa mudou.');
         await runTransaction(db, async tx => {
             const ficha = (await tx.get(origem)).data();
             const pendente = await tx.get(destino);
@@ -4194,13 +4212,17 @@ document.getElementById('inspiracao-enviar').addEventListener('click', async eve
             if (pendente.exists()) throw new Error('Este aliado já tem uma inspiração desse tipo para usar.');
             if (!(ficha.talentosAdquiridos || []).some(item => item.talentoId === regra.id)) throw new Error('Adquira ' + regra.nome + ' primeiro.');
             const calculo = calcularRegrasDaFicha(ficha);
-            const disponivel = pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto);
-            if (disponivel < regra.custo) throw new Error('Pontos de Movimentação insuficientes.');
-            const mensagem = regra.nome + ' para ' + nomeAlvo + ' · Movimento ' + disponivel + ' → ' + (disponivel - regra.custo);
-            tx.update(origem, { movimentoGasto: (ficha.movimentoGasto || 0) + regra.custo });
+            const combate = (await tx.get(refCombateArsenal())).data();
+            const fase = combate?.ativo ? lerOrdemDeIniciativa((await tx.get(refElencoArsenal(combate.id))).data()?.iniciativa) : null;
+            conferirVez(fase, origem.id, vezInspiracao);
+            const corrida = combate?.ativo ? corridaAtiva(ficha, combate.id, fase?.rodada) : null;
+            const disponivel = saldoParaAcao(corrida, pontosMovimentoRestantes(calculo.movimentacao.final, ficha.movimentoGasto));
+            const gasto = gastoInspiracao(corrida, disponivel, ficha.movimentoGasto || 0, regra.custo);
+            const mensagem = regra.nome + ' para ' + nomeAlvo + (corrida ? ' · Quadrados ' : ' · Movimento ') + disponivel + ' → ' + (disponivel - regra.custo);
+            tx.update(origem, gasto);
             tx.set(destino, { origem: origem.id, autorUid: usuarioAtual.uid, criadoEm: serverTimestamp() });
             auditarRegraNaTransacao(tx, origem, [mensagem], usuarioAtual.uid,
-                { antes: ficha.movimentoGasto || 0, depois: (ficha.movimentoGasto || 0) + regra.custo });
+                corrida ? undefined : { antes: ficha.movimentoGasto || 0, depois: gasto.movimentoGasto });
         });
         statusInspiracao.textContent = regra.nome + ' enviada para ' + nomeAlvo + '.';
     } catch (erro) {
@@ -4320,10 +4342,11 @@ async function alterarProtecaoFicha(acao, id, dano) {
                 };
                 tx.set(rolagemRef, rolagem);
             }
+            ajustarCorridaNaFicha(tx, ref, ficha, alteracoes);
             const calculos = auditarCalculoSaude(ficha, { ...ficha, ...alteracoes }, Object.keys(alteracoes));
             tx.update(ref, alteracoes);
             if ('pontosVidaAtual' in alteracoes) monitorarPreviaEntrada(tx, ref.id, ficha, alteracoes);
-            auditarRegraNaTransacao(tx, ref, [mensagem, ...calculos], autor.uid, 'movimentoGasto' in alteracoes
+            auditarRegraNaTransacao(tx, ref, [mensagem, ...calculos], autor.uid, !alteracoes.corrida && 'movimentoGasto' in alteracoes
                 ? { antes: ficha.movimentoGasto || 0, depois: alteracoes.movimentoGasto } : undefined);
             return { mensagem, rolagem, protecao: protecoes[id] };
         });
@@ -4345,7 +4368,8 @@ const renderizarProtecoes = configurarPainelProtecoes(
         catalogo: protecoesCatalogo, protecoes: protecoesEquipadas,
         editavel: fichaRegrasEditavel(), mestre: modoAcesso === 'mestre',
         motivoRodada: motivoAguardarRodada(iniciativaMesa, fichaAtualId),
-        movimento: pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto),
+        movimento: saldoParaAcao(corridaLocal(), pontosMovimentoRestantes(calculosSaudeAtuais.movimentacao?.final, movimentoGasto)),
+        correndo: Boolean(corridaLocal()),
         chance: calculosSaudeAtuais.defesa?.final ?? null,
         naSurpresa: combateArsenalAtivo() && iniciativaMesa?.rodada === 1 &&
             Boolean(fichaEmEntrada(iniciativaMesa, fichaAtualId)?.surpreendido),
@@ -4504,7 +4528,7 @@ function renderizarMovimentoFicha() {
     }
     renderizarIniciativa();
     painelInspiracao.hidden = !fichaRegrasEditavel() || !disponiveis.length;
-    tiposInspiracao.replaceChildren(...disponiveis.map(([id, regra]) => new Option(regra.nome + ' · ' + regra.custo + ' Movimentação', id)));
+    tiposInspiracao.replaceChildren(...disponiveis.map(([id, regra]) => new Option(regra.nome + ' · ' + regra.custo + (corridaLocal() ? ' quadrados' : ' Movimentação'), id)));
     if (disponiveis.some(([id]) => id === selecionado)) tiposInspiracao.value = selecionado;
 }
 
@@ -4757,6 +4781,9 @@ async function salvarFicha(opcoes = {}) {
                 if (pesoCofre > 100 + 1e-9) throw new Error('O Cofre comporta no máximo 100 kg.');
             }
             if (alterouManuais) {
+                if (talentosManuaisDaFicha(remoto.talentos || []).some((nome, i) => nome.trim() && manuais[i] !== nome)) {
+                    throw new Error('Talento salvo não pode ser apagado. Reabra a ficha antes de continuar.');
+                }
                 alteracoes.talentos = [...manuais,
                     ...(remoto.talentos?.includes(TALENTO_ID_ESQUIVA) ? [TALENTO_ID_ESQUIVA] : [])];
             } else {
@@ -4797,6 +4824,7 @@ async function salvarFicha(opcoes = {}) {
             dadosAuditoria = null;
             if (snapshot.exists()) {
                 if (modoAcesso !== 'mestre' && remoto.edicaoBloqueada) throw new Error('O Mestre bloqueou a edição desta ficha.');
+                ajustarCorridaNaFicha(tx, fichaRef, remoto, alteracoes);
                 const campos = Object.keys(alteracoes).filter(campo => !mesmaInformacao(remoto[campo], alteracoes[campo]));
                 const calculos = auditarCalculoSaude(remoto, { ...remoto, ...alteracoes }, campos);
                 if (ajustesArsenal.length) auditarRegraNaTransacao(tx, fichaRef, ajustesArsenal);
@@ -5429,6 +5457,7 @@ function criarEditorSaudeMestre(idFicha) {
                 const atual = (await tx.get(ref)).data();
                 if (!atual) throw new Error('Ficha indisponível');
                 const alteracoes = obterAlteracoes(atual);
+                ajustarCorridaNaFicha(tx, ref, atual, alteracoes);
                 tx.update(ref, alteracoes);
                 monitorarPreviaEntrada(tx, idFicha, atual, alteracoes);
                 const chaves = Object.keys(alteracoes).filter(chave => !mesmaInformacao(atual[chave], alteracoes[chave]));
@@ -9587,6 +9616,13 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
             try {
                 // Testes privados pertencem à solicitação. Andar e atrasar dependem da rodada.
                 const testePrivado = ['perceber', 'esgueirar'].includes(pedido.acao);
+                const iniciando = pedido.acao === 'correr';
+                if (iniciando && (estado?.rodada !== pedido.rodada || !marcaDaVez(estado, pedido.fichaId))) {
+                    throw new Error(AVISO_VEZ_PASSOU);
+                }
+                if (['correr', 'andar', 'acao-corrida', 'encerrar-corrida'].includes(pedido.acao) && pedido.destino.startsWith('vez:')) {
+                    conferirVez(estado, pedido.fichaId, pedido.destino.slice(4));
+                }
                 if (!ficha || ficha.edicaoBloqueada || !estado || (!testePrivado && estado.rodada !== pedido.rodada)) {
                     throw new Error('A ficha ou a rodada mudou. Faça o pedido novamente.');
                 }
@@ -9636,8 +9672,11 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
                 } else if (pedido.acao === 'encerrar-corrida') {
                     const corrida = corridaAtiva(ficha, combate.id, estado.rodada);
                     if (!corrida) throw new Error('O personagem não está correndo.');
-                    tx.update(fichaRef, { corrida: encerrarCorrida(corrida) });
-                    retorno = 'Corrida encerrada · Restavam ' + corrida.restantes + ' quadrados.';
+                    const maximo = calcularRegrasDaFicha(ficha).movimentacao.final;
+                    const fim = finalizarCorrida(corrida, ficha, maximo);
+                    tx.update(fichaRef, fim);
+                    retorno = 'Corrida encerrada · ' + corrida.restantes + ' quadrados → ' +
+                        pontosMovimentoRestantes(maximo, fim.movimentoGasto) + ' de Movimentação.';
                     auditarRegraNaTransacao(tx, fichaRef, [retorno + ' · Rodada ' + estado.rodada], usuarioAtual.uid);
                 } else if (pedido.acao === 'andar' || pedido.acao === 'acao-corrida') {
                     if (!entrada || !estado.rodada) throw new Error('Entre na iniciativa antes de andar.');
@@ -9690,7 +9729,9 @@ async function executarIniciativaFicha(acao, solicitacao = '', aoLancar) {
     if (!fichaRegrasEditavel() || !combateArsenalAtivo()) return;
     const id = fichaAtualId;
     const combate = combateArsenal;
-    const destino = solicitacao || campoIniciativaFicha('destino').value;
+    const marca = acao === 'correr' || (corridaLocal() && ['andar', 'acao-corrida', 'encerrar-corrida'].includes(acao))
+        ? marcaDaVez(iniciativaMesa, id) : '';
+    const destino = marca ? 'vez:' + marca : solicitacao || campoIniciativaFicha('destino').value;
     const quadrados = campoIniciativaFicha('quadrados').valueAsNumber;
     if (!iniciativaMesa) throw new Error('A ordem da rodada ainda não está disponível.');
     const chave = id + ':' + acao;
@@ -9706,6 +9747,10 @@ async function executarIniciativaFicha(acao, solicitacao = '', aoLancar) {
     pedidosDaFicha.set(chave, pedidoRef.id);
     renderizarAvisoIniciativa();
     try {
+        if (acao === 'correr' || (corridaLocal() && ['andar', 'acao-corrida', 'encerrar-corrida'].includes(acao))) {
+            await salvarFicha({ silencioso: true, semAlerta: true, exigirGravacao: true });
+            if (fichaAtualId !== id || usuarioAtual?.uid !== pedido.autorUid) throw new Error('A ficha ativa mudou.');
+        }
         aoLancar?.(pedido.dado);
         await setDoc(pedidoRef, pedido);
         // A gravação já é a confirmação de entrada na fila. O acompanhamento do Mestre
@@ -10118,6 +10163,7 @@ function arsenalMochilaLocal() {
 }
 
 async function alterarMunicaoArsenal(id, ajuste = 0) {
+    const vezRecarga = !ajuste && corridaLocal() ? marcaDaVez(iniciativaMesa, fichaAtualId) : '';
     if (!fichaRegrasEditavel() || !usuarioAtual || executandoAtaqueArsenal) return;
     const autor = usuarioAtual;
     const fichaId = fichaAtualId;
@@ -10147,6 +10193,7 @@ async function alterarMunicaoArsenal(id, ajuste = 0) {
             } else {
                 const faseRecarga = combate?.ativo
                     ? (await tx.get(refElencoArsenal(combate.id))).data()?.iniciativa : null;
+                conferirVez(lerOrdemDeIniciativa(faseRecarga), fichaId, vezRecarga);
                 const corrida = combate?.ativo ? corridaAtiva(ficha, combate.id, faseRecarga?.rodada) : null;
                 const movimento = corrida ? corrida.restantes
                     : pontosMovimentoRestantes(calcularRegrasDaFicha(ficha).movimentacao.final, ficha.movimentoGasto);
@@ -10208,6 +10255,7 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
             detalhe += ' para cada uma das ' + alvos.length + ' fichas atingidas · Área ' + ataque.explosao.area;
             for (const alvo of alvos) {
                 const campos = { pontosVidaAtual: String(alvo.valor) };
+                ajustarCorridaNaFicha(tx, alvo.ref, alvo.alvo, campos);
                 tx.update(alvo.ref, campos);
                 monitorarPreviaEntrada(tx, alvo.ref.id, alvo.alvo, campos);
                 auditarRegraNaTransacao(tx, alvo.ref, [detalhe, 'PV ' + alvo.pv + ' → ' + alvo.valor], autorUid);
@@ -10231,6 +10279,8 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
     }
     const combate = (await tx.get(refCombateArsenal())).data();
     const estado = combate?.ativo ? (await tx.get(refElencoArsenal(combate.id))).data()?.iniciativa : null;
+    if (contexto.vezCorrida && combate?.id !== contexto.combateId) throw new Error(AVISO_VEZ_PASSOU);
+    conferirVez(lerOrdemDeIniciativa(estado), fichaRef.id, contexto.vezCorrida);
     const aguardando = motivoAguardarRodada(estado, fichaRef.id);
     if (aguardando) throw new Error(aguardando);
     const atributos = calcularRegrasDaFicha(ficha);
@@ -10249,8 +10299,12 @@ async function registrarJogadaArsenal(tx, fichaRef, ficha, contexto, idRolagem, 
     if (!perfilBase) throw new Error('Esta arma ou os talentos atuais não permitem esta ação.');
     const motivoCorrida = motivoAtaqueCorrendo(corrida, ficha.talentosAdquiridos, perfilBase.familia?.id);
     if (motivoCorrida) throw new Error(motivoCorrida);
-    const perfil = corrida ? perfilJogadaArsenal(arma, atributos, ficha.talentosAdquiridos, modo,
-        extra + penalidade + PENALIDADE_ATAQUE_CORRENDO, inspirado, municaoDaArma(arma)) : perfilBase;
+    const ajusteCorrida = ajusteCorrendo(corrida, modo);
+    const perfil = ajusteCorrida ? perfilJogadaArsenal(arma, atributos, ficha.talentosAdquiridos, modo,
+        extra + penalidade + ajusteCorrida, inspirado, municaoDaArma(arma)) : perfilBase;
+    if (modo !== 'cobertura' && contexto.chanceExibida != null && perfil.chance !== contexto.chanceExibida) {
+        throw new Error('A chance de ataque mudou. Confira a nova chance e confirme novamente.');
+    }
     const movimentoAntes = corrida ? corrida.restantes
         : pontosMovimentoRestantes(atributos.movimentacao.final, ficha.movimentoGasto);
     const gastos = planejarAtaqueArsenal(arma, perfil, movimentoAntes, ficha.movimentoReposicaoId);
@@ -10361,10 +10415,20 @@ async function gravarRolagem(ref, registro, fichaId, destinatarios = [], context
                 return jogada ? gravar(transacao, normalizarPerfilDados(ficha.temaDados), jogada) : null;
             }
             const resultado = { ...registro };
+            if (contexto?.ataque) {
+                const combate = (await transacao.get(refCombateArsenal())).data();
+                const rodada = combate?.ativo ? (await transacao.get(refElencoArsenal(combate.id))).data()?.iniciativa?.rodada : null;
+                const corrida = combate?.ativo ? corridaAtiva(ficha, combate.id, rodada) : null;
+                const motivo = motivoAtaqueCorrendo(corrida, ficha.talentosAdquiridos, contexto.categoria);
+                if (motivo) throw new Error(motivo);
+                if (ajusteCorrendo(corrida, 'normal') !== contexto.penalidade) throw new Error('A corrida mudou. Confira a chance novamente.');
+            }
             const tipoInspiracao = contexto?.ataque ? 'tatica' : contexto?.tipo === 'atributo' ? 'tecnica' : '';
             if (tipoInspiracao && fichaId && modoAcesso !== 'convidado-visualizar' && !fichaBloqueada) {
                 const refInspiracao = doc(dadosRef, 'inspiracoes', tipoInspiracao);
-                if ((await transacao.get(refInspiracao)).exists() && (!ficha?.edicaoBloqueada || commEhMestre())) {
+                const temInspiracao = (await transacao.get(refInspiracao)).exists() && (!ficha?.edicaoBloqueada || commEhMestre());
+                if (contexto.ataque && temInspiracao !== contexto.inspirado) throw new Error('A inspiração mudou. Confira a chance novamente.');
+                if (temInspiracao) {
                     const dado = resultado.dados[0];
                     if (tipoInspiracao === 'tecnica') {
                         const reducao = Math.max(5, contexto.reducao);
@@ -10532,7 +10596,8 @@ async function rolagemExecutar(ehMestre, formulaSobrescrita = null, contextoAtri
         const bonusTexto = bonus === 0 ? '' : `${bonus > 0 ? '+' : ''}${bonus}`;
         expressaoRegistrada = `${contextoAtributo.nome} ${baseTexto}%${bonusTexto}=${alvo} ${sucesso ? 'SUCESSO' : 'FALHA'} ${formulaParaUsar}`;
         detalheCalculo = formatarCalculoSaude(contextoAtributo.calculo, true) + ' · Ajuste extra ' +
-            formatoAjusteSaude(bonus - contextoAtributo.bonusArma) +
+                formatoAjusteSaude(bonus - contextoAtributo.bonusArma - (contextoAtributo.penalidade || 0)) +
+                (contextoAtributo.penalidade ? ' · −10% correndo' : '') +
             (contextoAtributo.ataque ? ' · Treinamento ' + formatoAjusteSaude(contextoAtributo.bonusArma) : '') +
             ' · Chance ' + alvo + '% · D100 ' + resultado.dados[0];
     } else if (contextoAtributo?.tipo === 'atributo') {
@@ -10661,8 +10726,27 @@ function rolagemAbrirModalAtributo(evento) {
         avisoChance.hidden = avisoTreino.hidden = !categoria;
         avisoTreino.textContent = categoria ? textoMotivoTreinamento(
             ajusteTreinamentoAtaque(categoria.id, talentosAdquiridos), categoria.nome) : '';
+        const corrida = corridaLocal();
+        const motivo = categoria && motivoAtaqueCorrendo(corrida, talentosAdquiridos, categoria.id);
+        const confirmar = document.getElementById('rolagem-atributo-confirmar');
+        confirmar.disabled = Boolean(motivo);
+        if (!categoria) return;
+        const base = calculosSaudeAtuais[rolagemAtributoPendente.atributoId].final;
+        const ajuste = Number(campoBonus.value) + ajusteTreinamentoAtaque(categoria.id, talentosAdquiridos).ajuste +
+            (rolagemAtributoPendente.inspirado ? 5 : 0);
+        if (motivo) avisoTreino.textContent = motivo;
+        else if (Number.isFinite(base)) avisoTreino.textContent += ' · AÇÃO% ' + estimarAtaque(base, ajuste, corrida).texto;
     };
+    campoBonus.oninput = arma.onchange;
     arma.onchange();
+    if (!arma.parentElement.hidden && fichaAtualId && fichaRegrasEditavel()) {
+        const pendente = rolagemAtributoPendente;
+        getDoc(doc(db, 'fichas', fichaAtualId, 'inspiracoes', 'tatica')).then(snap => {
+            if (pendente !== rolagemAtributoPendente) return;
+            pendente.inspirado = snap.exists();
+            arma.onchange();
+        }).catch(erro => console.warn('Estimativa de inspiração:', erro));
+    }
     modal.classList.remove('hidden');
     campoBonus.focus();
 }
@@ -10712,8 +10796,13 @@ async function rolagemConfirmarModalAtributo() {
     const categoria = Number(document.getElementById('rolagem-atributo-arma').value);
     const ataque = pendente.atributoId.endsWith('-acao') && categoria > 0;
     const bonusArma = ataque ? ajusteTreinamentoAtaque(categoria, talentosAdquiridos).ajuste : 0;
+    const corrida = ataque ? corridaLocal() : null;
+    const motivo = motivoAtaqueCorrendo(corrida, talentosAdquiridos, categoria);
+    if (motivo) return alert(motivo);
+    const penalidade = ajusteCorrendo(corrida, 'normal');
     const contexto = { tipo: pendente.percentual ? 'percentual' : 'atributo', nome: pendente.nome,
-        atributoId: pendente.atributoId, calculo, bonus: bonusDigitado + bonusArma, bonusArma, ataque,
+        atributoId: pendente.atributoId, calculo, bonus: bonusDigitado + bonusArma + penalidade, bonusArma, ataque,
+        categoria, penalidade, inspirado: Boolean(pendente.inspirado),
         dificuldade, reducao, talento: talento?.nome };
 
     botao.disabled = true;
@@ -10875,8 +10964,10 @@ function atualizarBotoesAtaqueArsenal() {
     renderizarAtaqueCombate();
     const maximo = calculosSaudeAtuais.movimentacao?.final;
     const restante = pontosMovimentoRestantes(maximo, movimentoGasto);
-    document.getElementById('arsenal-movimento').textContent =
-        maximo == null ? 'Movimentação —' : 'Movimentação restante · ' + restante + ' de ' + maximo;
+    const corrida = corridaLocal();
+    document.getElementById('arsenal-movimento').textContent = corrida
+        ? 'Corrida · ' + corrida.restantes + ' de ' + corrida.total + ' quadrados'
+        : maximo == null ? 'Movimentação —' : 'Movimentação restante · ' + restante + ' de ' + maximo;
     const cobrindo = coberturasArsenal.get(fichaAtualId);
     document.getElementById('arsenal-combate').textContent = combateArsenalAtivo()
         ? 'Combate em andamento' + (cobrindo ? ' · Sob cobertura −' + 10 * cobrindo.fontes.length + '%' : '')
@@ -10970,8 +11061,9 @@ function atualizarResumoAtaqueArsenal() {
     const extra = Number(formAtaqueArsenal.elements.ajuste.value);
     const corrida = corridaLocal();
     const perfil = perfilJogadaArsenal(arma, calculosSaudeAtuais, talentosAdquiridos, modo,
-        extra + penalidade + (corrida ? PENALIDADE_ATAQUE_CORRENDO : 0), inspirado, municaoDaArma(arma));
+        extra + penalidade + ajusteCorrendo(corrida, modo), inspirado, municaoDaArma(arma));
     if (!perfil) return;
+    ataqueArsenalPendente.chanceExibida = perfil.chance;
     document.getElementById('ataque-arsenal-chance').textContent = perfil.chance === null ? '—' : perfil.chance + '%';
     document.getElementById('ataque-arsenal-custos').textContent = textoCustoArsenal(perfil) +
         (perfil.inspiracao ? ' · Inspiração Tática' : '');
@@ -11052,7 +11144,8 @@ function abrirAtaqueArsenal(armaId, botao, modo = 'normal') {
     const autoria = usuarioAtual;
     const fichaId = fichaAtualId;
     if (!arma || !autoria || !fichaRegrasEditavel() || executandoAtaqueArsenal) return;
-    ataqueArsenalPendente = { armaId, fichaId, autoria, botao, modo, combateId: combateArsenal?.id || '' };
+    ataqueArsenalPendente = { armaId, fichaId, autoria, botao, modo, combateId: combateArsenal?.id || '',
+        vezCorrida: corridaLocal() ? marcaDaVez(iniciativaMesa, fichaId) : '' };
     const pendente = ataqueArsenalPendente;
     const cobertura = modo === 'cobertura';
     const dano = modo === 'dano-rajada' || modo === 'dano-explosao';
@@ -11199,6 +11292,8 @@ formAtaqueArsenal.addEventListener('submit', async evento => {
     void executarAtaqueArsenal(armaId, {
         modo,
         combateId,
+        chanceExibida: ataqueArsenalPendente.chanceExibida,
+        vezCorrida: ataqueArsenalPendente.vezCorrida,
         dano: modo === 'dano-rajada' || modo === 'dano-explosao',
         alvos: modo === 'dano-rajada' ? lerAlvosRajada() : [],
         alvosExplosao,

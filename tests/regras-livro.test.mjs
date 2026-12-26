@@ -7,7 +7,7 @@ async function importarRegra(nome) {
 }
 const { calcularSaudeFicha, estadoPontosVida, ajustarEstadoSaude, SAUDE_ID_VENENO, SAUDE_ID_DOENTE } =
     await importarRegra('regras-saude.js');
-const { totalPontosTalento, saldoPontosTalento, validarCompraTalento, removerRegistroTalento } =
+const { totalPontosTalento, saldoPontosTalento, validarCompraTalento, custoTalento, removerRegistroTalento } =
     await importarRegra('regras-talentos.js');
 const { efeitosDasProtecoes, pesoDasProtecoes, resolverTesteDefesa, pontosMovimentoRestantes } =
     await importarRegra('regras-defesa.js');
@@ -56,10 +56,10 @@ test('o teto de AÇÃO% não altera o atributo base e a condição antiga é pre
 });
 
 test('catálogo, saldo por idade, pré-requisitos, gastos e cooldown dos talentos', () => {
-    assert.equal(talentos.length, 102);
+    assert.equal(talentos.length, 104);
     assert.equal(talentos.find(item => item.id === 19).nome, 'Defesa Aprimorada');
     assert.equal(talentos.find(item => item.id === 101).nome, 'Pontos de Vida Extra');
-    assert.deepEqual([1, 2, 3].map(custo => talentos.filter(item => item.custo === custo).length), [73, 23, 6]);
+    assert.deepEqual([1, 2, 3].map(custo => talentos.filter(item => item.custo === custo).length), [74, 23, 7]);
     assert.deepEqual([18, 19, 50].map(idade => totalPontosTalento(idade, 1)), [4, 6, 8]);
     const testar = (id, registros = [], nivel = 1, escolha = '') => validarCompraTalento({
         talento: talentos.find(item => item.id === id), catalogo: talentos, registros, idade: 27,
@@ -76,8 +76,10 @@ test('catálogo, saldo por idade, pré-requisitos, gastos e cooldown dos talento
 test('árvore da Defesa cobra 2 no primeiro item e 1 por especialização', () => {
     const primeira = { id: 'a', talentoId: 102, escolha: 4, custo: 2 };
     const outra = { id: 'b', talentoId: 102, escolha: 6, custo: 1 };
-    const restante = removerRegistroTalento(primeira, [primeira, outra]);
-    assert.deepEqual(restante, [{ ...outra, custo: 2 }]);
+    const epi = talentos.find(item => item.id === 102);
+    assert.equal(custoTalento(epi, []), 2);
+    assert.equal(custoTalento(epi, [primeira]), 1);
+    assert.throws(() => removerRegistroTalento(primeira, [primeira, outra]), /não pode ser removido/);
     assert.equal(pesoDasProtecoes({ 6: { itemId: 6, pp: 5 } }, itens), 14);
     assert.deepEqual(efeitosDasProtecoes({ 6: { itemId: 6, pp: 5 }, 3: { itemId: 3, pp: 0 } }, itens, [outra]),
         [{ atributo: 'destreza', origem: 'Colete de placas pesado', valor: -1 }]);

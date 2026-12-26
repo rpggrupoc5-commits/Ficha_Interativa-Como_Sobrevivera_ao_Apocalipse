@@ -24,6 +24,6 @@ test('brilho atras da arte, sem lavagem do canvas sobre ela', () => {
 test('versao fila-sons-1 em todos os lugares', () => {
   for (const f of ['index.html','atualizacao.js','sw.js','versao.json']) {
     const s = fs.readFileSync(new URL('../'+f, import.meta.url), 'utf8');
-    assert.match(s, /corrida-1|fila-sons-1/, f);
+    assert.match(s, /corrida-2|fila-sons-1/, f);
   }
 });

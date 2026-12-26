@@ -203,6 +203,43 @@ service cloud.firestore {
                 && request.resource.data.allowedUids[1] != request.auth.uid));
     }
 
+    function pagouAcao(id, custo) {
+      let antes = get(caminhoFicha(id)).data;
+      let depois = getAfter(caminhoFicha(id)).data;
+      let corrida = antes.get('corrida', null);
+      let fim = depois.get('corrida', null);
+      return depois.movimentoGasto == antes.get('movimentoGasto', 0) + custo
+        || (corrida is map && corrida.ativa == true && fim is map
+          && depois.movimentoGasto == antes.movimentoGasto
+          && fim.diff(corrida).affectedKeys().hasOnly(['restantes', 'ativa'])
+          && corrida.restantes is int && corrida.restantes <= corrida.total
+          && fim.restantes == corrida.restantes - custo && fim.restantes >= 0
+          && fim.ativa == (fim.restantes > 0)
+          && get(/databases/$(database)/documents/configuracoes/combateArsenal).data.ativo == true
+          && get(/databases/$(database)/documents/configuracoes/combateArsenal).data.id == corrida.combateId
+          && get(/databases/$(database)/documents/combatesArsenal/$(corrida.combateId)).data.iniciativa.rodada == corrida.rodada);
+    }
+
+    // Uma edição manual pode ajustar efeitos, sem trocar a identidade ou devolver pontos.
+    function edicaoManual(anterior, novo) {
+      let saiu = anterior.removeAll(novo);
+      let entrou = novo.removeAll(anterior);
+      return anterior.size() == novo.size() && saiu.size() == 1 && entrou.size() == 1
+        && saiu[0].talentoId == 0 && entrou[0].diff(saiu[0]).affectedKeys().hasOnly(['efeitos', 'outros']);
+    }
+
+    function preservarTalentos() {
+      let antes = resource.data.get('talentosAdquiridos', []);
+      let depois = request.resource.data.get('talentosAdquiridos', []);
+      let antigos = resource.data.get('talentos', []).removeAll(['']);
+      let nomes = request.resource.data.get('talentos', []).removeAll(['']);
+      let convertidos = antigos.removeAll(nomes);
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['talentosAdquiridos','talentos'])
+        || (depois.size() >= antes.size() && (depois.hasAll(antes) || edicaoManual(antes, depois))
+          && (nomes.hasAll(antigos) || (convertidos.size() == 1 && depois.size() == antes.size() + 1
+            && depois[antes.size()].talentoId == 0 && depois[antes.size()].nome == convertidos[0])));
+    }
+
     match /fichas/{fichaId} {
       allow get: if mestre() || (logado()
         && (fichaId == request.auth.uid || resource.data.proprietarioUid == request.auth.uid
@@ -216,12 +253,12 @@ service cloud.firestore {
         || (logado() && fichaId == request.auth.uid && entradaAutorizada(fichaId)
             && request.resource.data.keys().hasOnly(camposFicha()));
 
-      allow update: if mestre()
+      allow update: if preservarTalentos() && (mestre()
         || (edicaoLiberada(fichaId) && preservarPrevia(fichaId)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha())
-            && preservarDefesaSurpresa(fichaId)
-            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['movimentoGasto', 'movimentoReposicaoId', 'movimentoAuditoriaId'])
-              || preservarRegistroDeReposicao(fichaId)));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposFicha())
+          && preservarDefesaSurpresa(fichaId)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['movimentoGasto', 'movimentoReposicaoId', 'movimentoAuditoriaId'])
+              || preservarRegistroDeReposicao(fichaId))));
 
       allow delete: if mestre();
 
@@ -249,8 +286,7 @@ service cloud.firestore {
             && dados.autorUid == request.auth.uid
             && dados.criadoEm == request.time
             && (mestre() || edicaoLiberada(dados.origem))
-            && getAfter(caminhoFicha(dados.origem)).data.movimentoGasto
-              == get(caminhoFicha(dados.origem)).data.get('movimentoGasto', 0) + (tipo == 'tecnica' ? 2 : 3);
+            && pagouAcao(dados.origem, tipo == 'tecnica' ? 2 : 3);
         }
         allow get: if logado();
         allow create: if logado() && envioValido();
@@ -669,7 +705,7 @@ service cloud.firestore {
             && origem is string && origem in dados.fontes
             && dados.encerrada == false
             && edicaoLiberada(origem)
-            && getAfter(caminhoFicha(origem)).data.movimentoGasto == get(caminhoFicha(origem)).data.get('movimentoGasto', 0) + 2;
+            && pagouAcao(origem, 2);
         }
         allow get: if mestre() || (logado() && (participanteDaMesa() || donoFicha(alvo)));
         allow list: if mestre() || (logado() && participanteDaMesa());
