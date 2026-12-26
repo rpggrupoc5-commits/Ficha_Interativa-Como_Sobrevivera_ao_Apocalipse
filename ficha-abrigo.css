@@ -1005,7 +1005,7 @@
 .painel-personagens-conta{color:#e6d3ae;font-size:1rem;line-height:1.35;margin:.5rem 0 0;overflow-wrap:anywhere}
 .painel-personagens-conta strong{color:#fff3da}
 
-/* Triângulo compacto de ajuda dentro do cabeçalho do catálogo */
+/* Chevron compacto de ajuda dentro do cabeçalho do catálogo */
 #area-ficha .abrigo-main .talentos-catalogo-cabecalho {
     position: relative;
     display: flex;
@@ -1028,9 +1028,12 @@
     min-height: 52px;
     cursor: pointer;
     list-style: none;
-    color: #ffd23f;
-    font-size: 1.45rem;
+    color: #ffe9a8;
     line-height: 1;
+}
+#area-ficha .abrigo-main .talentos-catalogo-cabecalho .talentos-ajuda-chevron {
+    display: block;
+    transition: transform .18s ease;
 }
 #area-ficha .abrigo-main .talentos-catalogo-cabecalho .talentos-ajuda > summary::-webkit-details-marker { display: none; }
 #area-ficha .abrigo-main .talentos-catalogo-cabecalho .talentos-ajuda > summary:focus-visible {
@@ -1038,8 +1041,10 @@
     outline-offset: -3px;
 }
 #area-ficha .abrigo-main .talentos-catalogo-cabecalho .talentos-ajuda[open] > summary {
-    background: #ffd23f;
-    color: #2c2e22;
+    color: #fff3da;
+}
+#area-ficha .abrigo-main .talentos-catalogo-cabecalho .talentos-ajuda[open] .talentos-ajuda-chevron {
+    transform: rotate(180deg);
 }
 #area-ficha .abrigo-main .talentos-catalogo-cabecalho .talentos-ajuda > dl {
     position: absolute;
