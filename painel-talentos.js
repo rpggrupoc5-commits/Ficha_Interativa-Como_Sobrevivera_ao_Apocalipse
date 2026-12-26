@@ -1,8 +1,6 @@
-import { confirmar } from './confirmar.js';
-import { TALENTO_USO_EPIS } from './regras-talentos.js?v=iniciativa-rodadas';
-import { custoTalento, saldoPontosTalento, totalPontosTalento, validarCompraTalento } from './regras-talentos.js?v=talento-personalizado';
+import { TALENTO_USO_EPIS, custoTalento, saldoPontosTalento, totalPontosTalento, validarCompraTalento } from './regras-talentos.js?v=corrida-2';
 
-export function configurarPainelTalentos(painel, { obterDados, comprar, remover, exibirAdquiridos }) {
+export function configurarPainelTalentos(painel, { obterDados, comprar, exibirAdquiridos }) {
     const campo = nome => painel.querySelector(`[data-talentos-${nome}]`);
     const selecionar = campo('catalogo');
     const escolha = campo('escolha');
@@ -106,11 +104,9 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
                 manual: registro.talentoId === 0 ? registro : null,
                 nome: [registro.nome || talento?.nome || 'Talento ' + registro.talentoId, complemento].filter(Boolean).join(' · '),
                 detalhes: `${registro.custo} pt · nível ${registro.nivel}`,
-                podeRemover: dados.editavel && !ocupado && (Boolean(talento) || registro.talentoId === 0)
+                podeEditar: dados.editavel && !ocupado
             };
-        }), async (id, nome) => {
-            if (await confirmar('Remover ' + nome + ' e devolver os pontos?')) void executar(() => remover(id));
-        });
+        }));
         renderizarDetalhes(dados);
     }
 
@@ -172,7 +168,7 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar, editarManua
             linha.querySelector('input')?.setAttribute('aria-label', 'Talento manual ' + numero);
             const remover = linha.querySelector('.talentos-remover-manual');
             if (remover) {
-                remover.hidden = numero <= LINHAS_INICIAIS;
+                remover.hidden = numero <= LINHAS_INICIAIS || Boolean(linha.querySelector('input').readOnly);
                 remover.setAttribute('aria-label', 'Remover linha ' + numero);
             }
         });
@@ -184,6 +180,7 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar, editarManua
         input.type = 'text';
         input.maxLength = 100;
         input.value = valor;
+        input.readOnly = Boolean(valor.trim());
         input.disabled = adicionar.disabled;
         input.addEventListener('input', aoEditar);
         const remover = document.createElement('button');
@@ -192,6 +189,7 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar, editarManua
         remover.textContent = '×';
         remover.disabled = adicionar.disabled;
         remover.onclick = () => {
+            if (input.readOnly || Array.from(camposManuais()).slice(Array.from(camposManuais()).indexOf(input)).some(campo => campo.readOnly)) return;
             capacidade = Math.max(LINHAS_INICIAIS, lista.querySelectorAll('.talentos-linha:not([hidden])').length - 1);
             linha.remove();
             atualizarLinhas();
@@ -222,13 +220,13 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar, editarManua
             valores.forEach(adicionarCampo);
             atualizarLinhas();
         },
-        exibirAdquiridos(registros, removerRegistro) {
+        exibirAdquiridos(registros) {
             const assinatura = JSON.stringify(registros);
             if (catalogoAnterior === assinatura) return;
             catalogoAnterior = assinatura;
             adquiridos = registros.length;
             lista.querySelectorAll('.talentos-linha-catalogo').forEach(linha => linha.remove());
-            lista.prepend(...registros.map(({ id, nome, detalhes, podeRemover, manual }) => {
+            lista.prepend(...registros.map(({ nome, detalhes, podeEditar, manual }) => {
                 const linha = criarLinha('talentos-linha-catalogo');
                 const registro = document.createElement('div');
                 registro.className = 'talentos-registro';
@@ -238,24 +236,18 @@ export function configurarTabelaTalentos(lista, adicionar, aoEditar, editarManua
                 const meta = document.createElement('small');
                 meta.textContent = detalhes;
                 descricao.append(titulo, meta);
-                const remover = document.createElement('button');
-                remover.type = 'button';
-                remover.className = 'btn-perigo rounded px-2';
-                remover.textContent = 'Remover';
-                remover.disabled = !podeRemover;
-                remover.setAttribute('aria-label', 'Remover ' + nome);
-                remover.onclick = () => removerRegistro(id, nome);
+
                 registro.append(descricao);
                 if (manual) {
                     const editar = document.createElement('button');
                     editar.type = 'button';
                     editar.textContent = 'Editar';
                     editar.className = 'btn-metal rounded px-2';
-                    editar.disabled = !podeRemover;
+                    editar.disabled = !podeEditar;
                     editar.onclick = () => editarManual(manual);
                     registro.append(editar);
                 }
-                registro.append(remover);
+
                 linha.append(registro);
                 return linha;
             }));
@@ -339,6 +331,8 @@ export function configurarEditorTalentoManual(dialogo, atributos, salvar) {
         form.reset();
         lista.replaceChildren();
         status.textContent = '';
+        campos.nome.readOnly = Boolean(dados.id || dados.rascunho?.trim());
+        campos.custo.readOnly = Boolean(dados.id);
         campos.nome.value = dados.nome || '';
         campos.custo.value = dados.custo ?? '';
         campos.outros.value = dados.outros || '';

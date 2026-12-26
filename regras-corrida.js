@@ -31,7 +31,8 @@ export function motivoIniciarCorrida(estado, entradaId) {
 export function iniciarCorrida({ maximo, gastos = 0, talentos = [], combateId, rodada, naVez = true }) {
     if (!naVez) throw new Error('Correr só na sua vez na iniciativa. Aguarde sua vez para começar a correr.');
     if (!Number.isFinite(maximo) || maximo < 0) throw new Error('Preencha a Movimentação da ficha.');
-    const restante = Math.max(0, Math.floor(maximo) - (Number(gastos) || 0));
+    if (!Number.isSafeInteger(gastos) || gastos < 0) throw new Error('Gasto de Movimentação inválido.');
+    const restante = Math.max(0, Math.floor(maximo) - gastos);
     if (restante < 1) throw new Error('Sem Movimentação restante para correr.');
     if (!combateId || !Number.isSafeInteger(rodada) || rodada < 1) {
         throw new Error('A corrida acontece durante a rodada do combate.');
@@ -39,14 +40,14 @@ export function iniciarCorrida({ maximo, gastos = 0, talentos = [], combateId, r
     const total = quadradosDaCorrida(restante, talentos);
     return {
         movimentoGasto: Math.floor(maximo),
-        corrida: { combateId, rodada, total, restantes: total, ativa: true }
+        corrida: { combateId, rodada, total, restantes: total, ativa: true, gastosAntes: gastos, disponivelInicial: restante, bonus: total - restante * 2 }
     };
 }
 
 export function corridaAtiva(ficha, combateId, rodada) {
     const corrida = ficha?.corrida;
-    if (!corrida?.ativa || corrida.combateId !== combateId || corrida.rodada !== rodada) return null;
-    if (!Number.isSafeInteger(corrida.total) || !Number.isSafeInteger(corrida.restantes) || corrida.restantes < 0) return null;
+    if (corrida?.ativa !== true || corrida.combateId !== combateId || corrida.rodada !== rodada) return null;
+    if (!Number.isSafeInteger(corrida.total) || !Number.isSafeInteger(corrida.restantes) || corrida.restantes <= 0 || corrida.restantes > corrida.total) return null;
     return corrida;
 }
 
@@ -77,4 +78,65 @@ export function motivoAtaqueCorrendo(corrida, talentos = [], familiaId) {
         return 'Corrida Aprimorada exige treinamento/perícia na arma usada para atacar correndo.';
     }
     return '';
+}
+
+export const AVISO_VEZ_PASSOU = 'Sua vez já passou. A ação não foi realizada.';
+
+// Uma entrada pode aparecer de novo na mesma rodada depois de atrasar.
+export function marcaDaVez(estado, fichaId) {
+    const entrada = estado?.entradas.find(item => item.membros.includes(fichaId));
+    if (!entrada || !estado.fila[0]?.includes(entrada.id)) return '';
+    return JSON.stringify([estado.rodada, entrada.id, estado.ordemVisitada.includes(entrada.id)]);
+}
+
+export function conferirVez(estado, fichaId, marca) {
+    if (marca && marca !== marcaDaVez(estado, fichaId)) throw new Error(AVISO_VEZ_PASSOU);
+}
+
+export function ajusteCorrendo(corrida, modo) {
+    return corrida?.ativa && modo !== 'cobertura' ? PENALIDADE_ATAQUE_CORRENDO : 0;
+}
+
+export function saldoParaAcao(corrida, movimento) {
+    return corrida?.ativa ? corrida.restantes : movimento;
+}
+
+export function gastoInspiracao(corrida, disponivel, gastos, custo) {
+    if (corrida) return { corrida: descontarDaCorrida(corrida, custo, 'inspiração') };
+    if (disponivel < custo) throw new Error('Pontos de Movimentação insuficientes.');
+    return { movimentoGasto: gastos + custo };
+}
+
+// Corridas iniciadas antes desta versão não gravavam o gasto anterior.
+function origemCorrida(corrida, ficha) {
+    const bonus = corrida.bonus ?? (temTalento(ficha.talentosAdquiridos, TALENTO_CORRIDA) ? 2 : 0);
+    const gastosAntes = corrida.gastosAntes ?? Math.max(0, ficha.movimentoGasto - (corrida.total - bonus) / 2);
+    const disponivelInicial = corrida.disponivelInicial ?? (corrida.total - bonus) / 2;
+    return { bonus, gastosAntes, disponivelInicial };
+}
+
+export function recalcularCorrida(corrida, ficha, maximo) {
+    if (!corrida?.ativa || !Number.isFinite(maximo)) return corrida;
+    const { bonus, gastosAntes, disponivelInicial } = origemCorrida(corrida, ficha);
+    const usados = corrida.total - corrida.restantes;
+    const base = Math.max(0, Math.floor(maximo) - gastosAntes);
+    const total = 2 * base + bonus;
+    const restantes = Math.max(0, total - usados);
+    return { ...corrida, gastosAntes, disponivelInicial, bonus, total, restantes, ativa: restantes > 0 };
+}
+
+export function finalizarCorrida(corrida, ficha, maximo) {
+    if (!Number.isFinite(maximo)) throw new Error('Preencha a Movimentação da ficha.');
+    const { gastosAntes, disponivelInicial } = origemCorrida(corrida, ficha);
+    const devolucao = Math.min(disponivelInicial, Math.floor(corrida.restantes / 2));
+    const movimentoGasto = Math.max(gastosAntes, Math.floor(maximo) - devolucao);
+    return { corrida: encerrarCorrida(corrida), movimentoGasto };
+}
+
+export function estimarAtaque(base, ajuste, corrida) {
+    const normal = Math.floor(base) + ajuste;
+    const penalidade = ajusteCorrendo(corrida, 'normal');
+    const chance = Math.max(0, Math.min(100, normal + penalidade));
+    const texto = chance + '%' + (penalidade ? ' (' + normal + '% − 10% correndo)' : '');
+    return { chance, texto, penalidade };
 }

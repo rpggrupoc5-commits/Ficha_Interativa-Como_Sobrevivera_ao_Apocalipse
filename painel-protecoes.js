@@ -98,7 +98,7 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         if (dados.motivoRodada) return dados.motivoRodada;
         const protecao = dados.protecoes[id];
         if (!protecao?.equipada || protecao.pp <= 0) return 'Escolha uma proteção equipada e com PP disponíveis.';
-        if ((dados.naSurpresa ? dados.maximoMovimento - dados.defesaNaSurpresa : dados.movimento) < 2) return 'Você precisa de 2 Pontos de Movimentação para rolar a Defesa.';
+        if ((dados.naSurpresa ? dados.maximoMovimento - dados.defesaNaSurpresa : dados.movimento) < 2) return dados.correndo ? 'Você precisa de 2 quadrados da corrida para rolar a Defesa.' : 'Você precisa de 2 Pontos de Movimentação para rolar a Defesa.';
         if (!Number.isFinite(dados.chance)) return 'Preencha a Destreza na ficha para calcular a chance de Defesa.';
         return '';
     }
@@ -233,7 +233,7 @@ export function configurarPainelProtecoes(painel, painelDefesa, { obterDados, eq
         lista.hidden = registrados.length === 0;
         const avisoSurpresa = dados.naSurpresa ? ' · Desconto na próxima rodada: ' + dados.defesaNaSurpresa : '';
         const chance = Number.isFinite(dados.chance) ? ' · Defesa ' + dados.chance.toLocaleString('pt-BR') + '%' : '';
-        campoDefesa('disponivel').textContent = `Movimentação: ${dados.movimento} · Custo da Defesa: 2${chance}${avisoSurpresa}`;
+        campoDefesa('disponivel').textContent = `${dados.correndo ? 'Quadrados da corrida' : 'Movimentação'}: ${dados.movimento} · Custo da Defesa: 2${chance}${avisoSurpresa}`;
         renderizarDetalhes(dados);
     }
 

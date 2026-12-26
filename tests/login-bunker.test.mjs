@@ -70,7 +70,7 @@ test('login restaurado: CSS local bloqueante, sem onload escapado que nunca apli
     assert.ok(!index.includes(String.raw`onload="this.media=\'all\'"`), 'onload escapado quebrava todo CSS local');
     assert.match(index, /<link rel="stylesheet" href="login-bunker\.css\?v=login-bunker-10">/);
     assert.match(index, /<link rel="stylesheet" href="banner-metal\.css[^"]*">/);
-    assert.match(index, /content="2026\.12\.26-corrida-1"/);
+    assert.match(index, /content="2026\.12\.26-corrida-2"/);
 });
 
 test('fila-sons-1: chave gira no centro do cilindro sem faixa', () => {
@@ -85,5 +85,5 @@ test('fila-sons-1: status com espaço próprio, sem sobrepor e-mail no celular',
   assert.match(css, /\.login-visual\{flex:none;/);
   assert.match(css, /\.login-status\{flex:none;min-height:1\.35em;margin:8px 0 4px;/);
   assert.match(css, /\.login-cadeado\{[^}]*calc\(\(100dvh - 448px\)\*\.75\)/);
-  assert.match(html, /content="2026\.12\.26-corrida-1"/);
+  assert.match(html, /content="2026\.12\.26-corrida-2"/);
 });
