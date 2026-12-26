@@ -38,6 +38,7 @@ const somTecla = new Audio('tecla.mp3'); somTecla.preload = 'auto'; somTecla.vol
 let ultimoSomTecla = 0;
 function tocarTecla(evento) {
   if (document.documentElement.dataset.desempenho === 'leve') return;
+  if (window.FilaSonsTransicao?.ocupada()) return; // clique não sobrepõe transição
   if (evento.inputType && !/insert|delete/.test(evento.inputType)) return;
   const agora = Date.now(); if (agora - ultimoSomTecla < 45) return; ultimoSomTecla = agora;
   try { somTecla.currentTime = 0; somTecla.play().catch(() => {}); } catch {}
@@ -56,7 +57,12 @@ function tocarSomCofre(tipo) {
   let i = Math.floor(Math.random() * lista.length);
   if (lista.length > 1 && i === ultimoSomCofre[tipo]) i = (i + 1 + Math.floor(Math.random() * (lista.length - 1))) % lista.length;
   ultimoSomCofre[tipo] = i;
-  try { const som = new Audio(lista[i].src); som.volume = lista[i].volume; som.play().catch(() => {}); } catch {}
+  try {
+    const som = new Audio(lista[i].src); som.volume = lista[i].volume;
+    // Fila única: cofre termina antes da abertura/entrar (celular lento).
+    if (window.FilaSonsTransicao) window.FilaSonsTransicao.enfileirar('cofre-' + tipo, som);
+    else som.play().catch(() => {});
+  } catch {}
 }
 function piscarErroNovamente() {
   if (!cadeado) return;

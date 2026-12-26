@@ -208,6 +208,25 @@
     } catch (e) { /* elemento de áudio é o caminho principal */ }
   }
   function tentarSom(origem) {
+    // Fila única (fila-sons-1): a abertura (loop) só entra depois que o
+    // som anterior (cofre/sair) termina, e segura o som de entrar até
+    // a tela fechar (pararSom libera). Saindo p/ login, o som da
+    // abertura só começa depois do recarregamento, sem embolar com o
+    // som de sair.
+    var fila = window.FilaSonsTransicao;
+    if (window.__saindoParaLoginSemSomAbertura) return;
+    if (!fila || fila.nomeNaFila('abertura')) { tentarSomInterno(origem); return; }
+    if (!fila.ocupada()) {
+      fila.registrarLoop('abertura', sonsAbertura);
+      tentarSomInterno(origem);
+      return;
+    }
+    fila.enfileirar('abertura', sonsAbertura, {
+      loop: true,
+      iniciar: function () { tentarSomInterno(origem); }
+    });
+  }
+  function tentarSomInterno(origem) {
     if (!som) return;
     if (somTentando) {
       if (origem === 'gesto') somGestoDuranteTentativa = true;
@@ -270,6 +289,7 @@
     });
   }
   function pararSom() {
+    if (window.FilaSonsTransicao) window.FilaSonsTransicao.liberar('abertura');
     somPendente = false;
     somBloqueado = false;
     atualizarAvisoSom();

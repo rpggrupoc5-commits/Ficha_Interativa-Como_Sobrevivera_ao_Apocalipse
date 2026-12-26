@@ -20,7 +20,7 @@ test('interface mostra o limite de 1 tentativa', () => {
     assert.match(script, /limite de 1 tentativa a cada 12 horas/);
     assert.match(script, /retrato tem 1 tentativa a cada 12 horas/);
     assert.doesNotMatch(script, /de 2\.'|2 tentativas a cada 12 horas/);
-    assert.match(index, /script\.js\?v=sair-sem-flash-1/);
+    assert.match(index, /script\.js\?v=fila-sons-1/);
 });
 
 test('upload e extras do Mestre continuam existindo', () => {

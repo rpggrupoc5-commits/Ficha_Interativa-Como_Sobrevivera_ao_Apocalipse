@@ -16,15 +16,15 @@ test('primeira pintura é a animação: crítico inline, externos não bloqueiam
   assert.ok(links.length >= 15);
   assert.ok(links.every(l => !l.includes('media="print"')));
   // Scripts da animação e do som pré-carregados e no início do body.
-  assert.match(index, /rel="preload" href="carregamento-relogio\.js\?v=carregamento-relogio-11" as="script"/);
+  assert.match(index, /rel="preload" href="carregamento-relogio\.js\?v=carregamento-relogio-12" as="script"/);
   assert.match(index, /rel="preload" href="som-relogio-abertura\.js\?v=som-relogio-1" as="script"/);
   assert.ok(index.indexOf('id="tela-abertura"') < index.indexOf('id="tela-transicao"'));
 });
 
 test('service worker guarda shell e serve página na hora', () => {
   assert.match(sw, /apocalipse-shell-/);
-  assert.match(sw, /2026\.12\.25-login-status-1/);
-  assert.match(sw, /carregamento-relogio\.js\?v=carregamento-relogio-11/);
+  assert.match(sw, /2026\.12\.25-fila-sons-1/);
+  assert.match(sw, /carregamento-relogio\.js\?v=carregamento-relogio-12/);
   assert.match(sw, /verificacao_de_acesso\.mp3/);
   assert.match(sw, /mode === 'navigate'/);
   assert.match(sw, /ignoreSearch: navegacao/);
@@ -33,8 +33,8 @@ test('service worker guarda shell e serve página na hora', () => {
   assert.match(sw, /clients\.claim/);
   assert.match(sw, /notificationclick/); // alarme preservado
   // Registro cedo, ainda no head, sem esperar a abertura terminar.
-  assert.ok(index.indexOf("serviceWorker.register('sw.js?v=login-status-1'") < index.indexOf('</head>'));
-  assert.match(atualizacao, /sw\.js\?v=login-status-1/);
+  assert.ok(index.indexOf("serviceWorker.register('sw.js?v=fila-sons-1'") < index.indexOf('</head>'));
+  assert.match(atualizacao, /sw\.js\?v=fila-sons-1/);
   // Atualização preserva só o shell da versão nova.
   assert.match(atualizacao, /apocalipse-shell-' \+ pendente/);
 });
