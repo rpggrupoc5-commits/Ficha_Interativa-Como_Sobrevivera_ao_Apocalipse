@@ -286,6 +286,11 @@ function renderizarArmasFicha() {
             reserva.className = 'municao-info';
             reserva.dataset.reservaArma = '';
             card.appendChild(reserva);
+        } else {
+            const destaqueDano = document.createElement('div');
+            destaqueDano.className = 'arma-ficha-dano-destaque';
+            destaqueDano.textContent = 'DANO: ' + (danoDaArma(arma) || 'a definir');
+            card.appendChild(destaqueDano);
         }
 
         card.appendChild(criarAreaAtaqueArsenal(arma, detalhesAbertos.has(arma.id)));
