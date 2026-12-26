@@ -17,7 +17,19 @@ export function quadradosDaCorrida(movimentacaoRestante, talentos = []) {
     return movimentacaoRestante * 2 + (temTalento(talentos, TALENTO_CORRIDA) ? 2 : 0);
 }
 
-export function iniciarCorrida({ maximo, gastos = 0, talentos = [], combateId, rodada }) {
+// Iniciar a corrida é ação da própria vez: a entrada precisa estar no grupo
+// da vez atual (fila[0] — empatados agem juntos, então todos podem correr).
+// Esquiva/Teste de Defesa seguem reações fora da vez durante a corrida.
+export function motivoIniciarCorrida(estado, entradaId) {
+    if (!estado?.rodada || !entradaId) return 'A corrida acontece durante a rodada do combate.';
+    if (!(estado.fila?.[0] || []).includes(entradaId)) {
+        return 'Correr só na sua vez na iniciativa. Aguarde sua vez para começar a correr.';
+    }
+    return '';
+}
+
+export function iniciarCorrida({ maximo, gastos = 0, talentos = [], combateId, rodada, naVez = true }) {
+    if (!naVez) throw new Error('Correr só na sua vez na iniciativa. Aguarde sua vez para começar a correr.');
     if (!Number.isFinite(maximo) || maximo < 0) throw new Error('Preencha a Movimentação da ficha.');
     const restante = Math.max(0, Math.floor(maximo) - (Number(gastos) || 0));
     if (restante < 1) throw new Error('Sem Movimentação restante para correr.');

@@ -15,7 +15,7 @@ import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.
 import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=armaduras-personalizadas-1';
 import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=armaduras-personalizadas-1';
 import { custoTalento, validarCompraTalento, validarRemocaoTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=corrida-1';
-import { iniciarCorrida, corridaAtiva, descontarDaCorrida, encerrarCorrida, motivoAtaqueCorrendo, quadradosDaCorrida, PENALIDADE_ATAQUE_CORRENDO } from './regras-corrida.js?v=corrida-1';
+import { iniciarCorrida, corridaAtiva, descontarDaCorrida, encerrarCorrida, motivoAtaqueCorrendo, motivoIniciarCorrida, quadradosDaCorrida, PENALIDADE_ATAQUE_CORRENDO } from './regras-corrida.js?v=corrida-1';
 import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=avisos-1';
 import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=dados-branco-neve';
 import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
@@ -9341,16 +9341,18 @@ function renderizarIniciativa() {
     correr.textContent = corrida
         ? 'Correndo · ' + corrida.restantes + ' de ' + corrida.total + ' quadrados'
         : 'Correr · ' + (quadradosCorrida === null ? '—' : quadradosCorrida) + ' quadrados';
+    const motivoVezCorrida = corrida ? '' : motivoIniciarCorrida(estado, propria?.id);
     correr.disabled = Boolean(corrida) || Boolean(motivoAguardarRodada(estado, fichaAtualId)) ||
-        movimento < 1 || !fichaRegrasEditavel();
+        Boolean(motivoVezCorrida) || movimento < 1 || !fichaRegrasEditavel();
     campoIniciativaFicha('encerrar-corrida').disabled = !corrida || !fichaRegrasEditavel();
     campoIniciativaFicha('acao-corrida').disabled = !corrida || !fichaRegrasEditavel();
     campoIniciativaFicha('motivo-correr').textContent = corrida
         ? 'Correndo: só ações defensivas ou não ofensivas descontam dos quadrados' +
           (motivoAtaqueCorrendo(corrida, talentosAdquiridos, -1) && !talentosAdquiridos.some(item => item.talentoId === 104)
               ? '; ataques bloqueados sem Corrida Aprimorada.' : '; ataque correndo com −10% na AÇÃO%.')
-        : movimento < 1 && !motivoAguardarRodada(estado, fichaAtualId)
-            ? 'Sem Movimentação restante para correr.' : '';
+        : motivoAguardarRodada(estado, fichaAtualId) ? ''
+        : motivoVezCorrida ? motivoVezCorrida
+        : movimento < 1 ? 'Sem Movimentação restante para correr.' : '';
     renderizarAvisoIniciativa();
 }
 
@@ -9621,10 +9623,12 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
                     retorno = 'Desempate registrado. Total ' + total + '.';
                 } else if (pedido.acao === 'correr') {
                     if (!entrada || !estado.rodada) throw new Error('Entre na iniciativa antes de correr.');
+                    const motivoVez = motivoIniciarCorrida(estado, entrada.id);
+                    if (motivoVez) throw new Error(motivoVez);
                     if (corridaAtiva(ficha, combate.id, estado.rodada)) throw new Error('O personagem já está correndo nesta rodada.');
                     const { movimentacao } = calcularRegrasDaFicha(ficha);
                     const inicio = iniciarCorrida({ maximo: movimentacao.final, gastos: ficha.movimentoGasto || 0,
-                        talentos: ficha.talentosAdquiridos, combateId: combate.id, rodada: estado.rodada });
+                        talentos: ficha.talentosAdquiridos, combateId: combate.id, rodada: estado.rodada, naVez: true });
                     tx.update(fichaRef, { movimentoGasto: inicio.movimentoGasto, corrida: inicio.corrida });
                     retorno = 'Correndo · ' + inicio.corrida.total + ' quadrados nesta rodada.';
                     auditarRegraNaTransacao(tx, fichaRef, [retorno + ' · Rodada ' + estado.rodada],

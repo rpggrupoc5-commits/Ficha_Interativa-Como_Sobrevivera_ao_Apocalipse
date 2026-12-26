@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     quadradosDaCorrida, iniciarCorrida, corridaAtiva, descontarDaCorrida,
-    encerrarCorrida, motivoAtaqueCorrendo, PENALIDADE_ATAQUE_CORRENDO
+    encerrarCorrida, motivoAtaqueCorrendo, motivoIniciarCorrida, PENALIDADE_ATAQUE_CORRENDO
 } from '../regras-corrida.js';
 import { validarCompraTalento, validarRemocaoTalento } from '../regras-talentos.js';
 import { ajusteTreinamentoAtaque } from '../regras-ataque-arsenal.js';
@@ -103,4 +103,38 @@ test('compra de Corrida e Corrida Aprimorada confere custo e pré-requisitos', (
     // Remover um pré-requisito com Corrida Aprimorada comprada é bloqueado.
     const todos = [...prontos, registro(104)];
     assert.match(validarRemocaoTalento(registro(103), catalogo.talentos, todos, 30), /Corrida Aprimorada/);
+});
+
+test('corrida dobra a Movimentação RESTANTE: gastou 2 de 6, corre 8', () => {
+    const inicio = iniciarCorrida({ maximo: 6, gastos: 2, talentos: [], combateId: 'c1', rodada: 1, naVez: true });
+    assert.equal(inicio.corrida.total, 8);
+});
+
+test('corrida só dentro do combate: sem combate/rodada não inicia', () => {
+    assert.throws(() => iniciarCorrida({ maximo: 6, gastos: 0, talentos: [], combateId: null, rodada: 0 }),
+        /durante a rodada do combate/);
+    assert.match(motivoIniciarCorrida({ rodada: 0, fila: [['a']] }, 'a'), /rodada do combate/);
+    assert.match(motivoIniciarCorrida(null, 'a'), /rodada do combate/);
+});
+
+test('iniciar corrida só na própria vez; empatados agem juntos', () => {
+    const estado = { rodada: 1, fila: [['a', 'b'], ['c']] };
+    assert.equal(motivoIniciarCorrida(estado, 'a'), '');
+    assert.equal(motivoIniciarCorrida(estado, 'b'), ''); // empate: mesma vez
+    assert.match(motivoIniciarCorrida(estado, 'c'), /só na sua vez/);
+    assert.throws(() => iniciarCorrida({ maximo: 6, gastos: 0, talentos: [], combateId: 'c1', rodada: 1, naVez: false }),
+        /só na sua vez/);
+    const inicio = iniciarCorrida({ maximo: 6, gastos: 0, talentos: [], combateId: 'c1', rodada: 1, naVez: true });
+    assert.equal(inicio.corrida.total, 12);
+});
+
+test('reação fora da vez durante corrida já iniciada continua descontando', () => {
+    // Corrida iniciada na vez; Mestre avança a vez e o personagem esquiva/defende
+    // fora da vez: descontarDaCorrida não depende da vez.
+    let { corrida } = iniciarCorrida({ maximo: 6, gastos: 0, talentos: [], combateId: 'c1', rodada: 1, naVez: true });
+    corrida = descontarDaCorrida(corrida, 2, 'Esquiva');
+    corrida = descontarDaCorrida(corrida, 2, 'Teste de Defesa');
+    assert.equal(corrida.restantes, 8);
+    // Fim da rodada: corrida da rodada anterior não vale na seguinte.
+    assert.equal(corridaAtiva({ corrida }, 'c1', 2), null);
 });
