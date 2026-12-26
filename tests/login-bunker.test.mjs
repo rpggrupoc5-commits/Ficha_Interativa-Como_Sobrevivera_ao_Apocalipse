@@ -45,8 +45,8 @@ test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repet
   assert.match(js, /tocarSomCofre\('acerto'\)/); assert.match(js, /tocarSomCofre\('erro'\)/);
   assert.match(js, /classList\.remove\('login-erro-piscando'\)[\s\S]*void cadeado\.offsetWidth[\s\S]*classList\.add\('login-erro-piscando'\)/);
   assert.match(css, /login-erro-piscando[^}]*login-erro-piscar/);
-  assert.match(html, /login-bunker\.css\?v=login-bunker-8/);
-  assert.match(html, /login-bunker\.js\?v=login-bunker-4/);
+  assert.match(html, /login-bunker\.css\?v=login-bunker-9/);
+  assert.match(html, /login-bunker\.js\?v=login-bunker-5/);
 });
 
 test('fonte original Apocalipse Display reutilizável, sem recorte', () => {
@@ -62,13 +62,21 @@ test('fonte original Apocalipse Display reutilizável, sem recorte', () => {
 test('camadas sem emenda: arco limpo, frente suave, chave isolada', () => {
   assert.match(js, /arco limpo sem lascas da tampa/);
   assert.match(js, /frente com borda suave e chave isolada sem pedaço do corpo/);
-  assert.match(js, /login-bunker-4/);
+  assert.match(js, /login-bunker-5/);
 });
 
 test('login restaurado: CSS local bloqueante, sem onload escapado que nunca aplica', () => {
     const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     assert.ok(!index.includes(String.raw`onload="this.media=\'all\'"`), 'onload escapado quebrava todo CSS local');
-    assert.match(index, /<link rel="stylesheet" href="login-bunker\.css\?v=login-bunker-8">/);
+    assert.match(index, /<link rel="stylesheet" href="login-bunker\.css\?v=login-bunker-9">/);
     assert.match(index, /<link rel="stylesheet" href="banner-metal\.css[^"]*">/);
-    assert.match(index, /content="2026\.12\.25-som-abertura-auto-1"/);
+    assert.match(index, /content="2026\.12\.25-cadeado-pc-1"/);
+});
+
+test('cadeado-pc-1: chave gira no centro do cilindro sem faixa', () => {
+  const css = readFileSync(new URL('../login-bunker.css', import.meta.url), 'utf8');
+  const js = readFileSync(new URL('../login-bunker.js', import.meta.url), 'utf8');
+  assert.match(css, /transform-origin:50% 74\.2%/);
+  assert.match(js, /Math\.min\(n, 8\)/);
+  assert.match(js, /girarChave\(20\)/);
 });

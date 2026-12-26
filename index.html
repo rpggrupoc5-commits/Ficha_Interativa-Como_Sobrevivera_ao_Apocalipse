@@ -33,7 +33,7 @@
     <link rel="preload" href="som-relogio-abertura.js?v=som-relogio-1" as="script">
     <link rel="preload" href="carregamento-relogio.js?v=carregamento-relogio-11" as="script">
     <script>
-    /* Som de abertura precoce (som-abertura-auto-1): tenta tocar no
+    /* Som de abertura precoce (cadeado-pc-1): tenta tocar no
        primeiro instante da leitura da pagina, antes do CSS e do corpo,
        respeitando volume/mudo salvos. Sem truque de mudo: se o
        navegador bloquear o autoplay, carregamento-relogio.js adota
@@ -65,9 +65,9 @@
     })();
     </script>
     <style>html,body{background:#111210;margin:0}#tela-abertura{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 42%,#2a1a0e 0%,#111210 62%);color:#f5ecd9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:16px;padding:20px 20px max(28px,7vh);box-sizing:border-box}.abertura-brilho{position:absolute;width:min(128vw,980px);aspect-ratio:1;left:50%;top:calc((100dvh - 190px)/2);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,116,26,.52) 0%,rgba(255,84,18,.30) 34%,rgba(255,110,30,.12) 56%,rgba(255,110,30,0) 72%);animation:abertura-fogo 1.5s ease-in-out infinite alternate;pointer-events:none}@keyframes abertura-fogo{from{opacity:.58;transform:translate(-50%,-50%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1.04)}}#abertura-arte{position:absolute;width:min(94vw,calc(100dvh - 240px));aspect-ratio:1;left:50%;top:calc((100dvh - 190px)/2);transform:translate(-50%,-50%);filter:brightness(1.05) contrast(1.07) saturate(1.14) drop-shadow(0 0 26px rgba(255,116,26,.48)) drop-shadow(0 10px 22px rgba(0,0,0,.55))}#abertura-canvas{position:absolute;inset:0}.abertura-status{position:relative;margin:0;font:600 1.05rem/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.abertura-barra{position:relative;width:min(72vw,420px);height:10px;overflow:hidden;border:1px solid #69755a;border-radius:5px;background:#10170e}.abertura-barra-preenchimento{height:100%;width:15%;background:linear-gradient(90deg,#53783d,#d0f19c)}</style>
-    <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=som-abertura-auto-1',{updateViaCache:'none'}).catch(function(){})}</script>
+    <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=cadeado-pc-1',{updateViaCache:'none'}).catch(function(){})}</script>
     <meta name="theme-color" content="#111210">
-    <meta name="apocalipse-versao" content="2026.12.25-som-abertura-auto-1">
+    <meta name="apocalipse-versao" content="2026.12.25-cadeado-pc-1">
     <script src="https://cdn.tailwindcss.com" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2769,7 +2769,7 @@
     <link rel="stylesheet" href="alertas.css">
     <link rel="stylesheet" href="banner-metal.css?v=painel-personagens-1">
     <link rel="stylesheet" href="fontes/apocalipse-display.css?v=apocalipse-display-1">
-    <link rel="stylesheet" href="login-bunker.css?v=login-bunker-8">
+    <link rel="stylesheet" href="login-bunker.css?v=login-bunker-9">
 </head>
 <body>
     <div id="tela-abertura" role="status" aria-label="Carregando Como Sobreviver ao Apocalipse">
@@ -2787,7 +2787,7 @@
     <script src="som-relogio-abertura.js?v=som-relogio-1"></script>
     <script src="carregamento-relogio.js?v=carregamento-relogio-11"></script>
     <script src="relogio-widget.js?v=alarme-maximo-1" defer></script>
-    <script src="atualizacao.js?v=som-abertura-auto-1" defer></script>
+    <script src="atualizacao.js?v=cadeado-pc-1" defer></script>
     <div id="tela-transicao">
         <div class="transicao-console">
             <strong>Como Sobreviver ao Apocalipse</strong>
@@ -2840,7 +2840,7 @@
           </div>
         </div>
     </div>
-    <script type="module" src="login-bunker.js?v=login-bunker-4"></script>
+    <script type="module" src="login-bunker.js?v=login-bunker-5"></script>
 
     <div id="site-principal" class="hidden">
         <section id="painel-entrada-ficha" class="fixed inset-0 z-40 overflow-auto bg-black/90 p-4" aria-labelledby="titulo-entrada-ficha" hidden>
