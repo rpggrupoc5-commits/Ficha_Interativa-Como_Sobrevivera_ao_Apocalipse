@@ -78,7 +78,7 @@ test('autoplay máximo legítimo: preload, autoplay, PWA instalável', () => {
   assert.match(index, /rel="preload" href="verificacao_de_acesso\.mp3" as="audio"/);
   assert.match(index, /__somAberturaPrecoce/);
   assert.match(index, /preload="auto" loop hidden/);
-  assert.match(index, /atualizacao\.js\?v=cadeado-pc-1/);
+  assert.match(index, /atualizacao\.js\?v=login-status-1/);
   assert.match(index, /Toque para ouvir a abertura/);
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(sw, /addEventListener\('fetch'/);

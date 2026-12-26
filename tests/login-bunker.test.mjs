@@ -35,7 +35,7 @@ test('LEVE estático e acessibilidade preservada', () => {
 test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repetido', () => {
   assert.match(html, /login-visual/); assert.match(html, /login-conteudo/);
   assert.match(css, /min-width:768px[\s\S]*grid-template-columns:minmax\(300px,380px\)[\s\S]*grid-template-areas:'titulo titulo' 'visual conteudo'/);
-  assert.match(css, /\.login-cadeado\{[^}]*width:min\(74vw,300px,calc\(\(100dvh - 384px\)\*\.75\)\)/);
+  assert.match(css, /\.login-cadeado\{[^}]*width:min\(74vw,300px,calc\(\(100dvh - 448px\)\*\.75\)\)/);
   assert.match(css, /\.login-bunker\{[^}]*height:calc\(100dvh - 16px\)[^}]*overflow:hidden/);
   assert.match(css, /max-height:560px[\s\S]*overflow:auto/);
   assert.match(js, /Som_cofre1\/2/); assert.match(js, /Som_cofre__erro3\/4/); assert.doesNotMatch(js, /erro1\.\.4/);
@@ -45,7 +45,7 @@ test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repet
   assert.match(js, /tocarSomCofre\('acerto'\)/); assert.match(js, /tocarSomCofre\('erro'\)/);
   assert.match(js, /classList\.remove\('login-erro-piscando'\)[\s\S]*void cadeado\.offsetWidth[\s\S]*classList\.add\('login-erro-piscando'\)/);
   assert.match(css, /login-erro-piscando[^}]*login-erro-piscar/);
-  assert.match(html, /login-bunker\.css\?v=login-bunker-9/);
+  assert.match(html, /login-bunker\.css\?v=login-bunker-10/);
   assert.match(html, /login-bunker\.js\?v=login-bunker-5/);
 });
 
@@ -68,15 +68,22 @@ test('camadas sem emenda: arco limpo, frente suave, chave isolada', () => {
 test('login restaurado: CSS local bloqueante, sem onload escapado que nunca aplica', () => {
     const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     assert.ok(!index.includes(String.raw`onload="this.media=\'all\'"`), 'onload escapado quebrava todo CSS local');
-    assert.match(index, /<link rel="stylesheet" href="login-bunker\.css\?v=login-bunker-9">/);
+    assert.match(index, /<link rel="stylesheet" href="login-bunker\.css\?v=login-bunker-10">/);
     assert.match(index, /<link rel="stylesheet" href="banner-metal\.css[^"]*">/);
-    assert.match(index, /content="2026\.12\.25-cadeado-pc-1"/);
+    assert.match(index, /content="2026\.12\.25-login-status-1"/);
 });
 
-test('cadeado-pc-1: chave gira no centro do cilindro sem faixa', () => {
+test('login-status-1: chave gira no centro do cilindro sem faixa', () => {
   const css = readFileSync(new URL('../login-bunker.css', import.meta.url), 'utf8');
   const js = readFileSync(new URL('../login-bunker.js', import.meta.url), 'utf8');
   assert.match(css, /transform-origin:50% 74\.2%/);
   assert.match(js, /Math\.min\(n, 8\)/);
   assert.match(js, /girarChave\(20\)/);
+});
+
+test('login-status-1: status com espaço próprio, sem sobrepor e-mail no celular', () => {
+  assert.match(css, /\.login-visual\{flex:none;/);
+  assert.match(css, /\.login-status\{flex:none;min-height:1\.35em;margin:8px 0 4px;/);
+  assert.match(css, /\.login-cadeado\{[^}]*calc\(\(100dvh - 448px\)\*\.75\)/);
+  assert.match(html, /content="2026\.12\.25-login-status-1"/);
 });

@@ -1,13 +1,13 @@
-/* Login do bunker (login-bunker-9): cadeado exato de Campos em camadas.
+/* Login do bunker (login-bunker-10): cadeado exato de Campos em camadas.
    Título na fonte original reutilizável Apocalipse Display
    (fontes/apocalipse-display.css), efeito metal/fogo só neste CSS;
    campos/botões em fonte limpa e opacos. */
 #tela-login{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:center;padding:8px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#111210 62%,#080907 100%);color:#f5ecd9}
 .login-bunker{box-sizing:border-box;display:flex;flex-direction:column;width:min(100%,470px);height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);overflow:hidden;padding:10px 16px 12px;text-align:center;border:1px solid #6d5a3d;border-radius:14px;background:linear-gradient(160deg,#211a12,#14110d 70%);box-shadow:inset 0 0 0 1px #000,inset 0 1px 0 #ffffff14,0 18px 44px #000c}
-.login-visual{display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0}.login-conteudo{flex:none;min-width:0}
-.login-titulo{flex:none;width:100%;margin:0 0 8px;padding:2px 4px 10px;border-bottom:1px solid rgba(255,181,46,.28);font-family:'Apocalipse Display','Anton',sans-serif;font-weight:400;text-transform:uppercase;text-align:center;line-height:1;letter-spacing:.01em;white-space:nowrap}
+.login-visual{flex:none;display:flex;flex-direction:column;align-items:center;min-width:0}.login-conteudo{flex:none;min-width:0}
+.login-titulo{flex:none;width:100%;margin:0 0 4px;padding:2px 4px 7px;border-bottom:1px solid rgba(255,181,46,.28);font-family:'Apocalipse Display','Anton',sans-serif;font-weight:400;text-transform:uppercase;text-align:center;line-height:1;letter-spacing:.01em;white-space:nowrap}
 .login-titulo span{display:inline-block;max-width:100%;font-size:clamp(1rem,6vw,3.35rem);color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:.6px rgba(24,15,10,.92);filter:drop-shadow(0 1px 0 #120d09) drop-shadow(0 3px 2px #0009);background-image:repeating-linear-gradient(108deg,transparent 0 19px,rgba(28,16,10,.72) 19px 20px,transparent 20px 43px),repeating-linear-gradient(28deg,transparent 0 31px,rgba(105,48,20,.55) 31px 33px,transparent 33px 63px),radial-gradient(circle at 18% 86%,rgba(255,92,20,.95) 0 7%,transparent 18%),radial-gradient(circle at 74% 80%,rgba(255,126,24,.92) 0 6%,transparent 16%),linear-gradient(180deg,#fff6e8 0%,#ddd4c8 18%,#92969a 39%,#f5e9d6 50%,#7b675a 63%,#e06a1f 82%,#ffb02e 93%,#7a2d12 100%)}
-.login-cadeado{position:relative;width:min(74vw,300px,calc((100dvh - 384px)*.75));aspect-ratio:3/4;margin:0 auto}
+.login-cadeado{position:relative;width:min(74vw,300px,calc((100dvh - 448px)*.75));aspect-ratio:3/4;margin:0 auto}
 .login-cadeado img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 .login-cadeado-arco{transform:translateY(6.5%);transform-origin:25% 41%;transition:transform .65s cubic-bezier(.34,1.35,.5,1)}
 .login-cadeado-chave{transform-origin:50% 74.2%;transition:transform .45s ease}
@@ -26,20 +26,20 @@
 #tela-login[data-estado="erro"] .login-cadeado.login-erro-piscando{animation:login-tremer .42s ease,login-erro-piscar .9s ease}
 @keyframes login-erro-piscar{0%,100%{filter:none}18%,54%{filter:drop-shadow(0 0 18px #ff3b30) brightness(1.35)}36%,72%{filter:drop-shadow(0 0 4px #ff3b30) brightness(.82)}}
 @keyframes login-tremer{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}88%{transform:translateX(2px)}}
-.login-status{min-height:1.1em;margin:0;font:700 .95rem/1.3 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#d8c9a8}
+.login-status{flex:none;min-height:1.35em;margin:8px 0 4px;padding:2px 6px;font:700 .95rem/1.3 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#d8c9a8}
 #tela-login[data-estado="verificando"] .login-status{color:#ffb52e}
 #tela-login[data-estado="erro"] .login-status{color:#ff6b61}
 #tela-login[data-estado="aberto"] .login-status{color:#39e75f}
 .login-form{text-align:left;font-family:system-ui,sans-serif}
-.login-form label{display:block;margin:0 0 5px;font-size:.88rem;font-weight:700;color:#ead9c2}
-.login-form input{box-sizing:border-box;width:100%;min-height:42px;margin-top:3px;padding:8px 11px;border:1px solid #6d5a3d;border-radius:7px;background:#0d0f0c;color:#f5ecd9;font:400 1rem/1.25 system-ui,sans-serif;opacity:1}
+.login-form label{display:block;margin:0 0 3px;font-size:.88rem;font-weight:700;color:#ead9c2}
+.login-form input{box-sizing:border-box;width:100%;min-height:40px;margin-top:3px;padding:8px 11px;border:1px solid #6d5a3d;border-radius:7px;background:#0d0f0c;color:#f5ecd9;font:400 1rem/1.25 system-ui,sans-serif;opacity:1}
 .login-form input:focus-visible{outline:2px solid #ffb52e;outline-offset:1px;border-color:#ffb52e}
 .login-senha-linha{position:relative;display:flex;align-items:center;margin-top:4px}
 .login-senha-linha input{margin-top:0;padding-right:52px}
 #toggle-senha{position:absolute;right:4px;min-width:44px;min-height:40px;border:0;border-radius:6px;background:transparent;color:#d8c9a8;cursor:pointer;font-size:1rem}
 .login-esqueci{display:flex;justify-content:flex-end;margin:-1px 0 5px}
-#btn-esqueci-senha{min-height:32px;border:0;background:transparent;color:#d8c9a8;cursor:pointer;font:600 .88rem system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
-.login-form button[type="submit"],#btn-cadastrar{width:100%;min-height:44px;margin:0 0 6px;border-radius:8px;cursor:pointer;font:700 1.05rem 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em}
+#btn-esqueci-senha{min-height:28px;border:0;background:transparent;color:#d8c9a8;cursor:pointer;font:600 .88rem system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.login-form button[type="submit"],#btn-cadastrar{width:100%;min-height:42px;margin:0 0 5px;border-radius:8px;cursor:pointer;font:700 1.05rem 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em}
 #btn-entrar{background:linear-gradient(180deg,#2e7d32,#1b5e20);border:1px solid #69c46f;color:#fff}
 #tela-login[data-estado="erro"] #btn-entrar{background:linear-gradient(180deg,#b3261e,#7f1712);border-color:#ff8a80}
 #btn-entrar:disabled,#btn-cadastrar:disabled{opacity:.55;cursor:wait}
