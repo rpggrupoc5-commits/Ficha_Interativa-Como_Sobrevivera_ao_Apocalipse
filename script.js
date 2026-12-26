@@ -1761,6 +1761,7 @@ const sitePrincipal = document.getElementById('site-principal');
 const mensagemErro = document.getElementById('mensagem-erro');
 
 let transicaoSeguradaLogin = null;
+let saindoParaLogin = false;
 function mostrarTransicaoAcesso(texto) {
     if (window.__loginBunkerSegurando) { transicaoSeguradaLogin = texto; return; }
     document.getElementById('transicao-status').textContent = texto;
@@ -1796,6 +1797,14 @@ function encerrarTransicaoAcesso() {
 }
 
 function mostrarLogin() {
+    // Ao sair, o relógio já está por cima e o recarregamento vem a seguir:
+    // o onAuthStateChanged(null) do signOut não pode revelar o cadeado
+    // (flash) nem encerrar a transição antes da hora.
+    if (saindoParaLogin) {
+        telaLogin.hidden = true;
+        sitePrincipal.classList.add('hidden');
+        return;
+    }
     window.__loginBunkerSegurando = false;
     transicaoSeguradaLogin = null;
     sitePrincipal.classList.add('hidden');
@@ -1910,7 +1919,17 @@ document.getElementById('btn-verificar-email')?.addEventListener('click', async 
 });
 
 async function encerrarSessaoParaLogin(audio) {
+    if (saindoParaLogin) return;
+    saindoParaLogin = true;
     if (audio) tocarSom(audio);
+    // Sequência de saída sem flash: primeiro o carregamento do relógio
+    // direto (escondendo sistema e cadeado), só depois encerrar a sessão
+    // e recarregar — na volta, relógio e então o login estável.
+    window.__loginBunkerSegurando = false;
+    transicaoSeguradaLogin = null;
+    sitePrincipal.classList.add('hidden');
+    telaLogin.hidden = true;
+    mostrarTransicaoAcesso('Saindo…');
     try { await signOut(auth); } catch (erro) { console.error('Não foi possível encerrar a sessão:', erro); }
     // URL limpa: sem ?ficha/convite, para não reabrir ficha nem entrar como convidado.
     window.location.replace(window.location.pathname);

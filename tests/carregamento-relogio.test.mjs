@@ -50,7 +50,7 @@ test('som tenta na hora e fica pendente para o primeiro toque', () => {
 });
 test('versão nova e arte sem branco embutida', () => {
   assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-10/);
-  assert.match(index, /script\.js\?v=sair-login-1/);
+  assert.match(index, /script\.js\?v=sair-sem-flash-1/);
   assert.match(index, /data:image\/webp;base64,/);
 });
 
@@ -77,7 +77,7 @@ test('som sem play concorrente e gesto durante tentativa vale', () => {
 test('autoplay máximo legítimo: preload, autoplay, PWA instalável', () => {
   assert.match(index, /rel="preload" href="verificacao_de_acesso\.mp3" as="audio"/);
   assert.match(index, /preload="auto" autoplay loop/);
-  assert.match(index, /atualizacao\.js\?v=abertura-nitida-1/);
+  assert.match(index, /atualizacao\.js\?v=sair-sem-flash-1/);
   assert.match(index, /Toque para ouvir a abertura/);
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(sw, /addEventListener\('fetch'/);

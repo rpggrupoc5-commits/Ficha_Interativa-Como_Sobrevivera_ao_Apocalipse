@@ -23,7 +23,7 @@ test('primeira pintura é a animação: crítico inline, externos não bloqueiam
 
 test('service worker guarda shell e serve página na hora', () => {
   assert.match(sw, /apocalipse-shell-/);
-  assert.match(sw, /2026\.12\.25-abertura-nitida-1/);
+  assert.match(sw, /2026\.12\.25-sair-sem-flash-1/);
   assert.match(sw, /carregamento-relogio\.js\?v=carregamento-relogio-10/);
   assert.match(sw, /verificacao_de_acesso\.mp3/);
   assert.match(sw, /mode === 'navigate'/);
@@ -33,8 +33,8 @@ test('service worker guarda shell e serve página na hora', () => {
   assert.match(sw, /clients\.claim/);
   assert.match(sw, /notificationclick/); // alarme preservado
   // Registro cedo, ainda no head, sem esperar a abertura terminar.
-  assert.ok(index.indexOf("serviceWorker.register('sw.js?v=abertura-nitida-1'") < index.indexOf('</head>'));
-  assert.match(atualizacao, /sw\.js\?v=abertura-nitida-1/);
+  assert.ok(index.indexOf("serviceWorker.register('sw.js?v=sair-sem-flash-1'") < index.indexOf('</head>'));
+  assert.match(atualizacao, /sw\.js\?v=sair-sem-flash-1/);
   // Atualização preserva só o shell da versão nova.
   assert.match(atualizacao, /apocalipse-shell-' \+ pendente/);
 });
