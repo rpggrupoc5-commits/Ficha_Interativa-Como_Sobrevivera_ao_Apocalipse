@@ -1005,6 +1005,11 @@
 .painel-personagens-conta{color:#3a2517;font-size:1rem;line-height:1.35;margin:.5rem 0 0;overflow-wrap:anywhere}
 .painel-personagens-conta strong{color:#1a110a}
 
+/* No LEVE, a textura de papel sai e o fundo do painel fica escuro. */
+html[data-desempenho="leve"] #dashboard-jogador .painel-personagens-texto{color:#f0dfc2}
+html[data-desempenho="leve"] #dashboard-jogador .painel-personagens-conta{color:#e6d3ae}
+html[data-desempenho="leve"] #dashboard-jogador .painel-personagens-conta strong{color:inherit}
+
 /* Chevron compacto de ajuda dentro do cabeçalho do catálogo */
 #area-ficha .abrigo-main .talentos-catalogo-cabecalho {
     position: relative;
