@@ -14,9 +14,40 @@
 #dashboard-mestre .regras-acesso-mestre {
   order: 3; flex: 1 1 100%; justify-content: center;
 }
-#area-ficha .regras-acesso { flex: 1 1 0; justify-content: center; font-size: 1rem; }
-@media (min-width: 768px) {
-  #area-ficha .regras-acesso { flex: none; font-size: 1.15rem; }
+
+#dashboard-mestre .gm-dashboard-header > div:last-child > button {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  border-radius: 6px;
+  min-height: 46px;
+}
+@media (min-width:768px) {
+  #dashboard-mestre .gm-dashboard-header > div:last-child > button:not(.regras-acesso) { flex-grow: 1; }
+}
+@media (max-width:767px) {
+  #dashboard-mestre .gm-dashboard-header > div:last-child {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) clamp(62px,21vw,92px);
+    grid-auto-rows: minmax(48px,auto);
+  }
+  #dashboard-mestre .gm-dashboard-header .regras-acesso-mestre { grid-column: 1 / -1; }
+}
+@media (max-width:349px) {
+  #dashboard-mestre .gm-dashboard-header #alertar-jogadores { font-size: 15px; padding-inline: 2px; }
+}
+
+/* Barra da ficha com e sem SALVAR FICHA. */
+#area-ficha .abrigo-barra .regras-acesso { flex: 1 1 0; justify-content: center; font-size: 1rem; border-radius: 4px; font-weight: 700; }
+@media (max-width:767px) {
+  #area-ficha .abrigo-barra > div:last-child { flex-wrap: wrap; }
+  #area-ficha .abrigo-barra > div:last-child > button { min-height: 44px; flex-basis: auto; }
+  #area-ficha .abrigo-barra .regras-acesso { order: 1; }
+}
+@media (max-width:410px) {
+  #area-ficha .abrigo-barra > div:last-child > button.regras-acesso { flex-basis: 100%; }
+}
+@media (min-width:768px) {
+  #area-ficha .abrigo-barra .regras-acesso { flex: none; font-size: 1.25rem; }
 }
 
 #resumo-regras-dialogo {

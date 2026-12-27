@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/botoes-regras": false,
       "codex/recorte-prata": false,
       "codex/contraste-painel-leve": false,
       "codex/titulos-prata-fogo": false,
