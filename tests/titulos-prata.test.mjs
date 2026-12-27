@@ -13,10 +13,10 @@ test('prata e fogo usa o WOFF2 colorido aprovado, inclusive no cache de abertura
     const caminho = 'fontes/apocalipse-prata-fogo.woff2';
     const fonte = readFileSync(arquivo(caminho));
     assert.equal(fonte.toString('ascii', 0, 4), 'wOF2');
-    assert.equal(createHash('sha256').update(fonte).digest('hex'), 'b67c725a273ad304d153a10cacbb4d037bfbcc3786a779fb6ebff7587acf0e7e');
-    assert.ok(css.includes('font-family:"Apocalipse Prata Fogo";src:url("./apocalipse-prata-fogo.woff2")'));
-    assert.ok(sw.includes('./' + caminho));
-    const estilo = 'fontes/apocalipse-display.css?v=prata-fogo-1';
+    assert.equal(createHash('sha256').update(fonte).digest('hex'), '62340ae5410a41053cbcf16000b196846883586377869ebac42890a6f8f888de');
+    assert.ok(css.includes('font-family:"Apocalipse Prata Fogo";src:url("./apocalipse-prata-fogo.woff2?v=2")'));
+    assert.ok(sw.includes('./' + caminho + '?v=2'));
+    const estilo = 'fontes/apocalipse-display.css?v=prata-fogo-2';
     assert.ok(html.includes(estilo) && sw.includes('./' + estilo));
     const { versao } = JSON.parse(ler('versao.json'));
     assert.ok(html.includes('name="apocalipse-versao" content="' + versao + '"'));
