@@ -642,12 +642,23 @@ const audioTecla = new Audio('tecla.mp3');
 const audioClique = new Audio('clique.mp3');
 const audioBotaoFicha = new Audio('Button_da_ficha_Jogador.mp3');
 audioBotaoFicha.preload = 'auto';
-const audioSalvarManual = new Audio('salvar_manual.mp3');
+// O navegador pode iniciar uma transferência mesmo antes de um play().
+// Deixe o login livre desses arquivos. Prepará-los na autenticação preserva
+// a primeira interação da ficha, os mesmos objetos e a fila de transições.
+const sonsDaSessao = [];
+function somDaSessao(url) {
+    const audio = new Audio();
+    audio.preload = 'none';
+    audio.src = url;
+    sonsDaSessao.push(audio);
+    return audio;
+}
+const audioSalvarManual = somDaSessao('salvar_manual.mp3');
 const audioEntrarFicha = new Audio('entrar_ficha.mp3');
-const audioSairFicha = new Audio('sair_ficha.mp3');
+const audioSairFicha = somDaSessao('sair_ficha.mp3');
 const audioEntrarPainel = new Audio('entrar_painel.mp3');
-const audioSairPainel = new Audio('sair_painel.mp3');
-const audioCancelarItem = new Audio('cancelar_item.mp3');
+const audioSairPainel = somDaSessao('sair_painel.mp3');
+const audioCancelarItem = somDaSessao('cancelar_item.mp3');
 
 audioTecla.volume = 0.4;
 audioClique.volume = 0.7;
@@ -659,8 +670,8 @@ audioEntrarPainel.volume = 0.8;
 audioSairPainel.volume = 1.0;
 audioCancelarItem.volume = 0.8;
 
-const sonsDados = [new Audio('dados1.mp3'), new Audio('dados2.mp3'), new Audio('dados3.mp3')];
-sonsDados.forEach(som => { som.preload = 'auto'; som.volume = 0.9; });
+const sonsDados = [somDaSessao('dados1.mp3'), somDaSessao('dados2.mp3'), somDaSessao('dados3.mp3')];
+sonsDados.forEach(som => { som.volume = 0.9; });
 let ultimoSomDado = -1;
 
 function tocarSomDado() {
@@ -2045,6 +2056,7 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         usuarioAtual = user;
+        for (const som of sonsDaSessao) som.preload = 'auto';
         pararMunicoes = onSnapshot(collection(db,'municoesMesa'), { includeMetadataChanges:true }, snapshot => {
             if (usuarioAtual === user && !snapshot.metadata.hasPendingWrites) {
                 const docs = snapshot.docs.map(d => d.data());
@@ -11486,10 +11498,9 @@ function atualizarPosicaoRadio() {
 atualizarPosicaoRadio();
 walkieDesktopQuery.addEventListener?.('change', atualizarPosicaoRadio);
 
-const somLuz = new Audio('./sinal-estacao.wav');
+const somLuz = somDaSessao('./sinal-estacao.wav');
 somLuz.volume = .4;
-const somAtalhoCentral = new Audio('./alavanca-metal.wav');
-somAtalhoCentral.preload = 'auto';
+const somAtalhoCentral = somDaSessao('./alavanca-metal.wav');
 somAtalhoCentral.volume = 0.65;
 function tocarSomAtalhoCentral() {
     if (modoLeve()) return;
