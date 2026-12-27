@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/titulos-prata-fogo": false,
       "codex/talentos-edicao-catalogo": false,
       "codex/seguranca-quadrados-corrida": false,
       "codex/corrida-campos": false,
