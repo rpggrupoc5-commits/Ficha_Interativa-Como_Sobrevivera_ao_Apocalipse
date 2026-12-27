@@ -8,8 +8,10 @@ const atualizacao = ler('atualizacao.js');
 
 test('primeira pintura é a animação: crítico inline, externos não bloqueiam', () => {
   assert.match(index, /html,body\{background:#111210/);
-  assert.ok(index.indexOf('#tela-abertura{position:fixed') < index.indexOf('cdn.tailwindcss.com'));
-  assert.match(index, /cdn\.tailwindcss\.com" defer/);
+  assert.ok(index.indexOf('#tela-abertura{position:fixed') < index.indexOf('utilitarios.css'));
+  assert.doesNotMatch(index, /cdn\.tailwindcss\.com/);
+  assert.match(index, /rel="stylesheet" href="utilitarios\.css"/);
+  assert.match(ler('utilitarios.css'), /\.hidden\{display:none\}/);
   assert.match(index, /fonts\.googleapis\.com[^>]*media="print" onload="this\.media='all'"/);
   // CSS locais bloqueantes (regressão login-restaurado): async com onload escapado nunca aplicava e quebrava o login.
   const links = index.match(/<link rel="stylesheet" href="(?!https)[^"]+\.css[^"]*"[^>]*>/g) || [];

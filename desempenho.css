@@ -63,7 +63,9 @@
     }
 }
 
+/* O cadeado opaco cobre o fundo até o início da sessão. */
 html[data-desempenho="completo"] body { --fundo-padrao: url('fundo.gif'); }
+html[data-desempenho="completo"] body:has(#site-principal.hidden) { background-image: none; }
 html[data-desempenho="leve"] body {
     background: #10120e;
 }

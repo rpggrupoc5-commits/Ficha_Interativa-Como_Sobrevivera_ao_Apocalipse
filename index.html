@@ -69,7 +69,7 @@
     <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=fila-sons-1',{updateViaCache:'none'}).catch(function(){})}</script>
     <meta name="theme-color" content="#111210">
     <meta name="apocalipse-versao" content="2026.12.27-resumo-sistema-1">
-    <script src="https://cdn.tailwindcss.com" defer></script>
+    <link rel="preload" as="style" href="utilitarios.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;600;700&family=Barlow+Condensed:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -2826,6 +2826,7 @@
     <link rel="stylesheet" href="fontes/apocalipse-display.css?v=prata-fogo-2">
     <link rel="stylesheet" href="login-bunker.css?v=login-bunker-10">
     <link rel="stylesheet" href="vidro-fume.css?v=vidro-fume-1">
+    <link rel="stylesheet" href="utilitarios.css">
 </head>
 <body>
     <div id="tela-abertura" role="status" aria-label="Carregando Como Sobreviver ao Apocalipse">
@@ -2913,7 +2914,7 @@
         </section>
         <section id="dashboard-jogador" class="hidden max-w-[1500px] mx-auto px-3 py-8">
             <div class="painel-papel p-4 md:p-8">
-                <div class="jogo-banner jogo-banner-painel"><img src="marca/cabecalho-panoramico.jpg?v=a7bf38da735b" width="1740" height="544" alt="Como Sobreviver ao Apocalipse"></div>
+                <div class="jogo-banner jogo-banner-painel"><img loading="lazy" src="marca/cabecalho-panoramico.jpg?v=a7bf38da735b" width="1740" height="544" alt="Como Sobreviver ao Apocalipse"></div>
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 border-b-2 border-[#3a2517] pb-4">
                     <div class="min-w-0">
                         <h1 class="titulo-painel-personagens titulo-fonte-colorida">PAINEL DE PERSONAGENS</h1>
@@ -3931,7 +3932,7 @@
                 </aside>
             <p id="ficha-bloqueio-aviso" hidden class="ficha-bloqueio-aviso" role="status">Edição bloqueada pelo Mestre. Você ainda pode consultar esta ficha.</p>
             <header class="abrigo-barra">
-                <h1 class="jogo-banner abrigo-marca"><img src="marca/cabecalho-panoramico.jpg?v=a7bf38da735b" width="1740" height="544" alt="Como Sobreviver ao Apocalipse"></h1>
+                <h1 class="jogo-banner abrigo-marca"><img loading="lazy" src="marca/cabecalho-panoramico.jpg?v=a7bf38da735b" width="1740" height="544" alt="Como Sobreviver ao Apocalipse"></h1>
                 <div class="ficha-barra-identidade">
                     <span id="ficha-email-conta" class="ficha-barra-email" hidden></span>
                 </div>
