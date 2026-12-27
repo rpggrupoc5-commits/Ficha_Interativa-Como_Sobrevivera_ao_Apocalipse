@@ -40,9 +40,9 @@ test('bloqueado tenta de novo com espera crescente; gesto tenta na hora', () => 
 });
 
 test('versao fila-sons-1 em todos os lugares (atualizacao automatica)', () => {
-  assert.equal(versao.versao, '2026.12.27-botoes-regras-1');
-  assert.match(index, /content="2026\.12\.27-botoes-regras-1"/);
-  assert.match(sw, /2026\.12\.27-botoes-regras-1/);
+  assert.equal(versao.versao, '2026.12.27-titulo-tablet-1');
+  assert.match(index, /content="2026\.12\.27-titulo-tablet-1"/);
+  assert.match(sw, /2026\.12\.27-titulo-tablet-1/);
   assert.match(sw, /carregamento-relogio\.js\?v=carregamento-relogio-12/);
   assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-12/);
 });
