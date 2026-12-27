@@ -1,0 +1,101 @@
+/* Resumo das Regras — acesso compacto + lista tipo Arsenal */
+.regras-acesso {
+  display: inline-flex; align-items: center; gap: .4rem;
+  min-height: 44px; padding: .45rem .8rem;
+  border: 1px solid #c9a24d; border-radius: 10px;
+  background: linear-gradient(180deg, #3a2c1c, #241a10);
+  color: #f4e9c8; font-weight: 800; letter-spacing: .03em;
+  cursor: pointer; white-space: nowrap;
+}
+.regras-acesso:active { transform: scale(.98); }
+/* Painel do Mestre: REGRAS em linha própria ABAIXO de ALERTAR/SAIR,
+   dentro do bloco de ações — título e relógio ficam intocados. */
+#dashboard-mestre .gm-dashboard-header > div:last-child { flex-wrap: wrap; }
+#dashboard-mestre .regras-acesso-mestre {
+  order: 3; flex: 1 1 100%; justify-content: center;
+}
+#area-ficha .regras-acesso { flex: 1 1 0; justify-content: center; font-size: 1rem; }
+@media (min-width: 768px) {
+  #area-ficha .regras-acesso { flex: none; font-size: 1.15rem; }
+}
+
+#resumo-regras-dialogo {
+  width: min(760px, calc(100vw - 20px));
+  max-height: calc(100dvh - 24px);
+  padding: 0; border: 1px solid #8a7148; border-radius: 16px;
+  background: linear-gradient(165deg, #2e2417, #1a130c 70%);
+  color: #f5ead2; box-shadow: 0 24px 70px rgba(0,0,0,.75);
+}
+#resumo-regras-dialogo::backdrop { background: rgba(5,5,8,.78); }
+#resumo-regras-dialogo .rr-topo {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px 8px;
+}
+#resumo-regras-dialogo h2 {
+  margin: 0; flex: 1; font-size: clamp(1.45rem, 5vw, 1.9rem);
+  font-weight: 900; letter-spacing: .02em; color: #f4e9c8;
+}
+#resumo-regras-dialogo .rr-fechar {
+  width: 44px; height: 44px; flex: none; border-radius: 50%;
+  border: 1px solid #ff9a8a; background: linear-gradient(180deg,#c93a2e,#8f1f16);
+  color: #fff; font-size: 1.25rem; font-weight: 800; cursor: pointer;
+}
+#resumo-regras-dialogo .rr-aviso {
+  margin: 0 16px 10px; color: #e8d9b8; line-height: 1.45; font-size: .98rem;
+}
+#resumo-regras-dialogo .rr-busca {
+  position: relative; margin: 0 16px 12px;
+}
+#resumo-regras-dialogo .rr-lupa {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  font-size: 1.05rem; pointer-events: none;
+}
+#resumo-regras-dialogo #resumo-regras-busca {
+  box-sizing: border-box; width: 100%; min-height: 48px;
+  padding: .6rem 2.8rem .6rem 2.6rem;
+  border: 1px solid #c9a24d; border-radius: 12px;
+  background: #f7ecd2; color: #2a1c0e; font-size: 16px; font-weight: 600;
+}
+#resumo-regras-dialogo .rr-limpar {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 38px; height: 38px; border: 0; border-radius: 50%;
+  background: #8f1f16; color: #fff; font-size: 1.1rem; font-weight: 800; cursor: pointer;
+}
+#resumo-regras-dialogo .rr-lista {
+  overflow-y: auto; max-height: calc(100dvh - 250px);
+  padding: 0 16px 16px;
+}
+#resumo-regras-dialogo .rr-categoria h3 {
+  margin: 16px 0 8px; padding: .55rem .8rem;
+  background: linear-gradient(180deg, #4a3820, #2e2113);
+  border: 1px solid #c9a24d; border-radius: 10px;
+  color: #ffd65c; font-size: 1.12rem; font-weight: 900; letter-spacing: .03em;
+}
+#resumo-regras-dialogo .rr-item {
+  margin-bottom: 8px; border: 1px solid #6b5636; border-radius: 12px;
+  background: linear-gradient(180deg, #f3e6c8, #e7d6ae); color: #2a1c0e;
+  overflow: hidden;
+}
+#resumo-regras-dialogo .rr-cabeca {
+  display: flex; align-items: center; gap: .6rem; width: 100%;
+  min-height: 52px; padding: .55rem .8rem; border: 0; background: transparent;
+  color: #2a1c0e; text-align: left; cursor: pointer;
+}
+#resumo-regras-dialogo .rr-nome { flex: 1; font-size: 1.08rem; font-weight: 900; line-height: 1.25; }
+#resumo-regras-dialogo .rr-pagina {
+  flex: none; padding: .2rem .55rem; border-radius: 999px;
+  background: #2e2113; color: #ffd65c; font-weight: 800; font-size: .86rem;
+  white-space: nowrap;
+}
+#resumo-regras-dialogo .rr-chevron {
+  flex: none; font-size: 1.15rem; font-weight: 900; color: #6b4a1f;
+  transition: transform .18s ease;
+}
+#resumo-regras-dialogo .rr-cabeca[aria-expanded="true"] .rr-chevron { transform: rotate(180deg); }
+html.simples #resumo-regras-dialogo .rr-chevron { transition: none; }
+#resumo-regras-dialogo .rr-corpo { padding: 0 .9rem .85rem; line-height: 1.5; font-size: 1rem; }
+#resumo-regras-dialogo .rr-corpo p { margin: .35rem 0; }
+#resumo-regras-dialogo .rr-onde { color: #4a301b; font-weight: 600; }
+#resumo-regras-dialogo .rr-vazio {
+  margin: 18px 4px; color: #f4e9c8; font-weight: 700; line-height: 1.5;
+}
