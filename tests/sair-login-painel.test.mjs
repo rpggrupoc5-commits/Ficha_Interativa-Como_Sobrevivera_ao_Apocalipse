@@ -14,9 +14,11 @@ test('SAIR dos painéis idem',()=>{
   assert.match(script,/btn-sair-jogador'\)\.onclick = \(\) => encerrarSessaoParaLogin\(audioSairPainel\)/);
   assert.match(script,/btn-sair-mestre'\)\.onclick = \(\) => encerrarSessaoParaLogin\(audioSairPainel\)/);
 });
-test('Painel de Personagens na Apocalipse Display com textos claros',()=>{
-  assert.match(index,/<h1 class="titulo-painel-personagens">PAINEL DE PERSONAGENS<\/h1>/);
+test('Painel de Personagens usa o título colorido aprovado',()=>{
+  assert.match(index,/<h1 class="titulo-painel-personagens titulo-fonte-colorida">PAINEL DE PERSONAGENS<\/h1>/);
   assert.match(css,/\.titulo-painel-personagens\{[^}]*font-family:'Apocalipse Display'/);
+});
+test('Painel de Personagens preserva os textos auxiliares claros',()=>{
   assert.match(index,/class="painel-personagens-texto">Escolha um sobrevivente/);
   assert.match(css,/\.painel-personagens-texto\{color:#f0dfc2/);
   assert.match(css,/\.painel-personagens-conta\{color:#e6d3ae/);
