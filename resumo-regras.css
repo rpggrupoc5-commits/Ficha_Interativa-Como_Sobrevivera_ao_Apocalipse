@@ -8,7 +8,12 @@
   cursor: pointer; white-space: nowrap;
 }
 .regras-acesso:active { transform: scale(.98); }
-#dashboard-mestre .regras-acesso { align-self: center; }
+/* Painel do Mestre: REGRAS em linha própria ABAIXO de ALERTAR/SAIR,
+   dentro do bloco de ações — título e relógio ficam intocados. */
+#dashboard-mestre .gm-dashboard-header > div:last-child { flex-wrap: wrap; }
+#dashboard-mestre .regras-acesso-mestre {
+  order: 3; flex: 1 1 100%; justify-content: center;
+}
 #area-ficha .regras-acesso { flex: 1 1 0; justify-content: center; font-size: 1rem; }
 @media (min-width: 768px) {
   #area-ficha .regras-acesso { flex: none; font-size: 1.15rem; }
