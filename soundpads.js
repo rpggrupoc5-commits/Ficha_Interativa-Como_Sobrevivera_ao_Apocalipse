@@ -629,11 +629,17 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajusta
     cat.onchange = () => filtrar(cat.value);
     busca.oninput = desenhar;
 
+    const nomesDeBusca = new Map();
     function listarSons() {
-        const termo = normalizar(busca.value.trim());
+        const termo = normalizar(busca.value.trim()).replace(' · ', ' ');
         const filtrados = sons.filter(s => {
-            const nome = s.categoria === 'MONSTROS' ? 'Monstros ' + s.nome.replace(' · ', ' ') : s.nome;
-            if (!normalizar(nome).includes(termo.replace(' · ', ' '))) return false;
+            if (termo) {
+                if (!nomesDeBusca.has(s)) {
+                    const nome = s.categoria === 'MONSTROS' ? 'Monstros ' + s.nome.replace(' · ', ' ') : s.nome;
+                    nomesDeBusca.set(s, normalizar(nome));
+                }
+                if (!nomesDeBusca.get(s).includes(termo)) return false;
+            }
             if (cat.value === 'MONSTROS' && modoMonstros !== 'todos') {
                 if ((s.tipo === 'Evento') !== (modoMonstros === 'evento')) return false;
             }

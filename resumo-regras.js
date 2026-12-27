@@ -172,18 +172,23 @@
       cabeca.setAttribute('aria-expanded', String(!aberto));
       corpo.hidden = aberto;
     });
+    // O diálogo fica montado. Guarde as referências uma vez para as próximas buscas.
+    var grupos = Array.from(dlg.querySelectorAll('.rr-categoria'), function (cat) {
+      return { cat: cat, itens: Array.from(cat.querySelectorAll('.rr-item')) };
+    });
     function filtrar() {
       var termo = normalizar(busca.value.trim());
       limpar.hidden = !termo;
       var achou = false;
-      dlg.querySelectorAll('.rr-categoria').forEach(function (cat) {
+      grupos.forEach(function (grupo) {
+        var cat = grupo.cat;
         var visiveis = 0;
-        cat.querySelectorAll('.rr-item').forEach(function (item) {
+        grupo.itens.forEach(function (item) {
           var mostra = !termo || item.getAttribute('data-busca').indexOf(termo) !== -1;
-          item.hidden = !mostra;
+          if (item.hidden === mostra) item.hidden = !mostra;
           if (mostra) visiveis++;
         });
-        cat.hidden = visiveis === 0;
+        if (cat.hidden !== (visiveis === 0)) cat.hidden = visiveis === 0;
         if (visiveis) achou = true;
       });
       vazio.hidden = achou;
