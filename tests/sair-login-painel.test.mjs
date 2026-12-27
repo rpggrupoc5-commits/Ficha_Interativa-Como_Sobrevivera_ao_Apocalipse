@@ -18,7 +18,14 @@ test('Painel de Personagens usa o título colorido aprovado',()=>{
   assert.match(index,/<h1 class="titulo-painel-personagens titulo-fonte-colorida">PAINEL DE PERSONAGENS<\/h1>/);
   assert.match(css,/\.titulo-painel-personagens\{[^}]*font-family:'Apocalipse Display'/);
 });
-test('Painel de Personagens preserva os textos auxiliares claros',()=>{
+test('Painel de Personagens clareia apenas os textos auxiliares no modo LEVE',()=>{
+  const leve = 'html[data-desempenho="leve"] #dashboard-jogador ';
+  assert.ok(css.includes(leve + '.painel-personagens-texto{color:#f0dfc2}'));
+  assert.ok(css.includes(leve + '.painel-personagens-conta{color:#e6d3ae}'));
+  assert.ok(css.includes(leve + '.painel-personagens-conta strong{color:inherit}'));
+  assert.match(css, /^\.painel-personagens-texto\{color:#2a1a0e/m);
+  assert.match(css, /^\.painel-personagens-conta\{color:#3a2517/m);
+  assert.match(css, /^\.painel-personagens-conta strong\{color:#1a110a/m);
   assert.match(index,/class="painel-personagens-texto">Escolha um sobrevivente/);
   assert.match(css,/\.painel-personagens-texto\{color:#f0dfc2/);
   assert.match(css,/\.painel-personagens-conta\{color:#e6d3ae/);
