@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/vidro-fume": false,
       "codex/titulo-central-tablet": false,
       "codex/botoes-regras": false,
       "codex/recorte-prata": false,

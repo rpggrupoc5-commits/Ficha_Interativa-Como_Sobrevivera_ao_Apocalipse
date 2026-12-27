@@ -15,7 +15,7 @@ test('arma branca ganha faixa de dano equivalente',()=>{
   assert.match(index,/\.arsenal-subpanel \.arma-ficha-dano-destaque \{[^}]*font-size:1\.45rem;/);
 });
 test('versão automática sincronizada',()=>{
-  assert.equal(versao.versao,'2026.12.27-titulo-tablet-1');
-  assert.ok(index.includes('name="apocalipse-versao" content="2026.12.27-titulo-tablet-1"'));
-  assert.ok(sw.includes("var VERSAO = '2026.12.27-titulo-tablet-1'"));
+  assert.equal(versao.versao,'2026.12.27-vidro-fume-1');
+  assert.ok(index.includes('name="apocalipse-versao" content="2026.12.27-vidro-fume-1"'));
+  assert.ok(sw.includes("var VERSAO = '2026.12.27-vidro-fume-1'"));
 });
