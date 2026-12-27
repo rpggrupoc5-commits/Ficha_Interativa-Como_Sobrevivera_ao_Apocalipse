@@ -2104,9 +2104,14 @@ onAuthStateChanged(auth, async (user) => {
             document.getElementById('dashboard-jogador').classList.toggle('hidden', emailEhDoMestre);
             document.getElementById('area-ficha').classList.add('hidden');
             if (emailEhDoMestre) {
-                iniciarComunicacaoMestre();
+                // Compartilhe apenas as leituras desta abertura. Nenhum cache entre sessões.
+                const abertura = {
+                    fichas: getDocs(collection(db, 'fichas')),
+                    contas: getDocs(collection(db, 'usuarios'))
+                };
+                iniciarComunicacaoMestre(abertura);
                 restaurarPainelCentralMestre?.();
-                await carregarDashboardMestre();
+                await carregarDashboardMestre(abertura);
             } else {
                 await carregarDashboardJogador();
             }
@@ -2676,9 +2681,13 @@ function mostrarAreaFicha() {
     renderizarIniciativa();
 }
 
+let ouvintesAutosave;
 function configurarAutosave() {
     if (modoAcesso === "convidado-visualizar") return;
     autosaveHabilitado = true;
+    ouvintesAutosave?.abort();
+    ouvintesAutosave = new AbortController();
+    const opcoes = { signal: ouvintesAutosave.signal };
 
     let indicador = document.getElementById('indicador-autosave');
     if (!indicador) {
@@ -2694,23 +2703,24 @@ function configurarAutosave() {
             if (el.closest('#modal-arma-ficha')) return;
             tocarSomTecla();
             agendarAutosave();
-        });
+        }, opcoes);
         el.addEventListener('change', () => {
             // O listener de saúde já agendou o recálculo em 350 ms.
             if ((el.id === 'pv-atual' || el.id === 'pv-maximo') && corridaLocal()) return;
             if (!el.closest('#modal-arma-ficha')) agendarAutosave();
-        });
+        }, opcoes);
     });
 
     document.querySelectorAll('#area-ficha .slot-vazio, #area-ficha .foto-personagem').forEach(el => {
-        el.addEventListener('click', agendarAutosave);
+        el.addEventListener('click', agendarAutosave, opcoes);
     });
     window.addEventListener('beforeunload', () => {
         if (autosaveHabilitado) salvarFicha({ silencioso: true, semAlerta: true });
-    });
+    }, opcoes);
 }
 
 function desativarAutosave() {
+    ouvintesAutosave?.abort();
     autosaveHabilitado = false;
     if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
 }
@@ -5259,13 +5269,13 @@ async function copiarTexto(valor) {
     catch (erro) { window.prompt('Copie o UID abaixo:', String(valor)); }
 }
 
-async function carregarContasJogadores() {
+async function carregarContasJogadores(abertura) {
     const lista = document.getElementById('lista-contas-jogadores');
     const contador = document.getElementById('contador-contas');
     if (!lista) return;
     lista.innerHTML = '<p class="text-[#111] text-lg">Buscando contas registradas...</p>';
     try {
-        const snapshot = await getDocs(collection(db, 'usuarios'));
+        const snapshot = await (abertura?.contas ?? getDocs(collection(db, 'usuarios')));
         const contas = snapshot.docs
             .map(d => ({ id: d.id, ...d.data() }))
             .filter(conta => (conta.email || '').toLowerCase() !== emailMestre.toLowerCase())
@@ -6258,18 +6268,18 @@ function prepararLegendasAparencia() {
 prepararLegendasAparencia();
 
 
-async function carregarDashboardMestre() {
+async function carregarDashboardMestre(abertura) {
     iniciarHistoricoMovimento();
     for (const encerrar of encerrarCartoesSaude) encerrar();
     encerrarCartoesSaude.clear();
     const lista = document.getElementById('cards-mestre');
     lista.innerHTML = '<p class="text-[#111] text-lg">Carregando todas as fichas...</p>';
     try {
-        const snapshot = await getDocs(collection(db, 'fichas'));
+        const snapshot = await (abertura?.fichas ?? getDocs(collection(db, 'fichas')));
         await sincronizarDiretorioPersonagens(snapshot.docs).catch(erro =>
             console.error('Erro ao sincronizar a lista de personagens:', erro)
         );
-        await carregarContasJogadores();
+        await carregarContasJogadores(abertura);
         iniciarListenerTransferenciasMestre();
         lista.innerHTML = '';
         const docs = [...snapshot.docs].sort((a,b) => (a.data().nome || '').localeCompare(b.data().nome || '', 'pt-BR'));
@@ -7241,14 +7251,14 @@ function commAtualizarContatos() {
     }
 }
 
-async function commCarregarJogadores() {
+async function commCarregarJogadores(abertura) {
     if (!commEhMestre()) return;
     const mestre = usuarioAtual;
     const estado = document.getElementById('comm-lista-estado');
     estado.textContent = 'Atualizando jogadores…';
     const [contas, fichas] = await Promise.allSettled([
-        getDocs(collection(db, 'usuarios')),
-        getDocs(collection(db, 'fichas'))
+        abertura?.contas ?? getDocs(collection(db, 'usuarios')),
+        abertura?.fichas ?? getDocs(collection(db, 'fichas'))
     ]);
     if (usuarioAtual !== mestre) return;
     if (contas.status === 'fulfilled') {
@@ -7738,7 +7748,7 @@ async function salvarFavoritoRadio(estacao, marcar, migracao = false) {
     });
 }
 
-function iniciarComunicacaoMestre() {
+function iniciarComunicacaoMestre(abertura) {
     commLimparListeners();
     commMensagens = new Map();
     commContatos = [];
@@ -7778,7 +7788,7 @@ function iniciarComunicacaoMestre() {
             }
         });
     }
-    commCarregarJogadores();
+    commCarregarJogadores(abertura);
     const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
         const registros = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         estado.textContent = snap.metadata?.fromCache === true ? 'Conectando ao histórico…' : '';
@@ -7922,7 +7932,7 @@ document.getElementById('comm-selecionar-todos')?.addEventListener('click', () =
     caixas.forEach(caixa => { caixa.checked = !desmarcar; });
     commAtualizarDestinosMestre();
 });
-document.getElementById('comm-master-atualizar')?.addEventListener('click', commCarregarJogadores);
+document.getElementById('comm-master-atualizar')?.addEventListener('click', () => commCarregarJogadores());
 
 for (const id of ['comm-master-texto', 'comm-jogador-texto']) {
     document.getElementById(id)?.addEventListener('keydown', evento => {
