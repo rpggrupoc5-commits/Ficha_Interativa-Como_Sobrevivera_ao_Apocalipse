@@ -344,7 +344,10 @@
                   r: 1 + Math.random() * 2.2, f: Math.random() * 6.28 });
   }
 
+  var conjunto = null;
+  var animacoes = [];
   function redimensionar() {
+    retirarPonteiros();
     topoRodapeCache = null;
     fundoCache = null;
     arteEscalada = null;
@@ -359,7 +362,8 @@
   addEventListener('resize', function () { redimensionar(); desenhar(performance.now()); });
   redimensionar();
 
-  function ponteiro(cx, cy, escala, angulo, comp, cauda, largBase, largPonta, corEsq, corDir) {
+  function ponteiro(cx, cy, escala, angulo, comp, cauda, largBase, largPonta, corEsq, corDir, tinta) {
+    var ctx = tinta || canvas.getContext('2d');
     var a = angulo * Math.PI / 180;
     var ux = Math.sin(a), uy = -Math.cos(a), nx = Math.cos(a), ny = Math.sin(a);
     function p(along, side) {
@@ -378,6 +382,74 @@
       ctx.fillStyle = parte[1];
       ctx.fill();
     });
+  }
+
+  // O carregamento da Central pode ocupar a thread principal por centenas de ms.
+  // Desenhe cada ponteiro uma vez e deixe o compositor girá-lo nesse intervalo.
+  function retirarPonteiros() {
+    animacoes.forEach(function (a) { a.cancel(); });
+    animacoes = [];
+    if (conjunto) conjunto.remove();
+    conjunto = null;
+  }
+  function animar(el, quadros, opcoes) {
+    var a = el.animate(quadros, opcoes);
+    animacoes.push(a);
+    // Mesmo instante para arte, sombras e ponteiros, inclusive depois de resize.
+    a.startTime = inicio;
+  }
+  function prepararPonteiros(g, dpr) {
+    if (!arte || arteFalhou || !arte.animate || !visivel) return false;
+    if (conjunto) return true;
+    try {
+      conjunto = document.createElement('div');
+      conjunto.setAttribute('aria-hidden', 'true');
+      conjunto.style.cssText = 'position:absolute;pointer-events:none';
+      canvas.after(conjunto);
+      [arte, conjunto].forEach(function (el) {
+        el.style.width = el.style.height = g.lado / dpr + 'px';
+        el.style.left = g.x / dpr + 'px';
+        el.style.top = g.y / dpr + 'px';
+        el.style.transform = 'none';
+        el.style.opacity = '1';
+        if (!leve) {
+          // 1 - (1 - t)^3, a mesma entrada do desenho em Canvas.
+          animar(el, { transform: ['scale(.82)', 'scale(1)'] },
+            { duration: 1800, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'both' });
+          animar(el, { opacity: [0, 1] }, { duration: 500, fill: 'both' });
+        }
+      });
+      var pos = angulos(0);
+      var formas = [
+        [pos.hora, 43200, 228, 30, 20, 13, '#3a3a40', '#0e0e11'],
+        [pos.minuto, 3600, 332, 34, 17, 11, '#3a3a40', '#0e0e11'],
+        [pos.segundo, 60, 348, 122, 7, 4, '#eb2026', '#b20c14']
+      ];
+      [true, false].forEach(function (sombra) {
+        formas.forEach(function (f) {
+          var faixa = document.createElement('canvas');
+          faixa.width = 48;
+          faixa.height = 480;
+          faixa.style.cssText = 'position:absolute;width:4.6875%;height:46.875%;transform-origin:50% 75%';
+          faixa.style.left = (512 - 24 + (sombra ? 5 : 0)) / 10.24 + '%';
+          faixa.style.top = (512 - 360 + (sombra ? 7 : 0)) / 10.24 + '%';
+          var tinta = faixa.getContext('2d');
+          if (sombra) tinta.globalAlpha = .35;
+          ponteiro(24, 360, 1, 0, f[2], f[3], f[4], f[5],
+            sombra ? '#000' : f[6], sombra ? '#000' : f[7], tinta);
+          conjunto.appendChild(faixa);
+          animar(faixa, { transform: ['rotate(' + f[0] + 'deg)', 'rotate(' + (f[0] + 360) + 'deg)'] },
+            { duration: f[1] * 1000 / RITMO, iterations: Infinity });
+        });
+      });
+      var eixo = document.createElement('div');
+      eixo.style.cssText = 'position:absolute;inset:47.4609375%;border-radius:50%;background:radial-gradient(closest-side,#26262a 34%,#cd121a 35%)';
+      conjunto.appendChild(eixo);
+      return true;
+    } catch (e) {
+      retirarPonteiros();
+      return false; // Canvas original em navegadores sem suporte.
+    }
   }
 
   function topoRodapeCanvas(w, h) {
@@ -428,7 +500,7 @@
       ctx.globalAlpha = 1;
     }
 
-    {
+    if (!prepararPonteiros(geometria, w / innerWidth)) {
       var entrada = leve ? 1 : 1 - Math.pow(1 - Math.min(1, decorrido / 1.8), 3);
       var lado = geometria.lado * (0.82 + 0.18 * entrada);
       var x = (w - lado) / 2, y = centroY - lado / 2;
@@ -534,13 +606,14 @@
   function fecharAgora() {
     if (!visivel) return;
     visivel = false;
+    animacoes.forEach(function (a) { a.pause(); });
     clearInterval(vigia); vigia = 0;
     pararSom();
     cancelAnimationFrame(raf);
     rafAgendado = false;
     if (barra) barra.style.width = '100%';
     tela.classList.add('saindo');
-    ocultarDepoisDaSaida = setTimeout(function () { tela.hidden = true; }, 380);
+    ocultarDepoisDaSaida = setTimeout(function () { tela.hidden = true; retirarPonteiros(); }, 380);
     var cb = aoFechar; aoFechar = null;
     if (cb) cb();
   }

@@ -133,6 +133,7 @@ const sitePrincipal = document.getElementById('site-principal');
 const mensagemErro = document.getElementById('mensagem-erro');
 
 let transicaoSeguradaLogin = null;
+let concluirRelogioAposCadeado = false;
 let saindoParaLogin = false;
 let falhaAoCarregarSessao = false;
 function mostrarTransicaoAcesso(texto) {
@@ -158,6 +159,12 @@ function iniciarSomVerificacaoAcesso() {
 }
 
 function encerrarTransicaoAcesso() {
+    // O painel pode terminar antes da animação do cadeado. Guarde o fim
+    // para o relógio que ainda vai abrir, respeitando o mínimo de 3 s.
+    if (window.__loginBunkerSegurando) {
+        concluirRelogioAposCadeado = true;
+        return;
+    }
     // Painel/ficha carregou, mas a tela do relógio só sai depois do
     // mínimo de 3 segundos; o som de carregamento acompanha até sair.
     const fechar = () => {
@@ -223,6 +230,7 @@ document.getElementById('campos-login').addEventListener('submit', async (evento
     }).catch(() => {});
     mensagemErro.classList.add('hidden');
     botao.disabled = true;
+    concluirRelogioAposCadeado = false;
     window.__loginBunkerSegurando = true;
     window.loginBunker?.definirEstado('verificando', 'Verificando…');
     try {
@@ -233,6 +241,10 @@ document.getElementById('campos-login').addEventListener('submit', async (evento
         window.__loginBunkerSegurando = false;
         mostrarTransicaoAcesso(transicaoSeguradaLogin || 'Verificando acesso…');
         transicaoSeguradaLogin = null;
+        if (concluirRelogioAposCadeado) {
+            concluirRelogioAposCadeado = false;
+            encerrarTransicaoAcesso();
+        }
     } catch (error) {
         console.error("Falha no login Firebase:", error);
         window.__loginBunkerSegurando = false;
@@ -2166,7 +2178,7 @@ onAuthStateChanged(auth, async (user) => {
                 alert(`Não foi possível carregar a ficha (${erro.code || 'erro'}). Você voltará ao painel.`);
                 window.location.href = window.location.pathname;
             } finally {
-                if (usuarioAtual === user && !telaTransicao.hidden) encerrarTransicaoAcesso();
+                if (usuarioAtual === user && (!telaTransicao.hidden || window.__loginBunkerSegurando)) encerrarTransicaoAcesso();
             }
             return;
         }

@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/relogio-ponteiros": false,
       "codex/barra-saida-ficha": false,
       "codex/abertura-pos367": false,
       "codex/desempenho-pos366": false,
