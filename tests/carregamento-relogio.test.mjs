@@ -49,8 +49,8 @@ test('som tenta na hora e fica pendente para o primeiro toque', () => {
   assert.ok(index.indexOf('audio-verificacao-acesso') < index.indexOf('<script src="carregamento-relogio.js'));
 });
 test('versão nova e arte sem branco embutida', () => {
-  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-13/);
-  assert.match(index, /script\.js\?v=desempenho-2/);
+  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-14/);
+  assert.match(index, /script\.js\?v=desempenho-3/);
   assert.match(index, /data:image\/webp;base64,/);
 });
 
@@ -60,7 +60,7 @@ test('ponteiros giram também no LEVE e com arte reserva', () => {
   assert.match(fonte, /addEventListener\('error', tentarArte\)/);
   assert.match(fonte, /COMO SOBREVIVER/);
   assert.match(fonte, /garantirAnimacao/);
-  assert.match(fonte, /setInterval\(function \(\) \{[\s\S]*desenhar\(performance\.now\(\)\)/);
+  assert.match(fonte, /setInterval\(vigiar, 50\)/);
 });
 test('som sem play concorrente e gesto durante tentativa vale', () => {
   assert.match(fonte, /somTentando/);

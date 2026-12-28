@@ -498,7 +498,7 @@
         barra.parentElement.setAttribute('aria-valuenow', progInteiro);
       }
     }
-    ultimoDesenho = agora;
+    ultimoDesenho = performance.now();
   }
 
   function decorridoQuadro(agora) { return (agora - inicio) / 1000; }
@@ -508,7 +508,7 @@
     rafAgendado = true;
     raf = requestAnimationFrame(function (agora) {
       rafAgendado = false;
-      quadro(agora);
+      quadro(performance.now());
     });
   }
   function quadro(agora) {
@@ -525,7 +525,7 @@
     // tela de transição para a pessoa poder tentar de novo.
     var tentar = document.getElementById('transicao-recarregar');
     if (tentar && !tentar.hidden) { fecharAgora(); return; }
-    desenhar(agora);
+    if (agora - ultimoDesenho >= 6 || ultimoDesenho < inicio) desenhar(agora);
     if (somPendente && agora >= proximaTentativaSom) tentarSom();
     if (podeFechar(inicio, agora, pronto)) { fecharAgora(); return; }
     garantirAnimacao();
@@ -534,6 +534,7 @@
   function fecharAgora() {
     if (!visivel) return;
     visivel = false;
+    clearInterval(vigia); vigia = 0;
     pararSom();
     cancelAnimationFrame(raf);
     rafAgendado = false;
@@ -549,6 +550,7 @@
     if (!visivel) {
       clearTimeout(ocultarDepoisDaSaida);
       visivel = true;
+      iniciarVigia();
       pronto = false;
       inicio = performance.now();
       tela.hidden = false;
@@ -583,14 +585,22 @@
   window.carregamentoRelogio = api;
   tentarSom();
   garantirAnimacao();
-  // Vigia: se o navegador pausar o rAF (aba oculta, aparelho fraco,
-  // volta do segundo plano), redesenha e religa em até 250ms.
-  setInterval(function () {
-    if (!visivel) return;
-    // So redesenha se o rAF realmente travou; antes desenhava por cima
-    // a cada 250ms e competia com a animacao.
-    if (performance.now() - ultimoDesenho > 300) desenhar(performance.now());
+  // Se o navegador atrasa o quadro, mantenha o relógio no tempo atual.
+  // Não enfileire rAF extra nem acorde a página depois da abertura.
+  var vigia = 0;
+  function vigiar() {
+    if (!visivel || document.hidden) return;
+    var agora = performance.now();
+    if (agora - ultimoDesenho < 50) return;
+    desenhar(agora);
     garantirAnimacao();
-    if (somPendente) tentarSom();
+  }
+  function iniciarVigia() {
+    if (!vigia) vigia = setInterval(vigiar, 50);
+  }
+  iniciarVigia();
+  // Mantenha o intervalo de recuperação de áudio independente do desenho.
+  setInterval(function () {
+    if (visivel && somPendente) tentarSom();
   }, 250);
 })();

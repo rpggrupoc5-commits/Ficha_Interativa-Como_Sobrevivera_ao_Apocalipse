@@ -120,6 +120,7 @@ test('a abertura só desaparece depois da saída e não esconde o relógio reabe
     const timers = new Map();
     const ctx = vm.createContext({
         tela:{hidden:false, classList:{add(){},remove(){}}}, api:{}, visivel:true,
+        vigia:1, clearInterval(id){assert.equal(id,1)}, iniciarVigia(){ctx.vigia=1},
         barra:null, raf:0, aoFechar:null, performance, pararSom(){}, cancelAnimationFrame(){},
         redimensionar(){}, garantirAnimacao(){}, tentarSom(){},
         setTimeout(fn,ms){assert.equal(ms,380); timers.set(fn,fn); return fn},
@@ -128,7 +129,9 @@ test('a abertura só desaparece depois da saída e não esconde o relógio reabe
     vm.runInContext(trecho,ctx);
     ctx.fecharAgora();
     assert.equal(ctx.tela.hidden,false);
+    assert.equal(ctx.vigia,0);
     ctx.api.mostrar();
+    assert.equal(ctx.vigia,1);
     assert.equal(timers.size,0);
     ctx.fecharAgora();
     for(const fn of timers.values()) fn();
@@ -213,6 +216,47 @@ test('o rodapé só muda de posição sob a abertura opaca em COMPLETO no comput
     assert.ok(regra.includes('will-change: opacity'));
     assert.ok(regra.includes('translate3d(0, -100vh, 0)'));
     assert.ok(regra.includes('pointer-events: none'));
-    assert.doesNotMatch(regra, /animation:|display:|visibility:|position:|transition:/);
+    const preparo = 'animation: preparar-barra 450ms step-end;';
+    const etapas = '@keyframes preparar-barra {\n    from { visibility: hidden; }\n    to { visibility: visible; }\n}';
+    assert.ok(regra.includes('.gm-console-dock {') && regra.includes(etapas));
+    const coberta = regra.slice(regra.indexOf('#tela-abertura')).split('}')[0];
+    assert.ok(coberta.includes(preparo));
+    assert.equal(css.split(preparo).length,2);
+    assert.doesNotMatch(regra.replace(preparo,'').replace(etapas,''), /animation:|display:|visibility:|position:|transition:/);
     assert.ok(read('carregamento-relogio.js').includes("tela.classList.add('saindo')"));
+});
+
+test('dependências diretas do login são descobertas antes dos módulos da mesa', () => {
+    const html = read('index.html');
+    const fim = html.indexOf('<link rel="modulepreload" fetchpriority="low"');
+    assert.ok(fim > 0);
+    for (const fonte of [script,read('login-bunker.js')]) {
+        for (const [,src] of fonte.matchAll(/from ['"]\.\/([^'"]+)['"]/g)) {
+            if (src.startsWith('desempenho.js') || src === 'prioridade-audio.js')
+                assert.ok(html.slice(0,fim).includes('<link rel="modulepreload" href="' + src + '">'),src);
+        }
+    }
+});
+
+test('o tema do Mestre é lido uma vez enquanto as fichas carregam', async () => {
+    const inicio = script.indexOf('async function carregarDashboardMestre(');
+    const fim = script.indexOf('preencherFichasDaPersonalizacao(docs,', inicio);
+    assert.ok(inicio >= 0 && fim > inicio);
+    const chamadas = [];
+    let liberar;
+    const fichas = new Promise(resolve => { liberar = resolve; });
+    const carregar = vm.runInNewContext('(' + script.slice(inicio, fim) +
+        'return dadosMestre; } catch (erro) { throw erro; } })', {
+        iniciarHistoricoMovimento(){}, encerrarCartoesSaude: new Set(),
+        document: {getElementById: () => ({})}, dadosMestreRef: 'tema',
+        getDoc: async ref => { chamadas.push(ref); return 'pronto'; },
+        sincronizarDiretorioPersonagens: async () => { chamadas.push('diretório'); },
+        carregarContasJogadores: async () => {}, iniciarListenerTransferenciasMestre(){},
+        carregarSolicitacoesPendentes(){}, preencherDestinosLoot(){}, municoes:{ fichas(){} }
+    });
+    const resultado = carregar({fichas});
+    assert.deepEqual(chamadas, ['tema']);
+    liberar({docs:[]});
+    assert.equal(await resultado,'pronto');
+    assert.deepEqual(chamadas,['tema','diretório']);
 });
