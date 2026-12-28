@@ -6,11 +6,17 @@ import { configurarRadioAoVivoJogador } from './radio-ao-vivo.js?v=radio-textos-
 const overlay = document.getElementById('radio-jogador-overlay');
 const abrir = document.querySelector('[data-radio-overlay-abrir]');
 if (overlay && abrir) {
-    const radio = configurarRadioAoVivoJogador(overlay);
+    let radio;
+    function prepararRadio() {
+        radio ??= configurarRadioAoVivoJogador(overlay);
+    }
+    // A ficha pode preparar a rádio antes do toque. O clique cobre abertura direta.
+    document.addEventListener("preparar-radio-ficha", prepararRadio, { once: true });
     let focoAnterior = null;
     let abaAnterior = null;
     function definirAberta(aberta) {
         if (overlay.hidden === !aberta) return;
+        prepararRadio();
         overlay.hidden = !aberta;
         document.documentElement.classList.toggle('radio-jogador-aberta', aberta);
         // Avisa a ficha: enquanto a rádio própria está aberta, a recepção da

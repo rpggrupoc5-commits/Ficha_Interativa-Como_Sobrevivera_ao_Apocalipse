@@ -118,6 +118,7 @@
   }
 
   var visivel = true;
+  var ocultarDepoisDaSaida;
   var pronto = false;
   // Som de carregamento existente, desde o primeiro instante da tela.
   // Navegador pode bloquear autoplay com som antes de qualquer toque:
@@ -538,7 +539,7 @@
     rafAgendado = false;
     if (barra) barra.style.width = '100%';
     tela.classList.add('saindo');
-    setTimeout(function () { tela.hidden = true; }, 380);
+    ocultarDepoisDaSaida = setTimeout(function () { tela.hidden = true; }, 380);
     var cb = aoFechar; aoFechar = null;
     if (cb) cb();
   }
@@ -546,6 +547,7 @@
   api.mostrar = function (texto) {
     if (texto && statusEl) statusEl.textContent = texto;
     if (!visivel) {
+      clearTimeout(ocultarDepoisDaSaida);
       visivel = true;
       pronto = false;
       inicio = performance.now();

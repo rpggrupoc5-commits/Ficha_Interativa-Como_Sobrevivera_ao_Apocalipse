@@ -26,7 +26,7 @@ test('COMPLETO restaura animações Central/rádio, sem regra global que pare tu
   assert.match(css, /gm-radio-traco 3\.3s linear infinite !important/);
   assert.match(css, /gm-radio-varredura 5s linear infinite !important/);
   assert.match(css, /animation-play-state: running !important/);
-  assert.match(index, /desempenho\.css\?v=animacoes-restauradas-1/);
+  assert.match(index, /desempenho\.css\?v=desempenho-1/);
   assert.doesNotMatch(index, /titulo-painel[^<]*<i[^>]*><\/i> Walk Talk/);
 });
 
@@ -38,5 +38,5 @@ test('relógio redesenha a ~30fps sem layout/aria a cada frame', () => {
   assert.match(relogio, /agora\.getTime\(\) - ultimoDesenho >= 33/);
   assert.match(relogio, /canvas\._ladoCss/);
   assert.match(relogio, /caixa\._rotulo !== rotulo/);
-  assert.match(index, /relogio-widget\.js\?v=alarme-maximo-1/);
+  assert.match(index, /relogio-widget\.js\?v=desempenho-1/);
 });
