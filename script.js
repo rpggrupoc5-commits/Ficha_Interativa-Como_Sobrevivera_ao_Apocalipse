@@ -6325,6 +6325,8 @@ async function carregarDashboardMestre(abertura) {
     const lista = document.getElementById('cards-mestre');
     lista.innerHTML = '<p class="text-[#111] text-lg">Carregando todas as fichas...</p>';
     try {
+        // O tema independe do diretório. Inicie a mesma leitura sem esperar pelos cartões.
+        const temaMestre = getDoc(dadosMestreRef).catch(erro => console.error('Cor do Mestre indisponível:', erro));
         const snapshot = await (abertura?.fichas ?? getDocs(collection(db, 'fichas')));
         await sincronizarDiretorioPersonagens(snapshot.docs).catch(erro =>
             console.error('Erro ao sincronizar a lista de personagens:', erro)
@@ -6336,7 +6338,7 @@ async function carregarDashboardMestre(abertura) {
         void carregarSolicitacoesPendentes(docs);
         preencherDestinosLoot(docs);
         municoes.fichas(docs.map(d => d.data()));
-        const dadosMestre = await getDoc(dadosMestreRef).catch(erro => console.error('Cor do Mestre indisponível:', erro));
+        const dadosMestre = await temaMestre;
         preencherFichasDaPersonalizacao(docs, dadosMestre?.data()?.temaDados);
         const pdms = docs.filter(d => d.data().tipo === 'pdm').length;
         document.getElementById('contador-fichas').textContent = `Fichas: ${docs.length}`;

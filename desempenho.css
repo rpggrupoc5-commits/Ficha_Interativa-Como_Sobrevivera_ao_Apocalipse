@@ -195,8 +195,16 @@ html[data-desempenho="leve"] :is(button, input, select, textarea, .gm-tab-panel,
         will-change: opacity;
     }
     html[data-desempenho="completo"] #tela-abertura:not(.saindo):not([hidden]) ~ #site-principal #dashboard-mestre .gm-console-dock {
+        /* Dê prioridade à primeira pintura do relógio. Esta espera só vale
+           sob a cobertura opaca e nunca atrasa o encerramento da abertura. */
+        animation: preparar-barra 450ms step-end;
         transform: translate3d(0, -100vh, 0);
         z-index: 5;
         pointer-events: none;
     }
+}
+
+@keyframes preparar-barra {
+    from { visibility: hidden; }
+    to { visibility: visible; }
 }
