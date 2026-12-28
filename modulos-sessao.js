@@ -33,3 +33,6 @@ export { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, no
 export { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=iluminacao-clara';
 export { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
 export { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=volume-mestre-1';
+
+export { criarSobrevivencia } from './sobrevivencia-mesa.js';
+export { penalidades, penalidadeIniciativa } from './sobrevivencia.js';

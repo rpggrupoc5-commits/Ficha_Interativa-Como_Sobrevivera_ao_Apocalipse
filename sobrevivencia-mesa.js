@@ -1,0 +1,426 @@
+import { collection, doc, query, where, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+import { nomes, estado, faixa, avancar, desfazer, opcoes, consumir, ajustar, dormir, recuperar, testarAgua, porcoes } from './sobrevivencia.js';
+import { ajustarEstadoSaude, SAUDE_ID_DOENTE } from './regras-saude.js?v=iniciativa-rodadas';
+import { acompanharDesempenho } from './desempenho.js';
+
+const esc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const hora = n => 'Dia ' + (Math.floor(n / 24)+1) + ' · ' + String(n%24).padStart(2,'0') + ':00';
+const erro = e => alert(e.message || 'Não foi possível concluir. Confira a conexão.');
+const vazio = {ativa:false,hora:0,ciclo:'',ultimo:null};
+const unico = () => crypto.randomUUID();
+const pode = (f,id,uid) => (f.proprietarioUid ?? id) === uid && !f.edicaoBloqueada;
+const foto = s => ({...s.data(),id:s.id});
+
+export function criarSobrevivencia({db, calcular, regras, registrar, confirmar}) {
+    const cfg = doc(db,'configuracoes','sobrevivencia');
+    const historico = collection(cfg,'historico');
+    const pasta = collection(db,'fichas');
+    const pedidos = collection(db,'pedidosSobrevivencia');
+    let config = vazio, mestre = false, painel = false, uid, ficha, pedido, turma = [], fila = [];
+    let resumo = '', aviso = '', pararConfig, pararGrupo, pararFila, pararPedido;
+    let grupoAtivo = false, montada = false;
+    const emCurso = new Set();
+    const $ = s => document.querySelector(s);
+    const validar = c => {
+        if (!c?.ativa || c.ciclo !== config.ciclo) throw Error('O relógio mudou. Confira a mesa.');
+    };
+    function log(tx, texto, dados={}) {
+        const ref = doc(historico);
+        tx.set(ref, {texto, quando: serverTimestamp(), autor:uid, ...dados});
+        return ref.id;
+    }
+    function gravar(tx, ref, f, mudanca) {
+        registrar(tx, ref, f, mudanca);
+        tx.update(ref,mudanca);
+    }
+    async function configurar(campos) {
+        const anterior = config.ciclo;
+        await runTransaction(db, async tx => {
+            const c = (await tx.get(cfg)).data() || vazio;
+            if (anterior !== c.ciclo) throw Error('A mesa mudou. Tente de novo.');
+            const nova = {...c,...campos};
+            if ('ativa' in campos) nova.ciclo = unico();
+            tx.set(cfg,nova);
+            log(tx, 'ativa' in campos ? (nova.ativa?'Regra ligada':'Regra desligada') : 'Água suja • Dificuldade '+nova.dificuldade);
+        });
+    }
+    async function passar(h) {
+        const anterior = config;
+        if (!await confirmar('Avançar '+h+' h para todas as fichas da mesa?')) return;
+        const lista = await getDocsFromServer(pasta);
+        const saida = await runTransaction(db,async tx=>{
+            const c = (await tx.get(cfg)).data();
+            validar(c);
+            if (anterior.ciclo!==c.ciclo || anterior.hora!==c.hora || anterior.ultimo!==c.ultimo)
+                throw Error('Outro avanço foi registrado. Confira o horário.');
+            const docs = await Promise.all(lista.docs.map(d=>tx.get(d.ref)));
+            const copias = [], avisos = [];
+            for (const d of docs) {
+                if (!d.exists()) throw Error('A lista de fichas mudou. Tente de novo.');
+                const f = d.data();
+                const r = avancar(f,c.hora,h);
+                if (r.avisos.length) avisos.push((f.nome || d.id)+' • '+r.avisos.join(', '));
+                gravar(tx,d.ref,f,r.alteracoes);
+                const antes = {};
+                for (const k of Object.keys(r.alteracoes)) antes[k]=f[k] ?? null;
+                copias.push({id:d.id,antes,depois:r.alteracoes});
+            }
+            const ultimo = log(tx,'+'+h+' h • '+hora(c.hora+h),{copias,hora:c.hora});
+            tx.update(cfg,{ultimo,hora:c.hora+h});
+            return avisos.join(' · ') || 'Tempo atualizado. Nenhuma mudança de faixa.';
+        });
+        resumo = saida;
+        atualizar();
+    }
+    async function voltar() {
+        const ultimo = config.ultimo;
+        if (!ultimo || !await confirmar('Desfazer a última passagem do tempo de toda a mesa?')) return;
+        await runTransaction(db,async tx=>{
+            const c = (await tx.get(cfg)).data();
+            validar(c);
+            if (c.ultimo!==ultimo) throw Error('Outro ajuste já foi registrado.');
+            const r = (await tx.get(doc(historico,ultimo))).data();
+            const docs = await Promise.all(r.copias.map(a=>tx.get(doc(pasta,a.id))));
+            docs.forEach((d,i)=>{
+                if (!d.exists()) throw Error('Uma das fichas foi removida.');
+                const volta = desfazer(d.data(),r.copias[i]);
+                for (const k of Object.keys(volta)) if (volta[k]===null) volta[k]=deleteField();
+                gravar(tx,d.ref,d.data(),volta);
+            });
+            log(tx,'Desfeito • '+hora(r.hora),{desfeito:ultimo});
+            tx.update(cfg,{hora:r.hora,ultimo:null});
+        });
+        resumo='Último avanço desfeito.';
+        atualizar();
+    }
+    async function corrigir(id,i,valor,motivo,anterior) {
+        const ref=doc(pasta,id);
+
+        await runTransaction(db,async tx=>{
+            validar((await tx.get(cfg)).data());
+            const f=(await tx.get(ref)).data();
+            if (estado(f.sobrevivencia).v[i]!==anterior) throw Error('O nível mudou. Confira a ficha.');
+            const s=ajustar(f.sobrevivencia,i,valor);
+            tx.update(ref,{sobrevivencia:s});
+            log(tx,f.nome+' • '+nomes[i]+' '+anterior+'% → '+valor+'% • '+motivo,{ficha:id});
+        });
+    }
+
+    async function enviar(acao,o={}) {
+        const ref=doc(pedidos,ficha.id);
+        const p={uid,acao,ciclo:config.ciclo,pendente:true,quando:serverTimestamp(),
+            campo:o.campo||'',posicao:o.posicao||'',nome:o.nome||'',qtd:o.qtd||0,goles:o.goles||0};
+        await runTransaction(db,async tx=>{
+            if ((await tx.get(ref)).data()?.pendente) throw Error('Já existe um pedido aguardando o Mestre.');
+            tx.set(ref,p);
+        });
+        if (mestre && !acao.startsWith('ajuda')) await resolver(ref.id);
+    }
+    async function resolver(id,autorizacao) {
+        if (!mestre || emCurso.has(id)) return;
+        emCurso.add(id);
+        const d20=1+Math.floor(Math.random()*20);
+        try {
+            await runTransaction(db,async tx=>{
+                const ref=doc(pedidos,id), alvo=doc(pasta,id);
+                const p=(await tx.get(ref)).data();
+                if (!p?.pendente) return;
+                const c=(await tx.get(cfg)).data();
+                const f=(await tx.get(alvo)).data();
+                const concluir = resposta=>tx.update(ref,{pendente:false,resposta});
+                if (!c?.ativa || c.ciclo!==p.ciclo || !f || (p.uid!==uid && !pode(f,id,p.uid)))
+                    return concluir('Pedido expirado ou sem permissão.');
+                let patch, msg;
+                try {
+                    const s=estado(f.sobrevivencia);
+                    if (p.acao.startsWith('ajuda')) {
+                        if (!autorizacao) return;
+                        if (autorizacao==='recusar') return concluir('O Mestre recusou a liberação.');
+                        const tipo=porcoes[autorizacao];
+                        if (tipo.i!==(p.acao==='ajudaFome'?0:1)) return;
+                        patch={sobrevivencia:recuperar(s,autorizacao)};
+                        msg='Liberado pelo Mestre • '+tipo.nome;
+                    } else if (['dormir','cochilo','acordar'].includes(p.acao)) {
+                        const duracao={dormir:8,cochilo:2,acordar:0}[p.acao];
+                        if (!!duracao===s.dormindo) throw Error('Confira o estado do sono.');
+                        patch={sobrevivencia:dormir(s,duracao)};
+                        msg=duracao?'Dormindo • '+duracao+' h':'Descanso encerrado';
+                    } else {
+                        const o=opcoes(f).find(o=>o.campo===p.campo && o.posicao===p.posicao && o.acao===p.acao);
+                        patch=consumir(f,p);
+                        msg=o.nome+' • '+porcoes[o.acao].nome+' +'+o.ganho+'%';
+                        if (o.suja) {
+                            const con=regras(f).constituicao.final;
+                            const sucesso=testarAgua(con,d20,c.dificuldade);
+                            msg+=' • CON '+con+' + D20 '+d20+' contra '+c.dificuldade;
+                            const lista=f.condicoesSaude || [];
+                            if (!sucesso && !lista.some(e=>e.id===SAUDE_ID_DOENTE && e.ativo!==false))
+                                patch.condicoesSaude=ajustarEstadoSaude(lista,{id:SAUDE_ID_DOENTE,nome:'Doente'},{ativo:true,configuracao:'leve'});
+                            msg+=sucesso?' • Sucesso':patch.condicoesSaude?' • Falha, Doente leve':' • Falha, já Doente';
+                        }
+                    }
+                } catch(e) { return concluir(e.message); }
+                gravar(tx,alvo,f,patch);
+                log(tx,(f.nome || id)+' • '+msg,{ficha:id,solicitante:p.uid});
+                concluir(msg);
+            });
+        } finally { emCurso.delete(id); }
+    }
+
+const names=nomes.map(n=>n.toUpperCase()), colors=[['#ff8a18','#ffe5a0','#9a3903'],['#10c3ff','#bffaff','#035198'],['#b45bff','#f4d4ff','#581292']];
+const rows=[{v:[100,100,100]}];
+const signal=x=>x<=25?'#ff8e7e':x<=50?'#ffce62':'#9ae5a6';
+const icon=i=>'<span class="medal"><img loading="lazy" alt="" src="sobrevivencia-'+i+'.webp"></span>';
+const meter=i=>'<div class="meter" style="--tone:'+colors[i][0]+';--light:'+colors[i][1]+';--deep:'+colors[i][2]+'">'+icon(i)+'<div><div class="legend"><b>'+names[i]+'</b><span class="state"></span><strong></strong></div><div class="gauge"><div class="tube"><div class="fluid"><i class="wave"></i>'+Array.from({length:13},(_,k)=>'<i class="bubble" style="--at:'+(5+k*7.5)+'%;--size:'+(2+k%4)+'px;--speed:'+(1.4+k%5*.37)+'s;--delay:-'+(k*.43)+'s"></i>').join('')+'</div></div></div></div></div>';
+const root=document.createElement('div');root.className='sv';root.innerHTML='<div class="alarm" hidden></div>'+[0,1,2].map(meter).join('')+'<div class="actions"><button>COMER</button><button>BEBER</button><button>DESCANSAR</button></div><div class="note" role="status"></div>';
+root.hidden=true;
+root.insertAdjacentHTML('beforeend','<div class="note" role="status" data-recibo></div>');
+const moving=()=>document.documentElement.dataset.desempenho==='completo'&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const observer=new IntersectionObserver(([e])=>root.classList.toggle('live',e.isIntersecting&&moving()));
+const box=document.createElement('dialog');box.className='sv-box';document.body.append(box);
+acompanharDesempenho(()=>{if(montada){root.classList.remove('live');observer.unobserve(root);observer.observe(root)}});
+function ask(title,body,ok,go){
+ box.innerHTML='<form method="dialog"><h3>'+esc(title)+'</h3>'+body+'<footer><button value="cancel" formnovalidate class="btn-perigo">Cancelar</button><button value="ok" class="btn-verde">'+ok+'</button></footer></form>';
+ box.returnValue='';box.onclose=()=>{if(box.returnValue==='ok')Promise.resolve().then(()=>go(new FormData(box.querySelector('form')))).catch(erro)};box.showModal();
+}
+function render(i,n){let m=root.querySelectorAll('.meter')[i];m.querySelector('strong').textContent=n+'%';m.querySelector('.state').textContent=faixa(n);m.style.setProperty('--signal',signal(n));m.style.setProperty('--level',(n-100)+'%');m.querySelector('.fluid').style.visibility=n?'visible':'hidden'}
+function notice(t=''){
+ let [f,s,c]=rows[0].v,pen=x=>x<=25?2:x<=50?1:0;
+ const a=root.querySelector('.alarm');a.hidden=!!(f*s*c);a.textContent='DESMAIADO  ·  −1 PV por hora de história';
+ root.querySelector('.note').textContent=t||[pen(f)?'Fome −'+pen(f)+' em FOR e CON':'',pen(s)?'Sede −'+pen(s)+' em DES e PER':'',pen(c)?'Cansaço −'+pen(c)+' em INT, PER e iniciativa':''].filter(Boolean).join(' • ');
+}
+const rafs=[];
+function change(i,to){
+ const m=root.querySelectorAll('.meter')[i],start=rows[0].v[i];to=Math.max(0,Math.min(100,to));rows[0].v[i]=to;
+ if(start===to && rafs[i])return;
+ cancelAnimationFrame(rafs[i]);rafs[i]=0;let now=performance.now();if(start===to){render(i,to);return;}
+ if(!moving()||!root.classList.contains('live')){render(i,to);notice();return}
+ const tube=m.querySelector('.gauge');
+ if(to>start&&i===1){const drop=document.createElement('i');drop.style.cssText='position:absolute;z-index:2;left:'+Math.max(8,start-5)+'%;top:0;background:radial-gradient(at 35% 65%,#fff,#3adfff 30%,#066eb6);width:12px;height:12px;border-radius:0 50% 50% 50%;pointer-events:none';tube.append(drop);drop.animate([{transform:'translateY(-28px) rotate(45deg)',opacity:0},{opacity:1,offset:.25},{transform:'translateY(9px) rotate(45deg)',opacity:1,offset:.83},{transform:'translateY(10px) scale(1.7,.4) rotate(45deg)',opacity:0}],390).onfinish=()=>drop.remove();now+=290}
+ function frame(t){let k=Math.max(0,Math.min(1,(t-now)/1250)),v=Math.round(start+(to-start)*(1-Math.pow(1-k,3)));render(i,v);
+ if(k<1)rafs[i]=requestAnimationFrame(frame);else{rafs[i]=0;notice();if(to===100)tube.animate([{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 18px '+colors[i][0]},{boxShadow:'0 0 0 transparent'}],780)}}
+ rafs[i]=requestAnimationFrame(frame);
+}
+
+    function exibirFicha(){
+        const visivel = config.ativa && !!ficha;
+        root.hidden=!visivel;
+        if (!visivel) {
+            observer.unobserve(root);
+            rafs.forEach(cancelAnimationFrame.bind(window));
+            rafs.length=0;
+            root.remove();
+            montada=false;
+            return;
+        }
+        const s=estado(ficha.sobrevivencia);
+        if(!montada){
+            $('.pv-card').append(root);
+            observer.observe(root);
+            montada=true;
+        }
+        const mudancas=[];
+        s.v.forEach((v,i)=>{
+            if (rows[0].v[i]!==v && faixa(rows[0].v[i])!==faixa(v)) mudancas.push(nomes[i]+' em '+faixa(v));
+            change(i,v);
+        });
+        if (mudancas.length) aviso=mudancas.join(' • ');
+        notice();
+        const editar = mestre || pode(ficha,ficha.id,uid);
+        const actions=root.querySelector('.actions');
+        actions.hidden=!editar;
+        actions.lastElementChild.textContent=s.dormindo?'ACORDAR':'DESCANSAR';
+        for(const b of actions.children)b.disabled=!!pedido?.pendente;
+        const texto=pedido?.pendente?'Aguardando a Central do Mestre.':pedido?.resposta;
+        root.querySelector('[data-recibo]').textContent=[s.dormindo?'Dormindo • '+s.sono+' de '+s.meta+' h':'',aviso,texto].filter(Boolean).join(' · ');
+    }
+    function escolher(i) {
+        const s=estado(ficha.sobrevivencia);
+        if (i===2) {
+            if (s.dormindo) return ask('Acordar agora?','<p>Encerrar o descanso em andamento.</p>','Acordar',()=>enviar('acordar'));
+            return ask('Descansar','<p>O Mestre controla o tempo da história.</p>'+
+                '<label><input type="radio" name="item" value="cochilo" checked>Cochilo · 2 h<b>+25%</b></label>'+
+                '<label><input type="radio" name="item" value="dormir">Dormir · 8 h<b>100%</b></label>','Confirmar',d=>enviar(d.get('item')));
+        }
+        if (s.v[i]===100) return alert(nomes[i]+' já está em 100%.');
+        const lista=opcoes(ficha).filter(o=>o.i===i);
+        const ajuda=()=>enviar(i?'ajudaSede':'ajudaFome');
+        if (!lista.length) return ask('Sem '+(i?'bebida':'comida'),'<p>Nenhum item compatível na mochila ou nos equipamentos. Solicitar liberação manual?</p>','Pedir ao Mestre',ajuda);
+        const op=lista.map((o,k)=>{
+            const local=o.campo==='itensMochila'?'Mochila':'Equipamento';
+            const porcao=o.acao==='gole' && o.goles?'1 de '+o.goles+' goles restantes':'1 unidade';
+            const teste=o.suja?' • CON contra '+(config.dificuldade??'Dificuldade não definida'):'';
+            return '<label><input type="radio" name="item" value="'+k+'" '+(!k?'checked':'')+'><span>'+esc(o.nome)+'<small>'+local+' • '+porcao+teste+'</small></span><b>+'+o.ganho+'%</b></label>';
+        }).join('');
+        ask(i?'Beber':'Comer','<p>Confirme a porção que será consumida.</p>'+op+
+            (lista.some(o=>o.suja)?'<small>Água suja exige teste de Constituição. Falha causa Doente leve.</small>':''),'Confirmar',d=>{
+            const o=lista[Number(d.get('item'))];
+            if(o.suja && !Number.isSafeInteger(config.dificuldade))throw Error('O Mestre precisa definir a Dificuldade da água suja no Relógio.');
+            return enviar(o.acao,o);
+        });
+    }
+    root.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>escolher(i));
+    function mini(f){
+        const s=estado(f.sobrevivencia);
+        const situacao=s.desmaiado?'DESMAIADO · ':s.dormindo?'DORMINDO · ':'';
+        return '<div class="member"><button type="button" data-ajuste="'+esc(f.id)+'" title="Ajustar indicadores"><header>'+esc(f.nome||'Personagem')+' <small>'+situacao+esc(f.pontosVidaAtual??'—')+' PV ✎</small></header><div class="minis">'+s.v.map((x,i)=>'<span aria-label="'+nomes[i]+' '+x+'% '+faixa(x)+'" style="--tone:'+colors[i][0]+'">'+icon(i)+'<span>'+x+'%<i style="--fill:'+x+'%"></i></span></span>').join('')+'</div></button></div>';
+    }
+    function ajustarFicha(id) {
+        const f=turma.find(x=>x.id===id);
+        if(!f)return;
+        const s=estado(f.sobrevivencia);
+        const valores=s.v.slice();
+        ask(f.nome||'Ajustar','<label>Indicador<select name="indice">'+nomes.map((n,i)=>'<option value="'+i+'">'+n+' • '+s.v[i]+'%</option>').join('')+'</select></label>'+
+            '<label>Nível (%)<input name="valor" type="number" min="0" max="100" required value="'+s.v[0]+'"></label>'+
+            '<label>Motivo<input name="motivo" type="text" maxlength="120" required></label>','Ajustar',d=>{
+                const i=Number(d.get('indice'));
+                return corrigir(id,i,Number(d.get('valor')),d.get('motivo'),valores[i]);
+            });
+        box.querySelector('select').onchange=e=>box.querySelector('[name=valor]').value=valores[e.target.value];
+    }
+    async function verHistorico(){
+        const lista=await getDocsFromServer(query(historico,orderBy('quando','desc'),limit(30)));
+        ask('Histórico da mesa',lista.docs.map(d=>'<p class="history-log">'+esc(d.data().texto)+'</p>').join('<hr>')||'Sem registros.','Fechar',()=>{});
+    }
+    let ruler,aba;
+    function atualizar() {
+        if (!painel || !ruler) return;
+        const pedidosManuais=fila.filter(p=>p.acao.startsWith('ajuda') && p.ciclo===config.ciclo);
+        const pendentes=pedidosManuais.map(p=>{
+            const nome=turma.find(f=>f.id===p.id)?.nome;
+            return '<button class="undo" data-ajuda="'+esc(p.id)+'">Liberar '+(p.acao==='ajudaSede'?'bebida':'comida')+' • '+esc(nome)+'</button>';
+        }).join('');
+        aba.textContent='História'+(pendentes?' •':'');
+        ruler.innerHTML='<div class="switchline"><b>Fome, sede e cansaço</b><button role="switch" aria-checked="'+config.ativa+'">'+(config.ativa?'Ligado':'Desligado')+'</button></div>'+
+        (config.ativa?'<div class="time"><span>TEMPO DA HISTÓRIA</span><strong>'+hora(config.hora)+'</strong></div>'+
+        '<div class="actions">'+[1,4,8].map(h=>'<button data-time="'+h+'">+ '+h+' h</button>').join('')+'</div>'+
+        '<div class="summary" role="status">'+esc(resumo||'O tempo só passa quando o Mestre avança.')+'</div>'+
+        pendentes+turma.map(mini).join('')+'<button class="undo" data-voltar '+(!config.ultimo?'disabled':'')+'>↶ Desfazer último avanço</button>'+
+        '<div class="actions"><button data-dif>Água suja • '+(config.dificuldade??'Definir')+'</button><button data-log>Histórico</button></div>':
+        '<div class="summary">Desligado. Nenhuma penalidade de sobrevivência.</div>');
+        for(const item of document.querySelectorAll('[data-sv-card]')) preencherCard(item);
+        const widget=$('#relogio-widget');
+        if(widget)widget.classList.toggle('sv-pedido',config.ativa && !!pendentes);
+    }
+    function preencherCard(el){
+        const f=turma.find(x=>x.id===el.dataset.svCard);
+        el.hidden=!(config.ativa && f && painel);
+        el.innerHTML=el.hidden?'':mini(f);
+        el.onclick=()=>ajustarFicha(el.dataset.svCard);
+    }
+    function painelRelogio(){
+        const nav=$('#relogio-modal .relogio-abas');
+        if(!painel || !nav || aba?.isConnected)return;
+        ruler=document.createElement('section');
+        ruler.dataset.pagina='historia';
+        ruler.className='history sv';
+        ruler.hidden=true;
+        $('#relogio-modal .relogio-direita').append(ruler);
+        aba=document.createElement('button');
+        aba.type='button';
+        aba.dataset.aba='historia';
+        nav.append(aba);
+        aba.onclick=()=>{
+            nav.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===aba)));
+            $('#relogio-modal').querySelectorAll('[data-pagina]').forEach(el=>el.hidden=el!==ruler);
+            atualizar();
+        };
+        ruler.onclick=async e=>{
+            const b=e.target.closest('button');
+            if(!b)return;
+            b.disabled=true;
+            try{
+                const d=b.dataset;
+                if(b.matches('[role=switch]'))await configurar({ativa:!config.ativa});
+                else if(d.time)await passar(Number(d.time));
+                else if(d.voltar!=null)await voltar();
+                else if(d.log!=null)await verHistorico();
+                else if(d.ajuste)ajustarFicha(d.ajuste);
+                else if(d.dif!=null)ask('Água suja','<label>Dificuldade de Constituição<input name="d" type="number" required value="'+(config.dificuldade??'')+'"></label>','Salvar',form=>configurar({dificuldade:Number(form.get('d'))}));
+                else if(d.ajuda){
+                    const p=fila.find(x=>x.id===d.ajuda);
+                    if(!p)return;
+                    const tipos=p.acao==='ajudaSede'?['cantil','gole']:['refeicao','lanche'];
+                    ask('Liberação manual',tipos.map((k,i)=>'<label><input type="radio" name="a" value="'+k+'" '+(!i?'checked':'')+'>'+porcoes[k].nome+' +'+porcoes[k].ganho+'%</label>').join('')+'<label><input type="radio" name="a" value="recusar">Recusar</label>','Confirmar',form=>resolver(p.id,form.get('a')));
+                }
+            }catch(e){erro(e)}finally{b.disabled=false}
+        };
+        atualizar();
+    }
+
+    function ouvirPedidos(){
+        pararPedido?.();
+        pedido=null;
+        if(config.ativa && ficha && (mestre || pode(ficha,ficha.id,uid))){
+            pararPedido=onSnapshot(doc(pedidos,ficha.id),snap=>{
+                const p=snap.data();
+                pedido=p?.ciclo===config.ciclo?p:null;
+                exibirFicha();
+            },e=>console.warn('Pedido de sobrevivência indisponível',e));
+        }
+    }
+    function sair(){
+        pararConfig?.(); pararGrupo?.(); pararFila?.(); pararPedido?.();
+        config=vazio;
+        pedido=ficha=null;
+        grupoAtivo=mestre=painel=false;
+        fila=[];turma=[];resumo=aviso='';
+        ruler?.remove();aba?.remove();
+        if(box.open)box.close('cancel');
+        exibirFicha();
+    }
+    function iniciar(user,ehMestre,naCentral){
+        uid=user.uid;
+        mestre=ehMestre;
+        painel=naCentral;
+        if(painel){
+            painelRelogio();
+            $('#relogio-widget')?.addEventListener('click',painelRelogio);
+            pararFila=onSnapshot(query(pedidos,where('pendente','==',true)),snap=>{
+                fila=snap.docs.map(foto);
+                for(const p of fila)if(!p.acao.startsWith('ajuda') || p.ciclo!==config.ciclo)
+                    resolver(p.id).catch(erro);
+                atualizar();
+            },e=>console.warn('Fila de sobrevivência indisponível',e));
+        }
+        pararConfig=onSnapshot(cfg,snap=>{
+            const anterior=config;
+            config={...vazio,...snap.data()};
+            if(painel && config.ativa!==grupoAtivo){
+                pararGrupo?.();
+                grupoAtivo=config.ativa;
+                turma=[];
+                if (grupoAtivo) pararGrupo=onSnapshot(pasta,lista=>{
+                    turma=lista.docs.map(foto);
+                    atualizar();
+                },erro);
+                for(const p of fila)if(p.ciclo!==config.ciclo)resolver(p.id).catch(erro);
+            }
+            if(anterior.ciclo!==config.ciclo){
+                aviso=resumo='';
+                ouvirPedidos();
+                if(ficha)calcular();
+            }
+            atualizar();
+            exibirFicha();
+        },e=>console.warn('Sobrevivência indisponível',e));
+    }
+    return {
+        iniciar, sair,
+        get ativa(){return config.ativa},
+        get dados(){return ficha?.sobrevivencia},
+        receber(id,dados){
+            const mudou=ficha?.id!==id || ficha.edicaoBloqueada!==dados.edicaoBloqueada || ficha.proprietarioUid!==dados.proprietarioUid;
+            ficha={...dados,id};
+            if(mudou)ouvirPedidos();
+            exibirFicha();
+        },
+        card(id){
+            const el=document.createElement('div');
+            el.className='sv';
+            el.dataset.svCard=id;
+            preencherCard(el);
+            return el;
+        }
+    };
+}
