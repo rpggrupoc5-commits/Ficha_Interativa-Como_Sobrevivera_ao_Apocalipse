@@ -180,3 +180,39 @@ test('o login inicia a conta antes dos scripts da mesa e aguarda a página antes
     assert.equal(liberado,true);
     await aguardar(documento, {getEntriesByType:()=>[{domContentLoadedEventStart:1}]});
 });
+
+test('o cadeado alterna a senha sem depender do pacote de ícones da mesa', () => {
+    const html = read('index.html');
+    assert.equal(html.includes('/js/all.min.js'), false);
+    const botao = html.split('id="toggle-senha"')[1].split('</button>')[0];
+    assert.equal(botao.split('<svg ').length - 1, 2);
+    const campo = { type: 'password' };
+    const classes = new Set();
+    const alvo = {
+        classList: { toggle(nome, ativo) { if (ativo) classes.add(nome); else classes.delete(nome); } },
+        setAttribute(nome, valor) { this[nome] = valor; }
+    };
+    const inicio = script.indexOf("document.getElementById('toggle-senha').onclick");
+    const fim = script.indexOf("document.getElementById('btn-esqueci-senha').onclick");
+    vm.runInNewContext(script.slice(inicio, fim), {
+        document: { getElementById: id => id === 'login-senha' ? campo : alvo }
+    });
+    for (const mostrar of [true, false]) {
+        alvo.onclick({currentTarget:alvo});
+        assert.equal(campo.type, mostrar ? 'text' : 'password');
+        assert.equal(alvo['aria-label'], mostrar ? 'Ocultar senha' : 'Mostrar senha');
+        assert.equal(classes.has('senha-visivel'), mostrar);
+    }
+    assert.ok(script.indexOf('/js/all.min.js') > script.indexOf('async function carregarModulosDaSessao()'));
+});
+
+test('o rodapé só muda de posição sob a abertura opaca em COMPLETO no computador', () => {
+    const css = read('desempenho.css');
+    const regra = css.slice(css.lastIndexOf('@media (min-width: 1024px)'));
+    assert.ok(regra.includes('html[data-desempenho="completo"] #tela-abertura:not(.saindo):not([hidden]) ~ #site-principal #dashboard-mestre .gm-console-dock'));
+    assert.ok(regra.includes('will-change: opacity'));
+    assert.ok(regra.includes('translate3d(0, -100vh, 0)'));
+    assert.ok(regra.includes('pointer-events: none'));
+    assert.doesNotMatch(regra, /animation:|display:|visibility:|position:|transition:/);
+    assert.ok(read('carregamento-relogio.js').includes("tela.classList.add('saindo')"));
+});

@@ -185,3 +185,18 @@ html[data-desempenho="leve"] :is(button, input, select, textarea, .gm-tab-panel,
     filter: none !important;
     text-shadow: none !important;
 }
+
+/* Enquanto o relógio cobre a Central, componha a barra no tamanho final
+   uma tela acima. O transform mantém o espaço no fluxo. A classe saindo
+   devolve a barra à posição normal antes do primeiro quadro do fade. */
+@media (min-width: 1024px) {
+    html[data-desempenho="completo"] #dashboard-mestre .gm-console-dock {
+        /* Mantém a camada ao retornar à posição normal sem alterar a opacidade. */
+        will-change: opacity;
+    }
+    html[data-desempenho="completo"] #tela-abertura:not(.saindo):not([hidden]) ~ #site-principal #dashboard-mestre .gm-console-dock {
+        transform: translate3d(0, -100vh, 0);
+        z-index: 5;
+        pointer-events: none;
+    }
+}
