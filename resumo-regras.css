@@ -90,7 +90,7 @@
   box-sizing: border-box; width: 100%; min-height: 48px;
   padding: .6rem 2.8rem .6rem 2.6rem;
   border: 1px solid #c9a24d; border-radius: 12px;
-  background: #f7ecd2; color: #2a1c0e; font-size: 16px; font-weight: 600;
+  background: #f7ecd2; color: #000; font-size: 16px; font-weight: 600; text-shadow: none;
 }
 #resumo-regras-dialogo .rr-limpar {
   position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
@@ -109,29 +109,29 @@
 }
 #resumo-regras-dialogo .rr-item {
   margin-bottom: 8px; border: 1px solid #6b5636; border-radius: 12px;
-  background: linear-gradient(180deg, #f3e6c8, #e7d6ae); color: #2a1c0e;
+  background: linear-gradient(180deg, #f3e6c8, #e7d6ae); color: #000; text-shadow: none;
   overflow: hidden;
 }
 #resumo-regras-dialogo .rr-cabeca {
   display: flex; align-items: center; gap: .6rem; width: 100%;
   min-height: 52px; padding: .55rem .8rem; border: 0; background: transparent;
-  color: #2a1c0e; text-align: left; cursor: pointer;
+  color: #000; text-align: left; cursor: pointer; text-shadow: none;
 }
-#resumo-regras-dialogo .rr-nome { flex: 1; font-size: 1.08rem; font-weight: 900; line-height: 1.25; }
+#resumo-regras-dialogo .rr-nome { flex: 1; font-size: 1.08rem; font-weight: 900; line-height: 1.25; color: #000; text-shadow: none; }
 #resumo-regras-dialogo .rr-pagina {
   flex: none; padding: .2rem .55rem; border-radius: 999px;
   background: #2e2113; color: #ffd65c; font-weight: 800; font-size: .86rem;
   white-space: nowrap;
 }
 #resumo-regras-dialogo .rr-chevron {
-  flex: none; font-size: 1.15rem; font-weight: 900; color: #6b4a1f;
+  flex: none; font-size: 1.15rem; font-weight: 900; color: #000; text-shadow: none;
   transition: transform .18s ease;
 }
 #resumo-regras-dialogo .rr-cabeca[aria-expanded="true"] .rr-chevron { transform: rotate(180deg); }
 html.simples #resumo-regras-dialogo .rr-chevron { transition: none; }
-#resumo-regras-dialogo .rr-corpo { padding: 0 .9rem .85rem; line-height: 1.5; font-size: 1rem; }
+#resumo-regras-dialogo .rr-corpo { padding: 0 .9rem .85rem; line-height: 1.5; font-size: 1rem; color: #000; text-shadow: none; }
 #resumo-regras-dialogo .rr-corpo p { margin: .35rem 0; }
-#resumo-regras-dialogo .rr-onde { color: #4a301b; font-weight: 600; }
+#resumo-regras-dialogo .rr-onde { color: #000; font-weight: 600; text-shadow: none; }
 #resumo-regras-dialogo .rr-vazio {
   margin: 18px 4px; color: #f4e9c8; font-weight: 700; line-height: 1.5;
 }
