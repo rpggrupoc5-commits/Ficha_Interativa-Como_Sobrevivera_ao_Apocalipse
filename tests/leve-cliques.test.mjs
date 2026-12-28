@@ -42,10 +42,10 @@ test('COMPLETO: botões das telas de rádio com clique padrão, sem duplicar', (
 });
 
 test('versões novas para sair do cache', () => {
-  for (const v of ['desempenho.css?v=animacoes-restauradas-1','script.js?v=arsenal-cartao-1'])
+  for (const v of ['desempenho.css?v=desempenho-1','script.js?v=desempenho-1'])
     assert.ok(index.includes(v), v);
-  assert.ok(script.includes("walkie.js?v=leve-cliques-1"));
-  assert.ok(script.includes("radio-campanha.js?v=leve-cliques-1"));
+  assert.ok(ler('modulos-sessao.js').includes("walkie.js?v=leve-cliques-1"));
+  assert.ok(ler('modulos-sessao.js').includes("radio-campanha.js?v=leve-cliques-1"));
 });
 
 test('COMPLETO: todos os botões do modal do relógio com clique padrão; LEVE silencioso', () => {

@@ -143,10 +143,14 @@ export function configurarPainelTalentos(painel, { obterDados, comprar, remover,
         if (termo && posicaoAntesDaBusca === null) posicaoAntesDaBusca = lista.scrollTop;
         let encontrou = false;
         for (const opcao of opcoesDoCatalogo.values()) {
-            opcao.hidden = !opcao.dataset.busca.includes(termo);
-            if (!opcao.hidden) encontrou = true;
+            const visivel = opcao.dataset.busca.includes(termo);
+            if (opcao.hidden === visivel) opcao.hidden = !visivel;
+            if (visivel) encontrou = true;
         }
-        for (const grupo of lista.children) grupo.hidden = !grupo.querySelector('button:not([hidden])');
+        for (const grupo of lista.children) {
+            const oculto = !grupo.querySelector('button:not([hidden])');
+            if (grupo.hidden !== oculto) grupo.hidden = oculto;
+        }
         campo('vazio').hidden = !termo || encontrou;
         limpar.hidden = !busca.value;
         if (termo) lista.scrollTop = 0;

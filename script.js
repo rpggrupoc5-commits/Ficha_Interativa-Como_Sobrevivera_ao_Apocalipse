@@ -1,25 +1,5 @@
-import { ALERTA, RESPOSTA, registroAlerta, novoAlerta, criarPainelAlertas, criarAlertaFicha } from './alertas.js';
-import { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=monstros1';
 import { priorizar } from './prioridade-audio.js';
-import { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
-import { configurarMunicoes } from './painel-municoes.js?v=alinhamento-municao-1';
-import { configurarArmaduras } from './painel-armaduras.js?v=armaduras-personalizadas-1';
-import { confirmar } from './confirmar.js';
-import { avisar, limparAvisos, somTeste } from './acoes-avisos.js?v=dados-sem-verde-1';
-import { resumirVez, chaveDaVez, validarEtapa, avisoDaVez } from './turnos.js';
-import { instalarAjuda, prepararAjudas, instalarAjudaSaude, instalarAjudaFerimentos, instalarAjudaCondicao } from './ajuda-interface.js?v=item-maior-ajuda-1';
-import { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avisos-1';
-import { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
-import { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=municoes';
-import { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
-import { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=armaduras-personalizadas-1';
-import { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=corrida-2';
-import { custoTalento, validarCompraTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA } from './regras-talentos.js?v=talentos-1';
-import { iniciarCorrida, corridaAtiva, descontarDaCorrida, finalizarCorrida, recalcularCorrida, saldoParaAcao, estimarAtaque, gastoInspiracao, ajusteCorrendo, marcaDaVez, conferirVez, AVISO_VEZ_PASSOU, motivoAtaqueCorrendo, motivoIniciarCorrida, quadradosDaCorrida, PENALIDADE_ATAQUE_CORRENDO } from './regras-corrida.js?v=corrida-2';
-import { configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual } from './painel-talentos.js?v=talentos-1';
-import { criarPainelMedicina, resolverTesteMedicina } from './painel-medicina.js?v=dados-branco-neve';
-import { ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
-    configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha } from './regras-saude.js?v=iniciativa-rodadas';
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
     getAuth,
@@ -59,19 +39,7 @@ import {
     runTransaction
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-import { bancoDeItens } from './itens.js';
-import { instalarWalkie } from './walkie.js?v=leve-cliques-1';
 import { acompanharDesempenho, escolherDesempenho, identificarDesempenho, modoLeve } from './desempenho.js';
-import { instalarRadioCampanha } from './radio-campanha.js?v=leve-cliques-1';
-import { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
-import { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=radio-textos-1';
-import { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
-import { descreverLoot, imagemParaLoot, posicaoLivreCofre } from './loot-cofre.js?v=descricao-catalogo-v2';
-import { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
-import { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=iluminacao-clara';
-import { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
-import { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=volume-mestre-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAdjZy-eaJmeGlvvEMTQXDZmy5WOOKNoGg",
@@ -85,6 +53,295 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+
+const commRadioAudio = new Audio('radio_alerta.mp3');
+priorizar(commRadioAudio);
+commRadioAudio.preload = 'auto';
+commRadioAudio.volume = 0.85;
+const COMM_LIMITE_ARQUIVO = 10 * 1024 * 1024;
+
+// ==========================================
+// GERENCIADOR DE ÁUDIO
+// ==========================================
+const audioTecla = new Audio('tecla.mp3');
+const audioClique = new Audio('clique.mp3');
+const audioBotaoFicha = new Audio('Button_da_ficha_Jogador.mp3');
+audioBotaoFicha.preload = 'auto';
+// O navegador pode iniciar uma transferência mesmo antes de um play().
+// Deixe o login livre desses arquivos. Prepará-los na autenticação preserva
+// a primeira interação da ficha, os mesmos objetos e a fila de transições.
+const sonsDaSessao = [];
+function somDaSessao(url) {
+    const audio = new Audio();
+    audio.preload = 'none';
+    audio.src = url;
+    sonsDaSessao.push(audio);
+    return audio;
+}
+const audioSalvarManual = somDaSessao('salvar_manual.mp3');
+const audioEntrarFicha = new Audio('entrar_ficha.mp3');
+const audioSairFicha = somDaSessao('sair_ficha.mp3');
+const audioEntrarPainel = new Audio('entrar_painel.mp3');
+const audioSairPainel = somDaSessao('sair_painel.mp3');
+const audioCancelarItem = somDaSessao('cancelar_item.mp3');
+
+audioTecla.volume = 0.4;
+audioClique.volume = 0.7;
+audioBotaoFicha.volume = 0.7;
+audioSalvarManual.volume = 0.9;
+audioEntrarFicha.volume = 0.8;
+audioSairFicha.volume = 0.8;
+audioEntrarPainel.volume = 0.8;
+audioSairPainel.volume = 1.0;
+audioCancelarItem.volume = 0.8;
+
+const sonsDados = [somDaSessao('dados1.mp3'), somDaSessao('dados2.mp3'), somDaSessao('dados3.mp3')];
+sonsDados.forEach(som => { som.volume = 0.9; });
+let ultimoSomDado = -1;
+
+function tocarSomDado() {
+    if (!sonsDados.length) return;
+    let indice = Math.floor(Math.random() * sonsDados.length);
+    if (sonsDados.length > 1 && indice === ultimoSomDado) indice = (indice + 1 + Math.floor(Math.random() * (sonsDados.length - 1))) % sonsDados.length;
+    ultimoSomDado = indice;
+    const som = sonsDados[indice];
+    tocarSom(som, som.currentTime > 0);
+}
+
+let cliqueCentralEmCurso = false;
+let cliqueFichaEmCurso = null;
+// LEVE: nenhum som de clique de interface, em nenhuma tela. Sons funcionais
+// (abertura, alarme, vinheta, rádio, testes, dados, salvar) continuam.
+const sonsCliqueInterface = new Set([audioTecla, audioClique, audioBotaoFicha, audioCancelarItem]);
+
+function tocarSom(audio, pausarAnterior = true) {
+    if (!audio || (cliqueCentralEmCurso && audio === audioClique)) return;
+    if (modoLeve() && sonsCliqueInterface.has(audio)) return;
+    // Clique de interface não toca por cima de som de transição (fila).
+    if (sonsCliqueInterface.has(audio) && window.FilaSonsTransicao?.ocupada()) return;
+    if (cliqueFichaEmCurso) cliqueFichaEmCurso.somExistente = true;
+    try {
+        if (pausarAnterior) audio.currentTime = 0;
+        audio.play().catch(e => {});
+    } catch (e) {}
+}
+
+const telaLogin = document.getElementById('tela-login');
+const telaTransicao = document.getElementById('tela-transicao');
+const audioVerificacaoAcesso = document.getElementById('audio-verificacao-acesso');
+const sitePrincipal = document.getElementById('site-principal');
+const mensagemErro = document.getElementById('mensagem-erro');
+
+let transicaoSeguradaLogin = null;
+let saindoParaLogin = false;
+let falhaAoCarregarSessao = false;
+function mostrarTransicaoAcesso(texto) {
+    if (window.__loginBunkerSegurando) { transicaoSeguradaLogin = texto; return; }
+    document.getElementById('transicao-status').textContent = texto;
+    telaLogin.hidden = true;
+    telaTransicao.hidden = false;
+    // Tela de carregamento do relógio por cima, com o som que já existe.
+    window.carregamentoRelogio?.mostrar(texto);
+    iniciarSomVerificacaoAcesso();
+}
+
+function iniciarSomVerificacaoAcesso() {
+    if (!audioVerificacaoAcesso || (telaTransicao.hidden && !window.carregamentoRelogio?.estaVisivel())) return;
+    // Quem controla é a tela do relógio (desde o início, com pendência
+    // para o primeiro toque se o navegador bloquear o autoplay).
+    if (window.carregamentoRelogio?.tentarSom) {
+        window.carregamentoRelogio.tentarSom();
+        return;
+    }
+    audioVerificacaoAcesso.loop = true;
+    if (audioVerificacaoAcesso.paused) audioVerificacaoAcesso.play().catch(() => {});
+}
+
+function encerrarTransicaoAcesso() {
+    // Painel/ficha carregou, mas a tela do relógio só sai depois do
+    // mínimo de 3 segundos; o som de carregamento acompanha até sair.
+    const fechar = () => {
+        audioVerificacaoAcesso.pause();
+        audioVerificacaoAcesso.currentTime = 0;
+        telaTransicao.hidden = true;
+    };
+    if (window.carregamentoRelogio) window.carregamentoRelogio.encerrar(fechar);
+    else fechar();
+}
+
+function mostrarLogin() {
+    // Ao sair, o relógio já está por cima e o recarregamento vem a seguir:
+    // o onAuthStateChanged(null) do signOut não pode revelar o cadeado
+    // (flash) nem encerrar a transição antes da hora.
+    if (saindoParaLogin) {
+        telaLogin.hidden = true;
+        sitePrincipal.classList.add('hidden');
+        return;
+    }
+    window.__loginBunkerSegurando = false;
+    transicaoSeguradaLogin = null;
+    sitePrincipal.classList.add('hidden');
+    encerrarTransicaoAcesso();
+    telaLogin.hidden = false;
+}
+
+window.addEventListener('pageshow', iniciarSomVerificacaoAcesso);
+document.addEventListener('pointerdown', iniciarSomVerificacaoAcesso, true);
+document.addEventListener('keydown', iniciarSomVerificacaoAcesso, true);
+
+document.getElementById('toggle-senha').onclick = evento => {
+    const inputSenha = document.getElementById('login-senha');
+    const mostrar = inputSenha.type === 'password';
+    inputSenha.type = mostrar ? 'text' : 'password';
+    const botao = evento.currentTarget;
+    botao.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+    // O Font Awesome pode já ter substituído o ícone original por um SVG.
+    const icone = document.createElement('i');
+    icone.className = mostrar ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    icone.setAttribute('aria-hidden', 'true');
+    botao.replaceChildren(icone);
+};
+
+document.getElementById('btn-esqueci-senha').onclick = () => {
+    const email = document.getElementById('login-email').value.trim();
+    if (!email) return alert("Digite seu e-mail no campo acima para recuperar a senha.");
+    sendPasswordResetEmail(auth, email)
+        .then(() => alert(`E-mail de recuperação enviado para ${email}. Verifique sua caixa de entrada e spam.`))
+        .catch((error) => alert(`Erro ao enviar e-mail: ${error.message}`));
+};
+
+document.getElementById('campos-login').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const email = document.getElementById('login-email').value;
+    const senha = document.getElementById('login-senha').value;
+    const botao = document.getElementById('btn-entrar');
+    if (!email || !senha) {
+        mensagemErro.innerText = 'Digite e-mail e senha para entrar.';
+        mensagemErro.classList.remove('hidden');
+        window.loginBunker?.definirEstado('erro', 'Senha incorreta');
+        return;
+    }
+    commRadioAudio.play().then(() => {
+        commRadioAudio.pause();
+        commRadioAudio.currentTime = 0;
+    }).catch(() => {});
+    mensagemErro.classList.add('hidden');
+    botao.disabled = true;
+    window.__loginBunkerSegurando = true;
+    window.loginBunker?.definirEstado('verificando', 'Verificando…');
+    try {
+        await signInWithEmailAndPassword(auth, email, senha);
+        window.loginBunker?.definirEstado('aberto', 'Acesso liberado');
+        await new Promise(resolver => setTimeout(resolver, document.documentElement.dataset.desempenho === 'leve' ? 900 : 1600));
+        if (falhaAoCarregarSessao) return;
+        window.__loginBunkerSegurando = false;
+        mostrarTransicaoAcesso(transicaoSeguradaLogin || 'Verificando acesso…');
+        transicaoSeguradaLogin = null;
+    } catch (error) {
+        console.error("Falha no login Firebase:", error);
+        window.__loginBunkerSegurando = false;
+        mensagemErro.innerText = `Erro no login (${error.code || "desconhecido"}): ${error.message}`;
+        mensagemErro.classList.remove('hidden');
+        mostrarLogin();
+        window.loginBunker?.definirEstado('erro', 'Senha incorreta');
+    } finally {
+        botao.disabled = false;
+    }
+});
+
+document.getElementById('btn-cadastrar').onclick = () => {
+    tocarSom(audioClique);
+    const email = document.getElementById('login-email').value;
+    const senha = document.getElementById('login-senha').value;
+    mensagemErro.classList.add('hidden');
+    window.loginBunker?.definirEstado('verificando', 'Verificando…');
+    createUserWithEmailAndPassword(auth, email, senha).then(() => {
+        window.loginBunker?.definirEstado('aberto', 'Acesso liberado');
+        alert("Conta criada! Você já pode fazer login.");
+    }).catch((error) => {
+        console.error("Falha no cadastro Firebase:", error);
+        mensagemErro.innerText = `Erro no cadastro (${error.code || "desconhecido"}): ${error.message}`;
+        mensagemErro.classList.remove('hidden');
+        window.loginBunker?.definirEstado('erro', 'Senha incorreta');
+    });
+};
+// Este módulo é carregado pelo HTML antes dos demais scripts defer.
+// A restauração de Auth já está em curso. Só revele o cadeado ou monte
+// a sessão depois dos ícones, do relógio e das abas da ficha.
+if (document.readyState !== 'complete' && !performance.getEntriesByType('navigation')[0]?.domContentLoadedEventStart) {
+    await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+}
+
+// Só a conta autenticada precisa montar fichas, controles e receptores.
+// A sessão restaurada e os convites mantêm o caminho direto. O observador
+// temporário não lê documentos e sai antes do observador normal da sessão.
+if (!auth.currentUser && !(ehConvite() && fichaSolicitada())) {
+    await auth.authStateReady();
+    if (!auth.currentUser) {
+        identificarDesempenho(null);
+        mostrarLogin();
+        await new Promise((resolve, reject) => {
+            const parar = onAuthStateChanged(auth, conta => {
+                if (!conta) return;
+                parar();
+                resolve();
+            }, reject);
+        });
+    }
+}
+
+// Os módulos já são descobertos por modulepreload, mas só executam quando
+// há uma sessão ou um convite. Não monte parte da ficha se o pacote falhar.
+async function carregarModulosDaSessao() {
+    try {
+        return await import('./modulos-sessao.js');
+    } catch (erro) {
+        falhaAoCarregarSessao = true;
+        window.__loginBunkerSegurando = false;
+        telaLogin.hidden = true;
+        telaTransicao.hidden = false;
+        window.carregamentoRelogio?.encerrar(() => { telaTransicao.hidden = false; });
+        document.getElementById('transicao-status').textContent = 'Não foi possível carregar o sistema.';
+        document.querySelector('.transicao-sinal').hidden = true;
+        document.getElementById('transicao-recarregar').hidden = false;
+        throw erro;
+    }
+}
+const {
+    ALERTA, RESPOSTA, registroAlerta, novoAlerta, criarPainelAlertas, criarAlertaFicha,
+    criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO,
+    criarReferenciasDeImagem, aguardaImagem, confirmarImagens,
+    configurarMunicoes,
+    configurarArmaduras,
+    confirmar,
+    avisar, limparAvisos, somTeste,
+    resumirVez, chaveDaVez, validarEtapa, avisoDaVez,
+    instalarAjuda, prepararAjudas, instalarAjudaSaude, instalarAjudaFerimentos, instalarAjudaCondicao,
+    criarDialogoTeste, criarAlertaRadio,
+    iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa,
+    FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura,
+    diferencasDaColecao, mesclarColecaoFicha,
+    areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao,
+    configurarPainelProtecoes, obterImagemReferenciaProtecao,
+    custoTalento, validarCompraTalento, removerRegistroTalento, efeitosPermanentesTalentos, saldoPontosTalento, migrarTalentosProtecao, TALENTO_DEFESA_APRIMORADA,
+    iniciarCorrida, corridaAtiva, descontarDaCorrida, finalizarCorrida, recalcularCorrida, saldoParaAcao, estimarAtaque, gastoInspiracao, ajusteCorrendo, marcaDaVez, conferirVez, AVISO_VEZ_PASSOU, motivoAtaqueCorrendo, motivoIniciarCorrida, quadradosDaCorrida, PENALIDADE_ATAQUE_CORRENDO,
+    configurarPainelTalentos, configurarTabelaTalentos, ocupacaoTabelaTalentos, configurarEditorTalentoManual,
+    criarPainelMedicina, resolverTesteMedicina,
+    ATRIBUTOS_BASE, SAUDE_ID_VENENO, SAUDE_ID_DOENTE, estadoPontosVida,
+    configuracaoEstadoSaude, ajustarEstadoSaude, calcularSaudeFicha,
+    bancoDeItens,
+    instalarWalkie,
+    instalarRadioCampanha,
+    criarRadioMestre,
+    configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha,
+    cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive,
+    descreverLoot, imagemParaLoot, posicaoLivreCofre,
+    TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem,
+    gerarImagemApocalipse,
+    consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar,
+    configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio
+} = await carregarModulosDaSessao();
 
 const DEBOUNCE_AUTOSAVE_MS = 30 * 1000;
 
@@ -193,7 +450,6 @@ function carregarArmasDaFicha(lista) {
     armasFicha = Array.isArray(lista) ? lista.map(normalizarArmaFicha) : [];
     renderizarArmasFicha();
 }
-
 
 function renderizarArmasFicha() {
     const lista = document.getElementById('armas-lista');
@@ -503,7 +759,6 @@ function adicionarArmaNaFicha() {
     abrirModalArmaFicha();
 }
 
-
 // =====================================================
 // CENTRAL DE COMUNICAÇÃO / RÁDIO PORTÁTIL - DECLARAÇÕES
 // =====================================================
@@ -626,69 +881,9 @@ async function atualizarDestinosAmbiente() {
     const snap = await getDocsFromServer(collection(db, 'fichas'));
     if (usuarioAtual === mestre) ambiente.destinos(destinosAmbiente(snap.docs, mestre), mestre.uid);
 }
-const ambiente = criarSoundPads(publicarAmbiente, confirmarAmbiente, atualizarDestinosAmbiente, pararSomAmbiente, ajustarSomAmbiente);
+let ambiente;
 let trilhaJogador = null;
 let radioAoVivoMestre = null;
-const commRadioAudio = new Audio('radio_alerta.mp3');
-priorizar(commRadioAudio);
-commRadioAudio.preload = 'auto';
-commRadioAudio.volume = 0.85;
-const COMM_LIMITE_ARQUIVO = 10 * 1024 * 1024;
-
-// ==========================================
-// GERENCIADOR DE ÁUDIO
-// ==========================================
-const audioTecla = new Audio('tecla.mp3');
-const audioClique = new Audio('clique.mp3');
-const audioBotaoFicha = new Audio('Button_da_ficha_Jogador.mp3');
-audioBotaoFicha.preload = 'auto';
-const audioSalvarManual = new Audio('salvar_manual.mp3');
-const audioEntrarFicha = new Audio('entrar_ficha.mp3');
-const audioSairFicha = new Audio('sair_ficha.mp3');
-const audioEntrarPainel = new Audio('entrar_painel.mp3');
-const audioSairPainel = new Audio('sair_painel.mp3');
-const audioCancelarItem = new Audio('cancelar_item.mp3');
-
-audioTecla.volume = 0.4;
-audioClique.volume = 0.7;
-audioBotaoFicha.volume = 0.7;
-audioSalvarManual.volume = 0.9;
-audioEntrarFicha.volume = 0.8;
-audioSairFicha.volume = 0.8;
-audioEntrarPainel.volume = 0.8;
-audioSairPainel.volume = 1.0;
-audioCancelarItem.volume = 0.8;
-
-const sonsDados = [new Audio('dados1.mp3'), new Audio('dados2.mp3'), new Audio('dados3.mp3')];
-sonsDados.forEach(som => { som.preload = 'auto'; som.volume = 0.9; });
-let ultimoSomDado = -1;
-
-function tocarSomDado() {
-    if (!sonsDados.length) return;
-    let indice = Math.floor(Math.random() * sonsDados.length);
-    if (sonsDados.length > 1 && indice === ultimoSomDado) indice = (indice + 1 + Math.floor(Math.random() * (sonsDados.length - 1))) % sonsDados.length;
-    ultimoSomDado = indice;
-    const som = sonsDados[indice];
-    tocarSom(som, som.currentTime > 0);
-}
-
-let cliqueCentralEmCurso = false;
-let cliqueFichaEmCurso = null;
-// LEVE: nenhum som de clique de interface, em nenhuma tela. Sons funcionais
-// (abertura, alarme, vinheta, rádio, testes, dados, salvar) continuam.
-const sonsCliqueInterface = new Set([audioTecla, audioClique, audioBotaoFicha, audioCancelarItem]);
-
-function tocarSom(audio, pausarAnterior = true) {
-    if (!audio || (cliqueCentralEmCurso && audio === audioClique)) return;
-    if (modoLeve() && sonsCliqueInterface.has(audio)) return;
-    // Clique de interface não toca por cima de som de transição (fila).
-    if (sonsCliqueInterface.has(audio) && window.FilaSonsTransicao?.ocupada()) return;
-    if (cliqueFichaEmCurso) cliqueFichaEmCurso.somExistente = true;
-    try {
-        if (pausarAnterior) audio.currentTime = 0;
-        audio.play().catch(e => {});
-    } catch (e) {}
-}
 
 // Sons característicos de transição na fila única (fila-sons-1): um só
 // entra quando o anterior termina, sem cortar e sem segurar a tela.
@@ -756,9 +951,6 @@ const imagemAnexadaLoot = document.getElementById('loot-imagem-anexada');
 let itemLoot = null;
 let enviandoLoot = false;
 let pararListenerLoot = null;
-
-
-
 
 function atualizarFormularioLoot() {
     const temDestinos = seletorDestinoLoot.options.length > 1;
@@ -1780,127 +1972,6 @@ SAUDE_BASE_IDS.forEach(id => {
     }
 });
 
-const telaLogin = document.getElementById('tela-login');
-const telaTransicao = document.getElementById('tela-transicao');
-const audioVerificacaoAcesso = document.getElementById('audio-verificacao-acesso');
-const sitePrincipal = document.getElementById('site-principal');
-const mensagemErro = document.getElementById('mensagem-erro');
-
-let transicaoSeguradaLogin = null;
-let saindoParaLogin = false;
-function mostrarTransicaoAcesso(texto) {
-    if (window.__loginBunkerSegurando) { transicaoSeguradaLogin = texto; return; }
-    document.getElementById('transicao-status').textContent = texto;
-    telaLogin.hidden = true;
-    telaTransicao.hidden = false;
-    // Tela de carregamento do relógio por cima, com o som que já existe.
-    window.carregamentoRelogio?.mostrar(texto);
-    iniciarSomVerificacaoAcesso();
-}
-
-function iniciarSomVerificacaoAcesso() {
-    if (!audioVerificacaoAcesso || (telaTransicao.hidden && !window.carregamentoRelogio?.estaVisivel())) return;
-    // Quem controla é a tela do relógio (desde o início, com pendência
-    // para o primeiro toque se o navegador bloquear o autoplay).
-    if (window.carregamentoRelogio?.tentarSom) {
-        window.carregamentoRelogio.tentarSom();
-        return;
-    }
-    audioVerificacaoAcesso.loop = true;
-    if (audioVerificacaoAcesso.paused) audioVerificacaoAcesso.play().catch(() => {});
-}
-
-function encerrarTransicaoAcesso() {
-    // Painel/ficha carregou, mas a tela do relógio só sai depois do
-    // mínimo de 3 segundos; o som de carregamento acompanha até sair.
-    const fechar = () => {
-        audioVerificacaoAcesso.pause();
-        audioVerificacaoAcesso.currentTime = 0;
-        telaTransicao.hidden = true;
-    };
-    if (window.carregamentoRelogio) window.carregamentoRelogio.encerrar(fechar);
-    else fechar();
-}
-
-function mostrarLogin() {
-    // Ao sair, o relógio já está por cima e o recarregamento vem a seguir:
-    // o onAuthStateChanged(null) do signOut não pode revelar o cadeado
-    // (flash) nem encerrar a transição antes da hora.
-    if (saindoParaLogin) {
-        telaLogin.hidden = true;
-        sitePrincipal.classList.add('hidden');
-        return;
-    }
-    window.__loginBunkerSegurando = false;
-    transicaoSeguradaLogin = null;
-    sitePrincipal.classList.add('hidden');
-    encerrarTransicaoAcesso();
-    telaLogin.hidden = false;
-}
-
-window.addEventListener('pageshow', iniciarSomVerificacaoAcesso);
-document.addEventListener('pointerdown', iniciarSomVerificacaoAcesso, true);
-document.addEventListener('keydown', iniciarSomVerificacaoAcesso, true);
-
-document.getElementById('toggle-senha').onclick = evento => {
-    const inputSenha = document.getElementById('login-senha');
-    const mostrar = inputSenha.type === 'password';
-    inputSenha.type = mostrar ? 'text' : 'password';
-    const botao = evento.currentTarget;
-    botao.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
-    // O Font Awesome pode já ter substituído o ícone original por um SVG.
-    const icone = document.createElement('i');
-    icone.className = mostrar ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
-    icone.setAttribute('aria-hidden', 'true');
-    botao.replaceChildren(icone);
-};
-
-document.getElementById('btn-esqueci-senha').onclick = () => {
-    const email = document.getElementById('login-email').value.trim();
-    if (!email) return alert("Digite seu e-mail no campo acima para recuperar a senha.");
-    sendPasswordResetEmail(auth, email)
-        .then(() => alert(`E-mail de recuperação enviado para ${email}. Verifique sua caixa de entrada e spam.`))
-        .catch((error) => alert(`Erro ao enviar e-mail: ${error.message}`));
-};
-
-document.getElementById('campos-login').addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    const email = document.getElementById('login-email').value;
-    const senha = document.getElementById('login-senha').value;
-    const botao = document.getElementById('btn-entrar');
-    if (!email || !senha) {
-        mensagemErro.innerText = 'Digite e-mail e senha para entrar.';
-        mensagemErro.classList.remove('hidden');
-        window.loginBunker?.definirEstado('erro', 'Senha incorreta');
-        return;
-    }
-    commRadioAudio.play().then(() => {
-        commRadioAudio.pause();
-        commRadioAudio.currentTime = 0;
-    }).catch(() => {});
-    mensagemErro.classList.add('hidden');
-    botao.disabled = true;
-    window.__loginBunkerSegurando = true;
-    window.loginBunker?.definirEstado('verificando', 'Verificando…');
-    try {
-        await signInWithEmailAndPassword(auth, email, senha);
-        window.loginBunker?.definirEstado('aberto', 'Acesso liberado');
-        await new Promise(resolver => setTimeout(resolver, document.documentElement.dataset.desempenho === 'leve' ? 900 : 1600));
-        window.__loginBunkerSegurando = false;
-        mostrarTransicaoAcesso(transicaoSeguradaLogin || 'Verificando acesso…');
-        transicaoSeguradaLogin = null;
-    } catch (error) {
-        console.error("Falha no login Firebase:", error);
-        window.__loginBunkerSegurando = false;
-        mensagemErro.innerText = `Erro no login (${error.code || "desconhecido"}): ${error.message}`;
-        mensagemErro.classList.remove('hidden');
-        mostrarLogin();
-        window.loginBunker?.definirEstado('erro', 'Senha incorreta');
-    } finally {
-        botao.disabled = false;
-    }
-});
-
 document.getElementById('btn-enviar-verificacao')?.addEventListener('click', async () => {
     const user = auth.currentUser;
     const status = document.getElementById('verificacao-mestre-status');
@@ -1968,23 +2039,6 @@ async function encerrarSessaoParaLogin(audio) {
 }
 document.getElementById('btn-sair-verificacao')?.addEventListener('click', () => encerrarSessaoParaLogin());
 
-document.getElementById('btn-cadastrar').onclick = () => {
-    tocarSom(audioClique);
-    const email = document.getElementById('login-email').value;
-    const senha = document.getElementById('login-senha').value;
-    mensagemErro.classList.add('hidden');
-    window.loginBunker?.definirEstado('verificando', 'Verificando…');
-    createUserWithEmailAndPassword(auth, email, senha).then(() => {
-        window.loginBunker?.definirEstado('aberto', 'Acesso liberado');
-        alert("Conta criada! Você já pode fazer login.");
-    }).catch((error) => {
-        console.error("Falha no cadastro Firebase:", error);
-        mensagemErro.innerText = `Erro no cadastro (${error.code || "desconhecido"}): ${error.message}`;
-        mensagemErro.classList.remove('hidden');
-        window.loginBunker?.definirEstado('erro', 'Senha incorreta');
-    });
-};
-
 document.getElementById('btn-sair').onclick = async () => {
     // SAIR encerra a sessão e volta ao login; voltar ao painel é o botão PAINEL.
     if (sessaoEditorItem && !await solicitarFechamentoEditorItem()) return;
@@ -2045,6 +2099,9 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         usuarioAtual = user;
+        // Inicialize uma vez após autenticar, antes de instalar os receptores.
+        ambiente ??= criarSoundPads(publicarAmbiente, confirmarAmbiente, atualizarDestinosAmbiente, pararSomAmbiente, ajustarSomAmbiente);
+        for (const som of sonsDaSessao) som.preload = 'auto';
         pararMunicoes = onSnapshot(collection(db,'municoesMesa'), { includeMetadataChanges:true }, snapshot => {
             if (usuarioAtual === user && !snapshot.metadata.hasPendingWrites) {
                 const docs = snapshot.docs.map(d => d.data());
@@ -2092,9 +2149,14 @@ onAuthStateChanged(auth, async (user) => {
             document.getElementById('dashboard-jogador').classList.toggle('hidden', emailEhDoMestre);
             document.getElementById('area-ficha').classList.add('hidden');
             if (emailEhDoMestre) {
-                iniciarComunicacaoMestre();
+                // Compartilhe apenas as leituras desta abertura. Nenhum cache entre sessões.
+                const abertura = {
+                    fichas: getDocs(collection(db, 'fichas')),
+                    contas: getDocs(collection(db, 'usuarios'))
+                };
+                iniciarComunicacaoMestre(abertura);
                 restaurarPainelCentralMestre?.();
-                await carregarDashboardMestre();
+                await carregarDashboardMestre(abertura);
             } else {
                 await carregarDashboardJogador();
             }
@@ -2121,7 +2183,7 @@ onAuthStateChanged(auth, async (user) => {
         pararListenerTransferenciasMestre = null;
         trilhaMestre?.reiniciar();
         cancelarAmbiente?.();
-        ambiente.limpar();
+        ambiente?.limpar();
         painelAlertas.limpar();
         alertaFicha.parar();
         radioAoVivoMestre?.reiniciar();
@@ -2135,7 +2197,6 @@ onAuthStateChanged(auth, async (user) => {
         baseEdicaoFicha = null;
         encerrarHistoricoMovimento?.();
         encerrarHistoricoMovimento = null;
-
 
         usuarioAtual = null;
         aplicarVolumeSistema(false);
@@ -2660,13 +2721,18 @@ function mostrarAreaFicha() {
 
     document.getElementById('dashboard-jogador').classList.add('hidden');
     document.getElementById('dashboard-mestre').classList.add('hidden');
+    document.dispatchEvent(new Event('preparar-radio-ficha'));
     document.getElementById('area-ficha').classList.remove('hidden');
     renderizarIniciativa();
 }
 
+let ouvintesAutosave;
 function configurarAutosave() {
     if (modoAcesso === "convidado-visualizar") return;
     autosaveHabilitado = true;
+    ouvintesAutosave?.abort();
+    ouvintesAutosave = new AbortController();
+    const opcoes = { signal: ouvintesAutosave.signal };
 
     let indicador = document.getElementById('indicador-autosave');
     if (!indicador) {
@@ -2682,23 +2748,24 @@ function configurarAutosave() {
             if (el.closest('#modal-arma-ficha')) return;
             tocarSomTecla();
             agendarAutosave();
-        });
+        }, opcoes);
         el.addEventListener('change', () => {
             // O listener de saúde já agendou o recálculo em 350 ms.
             if ((el.id === 'pv-atual' || el.id === 'pv-maximo') && corridaLocal()) return;
             if (!el.closest('#modal-arma-ficha')) agendarAutosave();
-        });
+        }, opcoes);
     });
 
     document.querySelectorAll('#area-ficha .slot-vazio, #area-ficha .foto-personagem').forEach(el => {
-        el.addEventListener('click', agendarAutosave);
+        el.addEventListener('click', agendarAutosave, opcoes);
     });
     window.addEventListener('beforeunload', () => {
         if (autosaveHabilitado) salvarFicha({ silencioso: true, semAlerta: true });
-    });
+    }, opcoes);
 }
 
 function desativarAutosave() {
+    ouvintesAutosave?.abort();
     autosaveHabilitado = false;
     if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
 }
@@ -5247,13 +5314,13 @@ async function copiarTexto(valor) {
     catch (erro) { window.prompt('Copie o UID abaixo:', String(valor)); }
 }
 
-async function carregarContasJogadores() {
+async function carregarContasJogadores(abertura) {
     const lista = document.getElementById('lista-contas-jogadores');
     const contador = document.getElementById('contador-contas');
     if (!lista) return;
     lista.innerHTML = '<p class="text-[#111] text-lg">Buscando contas registradas...</p>';
     try {
-        const snapshot = await getDocs(collection(db, 'usuarios'));
+        const snapshot = await (abertura?.contas ?? getDocs(collection(db, 'usuarios')));
         const contas = snapshot.docs
             .map(d => ({ id: d.id, ...d.data() }))
             .filter(conta => (conta.email || '').toLowerCase() !== emailMestre.toLowerCase())
@@ -6245,19 +6312,18 @@ function prepararLegendasAparencia() {
 }
 prepararLegendasAparencia();
 
-
-async function carregarDashboardMestre() {
+async function carregarDashboardMestre(abertura) {
     iniciarHistoricoMovimento();
     for (const encerrar of encerrarCartoesSaude) encerrar();
     encerrarCartoesSaude.clear();
     const lista = document.getElementById('cards-mestre');
     lista.innerHTML = '<p class="text-[#111] text-lg">Carregando todas as fichas...</p>';
     try {
-        const snapshot = await getDocs(collection(db, 'fichas'));
+        const snapshot = await (abertura?.fichas ?? getDocs(collection(db, 'fichas')));
         await sincronizarDiretorioPersonagens(snapshot.docs).catch(erro =>
             console.error('Erro ao sincronizar a lista de personagens:', erro)
         );
-        await carregarContasJogadores();
+        await carregarContasJogadores(abertura);
         iniciarListenerTransferenciasMestre();
         lista.innerHTML = '';
         const docs = [...snapshot.docs].sort((a,b) => (a.data().nome || '').localeCompare(b.data().nome || '', 'pt-BR'));
@@ -6574,7 +6640,6 @@ async function recusarSolicitacao(fichaId, uidConvidado) {
         alert(`Erro ao recusar (${e.code || 'erro'}): ${e.message}`);
     }
 }
-
 
 let pararListenerTransferenciasMestre = null;
 let transferenciasMasterPrimeiraLeitura = true;
@@ -7229,14 +7294,14 @@ function commAtualizarContatos() {
     }
 }
 
-async function commCarregarJogadores() {
+async function commCarregarJogadores(abertura) {
     if (!commEhMestre()) return;
     const mestre = usuarioAtual;
     const estado = document.getElementById('comm-lista-estado');
     estado.textContent = 'Atualizando jogadores…';
     const [contas, fichas] = await Promise.allSettled([
-        getDocs(collection(db, 'usuarios')),
-        getDocs(collection(db, 'fichas'))
+        abertura?.contas ?? getDocs(collection(db, 'usuarios')),
+        abertura?.fichas ?? getDocs(collection(db, 'fichas'))
     ]);
     if (usuarioAtual !== mestre) return;
     if (contas.status === 'fulfilled') {
@@ -7726,7 +7791,7 @@ async function salvarFavoritoRadio(estacao, marcar, migracao = false) {
     });
 }
 
-function iniciarComunicacaoMestre() {
+function iniciarComunicacaoMestre(abertura) {
     commLimparListeners();
     commMensagens = new Map();
     commContatos = [];
@@ -7766,7 +7831,7 @@ function iniciarComunicacaoMestre() {
             }
         });
     }
-    commCarregarJogadores();
+    commCarregarJogadores(abertura);
     const cancelar = onSnapshot(collection(db, 'comunicacoes'), { includeMetadataChanges: true }, snap => {
         const registros = snap.docs.map(d => ({ ...d.data(), id: d.id }));
         estado.textContent = snap.metadata?.fromCache === true ? 'Conectando ao histórico…' : '';
@@ -7910,7 +7975,7 @@ document.getElementById('comm-selecionar-todos')?.addEventListener('click', () =
     caixas.forEach(caixa => { caixa.checked = !desmarcar; });
     commAtualizarDestinosMestre();
 });
-document.getElementById('comm-master-atualizar')?.addEventListener('click', commCarregarJogadores);
+document.getElementById('comm-master-atualizar')?.addEventListener('click', () => commCarregarJogadores());
 
 for (const id of ['comm-master-texto', 'comm-jogador-texto']) {
     document.getElementById(id)?.addEventListener('keydown', evento => {
@@ -8951,7 +9016,6 @@ function rolagemIniciarListener() {
                             rolagemMostrarAnimacao(rolagem);
                         }
 
-
                     });
                 }
 
@@ -8997,7 +9061,6 @@ function rolagemIniciarListener() {
                 rolagemMostrarAnimacao(rolagem);
             }
 
-
         });
 
         primeiraLeituraPublica = false;
@@ -9023,7 +9086,6 @@ function rolagemIniciarListener() {
                 !rolagem.expressao?.startsWith('Percepção: 1d20 ') && !rolagem.fechada && !rolagensDoRadio.has(rolagem.id)) {
                 rolagemMostrarAnimacao(rolagem);
             }
-
 
         });
 
@@ -11467,9 +11529,6 @@ document.getElementById('comm-excluir-rolagens')?.addEventListener('click', rola
 
 rolagemAtualizarDestinatariosMestre();
 
-
-
-
 const walkieArea = document.getElementById('walkie-area');
 const walkieAreaHome = document.getElementById('walkie-area-home');
 const walkieDesktopSlot = document.getElementById('walkie-desktop-slot');
@@ -11486,10 +11545,9 @@ function atualizarPosicaoRadio() {
 atualizarPosicaoRadio();
 walkieDesktopQuery.addEventListener?.('change', atualizarPosicaoRadio);
 
-const somLuz = new Audio('./sinal-estacao.wav');
+const somLuz = somDaSessao('./sinal-estacao.wav');
 somLuz.volume = .4;
-const somAtalhoCentral = new Audio('./alavanca-metal.wav');
-somAtalhoCentral.preload = 'auto';
+const somAtalhoCentral = somDaSessao('./alavanca-metal.wav');
 somAtalhoCentral.volume = 0.65;
 function tocarSomAtalhoCentral() {
     if (modoLeve()) return;
@@ -11834,8 +11892,6 @@ function atualizarContagemPedidosCentral(tipo, quantidade) {
     }
 }
 
-
-
 // A mesma ação atende à ficha e à aba Iniciativa, sem duplicar campos de Defesa.
 const painelVez = document.getElementById('ficha-iniciativa');
 const armaVez = document.getElementById('arma-combate');
@@ -11892,7 +11948,6 @@ new MutationObserver(() => {
     document.getElementById('retorno-ataque').textContent = mensagemAtaque.textContent;
 }).observe(mensagemAtaque, { childList:true, subtree:true, characterData:true });
 instalarAjuda();
-
 
 const alavancasSimples = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 ||
     !CSS.supports('transform-style', 'preserve-3d');

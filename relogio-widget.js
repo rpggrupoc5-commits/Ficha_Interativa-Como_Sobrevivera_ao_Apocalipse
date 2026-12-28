@@ -2957,8 +2957,16 @@
     var canvasGrande = modal.querySelector('.relogio-grande');
     var horaGrande = modal.querySelector('.relogio-hora-grande');
 
+    var noCampoDeVisao = true;
+    if ('IntersectionObserver' in window) {
+      var visibilidade = new IntersectionObserver(function (entradas) {
+        noCampoDeVisao = entradas[entradas.length - 1].isIntersecting;
+        if (noCampoDeVisao && !document.hidden) desenharTodos(new Date());
+      }, { rootMargin: '64px' });
+      visibilidade.observe(caixa);
+    }
     function desenharTodos(agora) {
-      desenharEm(canvasPequeno, agora);
+      if (noCampoDeVisao) desenharEm(canvasPequeno, agora);
       if (!modal.hidden) {
         desenharEm(canvasGrande, agora, true);
         horaGrande.textContent = textoHora(agora);
@@ -3329,8 +3337,8 @@
     function quadro() {
       var agora = new Date();
       var painel = document.getElementById('dashboard-mestre');
-      var visivel = painel && !painel.classList.contains('hidden') && !document.hidden;
-      if ((visivel || !modal.hidden) && agora.getTime() - ultimoDesenho >= 33) {
+      var visivel = noCampoDeVisao && painel && !painel.classList.contains('hidden') && !document.hidden;
+      if (!document.hidden && (visivel || !modal.hidden) && agora.getTime() - ultimoDesenho >= 33) {
         ultimoDesenho = agora.getTime();
         desenharTodos(agora);
       }
@@ -3339,7 +3347,7 @@
         verificarAlarme(agora);
       }
       if (crono.rodando && !modal.hidden) atualizarCronometro();
-      if (document.documentElement.classList.contains('simples') || modo === 'digital' || document.hidden) {
+      if ((!visivel && modal.hidden) || document.documentElement.classList.contains('simples') || modo === 'digital' || document.hidden) {
         setTimeout(quadro, document.hidden ? 1000 : 200);
       } else {
         requestAnimationFrame(quadro);

@@ -629,11 +629,20 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajusta
     cat.onchange = () => filtrar(cat.value);
     busca.oninput = desenhar;
 
+    const nomesDeBusca = new Map();
+    // Guarde apenas duas páginas de cartões fora da grade. O estado de cada
+    // controle é atualizado por atualizar() depois da filtragem.
+    const recentes = new Map();
     function listarSons() {
-        const termo = normalizar(busca.value.trim());
+        const termo = normalizar(busca.value.trim()).replace(' · ', ' ');
         const filtrados = sons.filter(s => {
-            const nome = s.categoria === 'MONSTROS' ? 'Monstros ' + s.nome.replace(' · ', ' ') : s.nome;
-            if (!normalizar(nome).includes(termo.replace(' · ', ' '))) return false;
+            if (termo) {
+                if (!nomesDeBusca.has(s)) {
+                    const nome = s.categoria === 'MONSTROS' ? 'Monstros ' + s.nome.replace(' · ', ' ') : s.nome;
+                    nomesDeBusca.set(s, normalizar(nome));
+                }
+                if (!nomesDeBusca.get(s).includes(termo)) return false;
+            }
             if (cat.value === 'MONSTROS' && modoMonstros !== 'todos') {
                 if ((s.tipo === 'Evento') !== (modoMonstros === 'evento')) return false;
             }
@@ -643,7 +652,17 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajusta
         });
         const topo = grade.scrollTop;
         const presentes = new Map(Array.from(grade.querySelectorAll('[data-id]'), el => [el.dataset.id, el]));
-        const itens = filtrados.slice(0, quantidade).map(som => presentes.get(som.id) ?? cartao(som));
+        const itens = filtrados.slice(0, quantidade).map(som => {
+            const linha = presentes.get(som.id) ?? recentes.get(som.id) ?? cartao(som);
+            recentes.delete(som.id);
+            presentes.delete(som.id);
+            return linha;
+        });
+        for (const [id, linha] of presentes) {
+            if (linha.querySelector('[data-bloqueado]')) continue;
+            recentes.set(id, linha);
+            if (recentes.size > 24) recentes.delete(recentes.keys().next().value);
+        }
         grade.replaceChildren(...itens);
         if (!filtrados.length) {
             grade.textContent = !termo && cat.value === 'Favoritos' ? 'Marque a estrela de um som para encontrá-lo aqui.'
@@ -928,6 +947,7 @@ export function criarSoundPads(publicar, confirmar, recarregar, pararSom, ajusta
             chave = chaveFavoritos = null;
             favoritos.clear();
             montagem.open = false;
+            recentes.clear();
             grade.replaceChildren();
             busca.value = '';
             cat.selectedIndex = 0;

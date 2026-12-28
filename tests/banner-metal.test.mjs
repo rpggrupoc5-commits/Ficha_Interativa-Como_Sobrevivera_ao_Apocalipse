@@ -29,8 +29,8 @@ test('nenhum botão recebe a fonte do banner', () => {
 });
 
 test('relógio maior/nítido e animações preservados', () => {
-  assert.match(index, /relogio-widget\.js\?v=alarme-maximo-1/);
-  assert.match(index, /desempenho\.css\?v=animacoes-restauradas-1/);
+  assert.match(index, /relogio-widget\.js\?v=desempenho-1/);
+  assert.match(index, /desempenho\.css\?v=desempenho-1/);
   assert.match(index, /walk-talk-radio\.css\?v=radio-topo-1/);
   assert.match(index, /marca\/cabecalho-panoramico\.jpg/);
 });

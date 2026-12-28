@@ -63,7 +63,28 @@
     }
 }
 
+/* O cadeado opaco cobre o fundo até o início da sessão. */
 html[data-desempenho="completo"] body { --fundo-padrao: url('fundo.gif'); }
+/* O fundo acompanha a caixa inteira do body, inclusive ao rolar. Como no body
+   original, a imagem cobre a película negativa. A ordem entre os dois
+   pseudo-elementos de mesmo z-index mantém o brilho e o enquadramento. */
+html[data-desempenho="completo"] body { background-image: none; isolation: isolate; }
+html[data-desempenho="completo"] body:not(:has(#site-principal.hidden))::after {
+    content:""; position:absolute; inset:0; pointer-events:none; z-index:-1;
+    background-image: var(--fundo-mesa, var(--fundo-padrao, none));
+    background-size: cover;
+    background-position: center;
+    will-change:transform;
+}
+html[data-desempenho="completo"] :is(#relogio-widget, .gm-radio-instrumentos, .gm-dashboard-header, #gm-radio-mestre) {
+    will-change: transform;
+}
+/* O mostrador e as ondas mudam continuamente sobre o metal estático. */
+html[data-desempenho="completo"] #gm-radio-mestre :is(.gm-radio-sinal, .gm-radio-tela, .gm-radio-coluna, .gm-radio-controles, .rc-mostrador, .gm-radio-onda),
+html[data-desempenho="completo"] #gm-radio-mestre .gm-radio-espera::before,
+html[data-desempenho="completo"] #gm-radio-mestre .gm-radio-sinal::before {
+    will-change: transform;
+}
 html[data-desempenho="leve"] body {
     background: #10120e;
 }
