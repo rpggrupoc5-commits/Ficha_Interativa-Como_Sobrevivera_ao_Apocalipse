@@ -195,11 +195,7 @@ document.getElementById('toggle-senha').onclick = evento => {
     inputSenha.type = mostrar ? 'text' : 'password';
     const botao = evento.currentTarget;
     botao.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
-    // O Font Awesome pode já ter substituído o ícone original por um SVG.
-    const icone = document.createElement('i');
-    icone.className = mostrar ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
-    icone.setAttribute('aria-hidden', 'true');
-    botao.replaceChildren(icone);
+    botao.classList.toggle('senha-visivel', mostrar);
 };
 
 document.getElementById('btn-esqueci-senha').onclick = () => {
@@ -267,7 +263,7 @@ document.getElementById('btn-cadastrar').onclick = () => {
 };
 // Este módulo é carregado pelo HTML antes dos demais scripts defer.
 // A restauração de Auth já está em curso. Só revele o cadeado ou monte
-// a sessão depois dos ícones, do relógio e das abas da ficha.
+// a sessão depois do relógio e das abas da ficha.
 if (document.readyState !== 'complete' && !performance.getEntriesByType('navigation')[0]?.domContentLoadedEventStart) {
     await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
 }
@@ -294,7 +290,17 @@ if (!auth.currentUser && !(ehConvite() && fichaSolicitada())) {
 // há uma sessão ou um convite. Não monte parte da ficha se o pacote falhar.
 async function carregarModulosDaSessao() {
     try {
-        return await import('./modulos-sessao.js');
+        // Carregue a biblioteca dos ícones da mesa em paralelo com a sessão.
+        // O cadeado já contém os dois ícones que usa antes de entrar.
+        const icones = new Promise(resolve => {
+            const biblioteca = document.createElement('script');
+            biblioteca.onload = biblioteca.onerror = resolve;
+            biblioteca.src = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js';
+            document.head.append(biblioteca);
+        });
+        const modulos = await import('./modulos-sessao.js');
+        await icones;
+        return modulos;
     } catch (erro) {
         falhaAoCarregarSessao = true;
         window.__loginBunkerSegurando = false;

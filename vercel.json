@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/desempenho-pos366": false,
       "codex/desempenho-pr181": false,
       "codex/vidro-fume": false,
       "codex/titulo-central-tablet": false,
