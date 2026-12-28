@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/acoes-diretas-pr181": false,
       "codex/sobrevivencia-pr181": false,
       "codex/relogio-ponteiros": false,
       "codex/barra-saida-ficha": false,

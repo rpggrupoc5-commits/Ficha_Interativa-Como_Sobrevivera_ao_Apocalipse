@@ -1,6 +1,5 @@
 import { collection, doc, query, where, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
-import { nomes, estado, faixa, avancar, desfazer, opcoes, consumir, ajustar, dormir, recuperar, testarAgua, porcoes } from './sobrevivencia.js';
-import { ajustarEstadoSaude, SAUDE_ID_DOENTE } from './regras-saude.js?v=iniciativa-rodadas';
+import { nomes, estado, faixa, avancar, desfazer, opcoes, ajustar, recuperar, porcoes } from './sobrevivencia.js';
 import { acompanharDesempenho } from './desempenho.js';
 
 const esc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -11,7 +10,7 @@ const unico = () => crypto.randomUUID();
 const pode = (f,id,uid) => (f.proprietarioUid ?? id) === uid && !f.edicaoBloqueada;
 const foto = s => ({...s.data(),id:s.id});
 
-export function criarSobrevivencia({db, calcular, regras, registrar, confirmar}) {
+export function criarSobrevivencia({db, calcular, registrar, confirmar}) {
     const cfg = doc(db,'configuracoes','sobrevivencia');
     const historico = collection(cfg,'historico');
     const pasta = collection(db,'fichas');
@@ -106,20 +105,78 @@ export function criarSobrevivencia({db, calcular, regras, registrar, confirmar})
         });
     }
 
-    async function enviar(acao,o={}) {
+    let usuario, retorno = '', tentativa, executando;
+    const chave = () => 'sv-acao:'+uid+':'+ficha.id;
+    const ajuda = p => ['ajudaFome','ajudaSede'].includes(p?.acao);
+    function guardar(p) {
+        tentativa=p;
+        try {
+            if (p) sessionStorage.setItem(chave(), JSON.stringify(p));
+            else sessionStorage.removeItem(chave());
+        } catch { /* O recibo no servidor independe do armazenamento local. */ }
+    }
+    async function direto(p,consultar=false) {
+        if (executando) return;
+        const user=usuario;
+        const controle=new AbortController();
+        executando=controle;
+        guardar(p);
+        retorno='Confirmando ação…';
+        exibirFicha();
+        let timer;
+        try {
+            const enviarHttp=async()=>{
+                const token=await user.getIdToken();
+                const r=await fetch('/api/sobrevivencia',{
+                    method:'POST', signal:controle.signal, cache:'no-store',
+                    headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+                    body:JSON.stringify(consultar ? {...p,acao:'consultar'} : p)
+                });
+                const dados=await r.json();
+                if (!r.ok && r.status!==409) throw Error(dados.erro || 'Serviço indisponível.');
+                if (!dados.semRecibo && !dados.erro && !dados.mensagem) throw Error('Resposta inválida.');
+                return dados;
+            };
+            const limite=new Promise((_,reject)=>{
+                timer=setTimeout(()=>{controle.abort();reject(Error('Tempo de espera esgotado.'));},15000);
+            });
+            const dados=await Promise.race([enviarHttp(),limite]);
+            if (executando!==controle) return;
+            if (dados.semRecibo) {
+                retorno='Ainda sem confirmação. Tente novamente pelo mesmo recibo.';
+                return;
+            }
+            guardar(null);
+            retorno=dados.erro ? dados.erro+' Selecione a ação novamente.' : dados.mensagem;
+        } catch(e) {
+            if (executando===controle) retorno='Não foi possível confirmar. Confira a conexão e tente novamente pelo mesmo recibo.';
+        } finally {
+            clearTimeout(timer);
+            if (executando===controle) {
+                executando=null;
+                exibirFicha();
+            }
+        }
+    }
+    function enviar(acao,o={}) {
+        return direto({id:unico(),ficha:ficha.id,ciclo:config.ciclo,acao,campo:o.campo,
+            posicao:o.posicao,nome:o.nome,qtd:o.qtd,goles:o.goles,quando:o.quando?.toMillis()});
+    }
+    async function pedirAjuda(acao) {
         const ref=doc(pedidos,ficha.id);
         const p={uid,acao,ciclo:config.ciclo,pendente:true,quando:serverTimestamp(),
-            campo:o.campo||'',posicao:o.posicao||'',nome:o.nome||'',qtd:o.qtd||0,goles:o.goles||0};
+            campo:'',posicao:'',nome:'',qtd:0,goles:0};
         await runTransaction(db,async tx=>{
-            if ((await tx.get(ref)).data()?.pendente) throw Error('Já existe um pedido aguardando o Mestre.');
+            if ((await tx.get(ref)).data()?.pendente) throw Error('Já existe um pedido. Confira o aviso abaixo das barras.');
             tx.set(ref,p);
         });
-        if (mestre && !acao.startsWith('ajuda')) await resolver(ref.id);
+        retorno='';
+        exibirFicha();
     }
     async function resolver(id,autorizacao) {
         if (!mestre || emCurso.has(id)) return;
         emCurso.add(id);
-        const d20=1+Math.floor(Math.random()*20);
+
         try {
             await runTransaction(db,async tx=>{
                 const ref=doc(pedidos,id), alvo=doc(pasta,id);
@@ -140,25 +197,7 @@ export function criarSobrevivencia({db, calcular, regras, registrar, confirmar})
                         if (tipo.i!==(p.acao==='ajudaFome'?0:1)) return;
                         patch={sobrevivencia:recuperar(s,autorizacao)};
                         msg='Liberado pelo Mestre • '+tipo.nome;
-                    } else if (['dormir','cochilo','acordar'].includes(p.acao)) {
-                        const duracao={dormir:8,cochilo:2,acordar:0}[p.acao];
-                        if (!!duracao===s.dormindo) throw Error('Confira o estado do sono.');
-                        patch={sobrevivencia:dormir(s,duracao)};
-                        msg=duracao?'Dormindo • '+duracao+' h':'Descanso encerrado';
-                    } else {
-                        const o=opcoes(f).find(o=>o.campo===p.campo && o.posicao===p.posicao && o.acao===p.acao);
-                        patch=consumir(f,p);
-                        msg=o.nome+' • '+porcoes[o.acao].nome+' +'+o.ganho+'%';
-                        if (o.suja) {
-                            const con=regras(f).constituicao.final;
-                            const sucesso=testarAgua(con,d20,c.dificuldade);
-                            msg+=' • CON '+con+' + D20 '+d20+' contra '+c.dificuldade;
-                            const lista=f.condicoesSaude || [];
-                            if (!sucesso && !lista.some(e=>e.id===SAUDE_ID_DOENTE && e.ativo!==false))
-                                patch.condicoesSaude=ajustarEstadoSaude(lista,{id:SAUDE_ID_DOENTE,nome:'Doente'},{ativo:true,configuracao:'leve'});
-                            msg+=sucesso?' • Sucesso':patch.condicoesSaude?' • Falha, Doente leve':' • Falha, já Doente';
-                        }
-                    }
+                    } else return concluir('Pedido antigo cancelado sem gasto. Escolha a ação novamente.');
                 } catch(e) { return concluir(e.message); }
                 gravar(tx,alvo,f,patch);
                 log(tx,(f.nome || id)+' • '+msg,{ficha:id,solicitante:p.uid});
@@ -230,11 +269,27 @@ function change(i,to){
         const actions=root.querySelector('.actions');
         actions.hidden=!editar;
         actions.lastElementChild.textContent=s.dormindo?'ACORDAR':'DESCANSAR';
-        for(const b of actions.children)b.disabled=!!pedido?.pendente;
-        const texto=pedido?.pendente?'Aguardando a Central do Mestre.':pedido?.resposta;
-        root.querySelector('[data-recibo]').textContent=[s.dormindo?'Dormindo • '+s.sono+' de '+s.meta+' h':'',aviso,texto].filter(Boolean).join(' · ');
+        const manual=pedido?.pendente && ajuda(pedido) && pedido.ciclo===config.ciclo;
+        const texto=manual?'Liberação manual aguardando o Mestre.':(!retorno && pedido?.resposta);
+        const recibo=root.querySelector('[data-recibo]');
+        recibo.textContent=[s.dormindo?'Dormindo • '+s.sono+' de '+s.meta+' h':'',aviso,retorno,texto].filter(Boolean).join(' · ');
+        const botao=(titulo,acao)=>{
+            const b=document.createElement('button');
+            b.type='button'; b.textContent=titulo; b.onclick=acao;
+            recibo.append(' ',b);
+        };
+        if (!executando && editar) {
+            if (tentativa) {
+                botao('Tentar novamente',()=>direto(tentativa));
+                botao('Dispensar aviso',()=>{guardar(null);retorno='';exibirFicha();});
+            } else if (manual) botao('Cancelar pedido',()=>enviar('cancelarAjuda',pedido));
+        }
     }
     function escolher(i) {
+        if (executando) {retorno='Aguarde a confirmação da ação em andamento.';exibirFicha();return;}
+        if (tentativa && tentativa.acao!=='limpar' && tentativa.acao!=='cancelarAjuda') {
+            return ask('Ação sem confirmação','<p>Repetir pelo mesmo recibo evita consumo em dobro. Confira o inventário antes de iniciar outra ação.</p>','Tentar novamente',()=>direto(tentativa));
+        }
         const s=estado(ficha.sobrevivencia);
         if (i===2) {
             if (s.dormindo) return ask('Acordar agora?','<p>Encerrar o descanso em andamento.</p>','Acordar',()=>enviar('acordar'));
@@ -244,7 +299,7 @@ function change(i,to){
         }
         if (s.v[i]===100) return alert(nomes[i]+' já está em 100%.');
         const lista=opcoes(ficha).filter(o=>o.i===i);
-        const ajuda=()=>enviar(i?'ajudaSede':'ajudaFome');
+        const ajuda=()=>pedirAjuda(i?'ajudaSede':'ajudaFome');
         if (!lista.length) return ask('Sem '+(i?'bebida':'comida'),'<p>Nenhum item compatível na mochila ou nos equipamentos. Solicitar liberação manual?</p>','Pedir ao Mestre',ajuda);
         const op=lista.map((o,k)=>{
             const local=o.campo==='itensMochila'?'Mochila':'Equipamento';
@@ -351,16 +406,31 @@ function change(i,to){
     function ouvirPedidos(){
         pararPedido?.();
         pedido=null;
+        executando?.abort();
+        executando=tentativa=null;
+        retorno='';
         if(config.ativa && ficha && (mestre || pode(ficha,ficha.id,uid))){
-            pararPedido=onSnapshot(doc(pedidos,ficha.id),snap=>{
+            try {
+                const salvo=JSON.parse(sessionStorage.getItem(chave()));
+                if (salvo?.ciclo===config.ciclo && salvo.ficha===ficha.id) {
+                    direto(salvo,true);
+                }
+            } catch { /* Armazenamento local indisponível. */ }
+            const id=ficha.id;
+            pararPedido=onSnapshot(doc(pedidos,id),{includeMetadataChanges:true},snap=>{
+                if (ficha?.id!==id) return;
                 const p=snap.data();
+                if (pedido?.pendente && ajuda(pedido) && !p?.pendente && !executando) retorno='';
                 pedido=p?.ciclo===config.ciclo?p:null;
+                if (p?.pendente && (!ajuda(p) || p.ciclo!==config.ciclo) &&
+                    !snap.metadata.fromCache && !tentativa && !executando) enviar('limpar');
                 exibirFicha();
-            },e=>console.warn('Pedido de sobrevivência indisponível',e));
+            },()=>{retorno='Não foi possível consultar pedidos antigos. Confira sua conexão.';exibirFicha();});
         }
     }
     function sair(){
         pararConfig?.(); pararGrupo?.(); pararFila?.(); pararPedido?.();
+        executando?.abort(); executando=tentativa=usuario=null; retorno='';
         config=vazio;
         pedido=ficha=null;
         grupoAtivo=mestre=painel=false;
@@ -370,6 +440,7 @@ function change(i,to){
         exibirFicha();
     }
     function iniciar(user,ehMestre,naCentral){
+        usuario=user;
         uid=user.uid;
         mestre=ehMestre;
         painel=naCentral;
