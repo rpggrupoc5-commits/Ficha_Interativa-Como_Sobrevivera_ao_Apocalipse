@@ -310,7 +310,7 @@ async function carregarModulosDaSessao() {
             biblioteca.src = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js';
             document.head.append(biblioteca);
         });
-        const modulos = await import('./modulos-sessao.js');
+        const modulos = await import('./modulos-sessao.js?v=sobrevivencia-1');
         await icones;
         return modulos;
     } catch (erro) {
@@ -326,6 +326,7 @@ async function carregarModulosDaSessao() {
     }
 }
 const {
+    criarSobrevivencia, penalidades, penalidadeIniciativa,
     ALERTA, RESPOSTA, registroAlerta, novoAlerta, criarPainelAlertas, criarAlertaFicha,
     criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO,
     criarReferenciasDeImagem, aguardaImagem, confirmarImagens,
@@ -1800,7 +1801,7 @@ function auditarCalculoSaude(antes, depois, campos) {
         bases: dados, pvAtual: dados.pontosVidaAtual, pvMaximo: dados.pontosVidaMaximo,
         condicoes: dados.condicoesSaude || [],
         esquivaAprimorada: possuiEsquivaAprimorada(dados.talentos || [], dados.talentosAdquiridos || []),
-        efeitosTalentos: efeitosPermanentesTalentos(dados.talentosAdquiridos || []),
+        efeitosTalentos: [...efeitosPermanentesTalentos(dados.talentosAdquiridos || []), ...penalidades(dados.sobrevivencia, sobrevivencia.ativa)],
         efeitosEquipados: efeitosDasProtecoes(dados.protecoesEquipadas || {}, protecoesCatalogo, dados.talentosAdquiridos || [])
     });
     const anterior = calcularDados(antes);
@@ -1825,7 +1826,7 @@ function aplicarModificadoresSaude() {
         condicoes: condicoesSaude,
         esquivaAprimorada: possuiEsquivaAprimorada(talentosAnteriores, talentosAdquiridos),
         defesaAprimorada: talentosAdquiridos.some(item => item.talentoId === TALENTO_DEFESA_APRIMORADA),
-        efeitosTalentos: efeitosPermanentesTalentos(talentosAdquiridos),
+        efeitosTalentos: [...efeitosPermanentesTalentos(talentosAdquiridos), ...penalidades(sobrevivencia.dados, sobrevivencia.ativa)],
         efeitosEquipados: efeitosDasProtecoes(protecoesEquipadas, protecoesCatalogo, talentosAdquiridos)
     }).atributos;
     ajustesSaudeAtuais = Object.fromEntries(Object.entries(calculosSaudeAtuais)
@@ -2095,7 +2096,21 @@ function fichaSolicitada() {
 }
 
 let pararTemaMesa;
+const sobrevivencia = criarSobrevivencia({
+    db, calcular, regras: calcularRegrasDaFicha, confirmar,
+    registrar(tx, ref, ficha, mudanca) {
+        ajustarCorridaNaFicha(tx, ref, ficha, mudanca);
+        monitorarPreviaEntrada(tx, ref.id, ficha, mudanca);
+    }
+});
+function baseIniciativa(ficha) {
+    const des = calcularRegrasDaFicha(ficha).destreza.final;
+    if (!Number.isFinite(des)) throw Error('Informe a Destreza para calcular a iniciativa.');
+    return des - penalidadeIniciativa(ficha.sobrevivencia, sobrevivencia.ativa);
+}
+
 onAuthStateChanged(auth, async (user) => {
+    sobrevivencia.sair();
     identificarDesempenho(user?.uid);
     pararMunicoes?.();
     municoes.limpar();
@@ -2152,6 +2167,7 @@ onAuthStateChanged(auth, async (user) => {
         iniciarCombateArsenal(user);
         aplicarVolumeSistema(emailEhDoMestre);
         const fichaId = fichaSolicitada();
+        sobrevivencia.iniciar(user, emailEhDoMestre, emailEhDoMestre && !fichaId);
         mostrarTransicaoAcesso(fichaId ? 'Abrindo ficha do personagem…'
             : emailEhDoMestre ? 'Abrindo a Central do Mestre…'
             : 'Abrindo o painel do jogador…');
@@ -3774,6 +3790,7 @@ btnSalvarItem.onclick = () => {
     const tipoMunicao = normalizarTipoMunicao(inputTipoMunicao.value);
     if (tipoMunicao) dados.tipoMunicao = tipoMunicao;
     const anterior = JSON.parse(quadradoAtual?.dataset.itemData || '{}');
+    if (anterior.goles) dados.goles = anterior.goles;
     if (anterior.entregaLootId) dados.entregaLootId = anterior.entregaLootId;
     const candidata = protecoesCatalogo.find(item =>
         item.id === anterior.protecaoCatalogoId || (protecoesEquipadas[item.id]?.equipada && itemCorrespondeAProtecao(dados, item)));
@@ -4049,7 +4066,7 @@ function calcularRegrasDaFicha(ficha) {
     const registros = migrarTalentosProtecao(ficha.talentosAdquiridos);
     return calcularSaudeFicha({
         bases: ficha, pvAtual: ficha.pontosVidaAtual, pvMaximo: ficha.pontosVidaMaximo,
-        condicoes: ficha.condicoesSaude || [], efeitosTalentos: efeitosPermanentesTalentos(registros),
+        condicoes: ficha.condicoesSaude || [], efeitosTalentos: [...efeitosPermanentesTalentos(registros), ...penalidades(ficha.sobrevivencia, sobrevivencia.ativa)],
         efeitosEquipados: efeitosDasProtecoes(ficha.protecoesEquipadas || {}, protecoesCatalogo, registros),
         esquivaAprimorada: possuiEsquivaAprimorada(ficha.talentos || [], registros),
         defesaAprimorada: registros.some(item => item.talentoId === TALENTO_DEFESA_APRIMORADA)
@@ -4763,6 +4780,7 @@ function capturarEdicaoFicha() {
         if (imagemId && dados.img) imagensAtivas[imagemId] = dados.img;
         dadosFicha.itensMochila.push({
             dados: { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemId ? "" : dados.img || "",
+                ...(dados.goles ? { goles: dados.goles } : {}),
                 ...(dados.tipoMunicao ? { tipoMunicao: dados.tipoMunicao } : {}),
                 ...(dados.protecaoCatalogoId ? { protecaoCatalogoId: dados.protecaoCatalogoId } : {}) },
             imagemId, posicao: el.id
@@ -4783,6 +4801,7 @@ function capturarEdicaoFicha() {
         if (imagemId && dados.img) imagensAtivas[imagemId] = dados.img;
 
         const dadosSalvar = { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemEmbutida ? dados.img : "" };
+        if (dados.goles) dadosSalvar.goles = dados.goles;
         if (dados.tipoMunicao) dadosSalvar.tipoMunicao = dados.tipoMunicao;
         if (dados.protecaoCatalogoId) dadosSalvar.protecaoCatalogoId = dados.protecaoCatalogoId;
         if (dados.tipo === 'mochila') {
@@ -5174,6 +5193,7 @@ function sincronizarEdicaoFicha() {
 
 async function carregarFicha(d) {
     if (!usuarioAtual || !fichaAtualId) return;
+    sobrevivencia.receber(fichaAtualId, d);
     pararListenerLoot?.();
     pararListenerLoot = null;
     pararImagensFicha?.();
@@ -5303,6 +5323,7 @@ async function carregarFicha(d) {
             if (novos.length) avisar('equipamento', 'cofre', novos);
         }
         anteriores = itens;
+        sobrevivencia.receber(fichaId, dados);
         fichaRemotaAoVivo = dados;
         versaoFichaRemota++;
         fichaBloqueada = modoAcesso !== 'mestre' && dados.edicaoBloqueada === true;
@@ -5896,7 +5917,7 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
         const editorSaude = criarEditorSaudeMestre(idFicha);
         const detalhesSaude = editorSaude.querySelector('.gm-saude-detalhes');
         detalhesSaude?.remove();
-        card.append(editorSaude);
+        card.append(editorSaude, sobrevivencia.card(idFicha));
 
         const expansivel = document.createElement('details');
         expansivel.className = 'gm-ficha-expansivel';
@@ -9357,7 +9378,7 @@ function renderizarTabelaIniciativa(alvo, estado) {
         nome.append(rotulo, marcas);
         if (!item.posicao && alvo === campoIniciativa('ordem')) nome.append(rolarAgora(item));
         linha.insertCell().textContent = !item.posicao ? 'Aguardando'
-            : Number.isFinite(item.destreza) ? 'DES ' + item.destreza + ' + ' + item.dado + ' = ' + item.iniciativa
+            : Number.isFinite(item.destreza) ? 'DES ' + (item.destreza + (item.descontoCansaco || 0)) + (item.descontoCansaco ? ' − ' + item.descontoCansaco + ' Cansaço' : '') + ' + ' + item.dado + ' = ' + item.iniciativa
                 : String(item.iniciativa);
         const celula = linha.insertCell();
         for (const id of item.membros) {
@@ -9510,7 +9531,7 @@ function renderizarIniciativa() {
 }
 
 function registrarIniciativasNoEstado(estado, fichas, grupo, emboscador, surpreendido, dados) {
-    const valores = fichas.map(({ id, ficha }) => ({ id, destreza: calcularRegrasDaFicha(ficha).destreza.final }));
+    const valores = fichas.map(({ id, ficha }) => ({ id, destreza: baseIniciativa(ficha) }));
     if (grupo) {
         const membros = fichas.map(item => item.id);
         const total = iniciativaDoGrupo(valores, dados[0]);
@@ -9522,6 +9543,7 @@ function registrarIniciativasNoEstado(estado, fichas, grupo, emboscador, surpree
     return fichas.reduce((atual, { id, ficha }, indice) => inscreverIniciativa(atual, {
         id, membros: [id], nome: ficha.nome || 'Personagem',
         iniciativa: iniciativa(valores[indice].destreza, dados[indice]),
+        descontoCansaco: penalidadeIniciativa(ficha.sobrevivencia, sobrevivencia.ativa),
         destreza: valores[indice].destreza, dado: dados[indice], tipo: ficha.tipo === 'pdm' ? 'PDM' : 'Jogador', emboscador, surpreendido
     }), estado);
 }
@@ -9576,7 +9598,7 @@ async function executarIniciativaMestre(acao, individual, chave) {
             const entradas = estado.entradas.filter(item => empatados.includes(item.id) &&
                 !Object.hasOwn(estado.resultadosDesempate || {}, item.id));
             const fichas = await carregarFichas(tx, entradas.flatMap(item => item.membros));
-            const valores = new Map(fichas.map(({ id, ficha }) => [id, calcularRegrasDaFicha(ficha).destreza.final]));
+            const valores = new Map(fichas.map(({ id, ficha }) => [id, baseIniciativa(ficha)]));
             proximo = entradas.reduce((resultado, entrada) => registrarDesempateDaVez(resultado, entrada.id,
                 iniciativaDoGrupo(entrada.membros.map(id => ({ id, destreza: valores.get(id) })), dadosDesempate.get(entrada.id))), estado);
         } else if (acao === 'passar' || acao === 'encerrar') {
@@ -9791,7 +9813,7 @@ async function processarPedidoIniciativa(combate, pedidoRef) {
                     retorno = resultado.expressao + ' · ' + resultado.detalheCalculo;
                     tx.update(testeRef, { pendente: false });
                 } else if (pedido.acao === 'desempatar') {
-                    const total = iniciativa(calcularRegrasDaFicha(ficha).destreza.final, pedido.dado);
+                    const total = iniciativa(baseIniciativa(ficha), pedido.dado);
                     const proximo = registrarDesempateDaVez(estado, entrada?.id, total);
                     tx.update(refMesa, { iniciativa: gravarOrdemDeIniciativa(proximo) });
                     retorno = 'Desempate registrado. Total ' + total + '.';

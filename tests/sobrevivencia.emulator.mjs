@@ -1,0 +1,41 @@
+import test from 'node:test';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const require = createRequire(import.meta.url);
+const {initializeTestEnvironment,assertFails,assertSucceeds} = require('@firebase/rules-unit-testing');
+const {getDoc,doc,setDoc,updateDoc,deleteDoc,serverTimestamp,setLogLevel,onSnapshot} = require('firebase/firestore');
+setLogLevel('silent');
+test('TESTE PR181 • só o Mestre altera barras, tempo e histórico',async t=>{
+ const env=await initializeTestEnvironment({projectId:'demo-pr181',firestore:{host:'127.0.0.1',port:8189,rules:readFileSync(new URL('../firestore.rules',import.meta.url),'utf8')}});
+ t.after(()=>env.cleanup());
+ const id='pr181j', p=env.authenticatedContext(id).firestore(), outro=env.authenticatedContext('pr181b').firestore();
+ const m=env.authenticatedContext('pr181m',{email:'rpggrupoc5@gmail.com',email_verified:true}).firestore();
+ const f='fichas/'+id, cfg='configuracoes/sobrevivencia', req='pedidosSobrevivencia/'+id, h=cfg+'/historico/pr181';
+ const pedido={pendente:true,acao:'cochilo',uid:id,quando:serverTimestamp(),campo:'',posicao:'',nome:'',qtd:0,goles:0,ciclo:'teste'};
+ await setDoc(doc(m,f),{nome:'TESTE PR181',proprietarioUid:id});
+ await setDoc(doc(m,cfg),{ativa:false,ciclo:'teste'});
+ await assertFails(setDoc(doc(p,req),pedido));
+ await assertFails(updateDoc(doc(p,cfg),{ativa:true}));
+ await updateDoc(doc(m,cfg),{ativa:true});
+ await assertFails(updateDoc(doc(p,f),{sobrevivencia:{v:[100,100,100]}}));
+ await assertFails(setDoc(doc(outro,req),{...pedido,uid:'pr181b'}));
+ await assertFails(setDoc(doc(p,req),{...pedido,acao:'avancar'}));
+ await assertFails(setDoc(doc(p,req),{...pedido,v:[100,100,100]}));
+ await assertFails(setDoc(doc(p,req),{...pedido,ciclo:'antigo'}));
+ await assertSucceeds(setDoc(doc(p,req),pedido));
+ await assertFails(setDoc(doc(p,req),pedido));
+ await assertFails(getDoc(doc(outro,req)));
+ await assertFails(deleteDoc(doc(p,req)));
+ await assertFails(setDoc(doc(p,h),{texto:'indevido'}));
+ await setDoc(doc(m,h),{texto:'TESTE PR181'});
+ await assertFails(updateDoc(doc(m,h),{texto:'alterado'}));
+ await assertFails(getDoc(doc(p,h)));
+ await updateDoc(doc(m,req),{pendente:false});
+ await assertSucceeds(setDoc(doc(p,req),pedido));
+ const leitura=new Promise((ok,erro)=>{const parar=onSnapshot(doc(p,f),d=>{
+    if(d.data()?.sobrevivencia){parar();ok(d.data().sobrevivencia.v)}
+ },erro)});
+ await updateDoc(doc(m,f),{sobrevivencia:{v:[92,85,90]}});
+ assert.deepEqual(await leitura,[92,85,90]);
+});

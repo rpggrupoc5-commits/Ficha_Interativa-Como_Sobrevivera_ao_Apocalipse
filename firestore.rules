@@ -369,6 +369,41 @@ service cloud.firestore {
       }
     }
 
+    // Sobrevivência da mesa. Apenas o Mestre grava resultados na ficha.
+    // "sobrevivencia" fica fora de camposFicha(), inclusive para convidados.
+    match /configuracoes/sobrevivencia {
+      allow get: if logado();
+      allow create, update: if mestre();
+      match /historico/{evento} {
+        allow read, create: if mestre();
+      }
+    }
+
+    match /pedidosSobrevivencia/{fichaId} {
+      function proprietario() {
+        return logado() && existeFicha(fichaId)
+          && get(caminhoFicha(fichaId)).data.get('proprietarioUid', fichaId) == request.auth.uid
+          && edicaoLiberada(fichaId);
+      }
+      function pedidoValido() {
+        let p = request.resource.data;
+        let config = get(/databases/$(database)/documents/configuracoes/sobrevivencia).data;
+        return proprietario() && config.ativa == true && p.ciclo == config.ciclo
+          && p.uid == request.auth.uid && p.quando == request.time && p.pendente == true
+          && p.keys().hasOnly(['uid','quando','pendente','ciclo','acao','campo','posicao','nome','qtd','goles'])
+          && p.acao in ['refeicao','lanche','cantil','gole','cochilo','dormir','acordar','ajudaFome','ajudaSede']
+          && p.campo in ['','itensMochila','itensEquipamento']
+          && p.posicao is string && p.posicao.size() <= 100
+          && p.nome is string && p.nome.size() <= 240
+          && p.goles is int && p.goles >= 0 && p.goles <= 5
+          && p.qtd is number && p.qtd >= 0;
+      }
+      allow get: if mestre() || proprietario();
+      allow list: if mestre();
+      allow create: if mestre() || pedidoValido();
+      allow update: if mestre() || (resource.data.pendente == false && pedidoValido());
+    }
+
     match /configuracoes/acessoFichas {
       allow get: if logado();
       allow create, update: if mestre()
