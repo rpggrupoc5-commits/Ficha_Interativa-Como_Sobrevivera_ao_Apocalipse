@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/barra-saida-ficha": false,
       "codex/abertura-pos367": false,
       "codex/desempenho-pos366": false,
       "codex/desempenho-pr181": false,

@@ -1,5 +1,5 @@
 /* Resumo das Regras — acesso compacto + lista tipo Arsenal */
-.regras-acesso {
+.regras-acesso-mestre {
   display: inline-flex; align-items: center; gap: .4rem;
   min-height: 44px; padding: .45rem .8rem;
   border: 1px solid #c9a24d; border-radius: 10px;
@@ -37,18 +37,23 @@
 }
 
 /* Barra da ficha com e sem SALVAR FICHA. */
-#area-ficha .abrigo-barra .regras-acesso { flex: 1 1 0; justify-content: center; font-size: 1rem; border-radius: 4px; font-weight: 700; }
+#area-ficha .abrigo-barra > div:last-child > button {
+  min-height: 44px;
+  border-radius: 12px;
+}
+#area-ficha .abrigo-barra .regras-acesso {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: .4rem; white-space: nowrap;
+}
 @media (max-width:767px) {
   #area-ficha .abrigo-barra > div:last-child { flex-wrap: wrap; }
-  #area-ficha .abrigo-barra > div:last-child > button { min-height: 44px; flex-basis: auto; }
+  #area-ficha .abrigo-barra > div:last-child > button { flex-basis: auto; }
   #area-ficha .abrigo-barra .regras-acesso { order: 1; }
 }
 @media (max-width:410px) {
   #area-ficha .abrigo-barra > div:last-child > button.regras-acesso { flex-basis: 100%; }
 }
-@media (min-width:768px) {
-  #area-ficha .abrigo-barra .regras-acesso { flex: none; font-size: 1.25rem; }
-}
+
 
 #resumo-regras-dialogo {
   width: min(760px, calc(100vw - 20px));
