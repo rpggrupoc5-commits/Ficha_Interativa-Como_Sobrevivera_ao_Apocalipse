@@ -2021,7 +2021,22 @@ document.getElementById('btn-verificar-email')?.addEventListener('click', async 
     }
 });
 
-async function encerrarSessaoParaLogin(audio) {
+// Identifica a origem enquanto o painel ainda está aberto. Links diretos e
+// convites devem continuar no cadeado, mesmo se tiverem ?ficha.
+function fichaAbertaPeloPainel() {
+    if (!fichaSolicitada() || ehConvite()) return false;
+    try {
+        const origem = window.opener;
+        return !!origem && origem.location.origin === window.location.origin
+            && origem.location.pathname === window.location.pathname
+            && !new URLSearchParams(origem.location.search).has('ficha');
+    } catch {
+        return false; // Aba de origem inacessível ou de outro domínio.
+    }
+}
+const fecharAbaDaFicha = fichaAbertaPeloPainel();
+
+async function encerrarSessaoParaLogin(audio, fecharAba = false) {
     if (saindoParaLogin) return;
     saindoParaLogin = true;
     // Som de sair na fila; a abertura do relógio desta tela fica sem som
@@ -2040,15 +2055,21 @@ async function encerrarSessaoParaLogin(audio) {
     // Não corta o som de sair no recarregamento, com teto p/ não travar
     // a saída em aparelho lento (a tela do relógio já está visível).
     await Promise.race([somSair, new Promise(resolve => setTimeout(resolve, 4500))]);
+    if (fecharAba) {
+        window.close();
+        // Se o navegador impedir o fechamento, não deixe a tela em “Saindo”.
+        await new Promise(resolve => setTimeout(resolve, 200));
+        if (window.closed) return;
+    }
     // URL limpa: sem ?ficha/convite, para não reabrir ficha nem entrar como convidado.
     window.location.replace(window.location.pathname);
 }
 document.getElementById('btn-sair-verificacao')?.addEventListener('click', () => encerrarSessaoParaLogin());
 
 document.getElementById('btn-sair').onclick = async () => {
-    // SAIR encerra a sessão e volta ao login; voltar ao painel é o botão PAINEL.
+    // SAIR encerra a sessão antes de fechar a aba da ficha.
     if (sessaoEditorItem && !await solicitarFechamentoEditorItem()) return;
-    await encerrarSessaoParaLogin(audioSairFicha);
+    await encerrarSessaoParaLogin(audioSairFicha, fecharAbaDaFicha);
 };
 
 function parametros() {

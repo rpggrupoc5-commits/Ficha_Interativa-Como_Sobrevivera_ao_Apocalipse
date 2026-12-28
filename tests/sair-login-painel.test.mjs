@@ -6,8 +6,8 @@ const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../ficha-abrigo.css',import.meta.url),'utf8');
 test('SAIR da ficha encerra sessão e volta ao login, sem voltar ao painel',()=>{
   assert.doesNotMatch(script,/btn-sair'\)\.onclick[\s\S]{0,300}voltarAoPainel/);
-  assert.match(script,/async function encerrarSessaoParaLogin\(audio\)[\s\S]*await signOut\(auth\)[\s\S]*window\.location\.replace\(window\.location\.pathname\)/);
-  assert.match(script,/btn-sair'\)\.onclick[\s\S]{0,300}encerrarSessaoParaLogin\(audioSairFicha\)/);
+  assert.match(script,/async function encerrarSessaoParaLogin\(audio, fecharAba = false\)[\s\S]*await signOut\(auth\)[\s\S]*window\.location\.replace\(window\.location\.pathname\)/);
+  assert.match(script,/btn-sair'\)\.onclick[\s\S]{0,300}encerrarSessaoParaLogin\(audioSairFicha, fecharAbaDaFicha\)/);
   assert.match(script,/btn-voltar-painel'\)\.onclick = voltarAoPainel/);
 });
 test('SAIR dos painéis idem',()=>{
