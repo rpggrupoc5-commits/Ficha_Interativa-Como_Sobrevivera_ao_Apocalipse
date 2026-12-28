@@ -120,6 +120,7 @@ test('a abertura só desaparece depois da saída e não esconde o relógio reabe
     const timers = new Map();
     const ctx = vm.createContext({
         tela:{hidden:false, classList:{add(){},remove(){}}}, api:{}, visivel:true,
+        pausas:0, retiradas:0, animacoes:[{pause(){ctx.pausas++}}], retirarPonteiros(){ctx.retiradas++},
         vigia:1, clearInterval(id){assert.equal(id,1)}, iniciarVigia(){ctx.vigia=1},
         barra:null, raf:0, aoFechar:null, performance, pararSom(){}, cancelAnimationFrame(){},
         redimensionar(){}, garantirAnimacao(){}, tentarSom(){},
@@ -136,6 +137,8 @@ test('a abertura só desaparece depois da saída e não esconde o relógio reabe
     ctx.fecharAgora();
     for(const fn of timers.values()) fn();
     assert.equal(ctx.tela.hidden,true);
+    assert.equal(ctx.pausas,2);
+    assert.equal(ctx.retiradas,1);
 });
 
 test('login espera sessão sem montar a ficha e libera o observador temporário', async () => {

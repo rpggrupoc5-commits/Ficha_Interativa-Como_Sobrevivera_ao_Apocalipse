@@ -49,8 +49,8 @@ test('som tenta na hora e fica pendente para o primeiro toque', () => {
   assert.ok(index.indexOf('audio-verificacao-acesso') < index.indexOf('<script src="carregamento-relogio.js'));
 });
 test('versão nova e arte sem branco embutida', () => {
-  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-14/);
-  assert.match(index, /script\.js\?v=barra-ficha-1/);
+  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-15/);
+  assert.match(index, /script\.js\?v=relogio-15/);
   assert.match(index, /data:image\/webp;base64,/);
 });
 

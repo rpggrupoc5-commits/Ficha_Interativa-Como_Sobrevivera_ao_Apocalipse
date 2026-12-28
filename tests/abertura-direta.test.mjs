@@ -18,15 +18,15 @@ test('primeira pintura é a animação: crítico inline, externos não bloqueiam
   assert.ok(links.length >= 15);
   assert.ok(links.every(l => !l.includes('media="print"')));
   // Scripts da animação e do som pré-carregados e no início do body.
-  assert.match(index, /rel="preload" href="carregamento-relogio\.js\?v=carregamento-relogio-14" as="script"/);
+  assert.match(index, /rel="preload" href="carregamento-relogio\.js\?v=carregamento-relogio-15" as="script"/);
   assert.match(index, /rel="preload" href="som-relogio-abertura\.js\?v=som-relogio-1" as="script"/);
   assert.ok(index.indexOf('id="tela-abertura"') < index.indexOf('id="tela-transicao"'));
 });
 
 test('service worker guarda shell e serve página na hora', () => {
   assert.match(sw, /apocalipse-shell-/);
-  assert.match(sw, /2026\.12\.28-barra-ficha-1/);
-  assert.match(sw, /carregamento-relogio\.js\?v=carregamento-relogio-14/);
+  assert.match(sw, /2026\.12\.28-relogio-15/);
+  assert.match(sw, /carregamento-relogio\.js\?v=carregamento-relogio-15/);
   assert.match(sw, /verificacao_de_acesso\.mp3/);
   assert.match(sw, /mode === 'navigate'/);
   assert.match(sw, /ignoreSearch: navegacao/);

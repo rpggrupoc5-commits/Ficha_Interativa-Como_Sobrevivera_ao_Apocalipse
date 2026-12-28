@@ -21,7 +21,7 @@ test('abertura fluida: qualidade adaptativa e vigia sem redesenhar por cima', ()
 
 test('abertura preserva minimo de 3s, nome e versao nova', () => {
   assert.match(fonte, /MINIMO_MS = 3000/);
-  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-14/);
+  assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-15/);
 });
 
 test('o vigia só recupera atrasos com a abertura visível e não cria outro rAF', () => {
@@ -59,4 +59,35 @@ test('o vigia só recupera atrasos com a abertura visível e não cria outro rAF
   ctx.visivel=false;
   ctx.vigiar();
   assert.deepEqual(chamadas,[170,240]);
+});
+
+test('ponteiros independentes mantêm o ritmo e não acumulam animações', () => {
+  const ativos = new Set();
+  const tela = () => ({
+    style: {}, setAttribute() {}, appendChild() {}, remove() {},
+    getContext: () => ({}),
+    animate(frames, opts) {
+      const a = { frames, opts, cancel() { ativos.delete(a); } };
+      ativos.add(a);
+      return a;
+    }
+  });
+  const ctx = vm.createContext({
+    document: { createElement: tela }, canvas: { after() {} }, arte: tela(),
+    visivel: true, leve: false, arteFalhou: false, inicio: 350, animacoes: [],
+    conjunto: null, RITMO: 3, ponteiro() {},
+    angulos: () => ({ hora: 359, minuto: 348, segundo: 342 })
+  });
+  vm.runInContext(fonte.slice(fonte.indexOf('  function retirarPonteiros('),
+    fonte.indexOf('  function topoRodapeCanvas(')), ctx);
+  const g = { lado: 512, x: 10, y: 20 };
+  assert.equal(ctx.prepararPonteiros(g, 1), true);
+  ctx.prepararPonteiros(g, 1);
+  const giros = [...ativos].filter(a => a.opts.iterations === Infinity);
+  assert.deepEqual(giros.map(a => a.opts.duration), [14400000,1200000,20000,14400000,1200000,20000]);
+  assert.ok(giros.every(a => a.startTime === 350));
+  ctx.retirarPonteiros();
+  assert.equal(ativos.size, 0);
+  ctx.arte.animate = undefined;
+  assert.equal(ctx.prepararPonteiros(g, 1), false);
 });

@@ -9,7 +9,7 @@
    versao.json sem cache e recarrega uma vez se houver versão nova,
    limpando o shell antigo — nunca fica versão velha presa.
    Também mantém o aviso do alarme (notificação e clique focando o app). */
-var VERSAO = '2026.12.28-barra-ficha-1';
+var VERSAO = '2026.12.28-relogio-15';
 var CACHE = 'apocalipse-shell-' + VERSAO;
 var SHELL = [
   './',
@@ -21,7 +21,7 @@ var SHELL = [
   './manifest.webmanifest?v=abertura-direta-1',
   './som-relogio-abertura.js?v=som-relogio-1',
   './fila-sons-transicao.js?v=fila-sons-1',
-  './carregamento-relogio.js?v=carregamento-relogio-14',
+  './carregamento-relogio.js?v=carregamento-relogio-15',
   './atualizacao.js?v=fila-sons-1',
   './relogio-widget.js?v=desempenho-1',
   './verificacao_de_acesso.mp3'
