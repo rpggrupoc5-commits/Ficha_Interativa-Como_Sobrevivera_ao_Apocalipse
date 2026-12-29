@@ -1,3 +1,7 @@
+import { familias as familiasSV, identificar as identificarSV } from './itens-sobrevivencia.js';
+function metadadosSV(d) {
+    return Object.fromEntries(['familia','sv','reciboItem','frascos'].filter(k=>d[k]!=null).map(k=>[k,d[k]]));
+}
 import { priorizar } from './prioridade-audio.js';
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -310,7 +314,7 @@ async function carregarModulosDaSessao() {
             biblioteca.src = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js';
             document.head.append(biblioteca);
         });
-        const modulos = await import('./modulos-sessao.js?v=sobrevivencia-2');
+        const modulos = await import('./modulos-sessao.js?v=sobrevivencia-3');
         await icones;
         return modulos;
     } catch (erro) {
@@ -1006,6 +1010,8 @@ formularioEnvioLoot.addEventListener('submit', async evento => {
         const { img, credito } = await imagemParaLoot(item, LIMITE_IMAGEM_FIRESTORE);
         const imagemId = item.imagemAnexada ? `loot_${item.id}` : '';
         const dados = { nome: item.nome, qtd: item.qtd, peso: item.peso, desc: credito, img: imagemId ? '' : img };
+        const familiaLoot=identificarSV(item.nome);
+        if(familiaLoot&&!item.tipoMunicao)dados.familia=familiaLoot;
         if (item.tipoMunicao) {
             dados.tipoMunicao = item.tipoMunicao;
             dados.desc = [item.desc, credito].filter(Boolean).join(' · ');
@@ -3431,6 +3437,23 @@ function abrirModal(q, dados = null) {
         camposMochila.classList.remove('flex');
     }
 
+    let familia=document.getElementById('item-familia-sv');
+    if(!familia){
+        familia=document.createElement('select');
+        familia.id='item-familia-sv';
+        familia.className=inputNome.className;
+        familia.setAttribute('aria-label','Família de sobrevivência');
+        familia.add(new Option('Sem classificação',''));
+        for(const [k,[nome]] of Object.entries(familiasSV))familia.add(new Option(nome,k));
+        inputNome.after(familia);
+        inputNome.addEventListener('input',()=>{
+            if(!familia.dataset.fixa)familia.value=identificarSV(inputNome.value);
+        });
+    }
+    familia.hidden=isMochilaSlot||!sobrevivencia.ativa;
+    familia.value=dados?.sv?.familia||identificarSV(dados?.nome)||dados?.familia||'';
+    familia.dataset.fixa=dados?.sv||dados?.familia?'1':'';
+    familia.disabled=!!familia.dataset.fixa;
     if (dados && dados.nome) {
         inputNome.value = dados.nome;
         municoes.abrirItem(dados.tipoMunicao || '');
@@ -3585,6 +3608,11 @@ function moverItemInternamente(destinoId) {
         statusDestinoInterno.textContent = 'O cofre comporta no máximo 100 kg.';
         return;
     }
+    if(dadosAntigos.sv && (qtd!==Number(dadosAntigos.qtd??1) ||
+        pesoUnitario!==Number(String(dadosAntigos.peso??0).replace(',','.')))){
+        statusDestinoInterno.textContent='Mantenha a quantidade e o peso do item ao mover entre espaços.';
+        return;
+    }
     const dados = { ...dadosAntigos, img: imagemAtualBase64 || '', nome, qtd, peso: String(pesoUnitario), desc: inputDesc.value,
         tipoMunicao: normalizarTipoMunicao(inputTipoMunicao.value) };
     if (ehItemMochila(dados)) {
@@ -3618,10 +3646,7 @@ function transferenciaPosicaoAtual(slot) {
         : { campo: 'itensEquipamento', posicao: slot.getAttribute('data-original') || '' };
 }
 
-function transferenciaDadosItemEquivalentes(a = {}, b = {}) {
-    return ['nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva', 'tipoMunicao']
-        .every(chave => String(a[chave] ?? '') === String(b[chave] ?? ''));
-}
+
 
 function atualizarAcaoTransferenciaDestino() {
     const propriaMochila = inputTransferenciaDestino?.value === '__minha_mochila__';
@@ -3724,6 +3749,7 @@ async function solicitarTransferenciaItemAoMestre() {
     const botao = btnSolicitarTransferencia;
     if (botao) { botao.disabled = true; botao.textContent = 'ENVIANDO PEDIDO...'; }
     try {
+        const {transferenciaDadosItemEquivalentes}=await import('./repasse-item.js');
         const fichaSnap = await getDoc(doc(db, 'fichas', fichaAtualId));
         if (!fichaSnap.exists()) throw new Error('A ficha de origem não foi encontrada.');
         const ficha = fichaSnap.data();
@@ -3732,7 +3758,7 @@ async function solicitarTransferenciaItemAoMestre() {
             throw new Error('O item salvo mudou. Atualize a ficha e tente novamente.');
         }
         const itemPedido = {};
-        ['nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva', 'tipoMunicao'].forEach(chave => {
+        ['nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva', 'tipoMunicao','goles','familia','reciboItem'].forEach(chave => {
             if (registro.dados[chave] !== undefined) itemPedido[chave] = registro.dados[chave];
         });
         itemPedido.nome = String(itemPedido.nome || '').slice(0, 120);
@@ -3790,7 +3816,17 @@ btnSalvarItem.onclick = () => {
     const tipoMunicao = normalizarTipoMunicao(inputTipoMunicao.value);
     if (tipoMunicao) dados.tipoMunicao = tipoMunicao;
     const anterior = JSON.parse(quadradoAtual?.dataset.itemData || '{}');
-    if (anterior.goles) dados.goles = anterior.goles;
+    Object.assign(dados,metadadosSV(anterior));
+    const familiaSV=document.getElementById('item-familia-sv');
+    if(anterior.sv){
+        if(nome!==anterior.nome)return alert('Preserve o nome do item registrado. Cadastre outro item em um espaço livre.');
+        if(Number(qtd)!==Number(anterior.qtd??1))return alert('Separe novas unidades em outro espaço para preservar o conteúdo.');
+        dados.peso=anterior.peso;
+    }else if(familiaSV&&!familiaSV.hidden&&!tipoMunicao){
+        const k=identificarSV(nome)||familiaSV.value;
+        if(k)dados.familia=k;
+    }
+    if (anterior.goles != null) dados.goles = anterior.goles;
     if (anterior.entregaLootId) dados.entregaLootId = anterior.entregaLootId;
     const candidata = protecoesCatalogo.find(item =>
         item.id === anterior.protecaoCatalogoId || (protecoesEquipadas[item.id]?.equipada && itemCorrespondeAProtecao(dados, item)));
@@ -4779,8 +4815,9 @@ function capturarEdicaoFicha() {
         if (dados.protecaoInventario) continue;
         if (imagemId && dados.img) imagensAtivas[imagemId] = dados.img;
         dadosFicha.itensMochila.push({
+            ...(dados.reciboItem ? {versaoEstoque:dados.reciboItem} : {}),
             dados: { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemId ? "" : dados.img || "",
-                ...(dados.goles ? { goles: dados.goles } : {}),
+                ...metadadosSV(dados), ...(dados.goles != null ? { goles: dados.goles } : {}),
                 ...(dados.tipoMunicao ? { tipoMunicao: dados.tipoMunicao } : {}),
                 ...(dados.protecaoCatalogoId ? { protecaoCatalogoId: dados.protecaoCatalogoId } : {}) },
             imagemId, posicao: el.id
@@ -4801,7 +4838,8 @@ function capturarEdicaoFicha() {
         if (imagemId && dados.img) imagensAtivas[imagemId] = dados.img;
 
         const dadosSalvar = { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemEmbutida ? dados.img : "" };
-        if (dados.goles) dadosSalvar.goles = dados.goles;
+        Object.assign(dadosSalvar,metadadosSV(dados));
+        if (dados.goles != null) dadosSalvar.goles = dados.goles;
         if (dados.tipoMunicao) dadosSalvar.tipoMunicao = dados.tipoMunicao;
         if (dados.protecaoCatalogoId) dadosSalvar.protecaoCatalogoId = dados.protecaoCatalogoId;
         if (dados.tipo === 'mochila') {
@@ -4812,6 +4850,7 @@ function capturarEdicaoFicha() {
 
         dadosFicha.itensEquipamento.push({
             dados: dadosSalvar,
+            ...(dados.reciboItem ? {versaoEstoque:dados.reciboItem} : {}),
             imagemId, posicao: el.getAttribute('data-original'), ...(entregaLootId ? { entregaLootId } : {})
         });
     }
@@ -4876,6 +4915,15 @@ async function salvarFicha(opcoes = {}) {
                 const anteriores = remoto[campo] || [];
                 const alterados = new Set(colecoesAlteradas[campo]);
                 if (campo !== 'armas') {
+                    // Uma confirmação pode chegar com o editor aberto. Não ressuscitar
+                    // um item removido nem sobrescrever uma nova porção com a cópia local.
+                    for(const posicao of alterados){
+                        const antes=base.dadosFicha[campo].find(x=>x.posicao===posicao)?.dados;
+                        const agora=anteriores.find(x=>x.posicao===posicao)?.dados;
+                        if(antes?.reciboItem!==agora?.reciboItem ||
+                            (antes&&!agora&&(antes.sv||antes.familia||identificarSV(antes.nome))))
+                            throw Error('O estoque mudou. Confira o inventário antes de salvar.');
+                    }
                     for (const entrada of anteriores) {
                         if (entradaProtecaoGerenciada(entrada)) alterados.delete(entrada.posicao);
                         if (entrada.imagemId && alterados.has(entrada.posicao)) {
@@ -6846,60 +6894,8 @@ async function renderizarTransferenciasItensMestre(documentos) {
 
 async function mestreAceitarTransferenciaItem(transferenciaId, fichaDestinoId) {
     if (!commEhMestre()) throw new Error('Somente o Mestre pode aprovar transferências.');
-    const transferenciaRef = doc(db, 'transferenciasItens', transferenciaId);
-    await runTransaction(db, async tx => {
-        const transferenciaSnap = await tx.get(transferenciaRef);
-        if (!transferenciaSnap.exists()) throw new Error('A solicitação não existe mais.');
-        const pedido = transferenciaSnap.data();
-        if (pedido.status !== 'pendente') throw new Error('Esta solicitação já foi resolvida.');
-        if (pedido.fichaOrigemId === fichaDestinoId) throw new Error('O destino precisa ser outro personagem.');
-        if (!['itensMochila', 'itensEquipamento'].includes(pedido.origemCampo)) throw new Error('Origem inválida.');
-
-        const origemRef = doc(db, 'fichas', pedido.fichaOrigemId);
-        const destinoRef = doc(db, 'fichas', fichaDestinoId);
-        const [origemSnap, destinoSnap] = await Promise.all([tx.get(origemRef), tx.get(destinoRef)]);
-        if (!origemSnap.exists() || !destinoSnap.exists()) throw new Error('A ficha de origem ou de destino não foi encontrada.');
-        const origem = origemSnap.data(), destino = destinoSnap.data();
-        if ((origem.proprietarioUid || pedido.fichaOrigemId) === (destino.proprietarioUid || fichaDestinoId)) throw new Error('Escolha uma ficha de outro jogador.');
-        if (destino.tipo === 'pdm') throw new Error('O destino precisa ser uma ficha de jogador.');
-
-        const listaOrigem = Array.isArray(origem[pedido.origemCampo]) ? origem[pedido.origemCampo] : [];
-        const indiceOrigem = listaOrigem.findIndex(item => item?.posicao === pedido.origemPosicao);
-        if (indiceOrigem < 0) throw new Error('O item não está mais na posição original. Atualize ou recuse o pedido.');
-        const registro = listaOrigem[indiceOrigem];
-        if (!transferenciaDadosItemEquivalentes(registro.dados || {}, pedido.item || {})) throw new Error('O item mudou depois do pedido. Atualize ou recuse a solicitação.');
-        if ((pedido.item?.tipo === 'mochila' || pedido.item?.mochilaCapacidade) && pedido.item?.mochilaAtiva
-            && Array.isArray(origem.itensMochila) && origem.itensMochila.length > 0) {
-            throw new Error('A mochila ainda contém itens. Esvazie-a antes de aprovar.');
-        }
-
-        const itensDestino = Array.isArray(destino.itensEquipamento) ? [...destino.itensEquipamento] : [];
-        const posicao = posicaoLivreCofre(itensDestino, pedido.item);
-
-        const imagemOrigemRef = pedido.imagemId ? doc(db, 'fichas', pedido.fichaOrigemId, 'imagens', pedido.imagemId) : null;
-        const imagemSnap = imagemOrigemRef ? await tx.get(imagemOrigemRef) : null;
-        if (pedido.imagemId?.startsWith('item_') && !imagemSnap?.data()?.imagem) {
-            throw new Error('A imagem ainda não está disponível. Tente novamente antes de transferir o item.');
-        }
-        const imagemDestinoId = imagemSnap?.data()?.imagem ? 'transferencia_' + transferenciaId : '';
-        const imagemDestinoRef = imagemDestinoId ? doc(db, 'fichas', fichaDestinoId, 'imagens', imagemDestinoId) : null;
-        const dadosDestino = { ...pedido.item, img: imagemDestinoId ? '' : registro.dados?.img || '' };
-        if (dadosDestino.tipo === 'mochila' || dadosDestino.mochilaCapacidade) dadosDestino.mochilaAtiva = false;
-        const itemDestino = { dados: dadosDestino, posicao,
-            ...(imagemDestinoId ? { imagemId: imagemDestinoId } : {}) };
-
-        tx.update(origemRef, { [pedido.origemCampo]: listaOrigem.filter((_, i) => i !== indiceOrigem) });
-        tx.update(destinoRef, { itensEquipamento: [...itensDestino, itemDestino] });
-        // A transferência copia a arte sem remover o arquivo da ficha de origem.
-        if (imagemDestinoRef) {
-            tx.set(imagemDestinoRef, { imagem: imagemSnap.data().imagem });
-        }
-        tx.update(transferenciaRef, {
-            status: 'aceita', revisadoPor: usuarioAtual.uid, revisadoEm: serverTimestamp(),
-            fichaDestinoId, fichaDestinoNome: String(destino.nome || 'Personagem sem nome'),
-            posicaoDestino: itemDestino.posicao
-        });
-    });
+    const {repassarItem}=await import('./repasse-item.js');
+    return repassarItem({db,runTransaction,doc,serverTimestamp,usuarioAtual},transferenciaId,fichaDestinoId);
 }
 
 const btnAtualizarSolicitacoes = document.getElementById('btn-atualizar-solicitacoes');

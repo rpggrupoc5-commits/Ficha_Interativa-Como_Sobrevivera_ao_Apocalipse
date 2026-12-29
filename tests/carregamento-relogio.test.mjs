@@ -50,7 +50,7 @@ test('som tenta na hora e fica pendente para o primeiro toque', () => {
 });
 test('versão nova e arte sem branco embutida', () => {
   assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-15/);
-  assert.match(index, /script\.js\?v=sobrevivencia-2/);
+  assert.match(index, /script\.js\?v=sobrevivencia-3/);
   assert.match(index, /data:image\/webp;base64,/);
 });
 

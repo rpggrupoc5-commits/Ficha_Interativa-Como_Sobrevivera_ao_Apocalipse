@@ -4,10 +4,10 @@ export const faixa = n => n === 0 ? 'Zero' : n <= 25 ? 'Perigo' : n <= 50 ? 'Cui
 const desconto = n => n <= 25 ? 2 : n <= 50 ? 1 : 0;
 export function estado(dados) {
     const v = dados?.v || [100, 100, 100];
-    if (!Array.isArray(v) || v.length !== 3 || !v.every(n => Number.isInteger(n) && n >= 0 && n <= 100))
+    if (!Array.isArray(v) || v.length !== 3 || !v.every(n => Number.isFinite(n) && n >= 0 && n <= 100))
         throw Error('Confira os níveis de sobrevivência.');
     return { v: [...v], dormindo: !!dados?.dormindo, sono: dados?.sono || 0,
-        meta: dados?.meta || 0, desmaiado: v.includes(0) };
+        meta: dados?.meta || 0, desmaiado: v.includes(0), ...(dados?.estimulo ? {estimulo:{...dados.estimulo}} : {}) };
 }
 
 export function penalidades(dados, ativa) {
@@ -37,6 +37,7 @@ export function avancar(ficha, hora, horas) {
     for (let i = 1; i <= horas; i++) {
         // Cair no zero ao final desta hora só custa PV na próxima.
         if (s.desmaiado) perda++;
+        if (s.estimulo && (++s.estimulo.horas >= 4 || (s.dormindo && s.sono+1 >= 2))) delete s.estimulo;
         const antes = s.v.slice();
         if ((hora + i) % 4 === 0) {
             s.v[0] = Math.max(0, s.v[0] - 8);

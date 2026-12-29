@@ -41,7 +41,8 @@ test('TESTE PR181 • sequência sem Central e descanso só pelo relógio',async
     const f=await ler();
     assert.deepEqual(f.sobrevivencia.v,[52,60,40]);
     assert.equal(f.itensMochila[0].dados.qtd,1);
-    assert.equal(f.itensEquipamento[0].dados.qtd,1);
+    assert.equal(f.itensEquipamento[0].dados.qtd,2);
+    assert.equal(f.itensEquipamento[0].dados.sv.ml,0);
     assert.equal(f.sobrevivencia.dormindo,true);
     const primeira=avancar(f,0,1).alteracoes;
     assert.equal(primeira.sobrevivencia.v[2],40);
@@ -96,12 +97,90 @@ test('TESTE PR181 • item, quantidade, porção e ganho conferidos no servidor'
     assert.deepEqual((await ler()).sobrevivencia.v,[52,10,40]);
 });
 test('TESTE PR181 • água suja ignora D20, dificuldade e ganho enviados pelo cliente',async()=>{
-    await ref.update({itensEquipamento:item('Garrafa de água suja')});
+    await ref.update({itensEquipamento:item('Cantil de água suja')});
     const o=opcoes(await ler()).find(o=>o.acao==='gole');
     const r=await atender(db,dono,acao('gole',{...o,suja:false,ganho:100,d20:20,dificuldade:1}));
     assert.match(r.mensagem,/Doente leve/);
     const f=await ler();
     assert.deepEqual(f.sobrevivencia.v,[12,15,40]);
-    assert.equal(f.itensEquipamento[0].dados.goles,4);
+    assert.equal(f.itensEquipamento[0].dados.sv.ml,800);
     assert.equal(f.condicoesSaude[0].intensidade,'leve');
+});
+
+import { inventario,referencia } from '../itens-sobrevivencia.js';
+import { estado } from '../sobrevivencia.js';
+const pos=(nome,posicao,qtd=1)=>({posicao,dados:{nome,qtd}});
+const pedidoConsumo=(f,n)=>acao('consumir',{origem:referencia(inventario(f)[0]),n,antes:estado(f.sobrevivencia)});
+test('TESTE PR181 • nova ficha, duplo clique, sincronização, histórico e restauração',async()=>{
+    await ref.update({itensMochila:[pos('Chocolate','inv-1')]});
+    const original=await ler(),p=pedidoConsumo(original,2);
+    const [a,b]=await Promise.all([atender(db,dono,p),atender(db,dono,p)]);
+    assert.ok(a.mensagem,a.erro);
+    assert.deepEqual(a,b);
+    const f=await ler();
+    assert.deepEqual(f.sobrevivencia.v,[22,5,42.5]);
+    assert.equal(f.itensMochila[0].dados.sv.restante,2);
+    assert.equal((await cfg.collection('historico').doc('acao-'+p.id).get()).get('mensagem'),a.mensagem);
+    assert.ok((await atender(db,dono,{...p,id:randomUUID()})).erro);
+    f.itensMochila[0].dados.sv.efeitos[0]=100;
+    await ref.update({itensMochila:f.itensMochila});
+    assert.ok((await atender(db,dono,pedidoConsumo(f,1))).erro);
+    await ref.set(original);
+    assert.deepEqual(await ler(),original);
+});
+test('TESTE PR181 • cofre, duas garrafas empilhadas, consumo e reuso',async()=>{
+    await ref.update({itensMochila:[pos('Garrafa vazia 1 L','inv-1',2)],itensEquipamento:[pos('Garrafão de água 20 L','COFRE:1')]});
+    const antes=await ler();
+    const [a,b,c]=inventario(antes).map(referencia);
+    const p=acao('transferir',{origem:c,destinos:[a,b],ml:1000});
+    assert.ok((await atender(db,{uid:'pr181b'},p)).erro);
+    const resp=await atender(db,dono,p);
+    assert.ok(resp.mensagem,resp.erro);
+    assert.deepEqual(await atender(db,dono,p),resp);
+    let f=await ler();
+    assert.deepEqual(inventario(f).map(o=>o.s.ml),[1000,1000,18000]);
+    assert.equal(Number(f.itensMochila[0].dados.peso),1);
+    assert.deepEqual(antes.sobrevivencia,f.sobrevivencia);
+    for(let i=0;i<4;i++){
+        const r=await atender(db,dono,pedidoConsumo(f,1));
+        assert.ok(r.mensagem,r.erro);
+        f=await ler();
+    }
+    assert.deepEqual(f.sobrevivencia.v,[12,60,40]);
+    assert.equal(Number(f.itensMochila[0].dados.peso),.5);
+    assert.deepEqual(inventario(f).map(o=>o.s.ml),[0,1000,18000]);
+    await ref.update({itensEquipamento:[...f.itensEquipamento,pos('Vodka','eq-2')]});
+    const [vazio,cheio,,alcool]=inventario(await ler()).map(referencia);
+    const mover=dest=>atender(db,dono,acao('transferir',{origem:alcool,destinos:[dest],ml:500}));
+    assert.ok((await mover(cheio)).erro);
+    assert.ok((await mover(vazio)).mensagem);
+    assert.equal(inventario(await ler())[0].s.familia,'destilado');
+});
+
+test('TESTE PR181 • ajuste exclusivo do Mestre, fracionamento e consumo sem Central',async()=>{
+    await ref.update({itensMochila:[pos('Café','inv-1',2)]});
+    const pedido=acao('classificar',{origem:referencia(inventario(await ler())[0]),familia:'cafe',
+        porcoes:2,efeitos:[0,5,12],capacidade:0,ml:0,tara:0});
+    assert.ok((await atender(db,dono,pedido)).erro);
+    const mestre={uid:'pr181m',email:'rpggrupoc5@gmail.com',email_verified:true};
+    const resp=await atender(db,mestre,pedido);
+    assert.ok(resp.mensagem,resp.erro);
+    for(const esperado of [46,52,55,58]){
+        const r=await atender(db,dono,pedidoConsumo(await ler(),1));
+        assert.ok(r.mensagem,r.erro);
+        assert.equal((await ler()).sobrevivencia.v[2],esperado);
+    }
+    assert.deepEqual((await ler()).itensMochila,[]);
+});
+test('TESTE PR181 • água suja em quatro porções e cópia de registro em outra ficha',async()=>{
+    await ref.update({itensMochila:[pos('Água suja 1 L','inv-1')]});
+    const r=await atender(db,dono,pedidoConsumo(await ler(),1));
+    assert.match(r.mensagem,/Doente leve/);
+    const f=await ler();
+    assert.equal(f.sobrevivencia.v[1],16.25);
+    const outro=db.doc('fichas/pr181b');
+    await outro.set({...f,proprietarioUid:'pr181b'});
+    const adulterado={...pedidoConsumo(f,1),ficha:'pr181b'};
+    assert.ok((await atender(db,{uid:'pr181b'},adulterado)).erro);
+    assert.equal((await outro.get()).get('sobrevivencia.v')[1],16.25);
 });
