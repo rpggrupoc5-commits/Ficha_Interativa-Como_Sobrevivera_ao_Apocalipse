@@ -113,6 +113,7 @@ export function prever(f,o,n){
     if(estimulo){
         avisos.push('Estimulantes • '+formato(fator/parte*100)+'% do benefício de Cansaço. Reinicia em 4 h de história ou 2 h de sono.');
         sv.estimulo={unidades:indice+parte,horas:0};
+        sv.estimuloMinutos=0;
     }
     if(s.familia==='suja')avisos.push('Água suja • Teste de Constituição. Falha causa Doente leve.');
     if(['vinho','cerveja','destilado'].includes(s.familia))avisos.push('Álcool • Reduz a barra de Cansaço.');

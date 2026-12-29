@@ -7,7 +7,10 @@ export function estado(dados) {
     if (!Array.isArray(v) || v.length !== 3 || !v.every(n => Number.isFinite(n) && n >= 0 && n <= 100))
         throw Error('Confira os níveis de sobrevivência.');
     return { v: [...v], dormindo: !!dados?.dormindo, sono: dados?.sono || 0,
-        meta: dados?.meta || 0, desmaiado: v.includes(0), ...(dados?.estimulo ? {estimulo:{...dados.estimulo}} : {}) };
+        meta: dados?.meta || 0,
+        sonoMinutos:dados?.dormindo?dados.sonoMinutos??0:0,
+        desmaioMinutos:v.includes(0)?dados?.desmaioMinutos??0:0,
+        ...(dados?.estimulo?{estimuloMinutos:dados.estimuloMinutos??0}:{}), desmaiado: v.includes(0), ...(dados?.estimulo ? {estimulo:{...dados.estimulo}} : {}) };
 }
 
 export function penalidades(dados, ativa) {
@@ -27,41 +30,86 @@ export function ajustar(dados, i, n) {
 }
 export function dormir(dados, horas) {
     if (![0,2,8].includes(horas)) throw Error('Duração inválida.');
-    return { ...estado(dados), dormindo: !!horas, sono: 0, meta: horas };
+    return { ...estado(dados), dormindo: !!horas, sono: 0, sonoMinutos:0, meta: horas };
 }
 
-export function avancar(ficha, hora, horas) {
-    if (![1,4,8].includes(horas) || !Number.isSafeInteger(hora) || hora < 0) throw Error('Passagem inválida.');
-    let s = estado(ficha.sobrevivencia), perda = 0;
-    const avisos = [];
-    for (let i = 1; i <= horas; i++) {
-        // Cair no zero ao final desta hora só custa PV na próxima.
-        if (s.desmaiado) perda++;
-        if (s.estimulo && (++s.estimulo.horas >= 4 || (s.dormindo && s.sono+1 >= 2))) delete s.estimulo;
-        const antes = s.v.slice();
-        if ((hora + i) % 4 === 0) {
-            s.v[0] = Math.max(0, s.v[0] - 8);
-            s.v[1] = Math.max(0, s.v[1] - 15);
-            if (!s.dormindo) s.v[2] = Math.max(0, s.v[2] - 10);
+const inteiro = n => Number.isSafeInteger(n) && n >= 0;
+export function minutos(h,m=0){
+    if(!inteiro(h)||!inteiro(m)||m>=60||!inteiro(h*60+m))throw Error('Confira as horas e os minutos.');
+    return h*60+m;
+}
+export function periodo(t){
+    return ['Madrugada','Manhã','Tarde','Noite'][Math.floor(t/360)%4];
+}
+export function instante(c){
+    return minutos(c.hora??0,c.minuto??0);
+}
+export function avancar(ficha,hora,horas){
+    return avancarMinutos(ficha,minutos(hora),minutos(horas));
+}
+
+// A prévia e a gravação usam a mesma sequência de eventos, sem relógio real.
+// O intervalo é aberto no início e fechado no fim, inclusive à meia-noite.
+export function avancarMinutos(ficha,inicio,quantidade){
+    const fim=inicio+quantidade;
+    if(!inteiro(inicio)||!inteiro(quantidade)||!quantidade||!inteiro(fim))throw Error('Passagem inválida.');
+    let s=estado(ficha.sobrevivencia),perda=0,t=inicio;
+    const avisos=[],mudancas=[];
+    let sono=minutos(s.sono,s.sonoMinutos),queda=s.desmaioMinutos||0;
+    let estimulo=s.estimulo?minutos(s.estimulo.horas||0,s.estimuloMinutos):0;
+    while(t<fim){
+        // Quando todas as barras já zeraram, só resta contar as horas de desmaio.
+        const estavel=!s.dormindo&&!s.estimulo&&s.v.every(n=>!n);
+        const passo=estavel?fim-t:Math.min(fim-t,240-t%240,s.dormindo?120-sono%120:Infinity);
+        const antes=s.v.slice(),desmaiado=s.desmaiado;
+        if(desmaiado){
+            perda+=Math.floor(passo/60)+Math.floor((queda+passo%60)/60);
+            queda=(queda+passo%60)%60;
         }
-        if (s.dormindo) {
-            s.sono++;
-            if (s.sono % 2 === 0) s.v[2] = Math.min(100, s.v[2] + 25);
-            if (s.sono >= s.meta) s = dormir(s, 0);
+        t+=passo;
+        if(s.estimulo){
+            estimulo+=passo;
+            if(estimulo>=240||(s.dormindo&&sono+passo>=120)){
+                delete s.estimulo;
+                delete s.estimuloMinutos;
+            }else{
+                s.estimulo.horas=Math.floor(estimulo/60);
+                s.estimuloMinutos=estimulo%60;
+            }
         }
-        s.desmaiado = s.v.includes(0);
-        s.v.forEach((n,j) => {
-            if (faixa(n) !== faixa(antes[j])) avisos.push(nomes[j] + ' em ' + faixa(n));
+        if(t%240===0){
+            s.v[0]=Math.max(0,s.v[0]-8);
+            s.v[1]=Math.max(0,s.v[1]-15);
+            if(!s.dormindo)s.v[2]=Math.max(0,s.v[2]-10);
+        }
+        if(s.dormindo){
+            sono+=passo;
+            if(sono%120===0)s.v[2]=Math.min(100,s.v[2]+25);
+            s.sono=Math.floor(sono/60);
+            s.sonoMinutos=sono%60;
+            if(sono>=s.meta*60)s=dormir(s,0);
+        }
+        s.desmaiado=s.v.includes(0);
+        if(!s.desmaiado)queda=0;
+        if(!desmaiado&&s.desmaiado)mudancas.push({t,texto:'Desmaio'});
+        if(desmaiado&&!s.desmaiado)mudancas.push({t,texto:'Fim do desmaio'});
+        s.v.forEach((n,j)=>{
+            if(faixa(n)!==faixa(antes[j])){
+                const texto=nomes[j]+' em '+faixa(n);
+                avisos.push(texto);
+                mudancas.push({t,texto});
+            }
         });
     }
-    const alteracoes = { sobrevivencia: s };
-    if (perda) {
-        const pv = ficha.pontosVidaAtual;
-        if (pv == null || String(pv).trim() === '' || !Number.isFinite(Number(pv))) throw Error('Informe os PV de ' + ficha.nome + ' antes de avançar.');
-        alteracoes.pontosVidaAtual = Math.max(0, Number(pv) - perda);
-        avisos.push('Desmaio • ' + (Number(pv)-alteracoes.pontosVidaAtual) + ' PV perdidos');
+    s.desmaioMinutos=queda;
+    const alteracoes={sobrevivencia:s};
+    if(perda){
+        const pv=ficha.pontosVidaAtual;
+        if(pv==null||String(pv).trim()===''||!Number.isFinite(Number(pv)))throw Error('Informe os PV de '+ficha.nome+' antes de avançar.');
+        alteracoes.pontosVidaAtual=Math.max(0,Number(pv)-perda);
+        avisos.push('Desmaio • '+(Number(pv)-alteracoes.pontosVidaAtual)+' PV perdidos');
     }
-    return { alteracoes, avisos };
+    return {alteracoes,avisos,mudancas};
 }
 
 export const porcoes = {
@@ -128,7 +176,7 @@ export function testarAgua(constituicao, d20, dificuldade) {
     return d20 !== 1 && constituicao + d20 >= dificuldade;
 }
 
-function igual(a,b) {
+export function igual(a,b) {
     if (a === b) return true;
     if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
     const chaves = Object.keys(a);

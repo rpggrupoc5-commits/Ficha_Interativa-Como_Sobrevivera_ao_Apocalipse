@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/historia-minutos": false,
       "codex/itens-sobrevivencia-2": false,
       "codex/sobrevivencia-jwks": false,
       "codex/empacotar-sobrevivencia-373": false,
