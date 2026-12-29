@@ -1,4 +1,4 @@
-import { migrarTalentosProtecao, TALENTO_USO_EPIS } from './regras-talentos.js?v=iniciativa-rodadas';
+import { migrarTalentosProtecao, TALENTO_USO_EPIS } from './regras-talentos.js';
 
 const AREAS_PROTECAO = new Map([
     [1, 'cabeça'], [2, 'cabeça'], [3, 'face'], [4, 'colete'], [5, 'colete'], [6, 'colete'],
