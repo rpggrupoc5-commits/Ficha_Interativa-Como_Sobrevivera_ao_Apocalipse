@@ -167,3 +167,28 @@ export function personalizar(o,p,mestre){
     return {...s,efeitos:p.efeitos,porcoes:p.porcoes,restante,capacidade:p.capacidade,ml:p.ml,tara:p.tara,
         conteudo:agua(k)?k:o.s?.familia===k?s.conteudo:k,base:agua(k)?1000:o.s?.familia===k&&s.base?s.base:p.capacidade};
 }
+
+// O vínculo externo acompanha o item ao mover entre espaços. Um cadastro
+// inteiramente novo continua livre. Uma versão existente nunca volta ao
+// cálculo legado só porque alguém limpou os dados dentro do item.
+export function conferirVinculo(f,registro){
+    const d=registro.dados;
+    const camposVersao=['reciboItem','sv','frascos'];
+    if(!Object.hasOwn(registro,'versaoEstoque')&&!camposVersao.some(k=>Object.hasOwn(d,k)))return;
+    const id=d.reciboItem;
+    if(typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)
+        ||!d.sv||(Object.hasOwn(registro,'versaoEstoque')&&registro.versaoEstoque!==id)||d.goles!=null||d.familia!=null)
+        throw Error('O registro do item mudou. Confira o inventário.');
+    // Inclui cópias escondidas por um tipo inválido ou por quantidade zero.
+    const ocorrencias=campos.flatMap(c=>f[c]||[]).filter(x=>x?.dados?.reciboItem===id||x?.versaoEstoque===id);
+    if(ocorrencias.length!==1)throw Error('Registro de item ausente ou repetido.');
+}
+
+// O primeiro rascunho gravava o saldo sem nome. Só o registro privado
+// do servidor pode indicar esse formato, nunca um campo enviado pela ficha.
+export function conferirIdentidade(estoque,entrada){
+    if(!estoque||estoque.substituido)throw Error('Versão do item expirada.');
+    if(Object.hasOwn(estoque,'nome')&&
+        (estoque.nome!==entrada.dados.nome||entrada.versaoEstoque!==entrada.dados.reciboItem))
+        throw Error('A identidade do item mudou. Confira o inventário.');
+}

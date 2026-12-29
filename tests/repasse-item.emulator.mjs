@@ -141,3 +141,105 @@ test('TESTE PR181 • classificação manual preserva lugar, quantidade, imagem 
     assert.equal(real.dados.sv.porcoes,1);
     assert.equal(real.dados.sv.ml,0);
 });
+
+test('TESTE PR181 • limpar os dados internos não recria o saldo registrado nem libera repasse',async()=>{
+    const f=await ler();
+    assert.ok((await atender(db,{uid:a},pedir(f,inventario(f)[0]))).mensagem);
+    const salvo=await ler(),original=salvo.itensMochila[0];
+    assert.equal(original.versaoEstoque,original.dados.reciboItem);
+    const limpo={...original,dados:{...dados,goles:5}};
+    await updateDoc(doc(jogador,'fichas',a),{itensMochila:[limpo]});
+    const alterada=await ler();
+    const p=pedir(alterada,inventario(alterada)[0]);
+    for(const acao of ['consumir','esvaziar','classificar']){
+        assert.ok((await atender(db,{uid:a},{...p,acao,id:randomUUID(),familia:'agua'})).erro);
+    }
+    await assert.rejects(aceitar(await abrirPedido()),/registro/);
+    assert.deepEqual(await ler(),alterada);
+    assert.equal((await destino.get()).get('itensEquipamento'),undefined);
+    const estoque=await db.doc('configuracoes/sobrevivencia/estoque/'+original.versaoEstoque).get();
+    assert.equal(estoque.get('sv.ml'),400);
+});
+
+test('TESTE PR181 • duplicata oculta, nome trocado, versão antiga e cópia em outra ficha',async()=>{
+    const f=await ler();
+    await atender(db,{uid:a},pedir(f,inventario(f)[0]));
+    const salvo=await ler(),original=salvo.itensMochila[0];
+    for(const itens of [
+        [original,{...original,posicao:'inv-2',dados:{...original.dados,qtd:0}}],
+        [{...original,dados:{...original.dados,nome:'Pastilha'}}],
+        [{...original,dados:{...original.dados,goles:5}}],
+        [{...original,versaoEstoque:randomUUID()}],
+        [{dados:original.dados,posicao:original.posicao}]
+    ]){
+        await updateDoc(doc(jogador,'fichas',a),{itensMochila:itens});
+        const fake=await ler();
+        assert.ok((await atender(db,{uid:a},pedir(fake,inventario(fake)[0]))).erro);
+        assert.deepEqual(await ler(),fake);
+    }
+    await destino.update({itensMochila:[original]});
+    const outra=(await destino.get()).data();
+    assert.ok((await atender(db,{uid:b},{...pedir(outra,inventario(outra)[0]),ficha:b})).erro);
+    assert.deepEqual((await destino.get()).data(),outra);
+    await origem.update({itensMochila:[original]});
+    await assert.rejects(aceitar(await abrirPedido()),/repetido/);
+    assert.ok((await atender(db,{uid:a},pedir(salvo,inventario(salvo)[0]))).mensagem);
+    const novo=await ler();
+    await updateDoc(doc(jogador,'fichas',a),{itensMochila:[original]});
+    const repetida=await ler();
+    assert.ok((await atender(db,{uid:a},pedir(repetida,inventario(repetida)[0]))).erro);
+    assert.deepEqual((await ler()).sobrevivencia,novo.sobrevivencia);
+});
+
+test('TESTE PR181 • cadastro livre, movimento e consumo sem mudar o saldo de outro item',async()=>{
+    const f=await ler();
+    await atender(db,{uid:a},pedir(f,inventario(f)[0]));
+    const registrado=(await ler()).itensMochila[0];
+    const novo={posicao:'inv-1',dados:{nome:'Lanche da casa',familia:'lanche',qtd:1,peso:.2,efeitos:[100,100,100]}};
+    await updateDoc(doc(jogador,'fichas',a),{itensMochila:[novo],itensEquipamento:[{...registrado,posicao:'eq-2'}]});
+    let atual=await ler();
+    assert.ok((await atender(db,{uid:a},pedir(atual,inventario(atual)[0]))).mensagem);
+    atual=await ler();
+    assert.deepEqual(atual.sobrevivencia.v,[25,20,10]);
+    assert.deepEqual(inventario(atual).map(x=>x.s.ml),[400,1000]);
+    assert.ok((await atender(db,{uid:a},pedir(atual,inventario(atual)[0]))).mensagem);
+    assert.deepEqual(inventario(await ler()).map(x=>x.s.ml),[200,1000]);
+});
+
+test('TESTE PR181 • pedido antigo também registra o saldo e rejeita a remoção do recibo',async()=>{
+    const antigo={posicao:'inv-1',dados:{nome:'Lata de feijão',qtd:2,peso:.3}};
+    await origem.update({itensMochila:[antigo]});
+    const pedido={acao:'refeicao',posicao:'inv-1',campo:'itensMochila',nome:antigo.dados.nome,
+        ficha:a,ciclo:'teste',qtd:2,goles:0,id:randomUUID()};
+    const ok=await atender(db,{uid:a},pedido);
+    assert.ok(ok.mensagem,ok.erro);
+    const salvo=await ler();
+    assert.equal(salvo.itensMochila[0].dados.qtd,1);
+    assert.ok(salvo.itensMochila[0].versaoEstoque);
+    await updateDoc(doc(jogador,'fichas',a),{itensMochila:[{...salvo.itensMochila[0],dados:antigo.dados}]});
+    assert.ok((await atender(db,{uid:a},{...pedido,id:randomUUID()})).erro);
+    assert.deepEqual((await ler()).sobrevivencia.v,[50,10,10]);
+});
+
+test('TESTE PR181 • recibo anterior sem nome mantém os goles e recebe a nova versão no consumo',async()=>{
+    const f=await ler();
+    assert.ok((await atender(db,{uid:a},pedir(f,inventario(f)[0]))).mensagem);
+    const [atual]=(await ler()).itensMochila;
+    const {versaoEstoque,...anterior}=atual;
+    const ref=db.doc('configuracoes/sobrevivencia/estoque/'+versaoEstoque);
+    const {nome,...legado}=(await ref.get()).data();
+    await ref.set(legado);
+    await origem.update({itensMochila:[anterior]});
+    const antes=await ler();
+    assert.deepEqual(inventario(antes).map(x=>x.s.ml),[400,1000]);
+    const res=await atender(db,{uid:a},pedir(antes,inventario(antes)[0]));
+    assert.ok(res.mensagem,res.erro);
+    const depois=await ler(),[novo]=depois.itensMochila;
+    assert.deepEqual(inventario(depois).map(x=>x.s.ml),[200,1000]);
+    assert.equal(novo.versaoEstoque,novo.dados.reciboItem);
+    assert.equal(novo.imagemId,anterior.imagemId);
+    assert.equal(novo.posicao,anterior.posicao);
+    assert.equal(novo.dados.qtd,anterior.dados.qtd);
+    assert.equal((await ref.get()).get('substituido'),true);
+    assert.equal((await db.doc('configuracoes/sobrevivencia/estoque/'+novo.versaoEstoque).get()).get('nome'),nome);
+});

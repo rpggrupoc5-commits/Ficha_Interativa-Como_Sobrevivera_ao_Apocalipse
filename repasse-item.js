@@ -1,3 +1,4 @@
+import { conferirIdentidade, conferirVinculo } from './itens-sobrevivencia.js';
 import { posicaoLivreCofre } from './loot-cofre.js';
 
 const ordenar=(_,valor)=>valor&&typeof valor==='object'&&!Array.isArray(valor)
@@ -34,6 +35,7 @@ export async function repassarItem({db,runTransaction,doc,serverTimestamp,usuari
         const indiceOrigem = listaOrigem.findIndex(item => item?.posicao === pedido.origemPosicao);
         if (indiceOrigem < 0) throw new Error('O item não está mais na posição original. Atualize ou recuse o pedido.');
         const registro = listaOrigem[indiceOrigem];
+        conferirVinculo(origem,registro);
         if (!transferenciaDadosItemEquivalentes(registro.dados || {}, pedido.item || {})) throw new Error('O item mudou depois do pedido. Atualize ou recuse a solicitação.');
         if((registro.imagemId||'')!==(pedido.imagemId||''))throw Error('A imagem mudou após o pedido.');
         if ((pedido.item?.tipo === 'mochila' || pedido.item?.mochilaCapacidade) && pedido.item?.mochilaAtiva
@@ -56,12 +58,13 @@ export async function repassarItem({db,runTransaction,doc,serverTimestamp,usuari
         const itemDestino = { dados: dadosDestino, posicao,
             ...(imagemDestinoId ? { imagemId: imagemDestinoId } : {}) };
 
-        if((dadosDestino.sv||dadosDestino.frascos)&&!dadosDestino.reciboItem)throw Error('Falta o registro do item.');
         if(dadosDestino.reciboItem){
-            if(!/^[a-f0-9-]{36}$/.test(dadosDestino.reciboItem))throw Error('Registro de item inválido.');
+            itemDestino.versaoEstoque=dadosDestino.reciboItem;
+            conferirVinculo({...destino,itensEquipamento:[...itensDestino,itemDestino]},itemDestino);
             const estoqueRef=doc(db,'configuracoes','sobrevivencia','estoque',dadosDestino.reciboItem);
             const estoque=(await tx.get(estoqueRef)).data();
-            if(estoque?.ficha!==pedido.fichaOrigemId||estoque.qtd!==Number(dadosDestino.qtd??1)
+            conferirIdentidade(estoque,registro);
+            if(estoque.ficha!==pedido.fichaOrigemId||estoque.qtd!==Number(dadosDestino.qtd??1)
                 ||!igual(estoque.sv,dadosDestino.sv)||!igual(estoque.frascos,dadosDestino.frascos||{}))throw Error('O registro de item mudou. Confira a origem.');
             tx.update(estoqueRef,{ficha:fichaDestinoId,repasse:transferenciaId});
         }

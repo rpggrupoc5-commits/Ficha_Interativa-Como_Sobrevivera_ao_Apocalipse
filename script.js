@@ -3819,6 +3819,7 @@ btnSalvarItem.onclick = () => {
     Object.assign(dados,metadadosSV(anterior));
     const familiaSV=document.getElementById('item-familia-sv');
     if(anterior.sv){
+        if(nome!==anterior.nome)return alert('Preserve o nome do item registrado. Cadastre outro item em um espaço livre.');
         if(Number(qtd)!==Number(anterior.qtd??1))return alert('Separe novas unidades em outro espaço para preservar o conteúdo.');
         dados.peso=anterior.peso;
     }else if(familiaSV&&!familiaSV.hidden&&!tipoMunicao){
@@ -4814,6 +4815,7 @@ function capturarEdicaoFicha() {
         if (dados.protecaoInventario) continue;
         if (imagemId && dados.img) imagensAtivas[imagemId] = dados.img;
         dadosFicha.itensMochila.push({
+            ...(dados.reciboItem ? {versaoEstoque:dados.reciboItem} : {}),
             dados: { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemId ? "" : dados.img || "",
                 ...metadadosSV(dados), ...(dados.goles != null ? { goles: dados.goles } : {}),
                 ...(dados.tipoMunicao ? { tipoMunicao: dados.tipoMunicao } : {}),
@@ -4848,6 +4850,7 @@ function capturarEdicaoFicha() {
 
         dadosFicha.itensEquipamento.push({
             dados: dadosSalvar,
+            ...(dados.reciboItem ? {versaoEstoque:dados.reciboItem} : {}),
             imagemId, posicao: el.getAttribute('data-original'), ...(entregaLootId ? { entregaLootId } : {})
         });
     }
