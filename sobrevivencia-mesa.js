@@ -2,7 +2,7 @@ import { painelHistoria } from './historia-painel.js';
 import { confirmarHistoria } from './historia-transacao.js';
 import { dur } from './historia.js';
 import { abrirItens,limparCartoes } from './cartao-sobrevivencia.js';
-import { formato } from './itens-sobrevivencia.js';
+import { bebidas, formato } from './itens-sobrevivencia.js';
 import { collection, doc, query, where, getDocsFromServer, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { igual, nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js';
 import { acompanharDesempenho } from './desempenho.js';
@@ -14,7 +14,7 @@ const unico = () => crypto.randomUUID();
 const pode = (f,id,uid) => (f.proprietarioUid ?? id) === uid && !f.edicaoBloqueada;
 const foto = s => ({...s.data(),id:s.id});
 
-export function criarSobrevivencia({db, calcular, registrar, confirmar}) {
+export function criarSobrevivencia({db, calcular, registrar, confirmar, tocarSobrevivencia}) {
     const cfg = doc(db,'configuracoes','sobrevivencia');
     const historico = collection(cfg,'historico');
     const pasta = collection(db,'fichas');
@@ -109,6 +109,14 @@ export function criarSobrevivencia({db, calcular, registrar, confirmar}) {
             else sessionStorage.removeItem(chave());
         } catch { /* O recibo no servidor independe do armazenamento local. */ }
     }
+    function somDaAcao(p) {
+        if (p.acao==='cochilo'||p.acao==='dormir') return 2;
+        // O mesmo item pode aparecer em mais de uma barra. Um café continua
+        // sendo bebida mesmo quando escolhido pelo cartão de Cansaço.
+        if (p.acao==='consumir' && p.origem?.s?.familia) {
+            return bebidas.includes(p.origem.s.familia)?1:0;
+        }
+    }
     async function direto(p,consultar=false) {
         if (executando) return;
         const user=usuario;
@@ -141,6 +149,10 @@ export function criarSobrevivencia({db, calcular, registrar, confirmar}) {
                 return;
             }
             guardar(null);
+            const canal=somDaAcao(p);
+            if(!consultar&&!dados.erro&&dados.mensagem&&canal!=null){
+                try { tocarSobrevivencia?.(p.id,canal); } catch { /* Áudio bloqueado não afeta o recibo. */ }
+            }
             retorno=dados.erro ? dados.erro+' Selecione a ação novamente.' : dados.mensagem;
         } catch(e) {
             if (executando===controle) retorno='Não foi possível confirmar. Confira a conexão e tente novamente pelo mesmo recibo.';
