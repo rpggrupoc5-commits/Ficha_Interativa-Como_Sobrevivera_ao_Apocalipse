@@ -374,6 +374,15 @@ service cloud.firestore {
     match /configuracoes/sobrevivencia {
       allow get: if logado();
       allow create, update: if mestre();
+      match /estoque/{versao} {
+        allow get: if mestre();
+        // O servidor calcula o conteúdo. No repasse, o Mestre muda só a ficha vinculada.
+        allow update: if mestre()
+          && resource.data.ficha is string
+          && request.resource.data.ficha is string
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ficha'])
+          && existeFicha(request.resource.data.ficha);
+      }
       match /historico/{evento} {
         allow read, create: if mestre();
       }

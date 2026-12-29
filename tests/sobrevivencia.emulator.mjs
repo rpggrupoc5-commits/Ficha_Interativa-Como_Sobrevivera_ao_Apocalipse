@@ -11,9 +11,17 @@ test('TESTE PR181 • só o Mestre altera barras, tempo e histórico',async t=>{
  t.after(()=>env.cleanup());
  const id='pr181j', p=env.authenticatedContext(id).firestore(), outro=env.authenticatedContext('pr181b').firestore();
  const m=env.authenticatedContext('pr181m',{email:'rpggrupoc5@gmail.com',email_verified:true}).firestore();
- const f='fichas/'+id, cfg='configuracoes/sobrevivencia', req='pedidosSobrevivencia/'+id, h=cfg+'/historico/pr181';
+ const f='fichas/'+id, cfg='configuracoes/sobrevivencia', req='pedidosSobrevivencia/'+id, h=cfg+'/historico/pr181-'+Date.now();
  const pedido={pendente:true,acao:'cochilo',uid:id,quando:serverTimestamp(),campo:'',posicao:'',nome:'',qtd:0,goles:0,ciclo:'teste'};
  await setDoc(doc(m,f),{nome:'TESTE PR181',proprietarioUid:id});
+ const estoque=cfg+'/estoque/teste-pr181';
+ await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),estoque),{ficha:id,ml:250}));
+ await assertFails(getDoc(doc(p,estoque)));
+ await assertFails(updateDoc(doc(p,estoque),{ml:1000}));
+ await assertFails(updateDoc(doc(m,estoque),{ml:1000}));
+ await assertFails(updateDoc(doc(m,estoque),{ficha:'inexistente-pr181'}));
+ await assertSucceeds(setDoc(doc(m,'fichas/pr181b'),{nome:'TESTE PR181',proprietarioUid:'pr181b'}));
+ await assertSucceeds(updateDoc(doc(m,estoque),{ficha:'pr181b'}));
  await setDoc(doc(m,cfg),{ativa:false,ciclo:'teste'});
  await assertFails(setDoc(doc(p,req),pedido));
  await assertFails(updateDoc(doc(p,cfg),{ativa:true}));

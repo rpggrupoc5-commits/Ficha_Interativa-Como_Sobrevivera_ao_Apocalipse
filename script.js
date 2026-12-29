@@ -1,3 +1,7 @@
+import { familias as familiasSV, identificar as identificarSV } from './itens-sobrevivencia.js';
+function metadadosSV(d) {
+    return Object.fromEntries(['familia','sv','reciboItem','frascos'].filter(k=>d[k]!=null).map(k=>[k,d[k]]));
+}
 import { priorizar } from './prioridade-audio.js';
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -1006,6 +1010,8 @@ formularioEnvioLoot.addEventListener('submit', async evento => {
         const { img, credito } = await imagemParaLoot(item, LIMITE_IMAGEM_FIRESTORE);
         const imagemId = item.imagemAnexada ? `loot_${item.id}` : '';
         const dados = { nome: item.nome, qtd: item.qtd, peso: item.peso, desc: credito, img: imagemId ? '' : img };
+        const familiaLoot=identificarSV(item.nome);
+        if(familiaLoot&&!item.tipoMunicao)dados.familia=familiaLoot;
         if (item.tipoMunicao) {
             dados.tipoMunicao = item.tipoMunicao;
             dados.desc = [item.desc, credito].filter(Boolean).join(' · ');
@@ -3431,6 +3437,23 @@ function abrirModal(q, dados = null) {
         camposMochila.classList.remove('flex');
     }
 
+    let familia=document.getElementById('item-familia-sv');
+    if(!familia){
+        familia=document.createElement('select');
+        familia.id='item-familia-sv';
+        familia.className=inputNome.className;
+        familia.setAttribute('aria-label','Família de sobrevivência');
+        familia.add(new Option('Sem classificação',''));
+        for(const [k,[nome]] of Object.entries(familiasSV))familia.add(new Option(nome,k));
+        inputNome.after(familia);
+        inputNome.addEventListener('input',()=>{
+            if(!familia.dataset.fixa)familia.value=identificarSV(inputNome.value);
+        });
+    }
+    familia.hidden=isMochilaSlot||!sobrevivencia.ativa;
+    familia.value=dados?.sv?.familia||identificarSV(dados?.nome)||dados?.familia||'';
+    familia.dataset.fixa=dados?.sv||dados?.familia?'1':'';
+    familia.disabled=!!familia.dataset.fixa;
     if (dados && dados.nome) {
         inputNome.value = dados.nome;
         municoes.abrirItem(dados.tipoMunicao || '');
@@ -3583,6 +3606,11 @@ function moverItemInternamente(destinoId) {
     }
     if (destino.id === 'cofre' && calcularPesoCofre() + qtd * pesoUnitario > 100) {
         statusDestinoInterno.textContent = 'O cofre comporta no máximo 100 kg.';
+        return;
+    }
+    if(dadosAntigos.sv && (qtd!==Number(dadosAntigos.qtd??1) ||
+        pesoUnitario!==Number(String(dadosAntigos.peso??0).replace(',','.')))){
+        statusDestinoInterno.textContent='Mantenha a quantidade e o peso do item ao mover entre espaços.';
         return;
     }
     const dados = { ...dadosAntigos, img: imagemAtualBase64 || '', nome, qtd, peso: String(pesoUnitario), desc: inputDesc.value,
@@ -3790,6 +3818,15 @@ btnSalvarItem.onclick = () => {
     const tipoMunicao = normalizarTipoMunicao(inputTipoMunicao.value);
     if (tipoMunicao) dados.tipoMunicao = tipoMunicao;
     const anterior = JSON.parse(quadradoAtual?.dataset.itemData || '{}');
+    Object.assign(dados,metadadosSV(anterior));
+    const familiaSV=document.getElementById('item-familia-sv');
+    if(anterior.sv){
+        if(Number(qtd)!==Number(anterior.qtd??1))return alert('Separe novas unidades em outro espaço para preservar o conteúdo.');
+        dados.peso=anterior.peso;
+    }else if(familiaSV&&!familiaSV.hidden&&!tipoMunicao){
+        const k=identificarSV(nome)||familiaSV.value;
+        if(k)dados.familia=k;
+    }
     if (anterior.goles) dados.goles = anterior.goles;
     if (anterior.entregaLootId) dados.entregaLootId = anterior.entregaLootId;
     const candidata = protecoesCatalogo.find(item =>
@@ -4780,7 +4817,7 @@ function capturarEdicaoFicha() {
         if (imagemId && dados.img) imagensAtivas[imagemId] = dados.img;
         dadosFicha.itensMochila.push({
             dados: { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemId ? "" : dados.img || "",
-                ...(dados.goles ? { goles: dados.goles } : {}),
+                ...metadadosSV(dados), ...(dados.goles ? { goles: dados.goles } : {}),
                 ...(dados.tipoMunicao ? { tipoMunicao: dados.tipoMunicao } : {}),
                 ...(dados.protecaoCatalogoId ? { protecaoCatalogoId: dados.protecaoCatalogoId } : {}) },
             imagemId, posicao: el.id
@@ -4801,6 +4838,7 @@ function capturarEdicaoFicha() {
         if (imagemId && dados.img) imagensAtivas[imagemId] = dados.img;
 
         const dadosSalvar = { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemEmbutida ? dados.img : "" };
+        Object.assign(dadosSalvar,metadadosSV(dados));
         if (dados.goles) dadosSalvar.goles = dados.goles;
         if (dados.tipoMunicao) dadosSalvar.tipoMunicao = dados.tipoMunicao;
         if (dados.protecaoCatalogoId) dadosSalvar.protecaoCatalogoId = dados.protecaoCatalogoId;
@@ -4876,6 +4914,15 @@ async function salvarFicha(opcoes = {}) {
                 const anteriores = remoto[campo] || [];
                 const alterados = new Set(colecoesAlteradas[campo]);
                 if (campo !== 'armas') {
+                    // Uma confirmação pode chegar com o editor aberto. Não ressuscitar
+                    // um item removido nem sobrescrever uma nova porção com a cópia local.
+                    for(const posicao of alterados){
+                        const antes=base.dadosFicha[campo].find(x=>x.posicao===posicao)?.dados;
+                        const agora=anteriores.find(x=>x.posicao===posicao)?.dados;
+                        if(antes?.reciboItem!==agora?.reciboItem ||
+                            (antes&&!agora&&(antes.sv||antes.familia||identificarSV(antes.nome))))
+                            throw Error('O estoque mudou. Confira o inventário antes de salvar.');
+                    }
                     for (const entrada of anteriores) {
                         if (entradaProtecaoGerenciada(entrada)) alterados.delete(entrada.posicao);
                         if (entrada.imagemId && alterados.has(entrada.posicao)) {
@@ -6883,11 +6930,18 @@ async function mestreAceitarTransferenciaItem(transferenciaId, fichaDestinoId) {
         }
         const imagemDestinoId = imagemSnap?.data()?.imagem ? 'transferencia_' + transferenciaId : '';
         const imagemDestinoRef = imagemDestinoId ? doc(db, 'fichas', fichaDestinoId, 'imagens', imagemDestinoId) : null;
-        const dadosDestino = { ...pedido.item, img: imagemDestinoId ? '' : registro.dados?.img || '' };
+        const dadosDestino = { ...registro.dados, img: imagemDestinoId ? '' : registro.dados?.img || '' };
         if (dadosDestino.tipo === 'mochila' || dadosDestino.mochilaCapacidade) dadosDestino.mochilaAtiva = false;
         const itemDestino = { dados: dadosDestino, posicao,
             ...(imagemDestinoId ? { imagemId: imagemDestinoId } : {}) };
 
+        if(dadosDestino.reciboItem){
+            if(!/^[a-f0-9-]{36}$/.test(dadosDestino.reciboItem))throw Error('Registro de item inválido.');
+            const estoqueRef=doc(db,'configuracoes','sobrevivencia','estoque',dadosDestino.reciboItem);
+            const estoque=(await tx.get(estoqueRef)).data();
+            if(estoque?.ficha!==pedido.fichaOrigemId)throw Error('O registro de item mudou. Confira a origem.');
+            tx.update(estoqueRef,{ficha:fichaDestinoId});
+        }
         tx.update(origemRef, { [pedido.origemCampo]: listaOrigem.filter((_, i) => i !== indiceOrigem) });
         tx.update(destinoRef, { itensEquipamento: [...itensDestino, itemDestino] });
         // A transferência copia a arte sem remover o arquivo da ficha de origem.

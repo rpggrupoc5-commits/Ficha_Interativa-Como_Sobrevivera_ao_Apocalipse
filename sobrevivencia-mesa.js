@@ -1,5 +1,7 @@
+import { abrirItens } from './cartao-sobrevivencia.js';
+import { formato } from './itens-sobrevivencia.js';
 import { collection, doc, query, where, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
-import { nomes, estado, faixa, avancar, desfazer, opcoes, ajustar, recuperar, porcoes } from './sobrevivencia.js';
+import { nomes, estado, faixa, avancar, desfazer, ajustar, recuperar, porcoes } from './sobrevivencia.js';
 import { acompanharDesempenho } from './desempenho.js';
 
 const esc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -222,7 +224,7 @@ function ask(title,body,ok,go){
  box.innerHTML='<form method="dialog"><h3>'+esc(title)+'</h3>'+body+'<footer><button value="cancel" formnovalidate class="btn-perigo">Cancelar</button><button value="ok" class="btn-verde">'+ok+'</button></footer></form>';
  box.returnValue='';box.onclose=()=>{if(box.returnValue==='ok')Promise.resolve().then(()=>go(new FormData(box.querySelector('form')))).catch(erro)};box.showModal();
 }
-function render(i,n){let m=root.querySelectorAll('.meter')[i];m.querySelector('strong').textContent=n+'%';m.querySelector('.state').textContent=faixa(n);m.style.setProperty('--signal',signal(n));m.style.setProperty('--level',(n-100)+'%');m.querySelector('.fluid').style.visibility=n?'visible':'hidden'}
+function render(i,n){let m=root.querySelectorAll('.meter')[i];m.querySelector('strong').textContent=formato(n)+'%';m.querySelector('.state').textContent=faixa(n);m.style.setProperty('--signal',signal(n));m.style.setProperty('--level',(n-100)+'%');m.querySelector('.fluid').style.visibility=n?'visible':'hidden'}
 function notice(t=''){
  let [f,s,c]=rows[0].v,pen=x=>x<=25?2:x<=50?1:0;
  const a=root.querySelector('.alarm');a.hidden=!!(f*s*c);a.textContent='DESMAIADO  ·  −1 PV por hora de história';
@@ -236,7 +238,7 @@ function change(i,to){
  if(!moving()||!root.classList.contains('live')){render(i,to);notice();return}
  const tube=m.querySelector('.gauge');
  if(to>start&&i===1){const drop=document.createElement('i');drop.style.cssText='position:absolute;z-index:2;left:'+Math.max(8,start-5)+'%;top:0;background:radial-gradient(at 35% 65%,#fff,#3adfff 30%,#066eb6);width:12px;height:12px;border-radius:0 50% 50% 50%;pointer-events:none';tube.append(drop);drop.animate([{transform:'translateY(-28px) rotate(45deg)',opacity:0},{opacity:1,offset:.25},{transform:'translateY(9px) rotate(45deg)',opacity:1,offset:.83},{transform:'translateY(10px) scale(1.7,.4) rotate(45deg)',opacity:0}],390).onfinish=()=>drop.remove();now+=290}
- function frame(t){let k=Math.max(0,Math.min(1,(t-now)/1250)),v=Math.round(start+(to-start)*(1-Math.pow(1-k,3)));render(i,v);
+ function frame(t){let k=Math.max(0,Math.min(1,(t-now)/1250)),v=Math.round(start+(to-start)*(1-Math.pow(1-k,3)));render(i,k===1?to:v);
  if(k<1)rafs[i]=requestAnimationFrame(frame);else{rafs[i]=0;notice();if(to===100)tube.animate([{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 18px '+colors[i][0]},{boxShadow:'0 0 0 transparent'}],780)}}
  rafs[i]=requestAnimationFrame(frame);
 }
@@ -267,7 +269,7 @@ function change(i,to){
         notice();
         const editar = mestre || pode(ficha,ficha.id,uid);
         const actions=root.querySelector('.actions');
-        actions.hidden=!editar;
+        actions.hidden=mais.hidden=!editar;
         actions.lastElementChild.textContent=s.dormindo?'ACORDAR':'DESCANSAR';
         const manual=pedido?.pendente && ajuda(pedido) && pedido.ciclo===config.ciclo;
         const texto=manual?'Liberação manual aguardando o Mestre.':(!retorno && pedido?.resposta);
@@ -285,40 +287,53 @@ function change(i,to){
             } else if (manual) botao('Cancelar pedido',()=>enviar('cancelarAjuda',pedido));
         }
     }
-    function escolher(i) {
+    function itens(f,i){
+        abrirItens({f,i,mestre,dificuldade:config.dificuldade,
+            ajuda:()=>pedirAjuda(i?'ajudaSede':'ajudaFome'),
+            descanso:()=>escolher(2,true),
+            enviar:p=>{
+                const pedido={...p,id:unico(),ficha:f.id,ciclo:config.ciclo};
+                if(!painel)return direto(pedido);
+                const enviarPainel=async()=>{
+                    try{
+                        const token=await usuario.getIdToken();
+                        const r=await fetch('/api/sobrevivencia',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(pedido)});
+                        const resultado=await r.json();
+                        if(!r.ok&&r.status!==409)throw Error();
+                        alert(resultado.mensagem||resultado.erro);
+                    }catch{
+                        ask('Falha ao confirmar','<p>Confira a conexão. Repetir usa o mesmo recibo.</p>','Tentar novamente',enviarPainel);
+                    }
+                };
+                enviarPainel();
+            }
+        });
+    }
+    function escolher(i,sono=false) {
         if (executando) {retorno='Aguarde a confirmação da ação em andamento.';exibirFicha();return;}
         if (tentativa && tentativa.acao!=='limpar' && tentativa.acao!=='cancelarAjuda') {
             return ask('Ação sem confirmação','<p>Repetir pelo mesmo recibo evita consumo em dobro. Confira o inventário antes de iniciar outra ação.</p>','Tentar novamente',()=>direto(tentativa));
         }
         const s=estado(ficha.sobrevivencia);
+        if(!sono&&!(i===2&&s.dormindo))return itens(ficha,i);
         if (i===2) {
             if (s.dormindo) return ask('Acordar agora?','<p>Encerrar o descanso em andamento.</p>','Acordar',()=>enviar('acordar'));
             return ask('Descansar','<p>O Mestre controla o tempo da história.</p>'+
                 '<label><input type="radio" name="item" value="cochilo" checked>Cochilo · 2 h<b>+25%</b></label>'+
                 '<label><input type="radio" name="item" value="dormir">Dormir · 8 h<b>100%</b></label>','Confirmar',d=>enviar(d.get('item')));
         }
-        if (s.v[i]===100) return alert(nomes[i]+' já está em 100%.');
-        const lista=opcoes(ficha).filter(o=>o.i===i);
-        const ajuda=()=>pedirAjuda(i?'ajudaSede':'ajudaFome');
-        if (!lista.length) return ask('Sem '+(i?'bebida':'comida'),'<p>Nenhum item compatível na mochila ou nos equipamentos. Solicitar liberação manual?</p>','Pedir ao Mestre',ajuda);
-        const op=lista.map((o,k)=>{
-            const local=o.campo==='itensMochila'?'Mochila':'Equipamento';
-            const porcao=o.acao==='gole' && o.goles?'1 de '+o.goles+' goles restantes':'1 unidade';
-            const teste=o.suja?' • CON contra '+(config.dificuldade??'Dificuldade não definida'):'';
-            return '<label><input type="radio" name="item" value="'+k+'" '+(!k?'checked':'')+'><span>'+esc(o.nome)+'<small>'+local+' • '+porcao+teste+'</small></span><b>+'+o.ganho+'%</b></label>';
-        }).join('');
-        ask(i?'Beber':'Comer','<p>Confirme a porção que será consumida.</p>'+op+
-            (lista.some(o=>o.suja)?'<small>Água suja exige teste de Constituição. Falha causa Doente leve.</small>':''),'Confirmar',d=>{
-            const o=lista[Number(d.get('item'))];
-            if(o.suja && !Number.isSafeInteger(config.dificuldade))throw Error('O Mestre precisa definir a Dificuldade da água suja no Relógio.');
-            return enviar(o.acao,o);
-        });
+
     }
     root.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>escolher(i));
+    const mais=document.createElement('div');
+    mais.className='actions';
+    mais.innerHTML='<button type="button">⇄ Recipientes</button><button type="button">▤ Itens</button>';
+    mais.onclick=e=>{if(e.target.matches('button'))escolher(e.target===mais.firstChild?3:4)};
+    root.querySelector('.actions').after(mais);
     function mini(f){
         const s=estado(f.sobrevivencia);
         const situacao=s.desmaiado?'DESMAIADO · ':s.dormindo?'DORMINDO · ':'';
-        return '<div class="member"><button type="button" data-ajuste="'+esc(f.id)+'" title="Ajustar indicadores"><header>'+esc(f.nome||'Personagem')+' <small>'+situacao+esc(f.pontosVidaAtual??'—')+' PV ✎</small></header><div class="minis">'+s.v.map((x,i)=>'<span aria-label="'+nomes[i]+' '+x+'% '+faixa(x)+'" style="--tone:'+colors[i][0]+'">'+icon(i)+'<span>'+x+'%<i style="--fill:'+x+'%"></i></span></span>').join('')+'</div></button></div>';
+        return '<div class="member"><button type="button" data-ajuste="'+esc(f.id)+'" title="Ajustar indicadores"><header>'+esc(f.nome||'Personagem')+' <small>'+situacao+esc(f.pontosVidaAtual??'—')+' PV ✎</small></header><div class="minis">'+s.v.map((x,i)=>'<span aria-label="'+nomes[i]+' '+formato(x)+'% '+faixa(x)+'" style="--tone:'+colors[i][0]+'">'+icon(i)+'<span>'+formato(x)+'%<i style="--fill:'+x+'%"></i></span></span>').join('')+'</div></button></div>';
     }
     function ajustarFicha(id) {
         const f=turma.find(x=>x.id===id);
@@ -326,11 +341,16 @@ function change(i,to){
         const s=estado(f.sobrevivencia);
         const valores=s.v.slice();
         ask(f.nome||'Ajustar','<label>Indicador<select name="indice">'+nomes.map((n,i)=>'<option value="'+i+'">'+n+' • '+s.v[i]+'%</option>').join('')+'</select></label>'+
-            '<label>Nível (%)<input name="valor" type="number" min="0" max="100" required value="'+s.v[0]+'"></label>'+
+            '<label>Nível (%)<input name="valor" type="number" step="any" min="0" max="100" required value="'+s.v[0]+'"></label>'+
             '<label>Motivo<input name="motivo" type="text" maxlength="120" required></label>','Ajustar',d=>{
                 const i=Number(d.get('indice'));
                 return corrigir(id,i,Number(d.get('valor')),d.get('motivo'),valores[i]);
             });
+        for(const [i,nome] of [[3,'⇄ Recipientes'],[4,'▤ Itens']]){
+            const b=document.createElement('button');
+            b.textContent=nome;b.type='button';b.onclick=()=>{box.close('cancel');itens(f,i)};
+            box.querySelector('footer').before(b);
+        }
         box.querySelector('select').onchange=e=>box.querySelector('[name=valor]').value=valores[e.target.value];
     }
     async function verHistorico(){
