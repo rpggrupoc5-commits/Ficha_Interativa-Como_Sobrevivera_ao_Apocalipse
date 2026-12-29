@@ -1,4 +1,4 @@
-import { abrirItens } from './cartao-sobrevivencia.js';
+import { abrirItens,limparCartoes } from './cartao-sobrevivencia.js';
 import { formato } from './itens-sobrevivencia.js';
 import { collection, doc, query, where, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { nomes, estado, faixa, avancar, desfazer, ajustar, recuperar, porcoes } from './sobrevivencia.js';
@@ -220,8 +220,13 @@ const moving=()=>document.documentElement.dataset.desempenho==='completo'&&!matc
 const observer=new IntersectionObserver(([e])=>root.classList.toggle('live',e.isIntersecting&&moving()));
 const box=document.createElement('dialog');box.className='sv-box';document.body.append(box);
 acompanharDesempenho(()=>{if(montada){root.classList.remove('live');observer.unobserve(root);observer.observe(root)}});
-function ask(title,body,ok,go){
- box.innerHTML='<form method="dialog"><h3>'+esc(title)+'</h3>'+body+'<footer><button value="cancel" formnovalidate class="btn-perigo">Cancelar</button><button value="ok" class="btn-verde">'+ok+'</button></footer></form>';
+function ask(title,body,ok,go,preparar=false,menuDeSono=false){
+ if(preparar&&(box.open||box.dataset.sono==='1'))return;
+ const conteudo='<form method="dialog"><h3>'+esc(title)+'</h3>'+body+'<footer><button value="cancel" formnovalidate class="btn-perigo">Cancelar</button><button value="ok" class="btn-verde">'+ok+'</button></footer></form>';
+ if(menuDeSono && box.dataset.sono==='1')box.querySelector('form').reset();
+ else box.innerHTML=conteudo;
+ box.dataset.sono=menuDeSono?'1':'';
+ if(preparar)return;
  box.returnValue='';box.onclose=()=>{if(box.returnValue==='ok')Promise.resolve().then(()=>go(new FormData(box.querySelector('form')))).catch(erro)};box.showModal();
 }
 function render(i,n){let m=root.querySelectorAll('.meter')[i];m.querySelector('strong').textContent=formato(n)+'%';m.querySelector('.state').textContent=faixa(n);m.style.setProperty('--signal',signal(n));m.style.setProperty('--level',(n-100)+'%');m.querySelector('.fluid').style.visibility=n?'visible':'hidden'}
@@ -247,6 +252,7 @@ function change(i,to){
         const visivel = config.ativa && !!ficha;
         root.hidden=!visivel;
         if (!visivel) {
+            limparCartoes();
             observer.unobserve(root);
             rafs.forEach(cancelAnimationFrame.bind(window));
             rafs.length=0;
@@ -254,6 +260,7 @@ function change(i,to){
             montada=false;
             return;
         }
+        if(mestre||pode(ficha,ficha.id,uid))prepararCartoes();
         const s=estado(ficha.sobrevivencia);
         if(!montada){
             $('.pv-card').append(root);
@@ -287,8 +294,25 @@ function change(i,to){
             } else if (manual) botao('Cancelar pedido',()=>enviar('cancelarAjuda',pedido));
         }
     }
-    function itens(f,i){
-        abrirItens({f,i,mestre,dificuldade:config.dificuldade,
+    let pendenteCartoes=0;
+    function prepararCartoes(){
+        if(pendenteCartoes||!ficha||painel||!config.ativa)return;
+        const tarefas=[0,1,2];
+        function proxima(){
+            pendenteCartoes=0;
+            if(!ficha||painel||!config.ativa||!montada||(!mestre&&!pode(ficha,ficha.id,uid)))return;
+            const indice=tarefas.shift();
+            if(indice===2)menuSono(true);
+            itens(ficha,indice,true);
+            if(tarefas.length)agendar();
+        }
+        function agendar(){
+            pendenteCartoes=window.requestIdleCallback?requestIdleCallback(proxima,{timeout:600}):setTimeout(proxima,80);
+        }
+        agendar();
+    }
+    function itens(f,i,preparar=false){
+        abrirItens({f,i,mestre,preparar,repor:prepararCartoes,dificuldade:config.dificuldade,
             ajuda:()=>pedirAjuda(i?'ajudaSede':'ajudaFome'),
             descanso:()=>escolher(2,true),
             enviar:p=>{
@@ -309,6 +333,11 @@ function change(i,to){
             }
         });
     }
+    function menuSono(preparar=false){
+        return ask('Descansar','<p>O Mestre controla o tempo da história.</p>'+
+                '<label><input type="radio" name="item" value="cochilo" checked>Cochilo · 2 h<b>+25%</b></label>'+
+                '<label><input type="radio" name="item" value="dormir">Dormir · 8 h<b>100%</b></label>','Confirmar',d=>enviar(d.get('item')),preparar,true);
+    }
     function escolher(i,sono=false) {
         if (executando) {retorno='Aguarde a confirmação da ação em andamento.';exibirFicha();return;}
         if (tentativa && tentativa.acao!=='limpar' && tentativa.acao!=='cancelarAjuda') {
@@ -318,9 +347,7 @@ function change(i,to){
         if(!sono&&!(i===2&&s.dormindo))return itens(ficha,i);
         if (i===2) {
             if (s.dormindo) return ask('Acordar agora?','<p>Encerrar o descanso em andamento.</p>','Acordar',()=>enviar('acordar'));
-            return ask('Descansar','<p>O Mestre controla o tempo da história.</p>'+
-                '<label><input type="radio" name="item" value="cochilo" checked>Cochilo · 2 h<b>+25%</b></label>'+
-                '<label><input type="radio" name="item" value="dormir">Dormir · 8 h<b>100%</b></label>','Confirmar',d=>enviar(d.get('item')));
+            return menuSono();
         }
 
     }
@@ -449,6 +476,7 @@ function change(i,to){
         }
     }
     function sair(){
+        limparCartoes();
         pararConfig?.(); pararGrupo?.(); pararFila?.(); pararPedido?.();
         executando?.abort(); executando=tentativa=usuario=null; retorno='';
         config=vazio;

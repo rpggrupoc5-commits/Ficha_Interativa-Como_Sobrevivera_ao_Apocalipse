@@ -375,13 +375,24 @@ service cloud.firestore {
       allow get: if logado();
       allow create, update: if mestre();
       match /estoque/{versao} {
+        function vinculoValido(id) {
+          let caminho = /databases/$(database)/documents/transferenciasItens/$(id);
+          let anterior = get(caminho).data;
+          let final = getAfter(caminho).data;
+          return anterior.status == 'pendente' && final.status == 'aceita'
+            && anterior.item.reciboItem == versao
+            && anterior.fichaOrigemId == resource.data.ficha
+            && final.fichaDestinoId == request.resource.data.ficha
+            && final.revisadoPor == request.auth.uid;
+        }
         allow get: if mestre();
-        // O servidor calcula o conteúdo. No repasse, o Mestre muda só a ficha vinculada.
         allow update: if mestre()
-          && resource.data.ficha is string
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ficha','repasse'])
           && request.resource.data.ficha is string
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ficha'])
-          && existeFicha(request.resource.data.ficha);
+          && request.resource.data.ficha != resource.data.ficha
+          && request.resource.data.repasse is string
+          && existeFicha(request.resource.data.ficha)
+          && vinculoValido(request.resource.data.repasse);
       }
       match /historico/{evento} {
         allow read, create: if mestre();
@@ -579,8 +590,15 @@ service cloud.firestore {
         && request.resource.data.item is map
         && request.resource.data.item.keys().hasAll(['nome', 'qtd', 'peso'])
         && request.resource.data.item.keys().hasOnly([
-          'nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva', 'tipoMunicao'
+          'nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva', 'tipoMunicao',
+          'familia', 'goles', 'reciboItem'
         ])
+        && request.resource.data.item.get('familia','') is string
+        && request.resource.data.item.get('familia','').size() <= 32
+        && request.resource.data.item.get('goles',0) is int
+        && request.resource.data.item.get('goles',0) >= 0
+        && request.resource.data.item.get('goles',0) <= 5
+        && request.resource.data.item.get('reciboItem','').matches('^([a-f0-9-]{36})?$')
         && request.resource.data.item.nome is string
         && request.resource.data.item.nome.size() > 0
         && request.resource.data.item.nome.size() <= 120

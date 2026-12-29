@@ -212,3 +212,7 @@ article>.line:first-child{margin-bottom:7px}
  .choices button{padding-inline:3px}
  .buttons{display:flex}
 }
+
+/* O layout preparado fica fora da navegação e da árvore de acessibilidade. */
+dialog.sv-itens:not([open]){position:fixed;display:block;opacity:0;pointer-events:none;inset:0}
+dialog.sv-itens{contain:layout paint style;isolation:isolate;background-color:transparent}

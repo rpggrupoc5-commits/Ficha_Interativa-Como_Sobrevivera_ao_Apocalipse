@@ -32,6 +32,7 @@ export const formato = n=>numeros.format(n);
 const seguro = n=>Number.isSafeInteger(n)&&n>0;
 const agua = k=>['agua','suja'].includes(k);
 const kg = d=>Number(String(d.peso||0).replace(',','.'));
+const pesosOficiais=new Map([...bancoDeItens.comida,...bancoDeItens.bebida].map(d=>[normal(d.nome),d.peso]));
 const naoConsumiveis=new Set([...bancoDeItens.arma,...bancoDeItens.remedio].map(d=>normal(d.nome)));
 const proibido = n=>naoConsumiveis.has(n)||/\b(sanitaria|gel|filtro|purificador|oxigenada|veneno|combustivel|gasolina|perfume|impropria|pastilha)\b/.test(n);
 export function identificar(nome){
@@ -50,10 +51,15 @@ export function padrao(d, escolha=''){
     const cantil=/\bcantil\b/.test(n);
     const frasco=/\b(garrafa|garrafao|cantil|vasilha)\b/.test(n);
     const reusar=frasco||agua(familia)||familia==='vazio'||/^(whisky|vinho|vodka|cachaca|licor|champanhe)$/.test(n);
-    const litros=medida?Number(medida[1].replace(',','.'))*(medida[2]==='ml'?0.001:1)
-        :cantil?1:kg(d)||1;
+    // A massa de uma bebida oficial não pode ser aumentada pelo editor de peso.
+    const oficial=pesosOficiais.get(n);
+    const litros=oficial??(medida?Number(medida[1].replace(',','.'))*(medida[2]==='ml'?0.001:1)
+        :cantil?1:kg(d)||1);
     const capacidade=reusar?Math.round(litros*1000):0;
     const base=agua(familia)?1000:capacidade||0;
+    // Garrafões antigos maiores que um litro só têm volume confiável com
+    // capacidade expressa. Peso livre sozinho não comprova água adicional.
+    if(agua(familia)&&!oficial&&!medida&&capacidade>1000)return null;
     const porcoes=cantil||d.goles!=null?5:(agua(familia)||frasco)&&capacidade===1000?4:/\bchocolate\b/.test(n)?4:1;
     const restante=familia==='vazio'?0:Number(d.goles??porcoes);
     if(!Number.isSafeInteger(restante)||restante<0||restante>porcoes||
@@ -78,8 +84,11 @@ export function inventario(f){
         const local=String(posicao).startsWith('COFRE:')?'Cofre':campo===campos[0]?'Mochila':'Equipamento';
         // Não expandir uma pilha adulterada além do limite físico de um documento.
         if(s?.capacidade && qtd>1000)return [];
+        // Só a primeira unidade da pilha era aberta no formato antigo.
+        const fechada=!d.sv&&s?.capacidade&&qtd>1&&d.goles!=null
+            ?padrao({...d,goles:undefined},d.familia):s;
         return Array.from({length:s?.capacidade?qtd:1},(_,indice)=>({
-            campo,posicao,d,qtd,local,indice,s:indice?(d.frascos?.[indice]||s):s
+            campo,posicao,d,qtd,local,indice,s:indice?(d.frascos?.[indice]||fechada):s
         }));
     }));
 }

@@ -3646,10 +3646,7 @@ function transferenciaPosicaoAtual(slot) {
         : { campo: 'itensEquipamento', posicao: slot.getAttribute('data-original') || '' };
 }
 
-function transferenciaDadosItemEquivalentes(a = {}, b = {}) {
-    return ['nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva', 'tipoMunicao']
-        .every(chave => String(a[chave] ?? '') === String(b[chave] ?? ''));
-}
+
 
 function atualizarAcaoTransferenciaDestino() {
     const propriaMochila = inputTransferenciaDestino?.value === '__minha_mochila__';
@@ -3752,6 +3749,7 @@ async function solicitarTransferenciaItemAoMestre() {
     const botao = btnSolicitarTransferencia;
     if (botao) { botao.disabled = true; botao.textContent = 'ENVIANDO PEDIDO...'; }
     try {
+        const {transferenciaDadosItemEquivalentes}=await import('./repasse-item.js');
         const fichaSnap = await getDoc(doc(db, 'fichas', fichaAtualId));
         if (!fichaSnap.exists()) throw new Error('A ficha de origem não foi encontrada.');
         const ficha = fichaSnap.data();
@@ -3760,7 +3758,7 @@ async function solicitarTransferenciaItemAoMestre() {
             throw new Error('O item salvo mudou. Atualize a ficha e tente novamente.');
         }
         const itemPedido = {};
-        ['nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva', 'tipoMunicao'].forEach(chave => {
+        ['nome', 'qtd', 'peso', 'desc', 'tipo', 'mochilaCapacidade', 'mochilaAtiva', 'tipoMunicao','goles','familia','reciboItem'].forEach(chave => {
             if (registro.dados[chave] !== undefined) itemPedido[chave] = registro.dados[chave];
         });
         itemPedido.nome = String(itemPedido.nome || '').slice(0, 120);
@@ -3827,7 +3825,7 @@ btnSalvarItem.onclick = () => {
         const k=identificarSV(nome)||familiaSV.value;
         if(k)dados.familia=k;
     }
-    if (anterior.goles) dados.goles = anterior.goles;
+    if (anterior.goles != null) dados.goles = anterior.goles;
     if (anterior.entregaLootId) dados.entregaLootId = anterior.entregaLootId;
     const candidata = protecoesCatalogo.find(item =>
         item.id === anterior.protecaoCatalogoId || (protecoesEquipadas[item.id]?.equipada && itemCorrespondeAProtecao(dados, item)));
@@ -4817,7 +4815,7 @@ function capturarEdicaoFicha() {
         if (imagemId && dados.img) imagensAtivas[imagemId] = dados.img;
         dadosFicha.itensMochila.push({
             dados: { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemId ? "" : dados.img || "",
-                ...metadadosSV(dados), ...(dados.goles ? { goles: dados.goles } : {}),
+                ...metadadosSV(dados), ...(dados.goles != null ? { goles: dados.goles } : {}),
                 ...(dados.tipoMunicao ? { tipoMunicao: dados.tipoMunicao } : {}),
                 ...(dados.protecaoCatalogoId ? { protecaoCatalogoId: dados.protecaoCatalogoId } : {}) },
             imagemId, posicao: el.id
@@ -4839,7 +4837,7 @@ function capturarEdicaoFicha() {
 
         const dadosSalvar = { nome: dados.nome, qtd: dados.qtd, peso: dados.peso, desc: dados.desc || "", img: imagemEmbutida ? dados.img : "" };
         Object.assign(dadosSalvar,metadadosSV(dados));
-        if (dados.goles) dadosSalvar.goles = dados.goles;
+        if (dados.goles != null) dadosSalvar.goles = dados.goles;
         if (dados.tipoMunicao) dadosSalvar.tipoMunicao = dados.tipoMunicao;
         if (dados.protecaoCatalogoId) dadosSalvar.protecaoCatalogoId = dados.protecaoCatalogoId;
         if (dados.tipo === 'mochila') {
@@ -6893,67 +6891,8 @@ async function renderizarTransferenciasItensMestre(documentos) {
 
 async function mestreAceitarTransferenciaItem(transferenciaId, fichaDestinoId) {
     if (!commEhMestre()) throw new Error('Somente o Mestre pode aprovar transferências.');
-    const transferenciaRef = doc(db, 'transferenciasItens', transferenciaId);
-    await runTransaction(db, async tx => {
-        const transferenciaSnap = await tx.get(transferenciaRef);
-        if (!transferenciaSnap.exists()) throw new Error('A solicitação não existe mais.');
-        const pedido = transferenciaSnap.data();
-        if (pedido.status !== 'pendente') throw new Error('Esta solicitação já foi resolvida.');
-        if (pedido.fichaOrigemId === fichaDestinoId) throw new Error('O destino precisa ser outro personagem.');
-        if (!['itensMochila', 'itensEquipamento'].includes(pedido.origemCampo)) throw new Error('Origem inválida.');
-
-        const origemRef = doc(db, 'fichas', pedido.fichaOrigemId);
-        const destinoRef = doc(db, 'fichas', fichaDestinoId);
-        const [origemSnap, destinoSnap] = await Promise.all([tx.get(origemRef), tx.get(destinoRef)]);
-        if (!origemSnap.exists() || !destinoSnap.exists()) throw new Error('A ficha de origem ou de destino não foi encontrada.');
-        const origem = origemSnap.data(), destino = destinoSnap.data();
-        if ((origem.proprietarioUid || pedido.fichaOrigemId) === (destino.proprietarioUid || fichaDestinoId)) throw new Error('Escolha uma ficha de outro jogador.');
-        if (destino.tipo === 'pdm') throw new Error('O destino precisa ser uma ficha de jogador.');
-
-        const listaOrigem = Array.isArray(origem[pedido.origemCampo]) ? origem[pedido.origemCampo] : [];
-        const indiceOrigem = listaOrigem.findIndex(item => item?.posicao === pedido.origemPosicao);
-        if (indiceOrigem < 0) throw new Error('O item não está mais na posição original. Atualize ou recuse o pedido.');
-        const registro = listaOrigem[indiceOrigem];
-        if (!transferenciaDadosItemEquivalentes(registro.dados || {}, pedido.item || {})) throw new Error('O item mudou depois do pedido. Atualize ou recuse a solicitação.');
-        if ((pedido.item?.tipo === 'mochila' || pedido.item?.mochilaCapacidade) && pedido.item?.mochilaAtiva
-            && Array.isArray(origem.itensMochila) && origem.itensMochila.length > 0) {
-            throw new Error('A mochila ainda contém itens. Esvazie-a antes de aprovar.');
-        }
-
-        const itensDestino = Array.isArray(destino.itensEquipamento) ? [...destino.itensEquipamento] : [];
-        const posicao = posicaoLivreCofre(itensDestino, pedido.item);
-
-        const imagemOrigemRef = pedido.imagemId ? doc(db, 'fichas', pedido.fichaOrigemId, 'imagens', pedido.imagemId) : null;
-        const imagemSnap = imagemOrigemRef ? await tx.get(imagemOrigemRef) : null;
-        if (pedido.imagemId?.startsWith('item_') && !imagemSnap?.data()?.imagem) {
-            throw new Error('A imagem ainda não está disponível. Tente novamente antes de transferir o item.');
-        }
-        const imagemDestinoId = imagemSnap?.data()?.imagem ? 'transferencia_' + transferenciaId : '';
-        const imagemDestinoRef = imagemDestinoId ? doc(db, 'fichas', fichaDestinoId, 'imagens', imagemDestinoId) : null;
-        const dadosDestino = { ...registro.dados, img: imagemDestinoId ? '' : registro.dados?.img || '' };
-        if (dadosDestino.tipo === 'mochila' || dadosDestino.mochilaCapacidade) dadosDestino.mochilaAtiva = false;
-        const itemDestino = { dados: dadosDestino, posicao,
-            ...(imagemDestinoId ? { imagemId: imagemDestinoId } : {}) };
-
-        if(dadosDestino.reciboItem){
-            if(!/^[a-f0-9-]{36}$/.test(dadosDestino.reciboItem))throw Error('Registro de item inválido.');
-            const estoqueRef=doc(db,'configuracoes','sobrevivencia','estoque',dadosDestino.reciboItem);
-            const estoque=(await tx.get(estoqueRef)).data();
-            if(estoque?.ficha!==pedido.fichaOrigemId)throw Error('O registro de item mudou. Confira a origem.');
-            tx.update(estoqueRef,{ficha:fichaDestinoId});
-        }
-        tx.update(origemRef, { [pedido.origemCampo]: listaOrigem.filter((_, i) => i !== indiceOrigem) });
-        tx.update(destinoRef, { itensEquipamento: [...itensDestino, itemDestino] });
-        // A transferência copia a arte sem remover o arquivo da ficha de origem.
-        if (imagemDestinoRef) {
-            tx.set(imagemDestinoRef, { imagem: imagemSnap.data().imagem });
-        }
-        tx.update(transferenciaRef, {
-            status: 'aceita', revisadoPor: usuarioAtual.uid, revisadoEm: serverTimestamp(),
-            fichaDestinoId, fichaDestinoNome: String(destino.nome || 'Personagem sem nome'),
-            posicaoDestino: itemDestino.posicao
-        });
-    });
+    const {repassarItem}=await import('./repasse-item.js');
+    return repassarItem({db,runTransaction,doc,serverTimestamp,usuarioAtual},transferenciaId,fichaDestinoId);
 }
 
 const btnAtualizarSolicitacoes = document.getElementById('btn-atualizar-solicitacoes');

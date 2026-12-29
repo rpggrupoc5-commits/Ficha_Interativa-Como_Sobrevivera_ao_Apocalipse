@@ -59,3 +59,31 @@ test('TESTE PR181 • volume, qualidade, capacidade e ajustes',()=>{
     const antigo=item('Provisão do abrigo');
     assert.equal(personalizar(antigo,{familia:'lanche',efeitos:[100,100,100]},false).efeitos[0],15);
 });
+
+test('TESTE PR181 • leitura antiga preserva todos os campos e não realiza migração em massa',()=>{
+    const f=ficha('Cantil','Provisão da casa','Chocolate Amargo','Caixa de café sem identificação','Bebida caseira');
+    f.itensMochila.forEach((x,i)=>{
+        x.imagemId='item_'+i;
+        Object.assign(x.dados,{qtd:2,peso:1,desc:'TESTE PR181',img:'imagem '+i});
+    });
+    f.itensMochila[0].dados.goles=3;
+    f.itensMochila[4].dados.familia='suco';
+    const copia=structuredClone(f);
+    const lista=inventario(f);
+    assert.deepEqual(lista.map(x=>x.s?.familia||null),['agua','agua',null,'doce',null,'suco']);
+    assert.deepEqual(lista.slice(0,2).map(x=>x.s.ml),[600,1000]);
+    assert.equal(lista[0].s.restante,3);
+    assert.equal(prever(f,lista[0],1).efeitos[1],10);
+    assert.throws(()=>prever(f,lista[4],1));
+    assert.deepEqual(f,copia);
+    assert.deepEqual(inventario(f),lista);
+    assert.deepEqual(f,copia);
+});
+test('TESTE PR181 • catálogo prevalece sobre peso, família e efeitos não autorizados',()=>{
+    const f=ficha('Água Mineral','Chocolate Amargo');
+    for(const {dados:d} of f.itensMochila)Object.assign(d,{peso:200,familia:'refeicao',efeitos:[100,100,100],porcoes:1});
+    const [a,c]=inventario(f);
+    assert.equal(a.s.ml,500);
+    assert.deepEqual(prever(f,a,1).efeitos,[0,25,0]);
+    assert.deepEqual(prever(f,c,1).efeitos,[5,-2.5,1.25]);
+});

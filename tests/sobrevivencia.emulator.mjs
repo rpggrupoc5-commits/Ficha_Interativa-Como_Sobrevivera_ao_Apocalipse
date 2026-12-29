@@ -21,7 +21,7 @@ test('TESTE PR181 • só o Mestre altera barras, tempo e histórico',async t=>{
  await assertFails(updateDoc(doc(m,estoque),{ml:1000}));
  await assertFails(updateDoc(doc(m,estoque),{ficha:'inexistente-pr181'}));
  await assertSucceeds(setDoc(doc(m,'fichas/pr181b'),{nome:'TESTE PR181',proprietarioUid:'pr181b'}));
- await assertSucceeds(updateDoc(doc(m,estoque),{ficha:'pr181b'}));
+ await assertFails(updateDoc(doc(m,estoque),{ficha:'pr181b'}));
  await setDoc(doc(m,cfg),{ativa:false,ciclo:'teste'});
  await assertFails(setDoc(doc(p,req),pedido));
  await assertFails(updateDoc(doc(p,cfg),{ativa:true}));

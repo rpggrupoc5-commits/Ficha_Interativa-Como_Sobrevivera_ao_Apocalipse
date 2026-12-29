@@ -13,13 +13,44 @@ const visual={
     energetico:['','VOLT','#3e3888'],guarana:['','MATA','#116944'],cafe:['','CAFÉ','#61331f'],cerveja:['','LAGER','#995507']
 };
 
-export function abrirItens({f,i,mestre,enviar,ajuda,descanso,dificuldade}){
+// Um cartão de cada ação. Só a primeira vista é preparada, sem enviar pedidos.
+// Qualquer novo snapshot ou mudança de dificuldade invalida a previsão.
+const prontos=new Map();
+const somenteSono=new WeakSet();
+export function limparCartoes(){
+    for(const entrada of prontos.values())entrada.dialog.remove();
+    prontos.clear();
+}
+export function abrirItens({f,i,mestre,enviar,ajuda,descanso,dificuldade,repor,preparar=false}){
+    if(i===2&&somenteSono.has(f)){
+        if(!preparar)descanso();
+        return;
+    }
+    const anterior=prontos.get(i);
+    if(anterior){
+        if(anterior.f===f&&anterior.dificuldade===dificuldade&&anterior.mestre===mestre){
+            if(!preparar){
+                prontos.delete(i);
+                anterior.dialog.inert=false;
+                anterior.dialog.showModal();
+            }
+            return;
+        }
+        anterior.dialog.remove();
+        prontos.delete(i);
+    }
     const lista=inventario(f);
+    if(i===2&&!lista.some(o=>o.local!=='Cofre'&&disponivel(o)>0&&o.s.efeitos[2]>0)){
+        somenteSono.add(f);
+        if(!preparar)descanso();
+        return;
+    }
     const dialog=document.createElement('dialog');
     dialog.setAttribute('aria-label',['Comer','Beber','Descansar','Recipientes','Itens'][i]);
     dialog.className='sv-itens';
-    document.body.append(dialog);
-    dialog.onclose=()=>dialog.remove();
+    if(preparar)dialog.inert=true;
+
+    dialog.onclose=()=>{dialog.remove();if(i<3)repor?.()};
     const get=k=>dialog.querySelector(k);
     let atual=0,n=1,alvos=[],ml=250;
     const op={cancelar:()=>dialog.close(),ajuda:()=>{dialog.close();ajuda()},sono:()=>{dialog.close();descanso()}};
@@ -34,7 +65,6 @@ export function abrirItens({f,i,mestre,enviar,ajuda,descanso,dificuldade}){
     function consumo(){
         const itens=lista.filter(o=>o.local!=='Cofre'&&disponivel(o)>0&&o.s.efeitos[i]>0);
         const o=itens[atual];
-        if(!o&&i===2){dialog.remove();descanso();return}
         const topo=i===2?botao('Cochilo ou sono de 8 horas','sono')+'<h3>Itens que recuperam Cansaço</h3>':'';
         const titulo=['Comer','Beber','Descansar'][i];
         if(!o)return tela(titulo,topo+aviso('Nenhum item compatível na mochila ou nos equipamentos.')+(i===2?'':botao('Pedir ao Mestre','ajuda')));
@@ -80,7 +110,7 @@ export function abrirItens({f,i,mestre,enviar,ajuda,descanso,dificuldade}){
             if(x===o)return '';
             op['e'+k]=()=>descartar(x);
             return '<div class=bin><label><input type=checkbox value="'+k+'" '+(alvos.includes(k)?'checked':'')+'>'+esc(rotulo(x))+'</label>'+
-                linha(x.s.ml?familias[x.s.familia][0]:'Vazio','Livre • '+vol(x.s.capacidade-x.s.ml))+
+                linha(x.s.ml?familias[x.s.familia][0]+' · '+vol(x.s.ml):'Vazio','Livre • '+vol(x.s.capacidade-x.s.ml))+
                 (alvos.includes(k)&&x.s.ml?botao('Esvaziar '+x.d.nome,'e'+k):'')+'</div>';
         }).join('')+'<label>Por destino (ml)<input id=ml type=number min=1 value="'+ml+'"></label>';
         let pedido;
@@ -121,5 +151,8 @@ export function abrirItens({f,i,mestre,enviar,ajuda,descanso,dificuldade}){
         if(mestre)get('#fam').onchange=e=>[0,1,2].forEach(j=>get('#e'+j).value=familias[e.target.value]?.[j+1]??0);
     }
     if(i===3)mover();else if(i===4)editar();else consumo();
-    if(dialog.isConnected)dialog.showModal();
+    if(!dialog.firstChild)return;
+    document.body.append(dialog);
+    if(preparar)prontos.set(i,{f,dificuldade,mestre,dialog});
+    else dialog.showModal();
 }
