@@ -314,7 +314,7 @@ async function carregarModulosDaSessao() {
             biblioteca.src = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js';
             document.head.append(biblioteca);
         });
-        const modulos = await import('./modulos-sessao.js?v=sobrevivencia-3');
+        const modulos = await import('./modulos-sessao.js?v=historia-1');
         await icones;
         return modulos;
     } catch (erro) {

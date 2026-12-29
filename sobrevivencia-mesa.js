@@ -1,11 +1,13 @@
+import { painelHistoria } from './historia-painel.js';
+import { confirmarHistoria } from './historia-transacao.js';
+import { dur } from './historia.js';
 import { abrirItens,limparCartoes } from './cartao-sobrevivencia.js';
 import { formato } from './itens-sobrevivencia.js';
-import { collection, doc, query, where, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
-import { nomes, estado, faixa, avancar, desfazer, ajustar, recuperar, porcoes } from './sobrevivencia.js';
+import { collection, doc, query, where, getDocsFromServer, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+import { igual, nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js';
 import { acompanharDesempenho } from './desempenho.js';
 
 const esc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const hora = n => 'Dia ' + (Math.floor(n / 24)+1) + ' · ' + String(n%24).padStart(2,'0') + ':00';
 const erro = e => alert(e.message || 'Não foi possível concluir. Confira a conexão.');
 const vazio = {ativa:false,hora:0,ciclo:'',ultimo:null};
 const unico = () => crypto.randomUUID();
@@ -45,65 +47,55 @@ export function criarSobrevivencia({db, calcular, registrar, confirmar}) {
             log(tx, 'ativa' in campos ? (nova.ativa?'Regra ligada':'Regra desligada') : 'Água suja • Dificuldade '+nova.dificuldade);
         });
     }
-    async function passar(h) {
-        const anterior = config;
-        if (!await confirmar('Avançar '+h+' h para todas as fichas da mesa?')) return;
-        const lista = await getDocsFromServer(pasta);
-        const saida = await runTransaction(db,async tx=>{
-            const c = (await tx.get(cfg)).data();
-            validar(c);
-            if (anterior.ciclo!==c.ciclo || anterior.hora!==c.hora || anterior.ultimo!==c.ultimo)
-                throw Error('Outro avanço foi registrado. Confira o horário.');
-            const docs = await Promise.all(lista.docs.map(d=>tx.get(d.ref)));
-            const copias = [], avisos = [];
-            for (const d of docs) {
-                if (!d.exists()) throw Error('A lista de fichas mudou. Tente de novo.');
-                const f = d.data();
-                const r = avancar(f,c.hora,h);
-                if (r.avisos.length) avisos.push((f.nome || d.id)+' • '+r.avisos.join(', '));
-                gravar(tx,d.ref,f,r.alteracoes);
-                const antes = {};
-                for (const k of Object.keys(r.alteracoes)) antes[k]=f[k] ?? null;
-                copias.push({id:d.id,antes,depois:r.alteracoes});
-            }
-            const ultimo = log(tx,'+'+h+' h • '+hora(c.hora+h),{copias,hora:c.hora});
-            tx.update(cfg,{ultimo,hora:c.hora+h});
-            return avisos.join(' · ') || 'Tempo atualizado. Nenhuma mudança de faixa.';
+    function mostrarHistoria(pendentes){
+        const base={db,doc,runTransaction,getDocsFromServer,serverTimestamp,
+            deleteField,cfg,pasta,historico,gravar,uid,config,turma,
+            confirmado(tempo,copias){
+                // Não substituir uma notificação recebida enquanto a prévia estava aberta.
+                if(!painel||uid!==base.uid||config!==base.config||turma!==base.turma)return;
+                config={...config,...tempo};
+                const mudancas=new Map(copias.map(x=>[x.id,x.depois]));
+                turma=turma.map(f=>{
+                    const patch=mudancas.get(f.id);
+                    if(!patch)return f;
+                    const novo={...f,...patch};
+                    for(const k in patch)if(patch[k]===null)delete novo[k];
+                    return novo;
+                });
+                atualizar();
+            }};
+        painelHistoria(ruler,{config,turma,pendentes,resumo,
+            async salvar(id,plano){
+                if(!mestre||!painel||uid!==base.uid)throw Error('Sessão do Mestre encerrada.');
+                resumo=await confirmarHistoria(base,id,plano);
+                if(quadroHistoria){
+                    cancelAnimationFrame(quadroHistoria);
+                    quadroHistoria=0;
+                    desenharHistoria();
+                }
+                const texto=ruler?.querySelector('[data-historia-resumo]');
+                if(texto){
+                    texto.textContent=resumo;
+                    texto.hidden=false;
+                    if(plano.avisos?.length)texto.scrollIntoView({block:'nearest'});
+                }
+            },
+            async ultimo(id){return foto(await getDocFromServer(doc(historico,id)))},
+            async log(){return (await getDocsFromServer(query(historico,orderBy('quando','desc'),limit(30)))).docs.map(foto)}
         });
-        resumo = saida;
-        atualizar();
-    }
-    async function voltar() {
-        const ultimo = config.ultimo;
-        if (!ultimo || !await confirmar('Desfazer a última passagem do tempo de toda a mesa?')) return;
-        await runTransaction(db,async tx=>{
-            const c = (await tx.get(cfg)).data();
-            validar(c);
-            if (c.ultimo!==ultimo) throw Error('Outro ajuste já foi registrado.');
-            const r = (await tx.get(doc(historico,ultimo))).data();
-            const docs = await Promise.all(r.copias.map(a=>tx.get(doc(pasta,a.id))));
-            docs.forEach((d,i)=>{
-                if (!d.exists()) throw Error('Uma das fichas foi removida.');
-                const volta = desfazer(d.data(),r.copias[i]);
-                for (const k of Object.keys(volta)) if (volta[k]===null) volta[k]=deleteField();
-                gravar(tx,d.ref,d.data(),volta);
-            });
-            log(tx,'Desfeito • '+hora(r.hora),{desfeito:ultimo});
-            tx.update(cfg,{hora:r.hora,ultimo:null});
-        });
-        resumo='Último avanço desfeito.';
-        atualizar();
     }
     async function corrigir(id,i,valor,motivo,anterior) {
         const ref=doc(pasta,id);
-
+        const evento=doc(historico,'ajuste-'+unico());
         await runTransaction(db,async tx=>{
+            if((await tx.get(evento)).exists())return;
             validar((await tx.get(cfg)).data());
             const f=(await tx.get(ref)).data();
             if (estado(f.sobrevivencia).v[i]!==anterior) throw Error('O nível mudou. Confira a ficha.');
             const s=ajustar(f.sobrevivencia,i,valor);
-            tx.update(ref,{sobrevivencia:s});
-            log(tx,f.nome+' • '+nomes[i]+' '+anterior+'% → '+valor+'% • '+motivo,{ficha:id});
+            gravar(tx,ref,f,{sobrevivencia:s});
+            tx.set(evento,{texto:f.nome+' • '+nomes[i]+' '+anterior+'% → '+valor+'% • '+motivo,
+                autor:uid,quando:serverTimestamp(),ficha:id,antes:anterior,depois:valor});
         });
     }
 
@@ -281,7 +273,7 @@ function change(i,to){
         const manual=pedido?.pendente && ajuda(pedido) && pedido.ciclo===config.ciclo;
         const texto=manual?'Liberação manual aguardando o Mestre.':(!retorno && pedido?.resposta);
         const recibo=root.querySelector('[data-recibo]');
-        recibo.textContent=[s.dormindo?'Dormindo • '+s.sono+' de '+s.meta+' h':'',aviso,retorno,texto].filter(Boolean).join(' · ');
+        recibo.textContent=[s.dormindo?'Dormindo • '+dur(s.sono*60+s.sonoMinutos)+' de '+s.meta+' h':'',aviso,retorno,texto].filter(Boolean).join(' · ');
         const botao=(titulo,acao)=>{
             const b=document.createElement('button');
             b.type='button'; b.textContent=titulo; b.onclick=acao;
@@ -380,12 +372,18 @@ function change(i,to){
         }
         box.querySelector('select').onchange=e=>box.querySelector('[name=valor]').value=valores[e.target.value];
     }
-    async function verHistorico(){
-        const lista=await getDocsFromServer(query(historico,orderBy('quando','desc'),limit(30)));
-        ask('Histórico da mesa',lista.docs.map(d=>'<p class="history-log">'+esc(d.data().texto)+'</p>').join('<hr>')||'Sem registros.','Fechar',()=>{});
-    }
     let ruler,aba;
+    // O relógio e as fichas chegam em listeners separados na mesma transação.
+    // Juntar as notificações evita reconstruir todos os cartões duas vezes.
+    let quadroHistoria=0;
     function atualizar() {
+        if(!painel||!ruler||quadroHistoria)return;
+        quadroHistoria=requestAnimationFrame(()=>{
+            quadroHistoria=0;
+            desenharHistoria();
+        });
+    }
+    function desenharHistoria() {
         if (!painel || !ruler) return;
         const pedidosManuais=fila.filter(p=>p.acao.startsWith('ajuda') && p.ciclo===config.ciclo);
         const pendentes=pedidosManuais.map(p=>{
@@ -393,13 +391,11 @@ function change(i,to){
             return '<button class="undo" data-ajuda="'+esc(p.id)+'">Liberar '+(p.acao==='ajudaSede'?'bebida':'comida')+' • '+esc(nome)+'</button>';
         }).join('');
         aba.textContent='História'+(pendentes?' •':'');
-        ruler.innerHTML='<div class="switchline"><b>Fome, sede e cansaço</b><button role="switch" aria-checked="'+config.ativa+'">'+(config.ativa?'Ligado':'Desligado')+'</button></div>'+
-        (config.ativa?'<div class="time"><span>TEMPO DA HISTÓRIA</span><strong>'+hora(config.hora)+'</strong></div>'+
-        '<div class="actions">'+[1,4,8].map(h=>'<button data-time="'+h+'">+ '+h+' h</button>').join('')+'</div>'+
-        '<div class="summary" role="status">'+esc(resumo||'O tempo só passa quando o Mestre avança.')+'</div>'+
-        pendentes+turma.map(mini).join('')+'<button class="undo" data-voltar '+(!config.ultimo?'disabled':'')+'>↶ Desfazer último avanço</button>'+
-        '<div class="actions"><button data-dif>Água suja • '+(config.dificuldade??'Definir')+'</button><button data-log>Histórico</button></div>':
-        '<div class="summary">Desligado. Nenhuma penalidade de sobrevivência.</div>');
+        if(config.ativa)mostrarHistoria(pendentes);
+        else {
+            ruler.classList.remove('hist');
+            ruler.innerHTML='<div class="switchline"><b>Fome, sede e cansaço</b><button role="switch" aria-checked="false">Desligado</button></div><div class="summary">Desligado. Nenhuma penalidade de sobrevivência.</div>';
+        }
         for(const item of document.querySelectorAll('[data-sv-card]')) preencherCard(item);
         const widget=$('#relogio-widget');
         if(widget)widget.classList.toggle('sv-pedido',config.ativa && !!pendentes);
@@ -407,7 +403,10 @@ function change(i,to){
     function preencherCard(el){
         const f=turma.find(x=>x.id===el.dataset.svCard);
         el.hidden=!(config.ativa && f && painel);
-        el.innerHTML=el.hidden?'':mini(f);
+        const html=el.hidden?'':mini(f);
+        if(el._resumoSV===html)return;
+        el._resumoSV=html;
+        el.innerHTML=html;
         el.onclick=()=>ajustarFicha(el.dataset.svCard);
     }
     function painelRelogio(){
@@ -425,7 +424,7 @@ function change(i,to){
         aba.onclick=()=>{
             nav.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===aba)));
             $('#relogio-modal').querySelectorAll('[data-pagina]').forEach(el=>el.hidden=el!==ruler);
-            atualizar();
+            if(!ruler.firstChild)desenharHistoria();
         };
         ruler.onclick=async e=>{
             const b=e.target.closest('button');
@@ -434,11 +433,10 @@ function change(i,to){
             try{
                 const d=b.dataset;
                 if(b.matches('[role=switch]'))await configurar({ativa:!config.ativa});
-                else if(d.time)await passar(Number(d.time));
-                else if(d.voltar!=null)await voltar();
-                else if(d.log!=null)await verHistorico();
+                else if(d.op?.startsWith('ficha'))ajustarFicha(turma[Number(d.op.slice(5))].id);
+                else if(d.op&&d.op!=='agua')await ruler.acaoHistoria(d.op);
                 else if(d.ajuste)ajustarFicha(d.ajuste);
-                else if(d.dif!=null)ask('Água suja','<label>Dificuldade de Constituição<input name="d" type="number" required value="'+(config.dificuldade??'')+'"></label>','Salvar',form=>configurar({dificuldade:Number(form.get('d'))}));
+                else if(d.op==='agua')ask('Água suja','<label>Dificuldade de Constituição<input name="d" type="number" required value="'+(config.dificuldade??'')+'"></label>','Salvar',form=>configurar({dificuldade:Number(form.get('d'))}));
                 else if(d.ajuda){
                     const p=fila.find(x=>x.id===d.ajuda);
                     if(!p)return;
@@ -476,6 +474,7 @@ function change(i,to){
         }
     }
     function sair(){
+        cancelAnimationFrame(quadroHistoria);quadroHistoria=0;
         limparCartoes();
         pararConfig?.(); pararGrupo?.(); pararFila?.(); pararPedido?.();
         executando?.abort(); executando=tentativa=usuario=null; retorno='';
@@ -483,6 +482,7 @@ function change(i,to){
         pedido=ficha=null;
         grupoAtivo=mestre=painel=false;
         fila=[];turma=[];resumo=aviso='';
+        document.querySelector('dialog.hist')?.close();
         ruler?.remove();aba?.remove();
         if(box.open)box.close('cancel');
         exibirFicha();
@@ -504,14 +504,21 @@ function change(i,to){
         }
         pararConfig=onSnapshot(cfg,snap=>{
             const anterior=config;
-            config={...vazio,...snap.data()};
+            const recebido={...vazio,...snap.data()};
+            if(grupoAtivo && igual(config,recebido))return;
+            config=recebido;
             if(painel && config.ativa!==grupoAtivo){
                 pararGrupo?.();
                 grupoAtivo=config.ativa;
                 turma=[];
                 if (grupoAtivo) pararGrupo=onSnapshot(pasta,lista=>{
-                    turma=lista.docs.map(foto);
-                    atualizar();
+                    const novas=lista.docs.map(foto);
+                    const mudou=novas.length!==turma.length||novas.some((f,i)=>
+                        ['id','nome','pontosVidaAtual','pontosVidaMaximo','sobrevivencia'].some(k=>!igual(f[k],turma[i][k])));
+                    if(mudou){
+                        turma=novas;
+                        atualizar();
+                    }
                 },erro);
                 for(const p of fila)if(p.ciclo!==config.ciclo)resolver(p.id).catch(erro);
             }
