@@ -1,5 +1,8 @@
 {
   "private": true,
+  "scripts": {
+    "postinstall": "node lib/compat-jwks.cjs"
+  },
   "dependencies": {
     "firebase-admin": "14.7.0"
   }

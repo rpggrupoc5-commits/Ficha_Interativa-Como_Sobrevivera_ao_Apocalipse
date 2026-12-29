@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/sobrevivencia-jwks": false,
       "codex/empacotar-sobrevivencia-373": false,
       "codex/acoes-diretas-pr181": false,
       "codex/sobrevivencia-pr181": false,
