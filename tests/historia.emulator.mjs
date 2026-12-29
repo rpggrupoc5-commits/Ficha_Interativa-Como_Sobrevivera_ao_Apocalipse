@@ -35,13 +35,15 @@ test('TESTE PR181 · relógio, repetição, falha, concorrência e restauração
     assert.ok(base.turma.every(x=>x.nome.startsWith('TESTE PR181')));
     const plano=planejar(base.config,base.turma,{tipo:'avancar',min:120});
     const id=randomUUID();
-    const aplicar=(b=base)=>confirmarHistoria(b,id,plano);
+    const exibidos=[];
+    const aplicar=(b=base)=>confirmarHistoria({...b,confirmado:(tempo,copias)=>exibidos.push({tempo,copias})},id,plano);
     for(const campo of [{hora:42},{minuto:5},{contagens:[]},{dificuldade:2},{ultimo:null,versaoTempo:9}])
         await assertFails(updateDoc(doc(jogador,cfg.path),campo));
     await assertFails(updateDoc(doc(jogador,alvo.path),{sobrevivencia:{v:[100,100,100]}}));
     await assert.rejects(aplicar({...base,gravar(tx,ref,antes,patch){tx.update(ref,patch);throw Error('Interrompida')}}),/Interrompida/);
     assert.deepEqual(await ler(cfg),inicial);
     assert.deepEqual(await ler(alvo),f);
+    assert.equal(exibidos.length,0);
     const confirma=new Promise((resolve,reject)=>{
         const parar=onSnapshot(doc(jogador,alvo.path),s=>{if(s.data()?.pontosVidaAtual===11){parar();resolve(true)}},reject);
         t.after(parar);
@@ -50,6 +52,10 @@ test('TESTE PR181 · relógio, repetição, falha, concorrência e restauração
     assert.equal(a,b);
     assert.equal(await aplicar(await carregar()),a);
     assert.equal(await confirma,true);
+    assert.equal(exibidos.length,1);
+    assert.equal(exibidos[0].tempo.hora,5);
+    assert.equal(exibidos[0].tempo.ultimaAcaoId,'tempo-'+id);
+    assert.equal(exibidos[0].copias.find(x=>x.id===player).depois.pontosVidaAtual,11);
     const depois=await carregar();
     assert.equal(depois.config.hora,5);
     assert.equal(depois.config.contagens[0].status,'Encerrada');

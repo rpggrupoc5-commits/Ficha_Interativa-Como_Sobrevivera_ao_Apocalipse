@@ -4,7 +4,7 @@ import { dur } from './historia.js';
 import { abrirItens,limparCartoes } from './cartao-sobrevivencia.js';
 import { formato } from './itens-sobrevivencia.js';
 import { collection, doc, query, where, getDocsFromServer, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
-import { nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js';
+import { igual, nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js';
 import { acompanharDesempenho } from './desempenho.js';
 
 const esc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -49,7 +49,21 @@ export function criarSobrevivencia({db, calcular, registrar, confirmar}) {
     }
     function mostrarHistoria(pendentes){
         const base={db,doc,runTransaction,getDocsFromServer,serverTimestamp,
-            deleteField,cfg,pasta,historico,gravar,uid,config,turma};
+            deleteField,cfg,pasta,historico,gravar,uid,config,turma,
+            confirmado(tempo,copias){
+                // Não substituir uma notificação recebida enquanto a prévia estava aberta.
+                if(!painel||uid!==base.uid||config!==base.config||turma!==base.turma)return;
+                config={...config,...tempo};
+                const mudancas=new Map(copias.map(x=>[x.id,x.depois]));
+                turma=turma.map(f=>{
+                    const patch=mudancas.get(f.id);
+                    if(!patch)return f;
+                    const novo={...f,...patch};
+                    for(const k in patch)if(patch[k]===null)delete novo[k];
+                    return novo;
+                });
+                atualizar();
+            }};
         painelHistoria(ruler,{config,turma,pendentes,resumo,
             async salvar(id,plano){
                 if(!mestre||!painel||uid!==base.uid)throw Error('Sessão do Mestre encerrada.');
@@ -490,14 +504,21 @@ function change(i,to){
         }
         pararConfig=onSnapshot(cfg,snap=>{
             const anterior=config;
-            config={...vazio,...snap.data()};
+            const recebido={...vazio,...snap.data()};
+            if(grupoAtivo && igual(config,recebido))return;
+            config=recebido;
             if(painel && config.ativa!==grupoAtivo){
                 pararGrupo?.();
                 grupoAtivo=config.ativa;
                 turma=[];
                 if (grupoAtivo) pararGrupo=onSnapshot(pasta,lista=>{
-                    turma=lista.docs.map(foto);
-                    atualizar();
+                    const novas=lista.docs.map(foto);
+                    const mudou=novas.length!==turma.length||novas.some((f,i)=>
+                        ['id','nome','pontosVidaAtual','pontosVidaMaximo','sobrevivencia'].some(k=>!igual(f[k],turma[i][k])));
+                    if(mudou){
+                        turma=novas;
+                        atualizar();
+                    }
                 },erro);
                 for(const p of fila)if(p.ciclo!==config.ciclo)resolver(p.id).catch(erro);
             }
