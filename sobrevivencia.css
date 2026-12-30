@@ -319,16 +319,35 @@ sv-luz[data-tipo="0"] .sv-lente::before{
     animation:sv-metal 5s ease-in-out infinite
 }
 @keyframes sv-metal{0%,52%{transform:translateX(-100%)}86%,100%{transform:translateX(100%)}}
-sv-luz[data-tipo="1"] .sv-lente::before{
-    background:radial-gradient(ellipse 13% 6% at 47% 50%,#fff,#c8ffffaa 40%,transparent);
-    animation:sv-molhado 3.3s ease-in infinite
+/* SEDE: luz apenas no miolo metálico, sem substituir a arte nem o canal alfa. */
+sv-luz[data-tipo="1"]::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 14% 21% at 50% 52%,#83faffb3 0%,#1ac3ff96 53%,transparent 100%);
+    mix-blend-mode:screen
 }
-@keyframes sv-molhado{0%,32%{opacity:0;transform:translate(2%,-31%)}48%{opacity:1;transform:translate(-9%,-6%)}72%,100%{opacity:0;transform:translate(0,26%)}}
-sv-luz[data-tipo="1"] .sv-lente::after{
-    background:radial-gradient(ellipse 49% 27% at 50% 78%,transparent 85%,#37cbff55 90%,#abffffbd 95%,transparent);
-    animation:sv-agua 2.7s ease-in-out infinite alternate
+sv-luz[aceso][data-tipo="1"]:not([data-faixa="Zero"])::before{
+    background:radial-gradient(closest-side,transparent 59%,#25dfff88 68%,#d9ffff 75%,#04baff 79%,transparent 90%)
 }
-@keyframes sv-agua{from{transform:translate(-17%,6%) rotate(-12deg)}to{transform:translate(17%,-4%) rotate(12deg)}}
+sv-luz[aceso][data-tipo="1"]:not([data-faixa="Zero"]) .sv-lente::before{
+    background:radial-gradient(ellipse 6% 10% at 50% 50%,#fff 15%,#aeffffb3 52%,transparent);
+    animation:sv-molhado 3.8s ease-in-out infinite
+}
+@keyframes sv-molhado{
+    0%,20%{opacity:0;transform:translate(0,-22%)}
+    37%{opacity:.98;transform:translate(-5%,-9%)}
+    51%{opacity:.85;transform:translate(-8%,5%)}
+    72%,100%{opacity:0;transform:translate(-3%,17%)}
+}
+/* As duas margens deixam o símbolo inteiro livre, inclusive ao pulsar. */
+sv-luz[aceso][data-tipo="1"]:not([data-faixa="Zero"]) .sv-lente::after{
+    background:radial-gradient(ellipse 21% 9% at 21% 61%,#10baff12 55%,#87faff99 78%,transparent 99%),
+               radial-gradient(ellipse 21% 9% at 79% 47%,transparent 63%,#87faff99 80%,transparent 99%);
+    mask-image:linear-gradient(90deg,transparent 14%,black 21%,transparent 32% 68%,black 79%,transparent 86%),
+               linear-gradient(transparent 46%,black 52% 56%,transparent 63%);
+    mask-composite:intersect;
+    animation:sv-agua 3s ease-in-out infinite alternate
+}
+@keyframes sv-agua{from{transform:translateY(-3%)}to{transform:translateY(4%)}}
 sv-luz[data-tipo="2"] .sv-lente::before,sv-luz[data-tipo="2"] .sv-pulso::after{
     background:radial-gradient(ellipse 6% 21% at 58% 44%,white,transparent),
         radial-gradient(ellipse 17% 4% at 58% 44%,white,transparent),
@@ -344,12 +363,12 @@ sv-luz[aceso][data-tipo="2"] .sv-pulso::after{animation:sv-clarao .7s both}
 sv-luz[aceso][data-tipo="1"] .sv-pulso{background:none;animation:sv-gole 1.1s both}
 @keyframes sv-gole{0%,90%{opacity:1}100%{opacity:0}}
 sv-luz[aceso][data-tipo="1"] .sv-pulso::before{
-    inset:0 40% 80%;border-radius:0 50% 50%;background:radial-gradient(at 30% 60%,white,#58faff 36%,#0965c6);
+    inset:0 44% 88%;border-radius:0 50% 50%;background:radial-gradient(at 30% 60%,white,#58faff 36%,#0965c6);
     animation:sv-pingo .49s ease-in both
 }
-@keyframes sv-pingo{from{transform:translateY(-120%) rotate(45deg)}85%{opacity:1}to{transform:translateY(260%) rotate(45deg);opacity:0}}
+@keyframes sv-pingo{from{transform:translateY(-120%) rotate(45deg)}85%{opacity:1}to{transform:translateY(545%) rotate(45deg);opacity:0}}
 sv-luz[aceso][data-tipo="1"] .sv-pulso::after{
-    inset:48% 8% 27%;border:2px solid #abffff;border-radius:50%;box-shadow:0 0 4px #03cfff,inset 0 0 3px #03cfff;
+    inset:66% 29% 23%;border:1px solid #abffffbd;border-radius:50%;box-shadow:0 0 2px #03cfff88;
     animation:sv-onda .64s .43s ease-out both
 }
 @keyframes sv-onda{from{transform:scale(.05)}to{opacity:0;transform:scale(1.1)}}
