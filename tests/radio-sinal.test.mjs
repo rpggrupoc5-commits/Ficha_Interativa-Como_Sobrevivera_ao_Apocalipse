@@ -200,3 +200,73 @@ test('API consulta apenas UUID válido e só devolve o stream seguro da estaçã
     assert.equal(res.dados.estacoes.length, 1);
     assert.equal(res.dados.estacoes[0].url, atual.url);
 });
+
+test('Queda transitória reconecta uma vez com o mesmo endereço mesmo sem resposta do catálogo', async () => {
+    for (const [fetch, prazo] of [[async () => responder(original), 1800], [() => new Promise(() => {}), 5000], [async () => { throw Error(); }, 1800]]) {
+        const { player, audio, prazos, liberar } = montar(fetch);
+        player.atualizar(original);
+        audio.emitir('error');
+        await proximo();
+        const [[tentar, ms]] = prazos;
+        assert.equal(ms, prazo);
+        tentar();
+        assert.equal(audio.src, original.url);
+        audio.emitir('playing');
+        audio.emitir('ended');
+        assert.equal(prazos.size, 0);
+        assert.equal(liberar.hidden, false);
+    }
+});
+
+test('Troca, fechamento e nova tentativa manual invalidam a reconexão agendada', async () => {
+    for (const destino of [null, B, original]) {
+        const { player, audio, prazos, liberar } = montar(async () => responder(original));
+        player.atualizar(original);
+        audio.emitir('error');
+        await proximo();
+        const [tentar] = prazos.keys();
+        if (destino === original) liberar.onclick();
+        else player.atualizar(destino);
+        const [espera] = prazos.keys();
+        assert.ok(!prazos.has(tentar));
+        tentar();
+        assert.equal(audio.src, destino?.url || '');
+        assert.equal([...prazos.keys()][0], espera);
+    }
+});
+
+test('Detecta reprodução congelada sem waiting, preserva buffer em andamento e pausa intencional', () => {
+    const { player, audio, prazos, avancar } = montar(async () => responder(original));
+    audio.currentTime = 0;
+    player.atualizar(original);
+    audio.emitir('playing');
+    audio.emitir('stalled');
+    audio.currentTime = 3;
+    avancar(12000);
+    assert.ok(player.ouvindo());
+    avancar(11999);
+    assert.ok(player.ouvindo());
+    avancar(1);
+    assert.equal(player.ouvindo(), false);
+    const [tentar] = prazos.keys();
+    tentar();
+    audio.emitir('playing');
+    player.alternarEscuta();
+    avancar(13000);
+    assert.equal(prazos.size, 0);
+    assert.ok(audio.paused);
+});
+
+test('Somente 30 segundos de áudio avançando rearmam a recuperação automática', () => {
+    const { player, audio, prazos, avancar } = montar(async () => responder(original));
+    audio.currentTime = 0;
+    player.atualizar(original);
+    audio.emitir('error');
+    const [tentar] = prazos.keys();
+    tentar();
+    audio.emitir('playing');
+    audio.currentTime = 31;
+    avancar(31000);
+    audio.emitir('error');
+    assert.deepEqual([...prazos.values()], [5000]);
+});
