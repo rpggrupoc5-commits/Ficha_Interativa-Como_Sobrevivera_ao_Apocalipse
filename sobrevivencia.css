@@ -419,3 +419,8 @@ sv-luz[aceso][data-tipo="1"] .sv-pulso::after{
     animation:sv-onda .64s .43s ease-out both
 }
 @keyframes sv-onda{from{transform:scale(.05)}to{opacity:0;transform:scale(1.1)}}
+
+.sv .legend [data-ajuda-regra]{display:inline-flex;align-items:center}
+.sv .legend .ajuda-regra{flex:none;width:24px;height:24px;min-height:24px;padding:0;border:1px solid #94784e;border-radius:5px;background:#2b2417;color:#ffda8b;cursor:pointer;position:relative}
+.history .linha [data-ajuda-regra]{display:inline-flex;align-items:center;vertical-align:middle}
+.history .linha .ajuda-regra{flex:none;width:24px;height:24px;min-height:24px;padding:0;border:1px solid #94784e;border-radius:5px;background:#2b2417;color:#ffda8b;cursor:pointer;position:relative}

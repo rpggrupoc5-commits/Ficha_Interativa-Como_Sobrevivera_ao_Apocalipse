@@ -6,6 +6,7 @@ import { bebidas, formato } from './itens-sobrevivencia.js';
 import { collection, doc, query, where, getDocsFromServer, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { igual, nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js';
 import { acompanharDesempenho } from './desempenho.js';
+import { prepararAjudas } from './ajuda-interface.js?v=ajuda-barrinhas-1';
 
 // Um observador para todos os cartões, inclusive os recriados ao sincronizar a História.
 const visiveis = new Set();
@@ -265,7 +266,7 @@ const names=nomes.map(n=>n.toUpperCase()), colors=[['#ff8a18','#ffe5a0','#9a3903
 const rows=[{v:[100,100,100]}];
 const signal=x=>x<=25?'#ff8e7e':x<=50?'#ffce62':'#9ae5a6';
 const icon=(i,v=100)=>'<sv-luz class="medal" data-tipo="'+i+'" data-faixa="'+faixa(v)+'" aria-hidden="true"><img loading="lazy" alt="" src="sobrevivencia-'+i+'.webp"><span class="sv-lente"></span></sv-luz>';
-const meter=i=>'<div class="meter" style="--tone:'+colors[i][0]+';--light:'+colors[i][1]+';--deep:'+colors[i][2]+'">'+icon(i)+'<div><div class="legend"><b>'+names[i]+'</b><span class="state"></span><strong></strong></div><div class="gauge"><div class="tube"><div class="fluid"><i class="wave"></i>'+Array.from({length:13},(_,k)=>'<i class="bubble" style="--at:'+(5+k*7.5)+'%;--size:'+(2+k%4)+'px;--speed:'+(1.4+k%5*.37)+'s;--delay:-'+(k*.43)+'s"></i>').join('')+'</div></div></div></div></div>';
+const meter=i=>'<div class="meter" style="--tone:'+colors[i][0]+';--light:'+colors[i][1]+';--deep:'+colors[i][2]+'">'+icon(i)+'<div><div class="legend"><b>'+names[i]+'</b><span data-ajuda-regra="'+['fome','sede','cansaco'][i]+'"></span><span class="state"></span><strong></strong></div><div class="gauge"><div class="tube"><div class="fluid"><i class="wave"></i>'+Array.from({length:13},(_,k)=>'<i class="bubble" style="--at:'+(5+k*7.5)+'%;--size:'+(2+k%4)+'px;--speed:'+(1.4+k%5*.37)+'s;--delay:-'+(k*.43)+'s"></i>').join('')+'</div></div></div></div></div>';
 const root=document.createElement('div');root.className='sv';root.innerHTML='<div class="alarm" hidden></div>'+[0,1,2].map(meter).join('')+'<div class="actions"><button>COMER</button><button>BEBER</button><button>DESCANSAR</button></div><div class="note" role="status"></div>';
 root.hidden=true;
 root.insertAdjacentHTML('beforeend','<div class="note" role="status" data-recibo></div>');
@@ -344,6 +345,7 @@ function change(i,to){
         const s=estado(ficha.sobrevivencia);
         if(!montada){
             $('.pv-card').append(root);
+            prepararAjudas(root);
             observer.observe(root);
             montada=true;
         }
