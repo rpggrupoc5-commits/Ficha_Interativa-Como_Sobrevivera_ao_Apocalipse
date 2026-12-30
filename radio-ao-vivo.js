@@ -66,6 +66,8 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     let revisao = 0;
     let bloqueado = false;
     let pendente = false;
+    let espera = null;
+    let falhou = false;
     let contabilizada = false;
     let mudo = false;
     let reproduzindo = false;
@@ -84,8 +86,9 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
 
     const sessao = acompanharAudio(audio, {
         titulo: () => estacao?.nome || 'Rádio ao vivo',
-        permitido: () => Boolean(estacao),
+        permitido: () => Boolean(estacao) && !falhou,
         aoBloquear() {
+            cancelarEspera();
             bloqueado = true;
             aoEstado('pausa');
             mostrar('O navegador interrompeu o som em segundo plano. Toque para retomar a emissora.', 'Retomar áudio');
@@ -140,7 +143,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     }
 
     function ajustarReforco() {
-        if (!botaoMudo || !estacao || document.hidden || Number(entradaVolume.value) <= 100) {
+        if (!botaoMudo || !estacao || falhou || audio.paused || document.hidden || Number(entradaVolume.value) <= 100) {
             desligarReforco();
         } else if (!reforco && !reforcoFalhou && Contexto) {
             const extra = new Audio();
@@ -211,7 +214,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     }
 
     async function tocarVinheta() {
-        if (!estacao || vinhetaTocando || vinhetaCarregando || audio.paused) return;
+        if (!estacao || !reproduzindo || vinhetaTocando || vinhetaCarregando || audio.paused) return;
         if (!reivindicarVinheta()) { vinhetaPendente = false; musicaTransmitidaMs = 0; return; }
         vinhetaCarregando = true;
         const atual = revisao;
@@ -260,24 +263,46 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         ultimoMarcoMusica = agora;
     }, 1000);
 
+    function cancelarEspera() {
+        clearTimeout(espera);
+        espera = null;
+    }
+
+    function vigiarSinal() {
+        // Vários eventos waiting seguidos não prolongam o prazo da tentativa.
+        if (espera !== null) return;
+        const atual = revisao;
+        espera = setTimeout(() => {
+            if (atual === revisao && !reproduzindo) sinalInterrompido();
+        }, 12000);
+    }
+
     async function tocar() {
         if (!estacao || pendente) return;
         const atual = revisao;
         try {
             pendente = true;
+            bloqueado = false;
+            if (falhou) {
+                falhou = false;
+                audio.src = estacao.url;
+            }
+            vigiarSinal();
             aoEstado('carregando');
             mostrar('Conectando à emissora…');
             await audio.play();
             if (atual !== revisao) return;
             bloqueado = false;
         } catch (erro) {
-            if (atual !== revisao || erro.name === 'AbortError') return;
+            if (atual !== revisao) return;
+            if (erro.name === 'AbortError' && sessao.pausado()) return;
+            if (erro.name !== 'NotAllowedError') return sinalInterrompido();
+            cancelarEspera();
+            bloqueado = true;
             reproduzindo = false;
             aplicarVolume();
             aoEstado('pausa');
-            bloqueado = erro.name === 'NotAllowedError';
-            mostrar(bloqueado ? 'O navegador pediu um toque para liberar o som.' : 'Não foi possível ouvir esta estação.',
-                bloqueado ? 'Liberar áudio' : 'Tentar novamente');
+            mostrar('O navegador pediu um toque para liberar o som.', 'Liberar áudio');
         } finally {
             if (atual === revisao) pendente = false;
         }
@@ -285,6 +310,8 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
 
     function atualizar(proxima) {
         if (estacao?.url === proxima?.url) return;
+        cancelarEspera();
+        falhou = false;
         sessao.liberar();
         revisao++;
         reproduzindo = false;
@@ -312,15 +339,15 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
 
     function retomarEscuta() {
         if (!estacao) return;
-        if (!bloqueado && (audio.error || audio.ended)) audio.load();
+        if (!falhou && !bloqueado && (audio.error || audio.ended)) audio.load();
         reforcoFalhou = false;
         void tocar();
         ajustarReforco();
     }
     liberar.onclick = retomarEscuta;
     audio.addEventListener('playing', () => {
-        if (!estacao) return;
-        if (audio.paused) return;
+        if (!estacao || falhou || audio.paused) return;
+        cancelarEspera();
         reproduzindo = true;
         aplicarVolume();
         ajustarReforco();
@@ -332,7 +359,8 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         registrarEscuta(estacao);
     });
     audio.addEventListener('pause', () => {
-        if (!audio.paused) return;
+        if (!audio.paused || falhou) return;
+        if (sessao.pausado()) cancelarEspera();
         reproduzindo = false;
         if (vinhetaTocando) pararVinheta();
         aplicarVolume();
@@ -340,18 +368,28 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         if (estacao && sessao.pausado()) mostrar('Pausada no aparelho.', 'Retomar áudio');
     });
     audio.addEventListener('waiting', () => {
-        if (!estacao || audio.paused) return;
+        if (!estacao || falhou || audio.paused) return;
+        vigiarSinal();
         reproduzindo = false;
         aplicarVolume();
         aoEstado('carregando');
         mostrar('Carregando o sinal…');
     });
     function sinalInterrompido() {
-        if (!estacao || bloqueado) return;
-        reproduzindo = false;
+        if (!estacao || bloqueado || falhou) return;
+        cancelarEspera();
+        falhou = true;
+        revisao++;
+        pendente = reproduzindo = false;
+        sessao.liberar();
+        desligarReforco();
+        pararVinheta();
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
         aplicarVolume();
         aoEstado('pausa');
-        mostrar('O sinal da emissora foi interrompido.', 'Tentar novamente');
+        mostrar('Esta estação não respondeu agora. Tente outra ou toque para tentar de novo.', 'Tentar novamente');
     }
     audio.addEventListener('error', sinalInterrompido);
     audio.addEventListener('ended', sinalInterrompido);
@@ -362,7 +400,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
             if (audio.paused || audio.error) retomarEscuta();
             else sessao.pausar();
         },
-        ouvindo: () => !audio.paused && !audio.ended && !audio.error,
+        ouvindo: () => reproduzindo && !audio.paused && !audio.ended && !audio.error,
         ouvirComInteracao() {
             if (vinhetaPendente && !audio.paused) void tocarVinheta();
             if (!bloqueado) return;
@@ -907,7 +945,8 @@ export function configurarRadioAoVivoJogador(painel) {
         const ultima = JSON.parse(localStorage.getItem(chaveUltima) || 'null');
         selecionada = validarEstacaoRadio(ultima?.estacao);
         retomarAoAbrir = Boolean(selecionada && ultima?.tocando);
-        const volumeSalvo = Number(localStorage.getItem(chaveVolume));
+        const salvo = localStorage.getItem(chaveVolume);
+        const volumeSalvo = salvo?.trim() ? Number(salvo) : NaN;
         if (Number.isFinite(volumeSalvo) && volumeSalvo >= 0 && volumeSalvo <= 200)
             volume.value = volumeSalvo;
     } catch {
@@ -1048,7 +1087,7 @@ export function configurarRadioAoVivoJogador(painel) {
             botao.append(nome, local);
             botao.onclick = () => {
                 selecionada = item;
-                guardarUltima(tocando?.id === item.id);
+                guardarUltima(tocando?.id === item.id && player.ouvindo());
                 atualizarControles();
             };
             const play = document.createElement('button');
@@ -1059,7 +1098,7 @@ export function configurarRadioAoVivoJogador(painel) {
             atualizarPlay(play);
             play.onclick = () => {
                 if (tocando?.url === item.url) {
-                    const vaiTocar = !player.ouvindo();
+                    const vaiTocar = estadoLocal !== 'carregando' && !player.ouvindo();
                     player.alternarEscuta();
                     guardarUltima(vaiTocar);
                 } else ouvir(item);
@@ -1115,7 +1154,7 @@ export function configurarRadioAoVivoJogador(painel) {
     tocar.onclick = () => {
         if (!selecionada) return;
         if (tocando?.url === selecionada.url) {
-            const vaiTocar = !player.ouvindo();
+            const vaiTocar = estadoLocal !== 'carregando' && !player.ouvindo();
             player.alternarEscuta();
             guardarUltima(vaiTocar);
             atualizarControles();
