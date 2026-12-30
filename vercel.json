@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/indicadores-automaticos": false,
       "codex/icone-instalavel": false,
       "codex/barras-movimento": false,
       "codex/radio-reconexao": false,
