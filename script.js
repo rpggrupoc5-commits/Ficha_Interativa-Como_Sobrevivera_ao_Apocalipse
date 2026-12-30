@@ -2126,8 +2126,21 @@ const somCoracaoPV = new Audio();
 somCoracaoPV.preload = 'none';
 somCoracaoPV.src = 'Coracao_CORACAO_PONTOS_DE_VIDAok.mp3';
 somCoracaoPV.volume = 1;
+let ganhoCoracaoPV;
 function tocarCoracaoPV() {
-    if (somCoracaoPV.paused && !somCoracaoPV.muted && somCoracaoPV.volume) tocarSom(somCoracaoPV);
+    if (!somCoracaoPV.paused || somCoracaoPV.muted || !somCoracaoPV.volume) return;
+    try {
+        if (!ganhoCoracaoPV) {
+            const contexto = new (window.AudioContext || window.webkitAudioContext)();
+            const fonte = contexto.createMediaElementSource(somCoracaoPV);
+            ganhoCoracaoPV = contexto.createGain();
+            ganhoCoracaoPV.gain.value = 2.2;
+            fonte.connect(ganhoCoracaoPV).connect(contexto.destination);
+            ganhoCoracaoPV.contexto = contexto;
+        }
+        ganhoCoracaoPV.contexto.resume();
+    } catch {}
+    tocarSom(somCoracaoPV);
 }
 const recibosOuvidos=new Set();
 function tocarSobrevivencia(id,i) {
@@ -2841,9 +2854,9 @@ function configurarAutosave() {
     }
 
     document.querySelectorAll('#area-ficha input, #area-ficha textarea, #modal-item input, #modal-item textarea, #modal-foto input, #modal-foto textarea').forEach(el => {
-        el.addEventListener('input', () => {
+        el.addEventListener('input', evento => {
             if (el.closest('#modal-arma-ficha')) return;
-            tocarSomTecla();
+            if (evento.detail !== 'barra-pv') tocarSomTecla();
             agendarAutosave();
         }, opcoes);
         el.addEventListener('change', evento => {

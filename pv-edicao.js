@@ -229,7 +229,7 @@ export function instalarBarraPV(atual, maximo, podeEditar = () => true, aoSoltar
         if (confirmar && habilitada() && atual.isConnected && atual.value === inicio &&
             maximo.value === max && n !== Number(inicio)) {
             atual.value = n;
-            atual.dispatchEvent(new Event('input', {bubbles:true}));
+            atual.dispatchEvent(new CustomEvent('input', {bubbles:true, detail:'barra-pv'}));
             atual.dispatchEvent(new CustomEvent('change', {bubbles:true, detail:'barra-pv'}));
             if (id != null) aoSoltar?.();
         }
