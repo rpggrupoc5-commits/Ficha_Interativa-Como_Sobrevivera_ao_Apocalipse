@@ -70,6 +70,10 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     let falhou = false;
     let consultaSinal = null;
     let tentouAlternativa = false;
+    let reconexao = null;
+    let inicioSinal = 0;
+    let ultimaPosicao = 0;
+    let ultimoProgresso = 0;
     let contabilizada = false;
     let mudo = false;
     let reproduzindo = false;
@@ -255,6 +259,17 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     // porque atualizar() com a mesma estação nem chega aqui.
     setInterval(() => {
         const agora = Date.now();
+        // Alguns streams param sem emitir waiting, ended ou error. O evento
+        // stalled sozinho não indica falha se o áudio em buffer ainda avança.
+        if (estacao && reproduzindo && !audio.paused && Number.isFinite(audio.currentTime)) {
+            if (audio.currentTime !== ultimaPosicao) {
+                ultimaPosicao = audio.currentTime;
+                ultimoProgresso = agora;
+                if (ultimaPosicao - inicioSinal >= 30) tentouAlternativa = false;
+            } else if (agora - ultimoProgresso >= 12000) {
+                sinalInterrompido();
+            }
+        }
         if (estacao && reproduzindo && !audio.paused && ultimoMarcoMusica) {
             musicaTransmitidaMs += agora - ultimoMarcoMusica;
             if (musicaTransmitidaMs >= VINHETA_INTERVALO_MS && !vinhetaTocando) {
@@ -311,6 +326,8 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     }
 
     function cancelarConsulta() {
+        clearTimeout(reconexao);
+        reconexao = null;
         consultaSinal?.abort();
         consultaSinal = null;
     }
@@ -321,9 +338,17 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         if (tentouAlternativa || !estacao?.id) return;
         tentouAlternativa = true;
         const consulta = consultaSinal = new AbortController();
+        // O catálogo costuma devolver o mesmo endereço. Reabrir uma única vez,
+        // inclusive se o catálogo demorar, sem alterar a URL nem o favorito.
+        const inicioConsulta = Date.now();
+        const tentarNovamente = () => {
+            if (consultaSinal === consulta && falhou) retomarEscuta();
+        };
+        // Preserva os cinco segundos do catálogo quando a busca é lenta.
+        reconexao = setTimeout(tentarNovamente, 5000);
         try {
             const resposta = await fetch('/api/radio-browser?id=' + encodeURIComponent(estacao.id), {
-                cache: 'no-store', signal: AbortSignal.any([consulta.signal, AbortSignal.timeout(5000)])
+                cache: 'no-store', signal: consulta.signal
             });
             if (!resposta.ok) return;
             const dados = await resposta.json();
@@ -333,9 +358,12 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
             estacao = { ...estacao, url: nova.url };
             retomarEscuta();
         } catch {
-            // A tentativa manual continua disponível mesmo se o catálogo cair.
+            // A reconexão agendada continua disponível sem o catálogo.
         } finally {
-            if (consultaSinal === consulta) consultaSinal = null;
+            if (consultaSinal === consulta) {
+                clearTimeout(reconexao);
+                reconexao = setTimeout(tentarNovamente, Math.max(0, 1800 - (Date.now() - inicioConsulta)));
+            }
         }
     }
 
@@ -382,7 +410,8 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     audio.addEventListener('playing', () => {
         if (!estacao || falhou || audio.paused) return;
         cancelarEspera();
-        tentouAlternativa = false;
+        inicioSinal = ultimaPosicao = audio.currentTime;
+        ultimoProgresso = Date.now();
         reproduzindo = true;
         aplicarVolume();
         ajustarReforco();
@@ -424,7 +453,9 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         audio.load();
         aplicarVolume();
         aoEstado('pausa');
-        mostrar('Esta estação não respondeu agora. Tente outra ou toque para tentar de novo.', 'Tentar novamente');
+        mostrar(tentouAlternativa || !estacao.id
+            ? 'Esta estação não respondeu agora. Tente outra ou toque para tentar de novo.'
+            : 'Esta estação não respondeu agora. Tentando reconectar…', 'Tentar novamente');
         void recuperarEndereco();
     }
     audio.addEventListener('error', sinalInterrompido);
