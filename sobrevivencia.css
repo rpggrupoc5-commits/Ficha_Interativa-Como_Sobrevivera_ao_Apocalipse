@@ -294,3 +294,62 @@ dialog.sv-itens{contain:layout paint style;isolation:isolate;background-color:tr
 img[src^="sobrevivencia-0.webp"]{filter:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cfilter%20id%3D%22l%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeColorMatrix%20values%3D%220.504%201.728%200.168%200%20-0.648%200.17639999999999997%200.6048%200.058800000000000005%200%20-0.2268%200.029400000000000003%200.1008%200.009800000000000001%200%20-0.03780000000000001%200%200%200%201%200%22%20result%3D%22luz%22%2F%3E%3CfeGaussianBlur%20stdDeviation%3D%221.35%22%20result%3D%22halo%22%2F%3E%3CfeComposite%20in%3D%22luz%22%20in2%3D%22halo%22%20operator%3D%22arithmetic%22%20k2%3D%220.82%22%20k3%3D%221.35%22%20result%3D%22brilho%22%2F%3E%3CfeComposite%20in%3D%22brilho%22%20in2%3D%22SourceGraphic%22%20operator%3D%22arithmetic%22%20k2%3D%221%22%20k3%3D%220.83%22%2F%3E%3CfeComposite%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%2F%3E%3C%2Ffilter%3E%3C%2Fsvg%3E#l") drop-shadow(0 0 2px #ff821699)}
 img[src^="sobrevivencia-1.webp"]{filter:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cfilter%20id%3D%22l%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeColorMatrix%20values%3D%220.012599999999999998%200.043199999999999995%200.004200000000000001%200%20-0.0162%200.3465%201.188%200.1155%200%20-0.4455%200.4935%201.692%200.16450000000000004%200%20-0.6345000000000001%200%200%200%201%200%22%20result%3D%22luz%22%2F%3E%3CfeGaussianBlur%20stdDeviation%3D%221.35%22%20result%3D%22halo%22%2F%3E%3CfeComposite%20in%3D%22luz%22%20in2%3D%22halo%22%20operator%3D%22arithmetic%22%20k2%3D%220.82%22%20k3%3D%221.35%22%20result%3D%22brilho%22%2F%3E%3CfeComposite%20in%3D%22brilho%22%20in2%3D%22SourceGraphic%22%20operator%3D%22arithmetic%22%20k2%3D%221%22%20k3%3D%220.83%22%2F%3E%3CfeComposite%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%2F%3E%3C%2Ffilter%3E%3C%2Fsvg%3E#l") drop-shadow(0 0 2px #0edbff99)}
 img[src^="sobrevivencia-2.webp"]{filter:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cfilter%20id%3D%22l%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeColorMatrix%20values%3D%220.3276%201.1232%200.10920000000000002%200%20-0.4212%200.1155%200.396%200.038500000000000006%200%20-0.14850000000000002%200.546%201.8719999999999999%200.18200000000000002%200%20-0.7020000000000001%200%200%200%201%200%22%20result%3D%22luz%22%2F%3E%3CfeGaussianBlur%20stdDeviation%3D%221.35%22%20result%3D%22halo%22%2F%3E%3CfeComposite%20in%3D%22luz%22%20in2%3D%22halo%22%20operator%3D%22arithmetic%22%20k2%3D%220.82%22%20k3%3D%221.35%22%20result%3D%22brilho%22%2F%3E%3CfeComposite%20in%3D%22brilho%22%20in2%3D%22SourceGraphic%22%20operator%3D%22arithmetic%22%20k2%3D%221%22%20k3%3D%220.83%22%2F%3E%3CfeComposite%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%2F%3E%3C%2Ffilter%3E%3C%2Fsvg%3E#l") drop-shadow(0 0 2px #bb56ff99)}
+/* Iluminação interna. Os WebP e os filtros de metal permanecem intactos. */
+sv-luz{position:relative;display:block;flex:none;pointer-events:none;--luz:#ff7918;--ritmo:3.8s;--pico:.64}
+sv-luz img{display:block}
+sv-luz[data-tipo="1"]{--luz:#21dfff}
+sv-luz[data-tipo="2"]{--luz:#cf74ff}
+sv-luz[data-faixa="Cuidado"]{--ritmo:2.5s;--pico:.78}
+sv-luz[data-faixa="Perigo"]{--ritmo:1.45s;--pico:1}
+sv-luz[aceso]::before,sv-luz[aceso] .sv-lente,sv-luz[aceso] .sv-pulso{
+    content:"";position:absolute;inset:2%;border-radius:50%;overflow:hidden;z-index:1
+}
+sv-luz[aceso]::before{
+    background:radial-gradient(closest-side,transparent 38%,var(--luz) 70%,#fff9 75%,var(--luz) 79%,transparent 98%);
+    animation:sv-respira var(--ritmo) ease-in-out infinite
+}
+@keyframes sv-respira{0%,100%{opacity:0}50%{opacity:var(--pico)}}
+sv-luz[aceso][data-faixa="Zero"]::before{background:#06070b;animation:sv-falha 4.6s linear infinite}
+@keyframes sv-falha{0%,28%,100%{opacity:.79}7%{opacity:.17}13%{opacity:.67}18%{opacity:.38}}
+sv-luz[aceso]:not([data-faixa="Zero"]) .sv-lente::before,
+sv-luz[aceso][data-tipo="1"]:not([data-faixa="Zero"]) .sv-lente::after,
+sv-luz[aceso] .sv-pulso::before,sv-luz[aceso] .sv-pulso::after{content:"";position:absolute;inset:0}
+sv-luz[data-tipo="0"] .sv-lente::before{
+    background:linear-gradient(115deg,transparent 36%,#ffb43955 43%,#fff8d5db 50%,transparent 59%);
+    animation:sv-metal 5s ease-in-out infinite
+}
+@keyframes sv-metal{0%,52%{transform:translateX(-100%)}86%,100%{transform:translateX(100%)}}
+sv-luz[data-tipo="1"] .sv-lente::before{
+    background:radial-gradient(ellipse 13% 6% at 47% 50%,#fff,#c8ffffaa 40%,transparent);
+    animation:sv-molhado 3.3s ease-in infinite
+}
+@keyframes sv-molhado{0%,32%{opacity:0;transform:translate(2%,-31%)}48%{opacity:1;transform:translate(-9%,-6%)}72%,100%{opacity:0;transform:translate(0,26%)}}
+sv-luz[data-tipo="1"] .sv-lente::after{
+    background:radial-gradient(ellipse 49% 27% at 50% 78%,transparent 85%,#37cbff55 90%,#abffffbd 95%,transparent);
+    animation:sv-agua 2.7s ease-in-out infinite alternate
+}
+@keyframes sv-agua{from{transform:translate(-17%,6%) rotate(-12deg)}to{transform:translate(17%,-4%) rotate(12deg)}}
+sv-luz[data-tipo="2"] .sv-lente::before,sv-luz[data-tipo="2"] .sv-pulso::after{
+    background:radial-gradient(ellipse 6% 21% at 58% 44%,white,transparent),
+        radial-gradient(ellipse 17% 4% at 58% 44%,white,transparent),
+        radial-gradient(closest-side at 58% 44%,#f7d5ff,#b64aff88 35%,transparent 65%);
+    animation:sv-faisca 7s linear infinite
+}
+@keyframes sv-faisca{0%,70%,78%,100%{opacity:0}72%{opacity:1}}
+sv-luz[aceso] .sv-pulso{animation:sv-clarao 950ms ease-out both;
+    background:radial-gradient(closest-side,#fff5c9ad,var(--luz) 58%,transparent)}
+@keyframes sv-clarao{0%,100%{opacity:0}16%{opacity:1}}
+sv-luz[aceso][data-tipo="2"] .sv-pulso{background:radial-gradient(circle at 37% 52%,#fff,#e6aaff99 24%,transparent 55%)}
+sv-luz[aceso][data-tipo="2"] .sv-pulso::after{animation:sv-clarao .7s both}
+sv-luz[aceso][data-tipo="1"] .sv-pulso{background:none;animation:sv-gole 1.1s both}
+@keyframes sv-gole{0%,90%{opacity:1}100%{opacity:0}}
+sv-luz[aceso][data-tipo="1"] .sv-pulso::before{
+    inset:0 40% 80%;border-radius:0 50% 50%;background:radial-gradient(at 30% 60%,white,#58faff 36%,#0965c6);
+    animation:sv-pingo .49s ease-in both
+}
+@keyframes sv-pingo{from{transform:translateY(-120%) rotate(45deg)}85%{opacity:1}to{transform:translateY(260%) rotate(45deg);opacity:0}}
+sv-luz[aceso][data-tipo="1"] .sv-pulso::after{
+    inset:48% 8% 27%;border:2px solid #abffff;border-radius:50%;box-shadow:0 0 4px #03cfff,inset 0 0 3px #03cfff;
+    animation:sv-onda .64s .43s ease-out both
+}
+@keyframes sv-onda{from{transform:scale(.05)}to{opacity:0;transform:scale(1.1)}}

@@ -7,6 +7,51 @@ import { collection, doc, query, where, getDocsFromServer, getDocFromServer, onS
 import { igual, nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js';
 import { acompanharDesempenho } from './desempenho.js';
 
+// Um observador para todos os cartões, inclusive os recriados ao sincronizar a História.
+const visiveis = new Set();
+const movimentoIcones = matchMedia('(prefers-reduced-motion: reduce)');
+function iluminar(el) {
+    el.toggleAttribute('aceso', !document.hidden && !movimentoIcones.matches &&
+        document.documentElement.dataset.desempenho === 'completo');
+}
+const observarIcones = new IntersectionObserver(entradas => {
+    for (const {target, isIntersecting} of entradas) {
+        if (isIntersecting && target.isConnected) {
+            visiveis.add(target);
+            iluminar(target);
+        } else {
+            visiveis.delete(target);
+            target.removeAttribute('aceso');
+        }
+    }
+});
+const retomarIcones = () => visiveis.forEach(iluminar);
+document.addEventListener('visibilitychange', retomarIcones);
+window.addEventListener('pageshow', retomarIcones);
+movimentoIcones.addEventListener('change', retomarIcones);
+acompanharDesempenho(retomarIcones);
+
+customElements.define('sv-luz', class extends HTMLElement {
+    connectedCallback() {
+        observarIcones.observe(this);
+    }
+    disconnectedCallback() {
+        observarIcones.unobserve(this);
+        visiveis.delete(this);
+        this.removeAttribute('aceso');
+    }
+    reagir() {
+        if (!this.hasAttribute('aceso')) return;
+        const efeito = document.createElement('span');
+        efeito.className = 'sv-pulso';
+        this.append(efeito);
+        const limpar = () => efeito.remove();
+        efeito.onanimationend = efeito.onanimationcancel = e => {
+            if (!e.pseudoElement) limpar();
+        };
+    }
+});
+
 const esc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const erro = e => alert(e.message || 'Não foi possível concluir. Confira a conexão.');
 const vazio = {ativa:false,hora:0,ciclo:'',ultimo:null};
@@ -109,6 +154,7 @@ export function criarSobrevivencia({db, calcular, registrar, confirmar, tocarSob
             else sessionStorage.removeItem(chave());
         } catch { /* O recibo no servidor independe do armazenamento local. */ }
     }
+    let ultimoPulso;
     function somDaAcao(p) {
         if (p.acao==='cochilo'||p.acao==='dormir') return 2;
         // O mesmo item pode aparecer em mais de uma barra. Um café continua
@@ -151,6 +197,10 @@ export function criarSobrevivencia({db, calcular, registrar, confirmar, tocarSob
             guardar(null);
             const canal=somDaAcao(p);
             if(!consultar&&!dados.erro&&dados.mensagem&&canal!=null){
+                if (ultimoPulso !== p.id) {
+                    ultimoPulso = p.id;
+                    root.querySelectorAll('.meter sv-luz')[canal]?.reagir();
+                }
                 try { tocarSobrevivencia?.(p.id,canal); } catch { /* Áudio bloqueado não afeta o recibo. */ }
             }
             retorno=dados.erro ? dados.erro+' Selecione a ação novamente.' : dados.mensagem;
@@ -215,7 +265,7 @@ export function criarSobrevivencia({db, calcular, registrar, confirmar, tocarSob
 const names=nomes.map(n=>n.toUpperCase()), colors=[['#ff8a18','#ffe5a0','#9a3903'],['#10c3ff','#bffaff','#035198'],['#b45bff','#f4d4ff','#581292']];
 const rows=[{v:[100,100,100]}];
 const signal=x=>x<=25?'#ff8e7e':x<=50?'#ffce62':'#9ae5a6';
-const icon=i=>'<span class="medal"><img loading="lazy" alt="" src="sobrevivencia-'+i+'.webp"></span>';
+const icon=(i,v=100)=>'<sv-luz class="medal" data-tipo="'+i+'" data-faixa="'+faixa(v)+'" aria-hidden="true"><img loading="lazy" alt="" src="sobrevivencia-'+i+'.webp"><span class="sv-lente"></span></sv-luz>';
 const meter=i=>'<div class="meter" style="--tone:'+colors[i][0]+';--light:'+colors[i][1]+';--deep:'+colors[i][2]+'">'+icon(i)+'<div><div class="legend"><b>'+names[i]+'</b><span class="state"></span><strong></strong></div><div class="gauge"><div class="tube"><div class="fluid"><i class="wave"></i>'+Array.from({length:13},(_,k)=>'<i class="bubble" style="--at:'+(5+k*7.5)+'%;--size:'+(2+k%4)+'px;--speed:'+(1.4+k%5*.37)+'s;--delay:-'+(k*.43)+'s"></i>').join('')+'</div></div></div></div></div>';
 const root=document.createElement('div');root.className='sv';root.innerHTML='<div class="alarm" hidden></div>'+[0,1,2].map(meter).join('')+'<div class="actions"><button>COMER</button><button>BEBER</button><button>DESCANSAR</button></div><div class="note" role="status"></div>';
 root.hidden=true;
@@ -261,7 +311,7 @@ function ask(title,body,ok,go,preparar=false,menuDeSono=false){
  if(preparar)return;
  box.returnValue='';box.onclose=()=>{if(box.returnValue==='ok')Promise.resolve().then(()=>go(new FormData(box.querySelector('form')))).catch(erro)};box.showModal();
 }
-function render(i,n){let m=root.querySelectorAll('.meter')[i];m.querySelector('strong').textContent=formato(n)+'%';m.querySelector('.state').textContent=faixa(n);m.style.setProperty('--signal',signal(n));m.style.setProperty('--level',(n-100)+'%');m.querySelector('.fluid').style.visibility=n?'visible':'hidden'}
+function render(i,n){let m=root.querySelectorAll('.meter')[i];const luz=m.querySelector('sv-luz');if(luz.dataset.faixa!==faixa(n))luz.dataset.faixa=faixa(n);m.querySelector('strong').textContent=formato(n)+'%';m.querySelector('.state').textContent=faixa(n);m.style.setProperty('--signal',signal(n));m.style.setProperty('--level',(n-100)+'%');m.querySelector('.fluid').style.visibility=n?'visible':'hidden'}
 function notice(t=''){
  let [f,s,c]=rows[0].v,pen=x=>x<=25?2:x<=50?1:0;
  const a=root.querySelector('.alarm');a.hidden=!!(f*s*c);a.textContent='DESMAIADO  ·  −1 PV por hora de história';
@@ -399,7 +449,7 @@ function change(i,to){
     function mini(f){
         const s=estado(f.sobrevivencia);
         const situacao=s.desmaiado?'DESMAIADO · ':s.dormindo?'DORMINDO · ':'';
-        return '<div class="member"><button type="button" data-ajuste="'+esc(f.id)+'" title="Ajustar indicadores"><header>'+esc(f.nome||'Personagem')+' <small>'+situacao+esc(f.pontosVidaAtual??'—')+' PV ✎</small></header><div class="minis">'+s.v.map((x,i)=>'<span aria-label="'+nomes[i]+' '+formato(x)+'% '+faixa(x)+'" style="--tone:'+colors[i][0]+'">'+icon(i)+'<span>'+formato(x)+'%<i style="--fill:'+x+'%"></i></span></span>').join('')+'</div></button></div>';
+        return '<div class="member"><button type="button" data-ajuste="'+esc(f.id)+'" title="Ajustar indicadores"><header>'+esc(f.nome||'Personagem')+' <small>'+situacao+esc(f.pontosVidaAtual??'—')+' PV ✎</small></header><div class="minis">'+s.v.map((x,i)=>'<span aria-label="'+nomes[i]+' '+formato(x)+'% '+faixa(x)+'" style="--tone:'+colors[i][0]+'">'+icon(i,x)+'<span>'+formato(x)+'%<i style="--fill:'+x+'%"></i></span></span>').join('')+'</div></button></div>';
     }
     function ajustarFicha(id) {
         const f=turma.find(x=>x.id===id);

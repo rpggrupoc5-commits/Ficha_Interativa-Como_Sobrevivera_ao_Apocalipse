@@ -64,3 +64,46 @@ test('TESTE PR181 · ocultação conclui a contagem e o último evento de visibi
     assert.equal(root.live,true);
     assert.equal(finais.length,1);
 });
+
+test('TESTE PR181 · medalhas só acendem em tela no COMPLETO e param ao sair',()=>{
+    const document = Object.assign(new EventTarget(), {
+        documentElement:{dataset:{desempenho:'completo'}},hidden:false
+    });
+    const media = Object.assign(new EventTarget(),{matches:false});
+    let Luz, observar, modo;
+    const contexto=vm.createContext({
+        document,window:new EventTarget(),matchMedia:()=>media,
+        customElements:{define(tag,classe){assert.equal(tag,'sv-luz');Luz=classe;}},
+        HTMLElement:class {
+            isConnected=true;
+            toggleAttribute(k,v){assert.equal(k,'aceso');this.aceso=v;}
+            removeAttribute(k){this.toggleAttribute(k,false);}
+        },
+        IntersectionObserver:class {
+            constructor(cb){observar=cb;}
+            observe(){}
+            unobserve(){}
+        },
+        acompanharDesempenho(cb){modo=cb;}
+    });
+    vm.runInContext(fonte.slice(fonte.indexOf('const visiveis ='),fonte.indexOf('const esc =')),contexto);
+    const el=new Luz();
+    el.connectedCallback();
+    const tela=isIntersecting=>observar([{target:el,isIntersecting}]);
+    tela(true);
+    assert.equal(el.aceso,true);
+    document.documentElement.dataset.desempenho='leve';modo();
+    assert.equal(el.aceso,false);
+    document.documentElement.dataset.desempenho='completo';modo();
+    assert.equal(el.aceso,true);
+    media.matches=true;media.dispatchEvent(new Event('change'));
+    assert.equal(el.aceso,false);
+    tela(false);media.matches=false;media.dispatchEvent(new Event('change'));
+    assert.equal(el.aceso,false);
+    tela(true);
+    assert.equal(el.aceso,true);
+    document.hidden=true;document.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(el.aceso,false);
+    el.isConnected=false;el.disconnectedCallback();document.hidden=false;modo();
+    assert.equal(el.aceso,false);
+});
