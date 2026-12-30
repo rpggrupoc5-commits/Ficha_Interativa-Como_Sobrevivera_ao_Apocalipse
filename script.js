@@ -314,7 +314,7 @@ async function carregarModulosDaSessao() {
             biblioteca.src = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js';
             document.head.append(biblioteca);
         });
-        const modulos = await import('./modulos-sessao.js?v=historia-1');
+        const modulos = await import('./modulos-sessao.js?v=ficha-luz-1');
         await icones;
         return modulos;
     } catch (erro) {
@@ -2102,7 +2102,22 @@ function fichaSolicitada() {
 }
 
 let pararTemaMesa;
+const sonsSobrevivencia=['comer-fome.mp3','beber-sede.mp3','descansar-cansaco.mp3'].map(arquivo=>{
+    const som=new Audio();
+    som.preload='none';
+    som.src=arquivo;
+    return som;
+});
+const recibosOuvidos=new Set();
+function tocarSobrevivencia(id,i) {
+    const audio=sonsSobrevivencia[i];
+    if (!id || !audio || recibosOuvidos.has(id)) return;
+    recibosOuvidos.add(id);
+    if (audio.muted || !audio.volume) return;
+    window.FilaSonsTransicao.enfileirar('sobrevivencia-'+id,audio);
+}
 const sobrevivencia = criarSobrevivencia({
+    tocarSobrevivencia,
     db, calcular, confirmar,
     registrar(tx, ref, ficha, mudanca) {
         ajustarCorridaNaFicha(tx, ref, ficha, mudanca);
@@ -11795,6 +11810,7 @@ const canaisVolumeSistema = [
     ['alavancas', 'Alavancas', [somAtalhoCentral]],
     ['cliques-ficha', 'Cliques das fichas', [audioClique]],
     ['dados', 'Rolagem de dados', sonsDados],
+    ['sobrevivencia','Fome, Sede e Cansaço',sonsSobrevivencia],
     ['teclas', 'Teclas', [audioTecla]],
     ['alerta-radio', 'Alerta do rádio', []],
     ['mensagem-radio', 'Mensagem recebida', []],
@@ -11816,7 +11832,7 @@ try {
 function volumeCanalSistema(chave, ativos) {
     const sons = canaisVolumeSistema.find(([id]) => id === chave)[2];
     const original = Math.round((volumesOriginaisSistema.get(sons[0]) ?? 1) * 100);
-    const preferencia = ativos || chave === 'dados' ? preferenciasVolumeSistema[chave] : null;
+    const preferencia = ativos || chave === 'dados' || chave === 'sobrevivencia' ? preferenciasVolumeSistema[chave] : null;
     const nivel = Number(preferencia?.nivel ?? original);
     return {
         nivel: Number.isFinite(nivel) ? Math.min(100, Math.max(0, nivel)) : original,

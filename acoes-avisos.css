@@ -72,18 +72,13 @@
     }
 }
 
-/* Rotulo sob o dado (dados-rotulo-1): claro so no fundo escuro dos
-   atributos; marrom bem escuro no papel claro (Esquiva, Defesa, Arsenal). */
+/* Rótulos do dado sobre o painel escuro da ficha. */
 @layer acoes {
-    button[data-rolagem-atributo],
-    button[data-rolagem-atributo]:is(:hover, :active, :disabled, [aria-disabled="true"]) {
-        color: #e8c97a !important;
+    #area-ficha button:is([data-rolagem-atributo],[data-defesa-testar],[data-ataque-rolar]),
+    #area-ficha button[data-rolagem-atributo] span {
+        color:#e8c97a !important;
+        text-shadow:none !important;
     }
-    .linha-esquiva button[data-rolagem-atributo],
-    .linha-esquiva button[data-rolagem-atributo]:is(:hover, :active, :disabled, [aria-disabled="true"]),
-    button:is([data-defesa-testar], [data-ataque-rolar]),
-    button:is([data-defesa-testar], [data-ataque-rolar]):is(:hover, :active, :disabled, [aria-disabled="true"]) {
-        color: #2a1708 !important;
-        font-weight: 700 !important;
-    }
+    #area-ficha button:is([data-defesa-testar],[data-ataque-rolar]) {font-weight:700!important}
+    #area-ficha .arma-ficha-card button[data-ataque-rolar] {color:#000!important}
 }
