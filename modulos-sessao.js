@@ -11,7 +11,7 @@ export { resumirVez, chaveDaVez, validarEtapa, avisoDaVez } from './turnos.js';
 export { instalarAjuda, prepararAjudas, instalarAjudaSaude, instalarAjudaFerimentos, instalarAjudaCondicao } from './ajuda-interface.js?v=item-maior-ajuda-1';
 export { criarDialogoTeste, criarAlertaRadio } from './testes-emboscada.js?v=avisos-1';
 export { iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa } from './regras-iniciativa.js?v=1';
-export { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=municoes';
+export { FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, custoRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura } from './regras-ataque-arsenal.js?v=municoes';
 export { diferencasDaColecao, mesclarColecaoFicha } from './sincronizacao-ficha.js?v=1';
 export { areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao } from './regras-defesa.js?v=armaduras-personalizadas-1';
 export { configurarPainelProtecoes, obterImagemReferenciaProtecao } from './painel-protecoes.js?v=corrida-2';
@@ -34,5 +34,5 @@ export { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=iluminacao-clara
 export { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
 export { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=volume-mestre-1';
 
-export { criarSobrevivencia } from './sobrevivencia-mesa.js?v=pv-som-1';
+export { criarSobrevivencia } from './sobrevivencia-mesa.js?v=pv-capsula-1';
 export { penalidades, penalidadeIniciativa } from './sobrevivencia.js';

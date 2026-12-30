@@ -21,7 +21,41 @@ class CoracaoPV extends HTMLElement {
     }
     mostrar(id, atual, maximo, barras) {
         const antes = this.leitura;
-        this.dataset.ritmo = ritmo(atual, maximo, barras);
+        const estado = estadoPontosVida(atual, maximo);
+        if (!this.selo?.parentElement) {
+            this.selo = document.createElement('span');
+            this.selo.className = 'pv-selo';
+            const cartao = this.closest('.cartao');
+            const titulo = this.parentElement;
+            if (cartao) {
+                cartao.querySelector('.linha').after(this.selo);
+            } else {
+                titulo.classList.add('pv-cabecalho');
+                titulo.parentElement.querySelector('.pv-controle + div, .previa-saude-pv')?.classList.add('pv-dupla');
+                titulo.insertBefore(this.selo, titulo.querySelector('.triangulo-saude'));
+            }
+            // Na História e na prévia o nível é apenas informativo.
+            if (cartao || this.closest('.previa-saude-ficha')) {
+                this.mini = document.createElement('span');
+                this.mini.className = 'pv-leitura';
+                this.mini.setAttribute('aria-hidden', 'true');
+                this.mini.innerHTML = '<span class="pv-vidro"><span class="pv-liquido"></span></span>';
+                (cartao ? this.selo : titulo).after(this.mini);
+            }
+        }
+        if (this.selo.textContent !== estado.rotulo) {
+            this.selo.textContent = estado.rotulo;
+            this.selo.dataset.faixa = estado.classe.slice('pv-status-'.length);
+        }
+        if (this.mini) {
+            const nivel = estado.percentual == null ? 0 : Math.max(0, Math.min(1, Number(atual) / Number(maximo)));
+            this.mini.firstChild.firstChild.style.transform = 'translateX(' + (nivel - 1) * 100 + '%)';
+        }
+        const pulso = ritmo(atual, maximo, barras);
+        if (this.dataset.ritmo !== pulso) {
+            this.dataset.ritmo = pulso;
+            if (!this.mini) this.parentElement.classList.toggle('pv-alerta', pulso === 'cuidado' || pulso === 'perigo');
+        }
         this.leitura = String(atual ?? '').trim() && Number(maximo) > 0 ? { id, atual: Number(atual), maximo: Number(maximo) } : null;
         if (!this.leitura || !antes || antes.id !== id || !this.hasAttribute('visivel') ||
             document.hidden || document.documentElement.dataset.desempenho !== 'completo') return;
