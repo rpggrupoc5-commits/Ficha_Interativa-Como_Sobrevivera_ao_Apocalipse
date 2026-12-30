@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/efeitos-medalhoes": false,
       "codex/luz-fome-cansaco": false,
       "codex/sede-luz": false,
       "codex/indicadores-automaticos": false,
