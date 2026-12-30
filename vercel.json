@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/radio-sinal": false,
       "codex/ficha-luz-e-sons": false,
       "codex/historia-minutos": false,
       "codex/itens-sobrevivencia-2": false,
