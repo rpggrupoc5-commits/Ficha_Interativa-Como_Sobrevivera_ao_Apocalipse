@@ -2134,8 +2134,14 @@ function tocarCoracaoPV() {
             const contexto = new (window.AudioContext || window.webkitAudioContext)();
             const fonte = contexto.createMediaElementSource(somCoracaoPV);
             ganhoCoracaoPV = contexto.createGain();
-            ganhoCoracaoPV.gain.value = 2.2;
-            fonte.connect(ganhoCoracaoPV).connect(contexto.destination);
+            ganhoCoracaoPV.gain.value = 1.35;
+            const limitador = contexto.createDynamicsCompressor();
+            limitador.threshold.value = -8;
+            limitador.knee.value = 6;
+            limitador.ratio.value = 12;
+            limitador.attack.value = 0.002;
+            limitador.release.value = 0.12;
+            fonte.connect(ganhoCoracaoPV).connect(limitador).connect(contexto.destination);
             ganhoCoracaoPV.contexto = contexto;
         }
         ganhoCoracaoPV.contexto.resume();
