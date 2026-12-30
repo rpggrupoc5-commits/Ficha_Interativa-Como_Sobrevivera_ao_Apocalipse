@@ -944,6 +944,7 @@ window.addEventListener('click', evento => {
     const botao = evento.target.closest?.(seletorBotoesFicha);
     if (!botao?.closest(seletorPaineisFicha) || botao.matches(':disabled, [aria-disabled="true"]')) return;
     if (botao.closest('#wt-portatil')) return; // O portátil tem volume e clique próprios.
+    if (evento.target.closest?.('.pv-trilho, .pv-controle')) return; // Na barra de PV só toca o coração, sem clique.
     if (botao.matches('.slot-vazio, .foto-personagem') && !botao.onclick) return;
     if (botao.matches('[data-trilha-liberar], #comm-jogador-reconectar, [data-defesa-testar]')) return;
 
@@ -2124,6 +2125,7 @@ const sonsSobrevivencia=['comer-fome.mp3','beber-sede.mp3','descansar-cansaco.mp
 const somCoracaoPV = new Audio();
 somCoracaoPV.preload = 'none';
 somCoracaoPV.src = 'Coracao_CORACAO_PONTOS_DE_VIDAok.mp3';
+somCoracaoPV.volume = 1;
 function tocarCoracaoPV() {
     if (somCoracaoPV.paused && !somCoracaoPV.muted && somCoracaoPV.volume) tocarSom(somCoracaoPV);
 }
