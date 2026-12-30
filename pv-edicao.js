@@ -144,7 +144,7 @@ function prepararTrilho() {
     });
 }
 
-export function instalarBarraPV(atual, maximo, podeEditar = () => true) {
+export function instalarBarraPV(atual, maximo, podeEditar = () => true, aoSoltar) {
     prepararTrilho();
     const bloco = document.createElement('div');
     bloco.className = 'pv-controle';
@@ -231,6 +231,7 @@ export function instalarBarraPV(atual, maximo, podeEditar = () => true) {
             atual.value = n;
             atual.dispatchEvent(new Event('input', {bubbles:true}));
             atual.dispatchEvent(new CustomEvent('change', {bubbles:true, detail:'barra-pv'}));
+            if (id != null) aoSoltar?.();
         }
         sincronizar();
     }

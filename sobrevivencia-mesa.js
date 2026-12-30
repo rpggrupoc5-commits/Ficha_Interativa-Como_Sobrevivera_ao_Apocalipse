@@ -1,4 +1,4 @@
-import { painelHistoria } from './historia-painel.js?v=pv-vidro-1';
+import { painelHistoria } from './historia-painel.js?v=pv-som-1';
 import { confirmarHistoria } from './historia-transacao.js';
 import { dur } from './historia.js';
 import { abrirItens,limparCartoes } from './cartao-sobrevivencia.js?v=icones-1';
