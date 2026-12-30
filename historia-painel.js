@@ -1,3 +1,4 @@
+import './pv-coracao.js?v=pv-coracao-1';
 import {estado,faixa,nomes,periodo,instante,minutos} from './sobrevivencia.js';
 import {formato} from './itens-sobrevivencia.js';
 import {dia,tempo,data,dur,prazo,planejar,reverter} from './historia.js';
@@ -9,7 +10,7 @@ const ico=k=>'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
 const btn=(k,t,c='')=>'<button type="button" data-op="'+k+'" class="'+c+'">'+t+'</button>';
 const dupla=(a,b)=>'<div class="par">'+a+b+'</div>';
 const rot=(k,t)=>'<summary>'+ico(k)+'<span>'+t+'</span></summary>';
-function card(p,j){const s=estado(p.sobrevivencia);const sono=minutos(s.sono,s.sonoMinutos);return btn('ficha'+j,'<div class="linha"><strong>'+tit(p)+'</strong><b>'+esc(p.pontosVidaAtual??'—')+' / '+esc(p.pontosVidaMaximo??'—')+' PV</b></div><div class="cond">'+((s.desmaiado?'<em>⚠ Desmaio</em> ':'')+(s.dormindo?ico('moon')+' Dormindo há '+dur(sono):s.desmaiado?'':'● Acordado'))+'</div><div class="trio">'+s.v.map((v,i)=>'<div><span>'+nomes[i]+'</span><div class="num"><sv-luz data-tipo="'+i+'" data-faixa="'+faixa(v)+'" aria-hidden="true"><img loading="lazy" alt="" src="sobrevivencia-'+i+'.webp"><span class="sv-lente"></span></sv-luz>'+formato(v)+'%</div><i style="--v:'+v+'%;--cor:'+['#ffad43','#50d6ff','#ce93ff'][i]+'"></i><small>'+faixa(v)+'</small></div>').join('')+'</div>','cartao')}
+function card(p,j){const s=estado(p.sobrevivencia);const sono=minutos(s.sono,s.sonoMinutos);return btn('ficha'+j,'<div class="linha"><strong>'+tit(p)+'</strong><b><pv-coracao aria-hidden="true"></pv-coracao>'+esc(p.pontosVidaAtual??'—')+' / '+esc(p.pontosVidaMaximo??'—')+' PV</b></div><div class="cond">'+((s.desmaiado?'<em>⚠ Desmaio</em> ':'')+(s.dormindo?ico('moon')+' Dormindo há '+dur(sono):s.desmaiado?'':'● Acordado'))+'</div><div class="trio">'+s.v.map((v,i)=>'<div><span>'+nomes[i]+'</span><div class="num"><sv-luz data-tipo="'+i+'" data-faixa="'+faixa(v)+'" aria-hidden="true"><img loading="lazy" alt="" src="sobrevivencia-'+i+'.webp"><span class="sv-lente"></span></sv-luz>'+formato(v)+'%</div><i style="--v:'+v+'%;--cor:'+['#ffad43','#50d6ff','#ce93ff'][i]+'"></i><small>'+faixa(v)+'</small></div>').join('')+'</div>','cartao')}
 const ajuda='<div class="folha"><p><b>Tempo da história.</b> Só passa quando o Mestre avança. Nunca anda sozinho, mesmo com o app fechado.</p><p><b>Batidas às 00:00, 04:00, 08:00, 12:00, 16:00 e 20:00.</b> Fome −8%, Sede −15% e, para quem está acordado, Cansaço −10%.</p><p><b>Sono.</b> Recupera 25% de Cansaço a cada 2 horas completas. Fome e Sede continuam caindo.</p><p><b>Bem</b> acima de 50%. <b>Cuidado</b> acima de 25% até 50%. <b>Perigo</b> acima de zero até 25%. No <b>zero</b>, desmaia e perde 1 PV por hora completa, mesmo com várias barras zeradas.</p><p><b>Avançar.</b> Use os atalhos ou informe horas e minutos. Confira a prévia antes de confirmar. As cenas só contam esse tempo.</p><p><b>Desfazer</b> reverte o último avanço se os dados ainda conferem. O <b>Histórico</b> guarda as ações.</p><p><b>Água suja.</b> Defina a Dificuldade do teste de Constituição. Falhar causa Doente leve.</p><p><b>Ajustar</b> muda a data e a hora sem aplicar quedas. Reinicie o relógio ou as barras separadamente. Os prazos das cenas são preservados.</p></div>';
 const papel=s=>'<div class="folha">'+s+'</div>';
 const aviso=s=>'<div class="alerta">'+s+'</div>';
@@ -18,6 +19,11 @@ export function painelHistoria(area,{config,turma,pendentes,resumo,salvar,ultimo
     const abertos=[...area.querySelectorAll('details[open]')].map(x=>x.id);
     const campos=[...area.querySelectorAll('.manual input')];
     const foco=campos.indexOf(document.activeElement);
+    // O painel recria os cartões. Preserve a leitura pelo id, mesmo se a lista mudar de ordem.
+    const leituras = new Map();
+    for (const icone of area.querySelectorAll('.cartao pv-coracao[visivel]')) {
+        if (icone.leitura) leituras.set(icone.leitura.id, icone.leitura);
+    }
     area.classList.add('hist');
 area.innerHTML='<div class="linha"><strong>Fome, sede e cansaço</strong>'+'<button role=switch aria-checked=true class=ativo>● Ligado</button>'+'</div><details id="ajuda"><summary>Como funciona</summary>'+ajuda+'</details>'+
 '<div class="visor"><div><small>TEMPO DA HISTÓRIA</small><strong>'+ico('sun')+' '+dia(hora)+' · '+periodo(hora)+'</strong></div><time>'+tempo(hora)+'</time></div>'+
@@ -27,6 +33,12 @@ area.innerHTML='<div class="linha"><strong>Fome, sede e cansaço</strong>'+'<but
 '<details id="ajustes">'+rot('adjust','Ajustar e reiniciar')+['Ajustar dia e hora','Reiniciar tempo da campanha','Reiniciar barras de um personagem','Reiniciar barras de todos'].map((s,i)=>btn('r'+i,s+'　›','largo')).join('')+'</details>'+
 '<div data-historia-resumo role=status class=alerta '+(resumo?'':'hidden')+'>'+esc(resumo)+'</div>'+'<div class="titulo">'+ico('team')+' Personagens <small>Toque para ajustar</small></div>'+pendentes+turma.map(card).join('')+(config.ultimo?btn('undo',ico('undo')+' Desfazer último avanço','largo'):'<button disabled class=largo>↶ Desfazer último avanço</button>')+dupla(btn('agua',ico('drop')+' Água suja<small>'+esc(config.dificuldade??'A definir')+'</small>'),btn('log',ico('book')+' Histórico'));
 
+    area.querySelectorAll('.cartao pv-coracao').forEach((icone, i) => {
+        const p = turma[i];
+        icone.leitura = leituras.get(p.id);
+        if (icone.leitura) icone.setAttribute('visivel', '');
+        icone.mostrar(p.id, p.pontosVidaAtual, p.pontosVidaMaximo, p.sobrevivencia);
+    });
     abertos.forEach(id=>{const el=area.querySelector('#'+id);if(el)el.open=true});
     area.querySelectorAll('.manual input').forEach((x,i)=>{
         if(campos[i])x.value=campos[i].value;
