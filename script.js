@@ -1,3 +1,4 @@
+import { instalarBarraPV } from './pv-barra.js';
 import { editarPV } from './pv-edicao.js?v=pv-coracao-1';
 import './pv-coracao.js?v=pv-coracao-1';
 import { familias as familiasSV, identificar as identificarSV } from './itens-sobrevivencia.js';
@@ -1693,6 +1694,7 @@ const atualizarAjudaPV = instalarAjudaFerimentos(
 let faixaFerimentoPV;
 function atualizarIndicadorPontosVida() {
     atualizarAjudaPV();
+    sincronizarBarraPV();
     const painel = document.getElementById('pv-status');
     const estado = calcularEstadoPontosVida(
         document.getElementById('pv-atual').value, document.getElementById('pv-maximo').value, condicoesSaude
@@ -1709,6 +1711,9 @@ function atualizarIndicadorPontosVida() {
     return estado;
 }
 
+const sincronizarBarraPV = instalarBarraPV(
+    document.getElementById('pv-atual'), document.getElementById('pv-maximo'), fichaRegrasEditavel
+);
 editarPV(document.getElementById('pv-atual'), document.getElementById('pv-maximo'));
 for (const id of ['pv-atual', 'pv-maximo']) {
     const campo = document.getElementById(id);
@@ -2834,7 +2839,8 @@ function configurarAutosave() {
             tocarSomTecla();
             agendarAutosave();
         }, opcoes);
-        el.addEventListener('change', () => {
+        el.addEventListener('change', evento => {
+            if (evento.detail === 'barra-pv') return;
             // O listener de saúde já agendou o recálculo em 350 ms.
             if ((el.id === 'pv-atual' || el.id === 'pv-maximo') && corridaLocal()) return;
             if (!el.closest('#modal-arma-ficha')) agendarAutosave();
@@ -5705,6 +5711,7 @@ function criarEditorSaudeMestre(idFicha) {
         );
     }
 
+    const sincronizarBarraMestre = instalarBarraPV(selecionar('[data-pv="pontosVidaAtual"]'), selecionar('[data-pv="pontosVidaMaximo"]'));
     editarPV(selecionar('[data-pv="pontosVidaAtual"]'), selecionar('[data-pv="pontosVidaMaximo"]'));
     for (const campo of painel.querySelectorAll('[data-pv]')) {
         campo.addEventListener('change', () => {
@@ -5855,6 +5862,7 @@ function criarEditorSaudeMestre(idFicha) {
         for (const campo of painel.querySelectorAll('[data-pv]')) {
             if (document.activeElement !== campo) campo.value = dados[campo.dataset.pv] ?? '';
         }
+        sincronizarBarraMestre();
         atualizarIndicadorPontosVidaCard(painel, dados);
         atualizarAjudaCardPV();
         medicinaMestre.renderizar(dados.talentosAdquiridos || [], commEhMestre());
