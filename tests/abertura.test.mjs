@@ -7,18 +7,18 @@ const manifest = JSON.parse(
 );
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
-test('manifest tem ícones maskable 192 e 512 e mantém os any', () => {
+test('manifest tem ícones maskable 96, 192 e 512 e mantém os any', () => {
     const porFinalidade = finalidade =>
         manifest.icons.filter(icone => icone.purpose === finalidade);
     assert.deepEqual(
         porFinalidade('maskable').map(icone => icone.sizes).sort(),
-        ['192x192', '512x512']
+        ['192x192', '512x512', '96x96']
     );
     assert.deepEqual(
         porFinalidade('any').map(icone => icone.sizes).sort(),
-        ['192x192', '512x512']
+        ['192x192', '512x512', '96x96']
     );
-    assert.equal(manifest.icons.length, 4);
+    assert.equal(manifest.icons.length, 6);
     // A Vercel gera os PNGs no build. O parâmetro de versão não faz parte do nome.
     for (const icone of manifest.icons) {
         assert.equal(icone.type, 'image/png');
