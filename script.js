@@ -1,5 +1,4 @@
-import { instalarBarraPV } from './pv-barra.js';
-import { editarPV } from './pv-edicao.js?v=pv-coracao-1';
+import { editarPV, instalarBarraPV } from './pv-edicao.js?v=pv-coracao-1';
 import './pv-coracao.js?v=pv-coracao-1';
 import { familias as familiasSV, identificar as identificarSV } from './itens-sobrevivencia.js';
 function metadadosSV(d) {

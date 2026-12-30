@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-const fonte = readFileSync(new URL('../pv-barra.js',import.meta.url),'utf8');
+const fonte = readFileSync(new URL('../pv-edicao.js',import.meta.url),'utf8');
 function montar(inicio=30, limite=31) {
     class Elemento extends EventTarget {
         style = {};
@@ -28,7 +28,7 @@ function montar(inicio=30, limite=31) {
         createElement:tag=>tag==='span'?previa:{firstElementChild:barra,lastElementChild:aviso}
     });
     const contexto = vm.createContext({document,window:new EventTarget(),HTMLElement:Elemento,
-        customElements:{define(){}},IntersectionObserver:class{},MutationObserver:class{observe(){}},
+        customElements:{get(){},define(){}},IntersectionObserver:class{},MutationObserver:class{observe(){}},
         AbortController,Event,CustomEvent});
     vm.runInContext(fonte.replaceAll('export function','function'),contexto);
     const salvar=[];
