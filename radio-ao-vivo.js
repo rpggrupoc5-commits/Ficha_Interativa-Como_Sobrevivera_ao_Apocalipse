@@ -68,6 +68,8 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     let pendente = false;
     let espera = null;
     let falhou = false;
+    let consultaSinal = null;
+    let tentouAlternativa = false;
     let contabilizada = false;
     let mudo = false;
     let reproduzindo = false;
@@ -308,8 +310,39 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         }
     }
 
+    function cancelarConsulta() {
+        consultaSinal?.abort();
+        consultaSinal = null;
+    }
+
+    // Um favorito ou uma sessão restaurada pode conter um endereço antigo.
+    // Só consultar após falha e nunca trocar por outra estação de nome parecido.
+    async function recuperarEndereco() {
+        if (tentouAlternativa || !estacao?.id) return;
+        tentouAlternativa = true;
+        const consulta = consultaSinal = new AbortController();
+        try {
+            const resposta = await fetch('/api/radio-browser?id=' + encodeURIComponent(estacao.id), {
+                cache: 'no-store', signal: AbortSignal.any([consulta.signal, AbortSignal.timeout(5000)])
+            });
+            if (!resposta.ok) return;
+            const dados = await resposta.json();
+            if (consulta !== consultaSinal || !falhou || !estacao) return;
+            const nova = validarEstacaoRadio(dados.estacoes?.[0]);
+            if (!nova || nova.id !== estacao.id || nova.url === estacao.url) return;
+            estacao = { ...estacao, url: nova.url };
+            retomarEscuta();
+        } catch {
+            // A tentativa manual continua disponível mesmo se o catálogo cair.
+        } finally {
+            if (consultaSinal === consulta) consultaSinal = null;
+        }
+    }
+
     function atualizar(proxima) {
         if (estacao?.url === proxima?.url) return;
+        cancelarConsulta();
+        tentouAlternativa = false;
         cancelarEspera();
         falhou = false;
         sessao.liberar();
@@ -338,6 +371,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     }
 
     function retomarEscuta() {
+        cancelarConsulta();
         if (!estacao) return;
         if (!falhou && !bloqueado && (audio.error || audio.ended)) audio.load();
         reforcoFalhou = false;
@@ -348,6 +382,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     audio.addEventListener('playing', () => {
         if (!estacao || falhou || audio.paused) return;
         cancelarEspera();
+        tentouAlternativa = false;
         reproduzindo = true;
         aplicarVolume();
         ajustarReforco();
@@ -390,6 +425,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         aplicarVolume();
         aoEstado('pausa');
         mostrar('Esta estação não respondeu agora. Tente outra ou toque para tentar de novo.', 'Tentar novamente');
+        void recuperarEndereco();
     }
     audio.addEventListener('error', sinalInterrompido);
     audio.addEventListener('ended', sinalInterrompido);
@@ -608,7 +644,8 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         if (mostrandoFavoritos && !visiveis.length) {
             destino.textContent = 'Nenhuma rádio favorita. Use a estrela ao lado de uma emissora para adicioná-la.';
         }
-        for (const item of visiveis) {
+        for (const registro of visiveis) {
+            const item = mostrandoFavoritos ? estacoes.find(e => e.id === registro.id) || registro : registro;
             const linha = document.createElement('div');
             linha.className = 'radio-vivo-linha-estacao';
             const estrela = document.createElement('button');
@@ -743,6 +780,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             estacoes = (dados.estacoes || []).map(validarEstacaoRadio).filter(Boolean);
             paisResultados = parametros.get('pais');
             renderizarEstacoes();
+            if (painelFavoritos.open) renderizarEstacoes(listaFavoritos);
             procuraStatus.textContent = estacoes.length ? ''
                 : 'Nenhuma estação compatível encontrada. Experimente outro nome ou país.';
         } catch (erro) {
@@ -1044,7 +1082,8 @@ export function configurarRadioAoVivoJogador(painel) {
         const visiveis = mostrandoFavoritos ? [...favoritos.values()] : estacoes;
         if (mostrandoFavoritos && !visiveis.length)
             destino.textContent = 'Nenhuma rádio favorita. Use a estrela ao lado de uma emissora para adicioná-la.';
-        for (const item of visiveis) {
+        for (const registro of visiveis) {
+            const item = mostrandoFavoritos ? estacoes.find(e => e.id === registro.id) || registro : registro;
             const linha = document.createElement('div');
             linha.className = 'radio-vivo-linha-estacao';
             const estrela = document.createElement('button');
@@ -1131,6 +1170,7 @@ export function configurarRadioAoVivoJogador(painel) {
             estacoes = (dados.estacoes || []).map(validarEstacaoRadio).filter(Boolean);
             paisResultados = parametros.get('pais');
             renderizarEstacoes();
+            if (painelFavoritos.open) renderizarEstacoes(listaFavoritos);
             procuraStatus.textContent = estacoes.length ? ''
                 : 'Nenhuma estação compatível encontrada. Experimente outro nome ou país.';
         } catch (erro) {

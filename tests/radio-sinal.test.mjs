@@ -8,7 +8,7 @@ const codigo = fonte.slice(fonte.indexOf('function criarReprodutorRadioAoVivo'),
 const A = { url: 'https://a.invalid/', nome: 'TESTE PR181 A' };
 const B = { url: 'https://b.invalid/', nome: 'TESTE PR181 B' };
 
-function montar() {
+function montar(fetch) {
     const sons = [], prazos = new Map(), status = {}, liberar = {};
     let pausado = false, agora = 1000, contar;
     class Audio extends EventTarget {
@@ -20,8 +20,8 @@ function montar() {
         removeAttribute() { this.src = ''; }
         load() {}
     }
-    const criar = vm.runInNewContext(codigo + '\ncriarReprodutorRadioAoVivo', {
-        Audio, window: {}, Date: { now: () => agora }, definirPrioridade() {}, registrarEscuta() {},
+    const criar = vm.runInNewContext(fonte.slice(fonte.indexOf('function validarEstacaoRadio'), fonte.indexOf('export function sinaisRadioAoVivo')) + codigo + '\ncriarReprodutorRadioAoVivo', {
+        fetch, AbortController, AbortSignal, URL, Audio, window: {}, Date: { now: () => agora }, definirPrioridade() {}, registrarEscuta() {},
         acompanharAudio: audio => ({
             liberar() { pausado = false; }, pausado: () => pausado,
             pausar() { pausado = true; audio.pause(); }
@@ -120,4 +120,83 @@ test('Vinheta somente após sinal, atenua e volta em 30 minutos de reprodução'
     assert.ok(vinheta.paused);
     avancar(1000);
     assert.equal(vinheta.paused, false);
+});
+
+const original = { ...A, id: '11111111-1111-1111-1111-111111111111' };
+const atual = { ...original, url: 'https://novo.invalid/sinal' };
+const responder = item => ({ ok: true, json: async () => ({ estacoes: [item] }) });
+const proximo = () => new Promise(resolve => setImmediate(resolve));
+
+test('Endereço antigo recupera somente o mesmo UUID, sem alterar favorito nem entrar em ciclo', async () => {
+    let consultas = 0;
+    const { player, audio, liberar } = montar(async caminho => {
+        consultas++;
+        assert.equal(caminho, '/api/radio-browser?id=' + original.id);
+        return responder(atual);
+    });
+    player.atualizar(original);
+    assert.equal(consultas, 0);
+    audio.emitir('error');
+    await proximo();
+    assert.equal(audio.src, atual.url);
+    assert.equal(original.url, A.url);
+    audio.emitir('error');
+    await proximo();
+    assert.equal(consultas, 1);
+    assert.equal(liberar.hidden, false);
+    liberar.onclick();
+    assert.equal(audio.src, atual.url);
+});
+
+test('Mesma URL, outro UUID, HTTP ou falha do catálogo mantêm a tentativa manual', async () => {
+    for (const item of [original, { ...atual, id: original.id.replace('1','2') }, { ...atual, url: 'http://novo.invalid' }, null]) {
+        const { player, audio, liberar } = montar(async () => item ? responder(item) : Promise.reject(new Error()));
+        player.atualizar(original);
+        audio.emitir('error');
+        await proximo();
+        assert.equal(audio.src, '');
+        assert.equal(liberar.hidden, false);
+        liberar.onclick();
+        assert.equal(audio.src, original.url);
+    }
+});
+
+test('Resposta tardia do catálogo não reabre, não troca nem interrompe uma nova tentativa', async () => {
+    for (const destino of [null, B, original]) {
+        let resolver;
+        const { player, audio, liberar } = montar(() => new Promise(r => { resolver = r; }));
+        player.atualizar(original);
+        audio.emitir('error');
+        if (destino === original) liberar.onclick();
+        else player.atualizar(destino);
+        resolver(responder(atual));
+        await proximo();
+        assert.equal(audio.src, destino?.url || '');
+    }
+});
+
+test('API consulta apenas UUID válido e só devolve o stream seguro da estação pedida', async () => {
+    const api = readFileSync(new URL('../api/radio-browser.js', import.meta.url), 'utf8');
+    const modulo = {};
+    const chamadas = [];
+    vm.runInNewContext(api, {
+        module: modulo, URL, AbortSignal, require: () => ({ lookup: async () => [] }),
+        fetch: async url => {
+            chamadas.push(url);
+            const dado = { name: 'TESTE PR181', codec: 'AAC', stationuuid: original.id, url: atual.url };
+            return { ok: true, json: async () => [
+                { ...dado, stationuuid: original.id.replace('1','2') },
+                { ...dado, url: 'http://outro.invalid/' }, dado
+            ] };
+        }
+    });
+    const res = { setHeader() {}, status(n) { this.codigo = n; return this; }, json(obj) { this.dados = obj; } };
+    await modulo.exports({ method: 'GET', query: { id: '../invalido' } }, res);
+    assert.equal(res.codigo, 400);
+    assert.equal(chamadas.length, 0);
+    await modulo.exports({ method: 'GET', query: { id: original.id } }, res);
+    assert.equal(chamadas[0], 'https://de1.api.radio-browser.info/json/stations/byuuid?uuids=' + original.id);
+    assert.equal(res.codigo, 200);
+    assert.equal(res.dados.estacoes.length, 1);
+    assert.equal(res.dados.estacoes[0].url, atual.url);
 });

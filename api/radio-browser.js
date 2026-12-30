@@ -84,6 +84,14 @@ module.exports = async function handler(req, res) {
             await consultarRadioBrowser('/json/url/' + id);
             return res.status(204).end();
         }
+        if (req.query?.id !== undefined) {
+            const id = req.query.id;
+            if (typeof id !== 'string' || !UUID.test(id)) return res.status(400).json({ mensagem: 'Estação inválida.' });
+            const dados = await consultarRadioBrowser('/json/stations/byuuid?uuids=' + id);
+            const mesma = dados.filter(item => item.stationuuid === id);
+            res.setHeader('Cache-Control', 'no-store');
+            return res.status(200).json({ estacoes: listarEstacoes(mesma) });
+        }
         const nome = typeof req.query?.nome === 'string' ? req.query.nome.trim().slice(0, 80) : '';
         const pais = typeof req.query?.pais === 'string' ? req.query.pais.toUpperCase() : '';
         const params = new URLSearchParams({
