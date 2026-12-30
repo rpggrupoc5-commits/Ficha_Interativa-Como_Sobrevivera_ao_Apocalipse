@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const { talentos } = JSON.parse(readFileSync(new URL('../catalogo-talentos-central.json', import.meta.url), 'utf8'));
 
-test('SIGLAS-v5: 104 talentos únicos com resumo e página oficial', () => {
-    // Ordem do índice fornecido pelo Campos, uma linha por página a partir da 84.
+test('SIGLAS-v8: 104 talentos únicos com resumo e página oficial', () => {
+    // Ordem do índice fornecido pelo Campos, uma linha por página a partir da 88.
     const indice = [
         [103, 104],
         [1, 2, 3, 4, 5, 6, 7],
@@ -30,7 +30,7 @@ test('SIGLAS-v5: 104 talentos únicos com resumo e página oficial', () => {
     indice.forEach((ids, i) => {
         for (const id of ids) {
             const talento = talentos.find(t => t.id === id);
-            assert.equal(talento.pagina_livro, 84 + i, talento.nome);
+            assert.equal(talento.pagina_livro, 88 + i, talento.nome);
             assert.ok(talento.resumo.trim() && talento.bonus.trim() && talento.onde_se_aplica.trim(), talento.nome);
         }
     });
