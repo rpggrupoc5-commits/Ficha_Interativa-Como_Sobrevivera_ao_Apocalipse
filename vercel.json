@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/pv-historia": false,
       "codex/pv-coracao": false,
       "codex/efeitos-medalhoes": false,
       "codex/luz-fome-cansaco": false,
