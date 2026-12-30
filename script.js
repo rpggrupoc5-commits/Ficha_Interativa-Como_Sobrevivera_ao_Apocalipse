@@ -1,3 +1,5 @@
+import { editarPV } from './pv-edicao.js';
+import './pv-coracao.js';
 import { familias as familiasSV, identificar as identificarSV } from './itens-sobrevivencia.js';
 function metadadosSV(d) {
     return Object.fromEntries(['familia','sv','reciboItem','frascos'].filter(k=>d[k]!=null).map(k=>[k,d[k]]));
@@ -1688,12 +1690,14 @@ const atualizarAjudaPV = instalarAjudaFerimentos(
     document.getElementById('pv-atual'), document.getElementById('pv-maximo')
 );
 
+let faixaFerimentoPV;
 function atualizarIndicadorPontosVida() {
     atualizarAjudaPV();
     const painel = document.getElementById('pv-status');
     const estado = calcularEstadoPontosVida(
         document.getElementById('pv-atual').value, document.getElementById('pv-maximo').value, condicoesSaude
     );
+    document.querySelector('.pv-card pv-coracao')?.mostrar(fichaAtualId, document.getElementById('pv-atual').value, document.getElementById('pv-maximo').value, sobrevivencia.ativa && sobrevivencia.dados);
     painel.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-doente', 'pv-status-misto', 'pv-status-sem-dados');
     painel.classList.add(estado.classe);
     document.getElementById('pv-status-nome').textContent = estado.rotulo;
@@ -1705,9 +1709,14 @@ function atualizarIndicadorPontosVida() {
     return estado;
 }
 
+editarPV(document.getElementById('pv-atual'), document.getElementById('pv-maximo'));
 for (const id of ['pv-atual', 'pv-maximo']) {
     const campo = document.getElementById(id);
-    campo.addEventListener('input', calcular);
+    campo.addEventListener('input', () => {
+        // Em uma edição só de PV, os modificadores dependem da faixa de ferimentos.
+        const estado = atualizarIndicadorPontosVida();
+        if (faixaFerimentoPV !== estado.ferimentos?.nome) aplicarModificadoresSaude(estado);
+    });
     campo.addEventListener('change', salvarSaudeEmBreve);
 }
 const seletoresIntensidadeFicha = ESTADOS_SAUDE.map(estado => {
@@ -1823,8 +1832,8 @@ function auditarCalculoSaude(antes, depois, campos) {
     return mudancas;
 }
 
-function aplicarModificadoresSaude() {
-    atualizarIndicadorPontosVida();
+function aplicarModificadoresSaude(estadoPV = atualizarIndicadorPontosVida()) {
+    faixaFerimentoPV = estadoPV.ferimentos?.nome;
     calculosSaudeAtuais = calcularSaudeFicha({
         bases: Object.fromEntries(SAUDE_BASE_IDS.map(id => [id, obterValorBaseSaude(id)])),
         pvAtual: document.getElementById('pv-atual').value,
@@ -5554,6 +5563,7 @@ function atualizarIndicadorPontosVidaCard(painel, dados) {
     if (!status) return;
     const condicoes = Array.isArray(dados.condicoesSaude) ? dados.condicoesSaude.filter(Boolean) : [];
     const estado = calcularEstadoPontosVida(dados.pontosVidaAtual, dados.pontosVidaMaximo, condicoes);
+    painel.querySelector('pv-coracao')?.mostrar(painel, dados.pontosVidaAtual, dados.pontosVidaMaximo, sobrevivencia.ativa && dados.sobrevivencia);
     status.classList.remove('pv-status-bem', 'pv-status-atencao', 'pv-status-cuidado', 'pv-status-perigo', 'pv-status-envenenado', 'pv-status-doente', 'pv-status-misto', 'pv-status-sem-dados');
     status.classList.add(estado.classe);
     status.querySelector('[data-pv-status-nome]').textContent = estado.rotulo;
@@ -5567,7 +5577,7 @@ function criarPreviaSaudeFicha(ficha) {
     painel.className = 'previa-saude-ficha';
     painel.setAttribute('aria-label', 'Pontos de vida');
     painel.innerHTML = `
-        <h4><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Pontos de vida</h4>
+        <h4><pv-coracao aria-hidden="true"></pv-coracao> Pontos de vida</h4>
         <dl class="previa-saude-pv">
             <div><dt>Atual</dt><dd data-previa-pv-atual></dd></div>
             <div><dt>Máximo</dt><dd data-previa-pv-maximo></dd></div>
@@ -5600,7 +5610,7 @@ function criarEditorSaudeMestre(idFicha) {
     const painel = document.createElement('section');
     painel.className = 'gm-saude-ficha';
     painel.innerHTML = `
-        <h4><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Pontos de vida</h4>
+        <h4><pv-coracao aria-hidden="true"></pv-coracao> Pontos de vida</h4>
         <div class="gm-saude-pv">
             <label>Atual<input type="number" min="0" step="1" data-pv="pontosVidaAtual"></label>
             <label>Máximo<input type="number" min="0" step="1" data-pv="pontosVidaMaximo"></label>
@@ -5695,6 +5705,7 @@ function criarEditorSaudeMestre(idFicha) {
         );
     }
 
+    editarPV(selecionar('[data-pv="pontosVidaAtual"]'), selecionar('[data-pv="pontosVidaMaximo"]'));
     for (const campo of painel.querySelectorAll('[data-pv]')) {
         campo.addEventListener('change', () => {
             if (!campo.reportValidity()) return;
