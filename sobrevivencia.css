@@ -424,3 +424,5 @@ sv-luz[aceso][data-tipo="1"] .sv-pulso::after{
 .sv .legend .ajuda-regra{flex:none;width:24px;height:24px;min-height:24px;padding:0;border:1px solid #94784e;border-radius:5px;background:#2b2417;color:#ffda8b;cursor:pointer;position:relative}
 .history .linha [data-ajuda-regra]{display:inline-flex;align-items:center;vertical-align:middle}
 .history .linha .ajuda-regra{flex:none;width:24px;height:24px;min-height:24px;padding:0;border:1px solid #94784e;border-radius:5px;background:#2b2417;color:#ffda8b;cursor:pointer;position:relative}
+.sv .legend .ajuda-regra::before,.history .linha .ajuda-regra::before{content:"";position:absolute;left:50%;top:50%;width:0;height:0;transform:translate(-35%,-50%);border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid currentColor}
+.sv .legend .ajuda-regra[aria-expanded="true"]::before,.history .linha .ajuda-regra[aria-expanded="true"]::before{transform:translate(-50%,-35%) rotate(90deg)}

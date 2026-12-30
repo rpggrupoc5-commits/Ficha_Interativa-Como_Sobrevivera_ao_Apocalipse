@@ -1119,3 +1119,14 @@ button[data-defesa-testar] img, button[data-ataque-rolar] img { width: 46px !imp
 }
 
 #area-ficha .linha-esquiva .rolagem-atributo-trigger { color: #e8c97a; }
+
+/* Celular: nada pode empurrar a ficha para fora da tela. */
+html,body{overflow-x:clip;max-width:100%}
+#area-ficha{max-width:100vw;box-sizing:border-box}
+@media (max-width:1023px){
+    .abrigo-main[data-abrigo-view] .abrigo-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:100vw;box-sizing:border-box}
+    .abrigo-tabs button{min-width:0;width:auto;padding-inline:1px}
+    .abrigo-tabs button span{font-size:clamp(.68rem,2.6vw,.95rem);white-space:nowrap}
+    #area-ficha .abrigo-tabs button > :is(i,svg){width:26px;height:26px;flex-basis:26px;padding:5px}
+    .abrigo-barra,.abrigo-main,.abrigo-cena{max-width:100%;min-width:0;box-sizing:border-box}
+}
