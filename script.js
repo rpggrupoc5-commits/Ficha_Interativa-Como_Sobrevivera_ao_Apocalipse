@@ -1,5 +1,5 @@
-import { editarPV } from './pv-edicao.js';
-import './pv-coracao.js';
+import { editarPV } from './pv-edicao.js?v=pv-coracao-1';
+import './pv-coracao.js?v=pv-coracao-1';
 import { familias as familiasSV, identificar as identificarSV } from './itens-sobrevivencia.js';
 function metadadosSV(d) {
     return Object.fromEntries(['familia','sv','reciboItem','frascos'].filter(k=>d[k]!=null).map(k=>[k,d[k]]));
@@ -316,7 +316,7 @@ async function carregarModulosDaSessao() {
             biblioteca.src = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js';
             document.head.append(biblioteca);
         });
-        const modulos = await import('./modulos-sessao.js?v=icones-2');
+        const modulos = await import('./modulos-sessao.js?v=pv-coracao-1');
         await icones;
         return modulos;
     } catch (erro) {
