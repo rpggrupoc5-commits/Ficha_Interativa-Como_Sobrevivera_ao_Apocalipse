@@ -220,10 +220,38 @@ const meter=i=>'<div class="meter" style="--tone:'+colors[i][0]+';--light:'+colo
 const root=document.createElement('div');root.className='sv';root.innerHTML='<div class="alarm" hidden></div>'+[0,1,2].map(meter).join('')+'<div class="actions"><button>COMER</button><button>BEBER</button><button>DESCANSAR</button></div><div class="note" role="status"></div>';
 root.hidden=true;
 root.insertAdjacentHTML('beforeend','<div class="note" role="status" data-recibo></div>');
-const moving=()=>document.documentElement.dataset.desempenho==='completo'&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
-const observer=new IntersectionObserver(([e])=>root.classList.toggle('live',e.isIntersecting&&moving()));
+const reducao = matchMedia('(prefers-reduced-motion:reduce)');
+const indicador = document.createElement('div');
+indicador.className = 'note';
+root.append(indicador);
+let emTela = false;
+const rafs = [];
+function sincronizarMovimento(){
+    const completo = document.documentElement.dataset.desempenho === 'completo';
+    const ativo = montada && emTela && !document.hidden && completo && !reducao.matches;
+    indicador.textContent = completo && reducao.matches ? 'Movimento reduzido pelo sistema.' : '';
+    root.classList.toggle('live', ativo);
+    if (!ativo) {
+        rafs.forEach((id,i) => {
+            if (!id) return;
+            cancelAnimationFrame(id);
+            rafs[i] = 0;
+            render(i,rows[0].v[i]);
+        });
+        for (const efeito of root.querySelectorAll('.gauge > i')) efeito.remove();
+        for (const el of root.querySelectorAll('.gauge, .legend strong'))
+            for (const efeito of el.getAnimations()) efeito.cancel();
+    }
+}
+const observer = new IntersectionObserver(entradas => {
+    emTela = entradas[entradas.length - 1].isIntersecting;
+    sincronizarMovimento();
+});
+reducao.addEventListener('change', sincronizarMovimento);
+document.addEventListener('visibilitychange', sincronizarMovimento);
+window.addEventListener('pageshow', sincronizarMovimento);
 const box=document.createElement('dialog');box.className='sv-box';document.body.append(box);
-acompanharDesempenho(()=>{if(montada){root.classList.remove('live');observer.unobserve(root);observer.observe(root)}});
+acompanharDesempenho(sincronizarMovimento);
 function ask(title,body,ok,go,preparar=false,menuDeSono=false){
  if(preparar&&(box.open||box.dataset.sono==='1'))return;
  const conteudo='<form method="dialog"><h3>'+esc(title)+'</h3>'+body+'<footer><button value="cancel" formnovalidate class="btn-perigo">Cancelar</button><button value="ok" class="btn-verde">'+ok+'</button></footer></form>';
@@ -239,12 +267,17 @@ function notice(t=''){
  const a=root.querySelector('.alarm');a.hidden=!!(f*s*c);a.textContent='DESMAIADO  ·  −1 PV por hora de história';
  root.querySelector('.note').textContent=t||[pen(f)?'Fome −'+pen(f)+' em FOR e CON':'',pen(s)?'Sede −'+pen(s)+' em DES e PER':'',pen(c)?'Cansaço −'+pen(c)+' em INT, PER e iniciativa':''].filter(Boolean).join(' • ');
 }
-const rafs=[];
 function change(i,to){
  const m=root.querySelectorAll('.meter')[i],start=rows[0].v[i];to=Math.max(0,Math.min(100,to));rows[0].v[i]=to;
  if(start===to && rafs[i])return;
  cancelAnimationFrame(rafs[i]);rafs[i]=0;let now=performance.now();if(start===to){render(i,to);return;}
- if(!moving()||!root.classList.contains('live')){render(i,to);notice();return}
+ if(!root.classList.contains('live')){
+    render(i,to);
+    if(emTela && !document.hidden && reducao.matches && document.documentElement.dataset.desempenho==='completo')
+        m.querySelector('strong').animate([{opacity:.82},{opacity:1}],150);
+    notice();
+    return;
+ }
  const tube=m.querySelector('.gauge');
  if(to>start&&i===1){const drop=document.createElement('i');drop.style.cssText='position:absolute;z-index:2;left:'+Math.max(8,start-5)+'%;top:0;background:radial-gradient(at 35% 65%,#fff,#3adfff 30%,#066eb6);width:12px;height:12px;border-radius:0 50% 50% 50%;pointer-events:none';tube.append(drop);drop.animate([{transform:'translateY(-28px) rotate(45deg)',opacity:0},{opacity:1,offset:.25},{transform:'translateY(9px) rotate(45deg)',opacity:1,offset:.83},{transform:'translateY(10px) scale(1.7,.4) rotate(45deg)',opacity:0}],390).onfinish=()=>drop.remove();now+=290}
  function frame(t){let k=Math.max(0,Math.min(1,(t-now)/1250)),v=Math.round(start+(to-start)*(1-Math.pow(1-k,3)));render(i,k===1?to:v);
@@ -258,6 +291,8 @@ function change(i,to){
         if (!visivel) {
             limparCartoes();
             observer.unobserve(root);
+            emTela=false;
+            sincronizarMovimento();
             rafs.forEach(cancelAnimationFrame.bind(window));
             rafs.length=0;
             root.remove();
