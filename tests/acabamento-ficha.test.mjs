@@ -15,8 +15,9 @@ const trecho = (texto, inicio, fim) => {
 
 // Executar as mesmas funções do módulo da ficha sem iniciar uma sessão no Firebase.
 function montar(){
-    const fila=[],respostas=[];
+    const fila=[],respostas=[],pulsos=[];
     const c=vm.createContext({
+        root:{querySelectorAll:()=>[0,1,2].map(i=>({reagir:()=>pulsos.push(i)}))},
         bebidas,Audio:class {volume=1;muted=false},
         window:{FilaSonsTransicao:{enfileirar(id,audio){fila.push([id,audio.src,audio.volume])}}},
         setTimeout,clearTimeout,AbortController,
@@ -26,17 +27,17 @@ function montar(){
     });
     const api=vm.runInContext(
         trecho(script,'const sonsSobrevivencia=', 'const sobrevivencia = criarSobrevivencia(')+
-        trecho(mesa,'function somDaAcao(', 'function enviar(acao')+
+        trecho(mesa,'let ultimoPulso;', 'function enviar(acao')+
         '({direto,tocarSobrevivencia,sonsSobrevivencia})',c);
     const acao=(id,acao='consumir',familia='refeicao')=>({id,acao,ficha:'TESTE PR181',origem:{s:{familia}}});
     function resposta(ok=true){
         respostas.push({ok,status:ok?200:409,json:async()=>ok?{mensagem:'Aplicada'}:{erro:'Recusada'}});
     }
-    return {...api,acao,resposta,fila};
+    return {...api,acao,resposta,fila,pulsos};
 }
 
 test('TESTE PR181 · três ações, duplo clique e repetição pelo mesmo recibo',async()=>{
-    const {direto,acao,resposta,fila}=montar();
+    const {direto,acao,resposta,fila,pulsos}=montar();
     for(const [i,tipo] of ['consumir','consumir','cochilo','dormir'].entries()){
         const p=acao('teste-'+i,tipo,i===1?'agua':'refeicao');
         resposta();
@@ -44,11 +45,12 @@ test('TESTE PR181 · três ações, duplo clique e repetição pelo mesmo recibo
         resposta();
         await direto(p);
     }
+    assert.deepEqual(pulsos,[0,1,2,2]);
     assert.deepEqual(fila.map(x=>x[1]),['comer-fome.mp3','beber-sede.mp3','descansar-cansaco.mp3','descansar-cansaco.mp3']);
 });
 
 test('TESTE PR181 · falha, consulta de reabertura e ações sem consumo são silenciosas',async()=>{
-    const {direto,acao,resposta,fila}=montar();
+    const {direto,acao,resposta,fila,pulsos}=montar();
     resposta(false);
     await direto(acao('1'));
     resposta();
@@ -57,6 +59,7 @@ test('TESTE PR181 · falha, consulta de reabertura e ações sem consumo são si
         resposta();
         await direto(acao(tipo,tipo));
     }
+    assert.equal(pulsos.length,0);
     assert.equal(fila.length,0);
 });
 
@@ -84,7 +87,8 @@ test('Ficha · indicador acompanha aria-pressed e dados mantêm contraste por su
 });
 
 test('TESTE PR181 · a família distingue o energético do cochilo',async()=>{
-    const {direto,acao,resposta,fila}=montar();
+    const {direto,acao,resposta,fila,pulsos}=montar();
     resposta();await direto(acao('energetico','consumir','energetico'));
+    assert.deepEqual(pulsos,[1]);
     assert.equal(fila[0][1],'beber-sede.mp3');
 });

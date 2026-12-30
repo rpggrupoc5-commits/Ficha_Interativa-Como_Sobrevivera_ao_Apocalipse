@@ -39,13 +39,13 @@ test('imagem de compartilhamento usa logo completa com nome e margem', () => {
     assert.match(gerar, /compartilhamento\(\)\.save\(MARCA \/ "compartilhamento\.jpg"/);
 });
 
-test('favicon com nome; apple e manifest continuam como estavam', () => {
+test('favicon com nome; apple e manifest com URLs versionadas', () => {
     const index = ler('index.html');
     for (const tam of ['16', '32', '48', '64'])
-        assert.ok(index.includes(`marca/favicon-nome-${tam}.png?v=abertura-direta-1`), tam);
-    assert.ok(index.includes('marca/icone-180.png?v=abertura-direta-1'));
-    assert.ok(index.includes('<link rel="manifest" href="manifest.webmanifest?v=abertura-direta-1">'));
+        assert.ok(index.includes(`marca/favicon-nome-${tam}.png?v=icone-cheio-1`), tam);
+    assert.ok(index.includes('marca/icone-180.png?v=icone-cheio-1'));
+    assert.ok(index.includes('<link rel="manifest" href="manifest.webmanifest?v=icone-cheio-1">'));
     const manifest = JSON.parse(ler('manifest.webmanifest'));
-    assert.equal(manifest.icons.length, 4);
-    assert.ok(manifest.icons.every(i => i.src.endsWith('?v=abertura-direta-1')));
+    assert.equal(manifest.icons.length, 6);
+    assert.ok(manifest.icons.every(i => i.src.endsWith('?v=icone-cheio-1')));
 });

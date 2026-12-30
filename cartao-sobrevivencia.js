@@ -1,5 +1,5 @@
 import {familias,formato as fmt,referencia,inventario,disponivel,prever,rotulo,transferir,sugerir,personalizar} from './itens-sobrevivencia.js';
-import {estado,nomes} from './sobrevivencia.js';
+import {estado,nomes,faixa} from './sobrevivencia.js';
 
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const pct=x=>fmt(x)+'%';
@@ -80,7 +80,7 @@ export function abrirItens({f,i,mestre,enviar,ajuda,descanso,dificuldade,repor,p
                 return botao(x===max&&x>1?'Tudo · '+x:x*2===max&&x>1?'Metade · '+x:x,'q'+x,n===x?'on':'');
             }).join('')+'</div>'+(max>4?'<label>Porções<input type=number min=1 max="'+max+'" value="'+n+'"></label>':'')+
             '<div class="row labels"><span>Barra</span><span>Efeito</span><span>Antes → Após</span></div>'+
-            r.efeitos.map((x,k)=>'<div class=row><div class=pair><img alt="" src="sobrevivencia-'+k+'.webp">'+nomes[k]+'</div><b class="'+(x>0?'positive':'negative')+'">'+(x?(x>0?'+':'')+pct(x):'')+'</b><b>'+pct(r.antes[k])+' → '+pct(r.sv.v[k])+'</b></div>').join('')+
+            r.efeitos.map((x,k)=>'<div class=row><div class=pair><sv-luz data-tipo="'+k+'" data-faixa="'+faixa(r.antes[k])+'" aria-hidden="true"><img loading="lazy" alt="" src="sobrevivencia-'+k+'.webp"><span class="sv-lente"></span></sv-luz>'+nomes[k]+'</div><b class="'+(x>0?'positive':'negative')+'">'+(x?(x>0?'+':'')+pct(x):'')+'</b><b>'+pct(r.antes[k])+' → '+pct(r.sv.v[k])+'</b></div>').join('')+
             '<div class=balance>Restará • '+(r.resto?qtd(r.resto):s.capacidade?'Recipiente vazio • reutilizável':'0')+
             (s.capacidade?'<br>Peso • '+fmt((s.tara+s.ml)/1000)+' → '+fmt((s.tara+r.resto)/1000)+' kg':'')+'</div>'+
             r.avisos.map(aviso).join('')+(s.familia==='suja'?aviso('Dificuldade • '+(dificuldade??'Não definida')):'');

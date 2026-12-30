@@ -8,15 +8,9 @@ tamanho e margem transparente. A arte vai embutida porque o envio ao
 repositório é só de texto; o build da Vercel roda este script e gera
 os PNGs em marca/.
 
-Margem para nenhuma máscara cortar o nome nem o aro:
-- "maskable": logo a 76% do lado, dentro da zona segura do Android
-  (círculo de 80%), sobre o fundo escuro do app — o Android recorta o
-  ícone em círculo/gota e exige fundo preenchendo a forma inteira;
-  sem ele, o lançador preenche com cor própria.
-- comum/Apple/favicon: logo a 88% do lado sobre fundo transparente de
-  verdade (RGBA, sem quadrado preto atrás). No iPhone, a Apple pode
-  preencher a transparência do apple-touch-icon com preto.
-- favicon: a frase fica pequena em 16px, mas inteira, sem corte.
+A área segura do adaptativo é circular, com 80% do diâmetro.
+A arte já inclui margem transparente. Não somar uma segunda margem
+nos atalhos comuns ou na abertura nativa, que usa os mesmos arquivos.
 """
 import base64
 import io
@@ -8175,34 +8169,23 @@ def logo_completa():
     return Image.open(io.BytesIO(dados)).convert("RGBA")
 
 
-def icone(tamanho, maskable=False, fracao=None):
-    arte = logo_completa()
-    fundo = FUNDO + (255,) if maskable else (0, 0, 0, 0)
-    img = Image.new("RGBA", (tamanho, tamanho), fundo)
-    if fracao is None:
-        fracao = 0.76 if maskable else 0.88
-    lado = round(tamanho * fracao)
-    arte = arte.resize((lado, lado), Image.LANCZOS)
+def icone(tamanho, maskable=False, apple=False):
+    # A frase na matriz de 768 px chega a 371 px do centro.
+    # 371 / 768 * 0.81 = 39.13%, dentro do raio seguro de 40%.
+    lado = round(tamanho * 0.81) if maskable else tamanho
+    arte = logo_completa().resize((lado, lado), Image.Resampling.LANCZOS)
+    if not (maskable or apple):
+        return arte
+    # Grafite quente cobre a máscara inteira. Não depender da cor que
+    # cada lançador usaria para os pixels transparentes.
+    img = Image.new("RGB", (tamanho, tamanho), (70, 63, 54))
     pos = (tamanho - lado) // 2
-    img.alpha_composite(arte, (pos, pos))
+    img.paste(arte, (pos, pos), arte)
     return img
 
 
 def favicon(tamanho):
-    """Favicon do navegador com a logo completa e o nome em volta.
-
-    A logo inteira ocupa 88% do lado, centrada sobre fundo transparente:
-    margem segura dos quatro lados para o navegador não cortar a frase
-    COMO SOBREVIVER AO APOCALIPSE. Em 16px a frase fica pequena, mas
-    continua inteira; em 32/48/64px ela já se distingue no zoom da aba.
-    """
-    arte = logo_completa()
-    img = Image.new("RGBA", (tamanho, tamanho), (0, 0, 0, 0))
-    lado = round(tamanho * 0.88)
-    arte = arte.resize((lado, lado), Image.LANCZOS)
-    pos = (tamanho - lado) // 2
-    img.alpha_composite(arte, (pos, pos))
-    return img
+    return icone(tamanho)
 
 
 def compartilhamento():
@@ -8235,24 +8218,13 @@ def compartilhamento():
 
 def main():
     saidas = {
-        # Abertura direta: o Android/Chrome sempre mostra um splash do
-        # sistema antes da página (não dá para desligar num PWA
-        # instalado), então ele é minimizado: ícone "any" (o que o
-        # Chrome usa no splash) com a logo completa bem pequena (28%)
-        # sobre transparência — some no fundo #111210, igual ao fundo
-        # da animação do relógio, sem relógio parado grande. O maskable
-        # (ícone do lançador) fica a 52%, nome inteiro com margem para
-        # o recorte circular nunca cortar a frase.
-        "icone-abertura-maskable-512.png": (512, True, 0.52),
-        "icone-abertura-maskable-192.png": (192, True, 0.52),
-        "icone-abertura-512.png": (512, False, 0.28),
-        "icone-abertura-192.png": (192, False, 0.28),
-        "icone-maskable-512.png": (512, True),
-        "icone-maskable-192.png": (192, True),
-        "icone-512.png": (512, False),
+        "icone-180.png": (180, False, True),
         "icone-192.png": (192, False),
-        "icone-180.png": (180, False),
+        "icone-512.png": (512, False),
     }
+    for tamanho in (96, 192, 512):
+        saidas[f"icone-abertura-maskable-{tamanho}.png"] = (tamanho, True)
+        saidas[f"icone-abertura-{tamanho}.png"] = (tamanho, False)
     for nome, valores in saidas.items():
         icone(*valores).save(MARCA / nome, optimize=True)
         tamanho = valores[0]
