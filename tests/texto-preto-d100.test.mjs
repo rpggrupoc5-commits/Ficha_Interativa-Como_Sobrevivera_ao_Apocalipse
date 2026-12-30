@@ -18,10 +18,10 @@ assert.match(ficha, /#area-ficha \.linha-esquiva \.rolagem-atributo-trigger \{ c
 assert.match(ficha, /button\[data-defesa-testar\] \{ color: #e8c97a; \}/);
 assert.match(ficha, /button\[data-defesa-testar\], button\[data-ataque-rolar\][\s\S]{0,260}color: #000;[\s\S]{0,120}text-shadow: none;/);
 assert.doesNotMatch(ficha, /#2a1708/);
-assert.equal(versao.versao, '2026.12.30-pv-som-1');
-assert.match(index, /apocalipse-versao" content="2026\.12\.30-pv-som-1"/);
+assert.equal(versao.versao, '2026.12.30-pv-som-2');
+assert.match(index, /apocalipse-versao" content="2026\.12\.30-pv-som-2"/);
 assert.match(index, /resumo-regras\.css\?v=texto-preto-1/);
 assert.match(index, /ficha-abrigo\.css\?v=rotulo-d100-1/);
-assert.match(sw, /VERSAO = '2026\.12\.30-pv-som-1'/);
+assert.match(sw, /VERSAO = '2026\.12\.30-pv-som-2'/);
 assert.match(sw, /resumo-regras\.css\?v=texto-preto-1/);
 console.log('texto-preto-d100: ok');
