@@ -138,13 +138,19 @@ function quantidadeReserva(entrada, tipo) {
     return chaveMunicao(entrada.dados?.tipoMunicao) === tipo && Number.isSafeInteger(qtd) && qtd > 0 ? qtd : 0;
 }
 
+export function custoRecargaArsenal(arma) {
+    // Livro SIGLAS-v7: fuzil seletivo (automático) recarrega por 2; a rajada continua 5.
+    if (arma.tipo === 'fogo' && arma.familiaAtaque === 6 && modeloArsenal(arma) === 'fuzil-automatico') return 2;
+    return custoAtaqueNormalArsenal(arma);
+}
+
 export function planejarRecargaArsenal(arma, mochila, movimento) {
     const tipo = chaveMunicao(arma.tipoMunicao);
     if (!arma.usaMunicao || !tipo || arma.capacidade <= 0) throw new Error('Configure a capacidade e o tipo de munição.');
     if (arma.municao >= arma.capacidade) throw new Error('O pente já está cheio.');
     const reserva = reservaArsenal(mochila, tipo);
     if (!reserva) throw new Error('Sem munição compatível na Mochila.');
-    const custo = custoAtaqueNormalArsenal(arma);
+    const custo = custoRecargaArsenal(arma);
     if (custo === null) throw new Error('Configure o custo do ataque normal.');
     if (movimento < custo) throw new Error('Movimentação insuficiente para recarregar.');
     const transferir = Math.min(arma.capacidade - arma.municao, reserva);

@@ -344,7 +344,7 @@ const {
     instalarAjuda, prepararAjudas, instalarAjudaSaude, instalarAjudaFerimentos, instalarAjudaCondicao,
     criarDialogoTeste, criarAlertaRadio,
     iniciativa, iniciativaDoGrupo, detectarPerigo, criarCombateDeIniciativa, inscreverIniciativa, iniciarRodada, avancarVez, adiarVez, registrarDesempateDaVez, custoMovimentacao, reporMovimentacaoDaRodada, gravarOrdemDeIniciativa, lerOrdemDeIniciativa,
-    FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura,
+    FAMILIAS_ARSENAL, MODELOS_ARMA, ajusteTreinamentoAtaque, validarRecursosAtaque, especialArsenal, perfilJogadaArsenal, distribuirRajada, modeloArsenal, normalizarTipoMunicao, faltasTabelaArsenal, usosArmaTurno, planejarAtaqueArsenal, planejarRecargaArsenal, custoRecargaArsenal, planejarAjusteMunicao, reservaArsenal, interpretarDanoArsenal, adicionarCobertura, penalidadeCobertura,
     diferencasDaColecao, mesclarColecaoFicha,
     areaProtecao, efeitosDasProtecoes, pesoDasProtecoes, pontosMovimentoRestantes, calcularPPDepoisDoDano, resolverTesteDefesa, itemCorrespondeAProtecao, CAMPOS_INVENTARIO_PROTECAO, entradaProtecaoGerenciada, planejarPosicaoProtecao,
     configurarPainelProtecoes, obterImagemReferenciaProtecao,
@@ -11170,9 +11170,10 @@ function atualizarAreaAtaqueArsenal(arma, painel) {
     if (arma.usaMunicao) {
         const reserva = reservaArsenal(arsenalMochilaLocal(), arma.tipoMunicao);
         campo('reserva').textContent = 'Reserva na Mochila · ' + (arma.tipoMunicao ? reserva + ' (' + arma.tipoMunicao + ')' : 'tipo de munição por configurar');
-        recarregar.textContent = 'Recarregar' + (perfil.movimento !== null ? ' · ' + perfil.movimento + ' Movimentação' : '');
+        const custoRecarga = custoRecargaArsenal(arma);
+        recarregar.textContent = 'Recarregar' + (custoRecarga !== null ? ' · ' + custoRecarga + ' Movimentação' : '');
         recarregar.disabled = !fichaRegrasEditavel() || executandoAtaqueArsenal || !reserva ||
-            !arma.capacidade || arma.municao >= arma.capacidade || perfil.movimento === null || movimento < perfil.movimento;
+            !arma.capacidade || arma.municao >= arma.capacidade || custoRecarga === null || movimento < custoRecarga;
     }
     campo('dano').hidden = !ultimo?.danoPendente && !ultimo?.rajada && !(ultimo?.explosao && commEhMestre());
     campo('dano').textContent = ultimo?.rajada ? 'Distribuir tiros e rolar dano'
