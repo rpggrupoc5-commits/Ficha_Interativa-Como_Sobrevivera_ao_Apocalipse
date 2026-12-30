@@ -101,7 +101,21 @@ html[data-desempenho="completo"] pv-coracao[visivel][data-ritmo="zero"] .pv-meta
     display:block; height:46px; position:relative; touch-action:pan-y; cursor:pointer;
     border-radius:22px; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
 }
-.pv-trilho:focus-visible {outline:2px solid #ffda83;outline-offset:2px}
+.pv-trilho:is(:focus,:active,.pv-ajustando) {outline:none}
+.pv-trilho:is(:focus,:active,.pv-ajustando) .pv-vidro {
+    filter:drop-shadow(0 0 3px #ff3939) drop-shadow(0 0 2px #e30000);
+}
+#area-ficha .pv-card :is(.triangulo-saude,.sv button):focus-visible {
+    outline:none;
+    filter:drop-shadow(0 0 3px #ff4545);
+}
+
+/* Mesma coluna e mesmo limite de largura dos indicadores .sv .meter. */
+.pv-card .titulo-com-ajuda-pv {container-type:inline-size; justify-content:flex-start}
+.pv-card pv-coracao {width:54px;height:54px;margin-inline:1px 6px}
+@container (max-width:270px) {
+    .pv-card pv-coracao {width:42px;height:42px;margin-inline-end:2px}
+}
 .pv-trilho[aria-disabled=true] {cursor:default}
 .pv-vidro,.pv-curso,.pv-lente,.pv-liquido,.pv-vidro::after,.pv-liquido::after,.pv-liquido::before,.pv-lente::before {
     display:block; position:absolute; pointer-events:none; border-radius:99px;

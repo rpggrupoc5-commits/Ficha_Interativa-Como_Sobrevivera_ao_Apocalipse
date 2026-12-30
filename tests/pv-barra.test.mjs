@@ -33,10 +33,11 @@ function montar(inicio=30, limite=31) {
     vm.runInContext(fonte.replaceAll('export function','function'),contexto);
     const salvar=[];
     atual.addEventListener('change',()=>salvar.push(+atual.value));
-    const atualizar = contexto.instalarBarraPV(atual,maximo);
+    const sons = [];
+    const atualizar = contexto.instalarBarraPV(atual,maximo,undefined,()=>sons.push(+atual.value));
     const ponto=clientX=>({clientX,pointerId:1,isPrimary:true,button:0,preventDefault(){}});
     const tecla=key=>barra.onkeydown({key,preventDefault(){},stopPropagation(){}});
-    return {atual,maximo,barra,aviso,previa,salvar,atualizar,ponto,tecla};
+    return {sons,atual,maximo,barra,aviso,previa,salvar,atualizar,ponto,tecla};
 }
 
 test('TESTE PR181 • a prévia não entra nos campos salvos antes de soltar',()=>{
@@ -84,4 +85,16 @@ test('PV • sincronização durante gesto não sobrescreve alteração remota',
     barra.onpointerdown(ponto(20));atual.value='13';atualizar();barra.onpointerup(ponto(30));
     assert.equal(atual.value,'13');
     assert.deepEqual(salvar,[]);
+});
+
+test('TESTE PR181 • som só na soltura com mudança, inclusive toque simples',()=>{
+    const {barra,ponto,sons,tecla}=montar();
+    barra.onpointerdown(ponto(10));barra.onpointermove(ponto(25));barra.onpointerup(ponto(97));
+    barra.onpointerdown(ponto(10));barra.onpointercancel(ponto(10));
+    barra.onpointerdown(ponto(10));barra.onpointermove(ponto(50));
+    assert.deepEqual(sons,[]);
+    barra.onpointerup(ponto(50));barra.onlostpointercapture(ponto(50));
+    barra.onpointerdown(ponto(49));barra.onpointerup(ponto(49));
+    tecla('ArrowLeft');tecla('Enter');
+    assert.deepEqual(sons,[16,15]);
 });

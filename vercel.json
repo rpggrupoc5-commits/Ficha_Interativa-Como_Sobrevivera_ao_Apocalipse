@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/pv-som": false,
       "codex/pv-vidro": false,
       "codex/pv-historia": false,
       "codex/pv-coracao": false,

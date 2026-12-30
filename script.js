@@ -1,5 +1,5 @@
-import { editarPV, instalarBarraPV } from './pv-edicao.js?v=pv-vidro-1';
-import './pv-coracao.js?v=pv-vidro-1';
+import { editarPV, instalarBarraPV } from './pv-edicao.js?v=pv-som-1';
+import './pv-coracao.js?v=pv-som-1';
 import { familias as familiasSV, identificar as identificarSV } from './itens-sobrevivencia.js';
 function metadadosSV(d) {
     return Object.fromEntries(['familia','sv','reciboItem','frascos'].filter(k=>d[k]!=null).map(k=>[k,d[k]]));
@@ -316,7 +316,7 @@ async function carregarModulosDaSessao() {
             biblioteca.src = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js';
             document.head.append(biblioteca);
         });
-        const modulos = await import('./modulos-sessao.js?v=pv-vidro-1');
+        const modulos = await import('./modulos-sessao.js?v=pv-som-1');
         await icones;
         return modulos;
     } catch (erro) {
@@ -1711,7 +1711,7 @@ function atualizarIndicadorPontosVida() {
 }
 
 const sincronizarBarraPV = instalarBarraPV(
-    document.getElementById('pv-atual'), document.getElementById('pv-maximo'), fichaRegrasEditavel
+    document.getElementById('pv-atual'), document.getElementById('pv-maximo'), fichaRegrasEditavel, tocarCoracaoPV
 );
 editarPV(document.getElementById('pv-atual'), document.getElementById('pv-maximo'));
 for (const id of ['pv-atual', 'pv-maximo']) {
@@ -2121,6 +2121,12 @@ const sonsSobrevivencia=['comer-fome.mp3','beber-sede.mp3','descansar-cansaco.mp
     som.src=arquivo;
     return som;
 });
+const somCoracaoPV = new Audio();
+somCoracaoPV.preload = 'none';
+somCoracaoPV.src = 'Coracao_CORACAO_PONTOS_DE_VIDA.mp3';
+function tocarCoracaoPV() {
+    if (somCoracaoPV.paused && !somCoracaoPV.muted && somCoracaoPV.volume) tocarSom(somCoracaoPV);
+}
 const recibosOuvidos=new Set();
 function tocarSobrevivencia(id,i) {
     const audio=sonsSobrevivencia[i];
@@ -5710,7 +5716,7 @@ function criarEditorSaudeMestre(idFicha) {
         );
     }
 
-    const sincronizarBarraMestre = instalarBarraPV(selecionar('[data-pv="pontosVidaAtual"]'), selecionar('[data-pv="pontosVidaMaximo"]'));
+    const sincronizarBarraMestre = instalarBarraPV(selecionar('[data-pv="pontosVidaAtual"]'), selecionar('[data-pv="pontosVidaMaximo"]'), undefined, tocarCoracaoPV);
     editarPV(selecionar('[data-pv="pontosVidaAtual"]'), selecionar('[data-pv="pontosVidaMaximo"]'));
     for (const campo of painel.querySelectorAll('[data-pv]')) {
         campo.addEventListener('change', () => {
@@ -11828,7 +11834,7 @@ const canaisVolumeSistema = [
     ['alavancas', 'Alavancas', [somAtalhoCentral]],
     ['cliques-ficha', 'Cliques das fichas', [audioClique]],
     ['dados', 'Rolagem de dados', sonsDados],
-    ['sobrevivencia','Fome, Sede e Cansaço',sonsSobrevivencia],
+    ['sobrevivencia','Pontos de Vida, Fome, Sede e Cansaço',[...sonsSobrevivencia, somCoracaoPV]],
     ['teclas', 'Teclas', [audioTecla]],
     ['alerta-radio', 'Alerta do rádio', []],
     ['mensagem-radio', 'Mensagem recebida', []],

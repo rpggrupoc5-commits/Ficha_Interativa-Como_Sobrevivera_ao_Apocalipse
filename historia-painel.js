@@ -1,4 +1,4 @@
-import './pv-coracao.js?v=pv-vidro-1';
+import './pv-coracao.js?v=pv-som-1';
 import {estado,faixa,nomes,periodo,instante,minutos} from './sobrevivencia.js';
 import {formato} from './itens-sobrevivencia.js';
 import {dia,tempo,data,dur,prazo,planejar,reverter} from './historia.js';
