@@ -1,7 +1,7 @@
-import { painelHistoria } from './historia-painel.js';
+import { painelHistoria } from './historia-painel.js?v=icones-1';
 import { confirmarHistoria } from './historia-transacao.js';
 import { dur } from './historia.js';
-import { abrirItens,limparCartoes } from './cartao-sobrevivencia.js';
+import { abrirItens,limparCartoes } from './cartao-sobrevivencia.js?v=icones-1';
 import { bebidas, formato } from './itens-sobrevivencia.js';
 import { collection, doc, query, where, getDocsFromServer, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { igual, nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js';
