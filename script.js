@@ -2123,7 +2123,7 @@ const sonsSobrevivencia=['comer-fome.mp3','beber-sede.mp3','descansar-cansaco.mp
 });
 const somCoracaoPV = new Audio();
 somCoracaoPV.preload = 'none';
-somCoracaoPV.src = 'Coracao_CORACAO_PONTOS_DE_VIDA.mp3';
+somCoracaoPV.src = 'Coracao_CORACAO_PONTOS_DE_VIDAok.mp3';
 function tocarCoracaoPV() {
     if (somCoracaoPV.paused && !somCoracaoPV.muted && somCoracaoPV.volume) tocarSom(somCoracaoPV);
 }
