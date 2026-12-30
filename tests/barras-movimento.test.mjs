@@ -105,3 +105,10 @@ test('TESTE PR181 · medalhas só acendem em tela no COMPLETO e param ao sair',(
     el.isConnected=false;el.disconnectedCallback();document.hidden=false;modo();
     assert.equal(el.aceso,false);
 });
+
+test('História preserva a animação do coração visível em COMPLETO com movimento reduzido', () => {
+    const css = readFileSync(new URL('../sobrevivencia.css', import.meta.url), 'utf8');
+    const regra = css.split('@media(prefers-reduced-motion:reduce)').find(t => t.startsWith('{.sv *:not('));
+    assert.ok(regra?.split('){animation:none!important')[0]
+        .includes('html[data-desempenho="completo"] pv-coracao[visivel] *'));
+});

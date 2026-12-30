@@ -62,7 +62,7 @@
 #relogio-modal:has(.history) .relogio-abas{gap:4px}
 #relogio-modal:has(.history) .relogio-abas button{font-size:14px}
 }
-@media(prefers-reduced-motion:reduce){.sv *:not(.sv.live .meter *,sv-luz[aceso],sv-luz[aceso] *){animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.sv *:not(.sv.live .meter *,sv-luz[aceso],sv-luz[aceso] *,html[data-desempenho="completo"] pv-coracao[visivel] *){animation:none!important;transition:none!important}}
 
 .sv .member header small{font-weight:600}
 .sv .member>button{width:100%;background:transparent;display:block;padding:0;text-align:left}
