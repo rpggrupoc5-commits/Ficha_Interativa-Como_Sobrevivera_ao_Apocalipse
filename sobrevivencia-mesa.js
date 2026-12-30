@@ -9,9 +9,9 @@ import { acompanharDesempenho } from './desempenho.js';
 
 // Um observador para todos os cartões, inclusive os recriados ao sincronizar a História.
 const visiveis = new Set();
-const movimentoIcones = matchMedia('(prefers-reduced-motion: reduce)');
+// Nestes três indicadores, o modo do aplicativo controla o movimento.
 function iluminar(el) {
-    el.toggleAttribute('aceso', !document.hidden && !movimentoIcones.matches &&
+    el.toggleAttribute('aceso', !document.hidden &&
         document.documentElement.dataset.desempenho === 'completo');
 }
 const observarIcones = new IntersectionObserver(entradas => {
@@ -28,7 +28,6 @@ const observarIcones = new IntersectionObserver(entradas => {
 const retomarIcones = () => visiveis.forEach(iluminar);
 document.addEventListener('visibilitychange', retomarIcones);
 window.addEventListener('pageshow', retomarIcones);
-movimentoIcones.addEventListener('change', retomarIcones);
 acompanharDesempenho(retomarIcones);
 
 customElements.define('sv-luz', class extends HTMLElement {
@@ -270,16 +269,11 @@ const meter=i=>'<div class="meter" style="--tone:'+colors[i][0]+';--light:'+colo
 const root=document.createElement('div');root.className='sv';root.innerHTML='<div class="alarm" hidden></div>'+[0,1,2].map(meter).join('')+'<div class="actions"><button>COMER</button><button>BEBER</button><button>DESCANSAR</button></div><div class="note" role="status"></div>';
 root.hidden=true;
 root.insertAdjacentHTML('beforeend','<div class="note" role="status" data-recibo></div>');
-const reducao = matchMedia('(prefers-reduced-motion:reduce)');
-const indicador = document.createElement('div');
-indicador.className = 'note';
-root.append(indicador);
 let emTela = false;
 const rafs = [];
 function sincronizarMovimento(){
     const completo = document.documentElement.dataset.desempenho === 'completo';
-    const ativo = montada && emTela && !document.hidden && completo && !reducao.matches;
-    indicador.textContent = completo && reducao.matches ? 'Movimento reduzido pelo sistema.' : '';
+    const ativo = montada && emTela && !document.hidden && completo;
     root.classList.toggle('live', ativo);
     if (!ativo) {
         rafs.forEach((id,i) => {
@@ -297,7 +291,6 @@ const observer = new IntersectionObserver(entradas => {
     emTela = entradas[entradas.length - 1].isIntersecting;
     sincronizarMovimento();
 });
-reducao.addEventListener('change', sincronizarMovimento);
 document.addEventListener('visibilitychange', sincronizarMovimento);
 window.addEventListener('pageshow', sincronizarMovimento);
 const box=document.createElement('dialog');box.className='sv-box';document.body.append(box);
@@ -323,8 +316,6 @@ function change(i,to){
  cancelAnimationFrame(rafs[i]);rafs[i]=0;let now=performance.now();if(start===to){render(i,to);return;}
  if(!root.classList.contains('live')){
     render(i,to);
-    if(emTela && !document.hidden && reducao.matches && document.documentElement.dataset.desempenho==='completo')
-        m.querySelector('strong').animate([{opacity:.82},{opacity:1}],150);
     notice();
     return;
  }

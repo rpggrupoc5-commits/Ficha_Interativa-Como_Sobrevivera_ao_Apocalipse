@@ -23,7 +23,7 @@ function painel() {
         acompanharDesempenho:fn=>{modo=fn;}, rows:[{v:[52,10,40]}],
         cancelAnimationFrame(){},render:(i,n)=>finais.push([i,n])
     });
-    vm.runInContext(fonte.slice(fonte.indexOf('const reducao ='), fonte.indexOf('const box=document.createElement'))
+    vm.runInContext(fonte.slice(fonte.indexOf('let emTela ='), fonte.indexOf('const box=document.createElement'))
         + fonte.slice(fonte.indexOf('acompanharDesempenho(sincronizarMovimento)'), fonte.indexOf('function ask(')), contexto);
     const tela = (...visiveis)=>observar(visiveis.map(isIntersecting=>({isIntersecting})));
     const reduzir = valor=>{media.matches=valor;media.dispatchEvent(new Event('change'));};
@@ -32,14 +32,12 @@ function painel() {
     return {root, tela, reduzir, ocultar, desempenho, finais, contexto};
 }
 
-test('TESTE PR181 · mudança de acessibilidade atualiza as cápsulas sem rolar nem recarregar',()=>{
+test('TESTE PR181 · as cápsulas seguem o modo do app mesmo com movimento reduzido',()=>{
     const {root,tela,reduzir,desempenho}=painel();
     tela(true);
-    assert.equal(root.live,false);
-    assert.match(root.indicador.textContent,/Movimento reduzido/);
+    assert.equal(root.live,true);
     reduzir(false);
     assert.equal(root.live,true);
-    assert.equal(root.indicador.textContent,'');
     desempenho('leve');
     reduzir(true);
     reduzir(false);
@@ -97,7 +95,7 @@ test('TESTE PR181 · medalhas só acendem em tela no COMPLETO e param ao sair',(
     document.documentElement.dataset.desempenho='completo';modo();
     assert.equal(el.aceso,true);
     media.matches=true;media.dispatchEvent(new Event('change'));
-    assert.equal(el.aceso,false);
+    assert.equal(el.aceso,true);
     tela(false);media.matches=false;media.dispatchEvent(new Event('change'));
     assert.equal(el.aceso,false);
     tela(true);
