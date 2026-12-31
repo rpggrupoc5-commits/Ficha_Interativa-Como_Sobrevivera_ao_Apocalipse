@@ -2126,11 +2126,16 @@ const sonsSobrevivencia=['comer-fome.mp3','beber-sede.mp3','descansar-cansaco.mp
 });
 const somCoracaoPV = new Audio();
 somCoracaoPV.preload = 'none';
-somCoracaoPV.src = audioCelular ? 'pv-batida-celular.mp3' : 'Coracao_CORACAO_PONTOS_DE_VIDAok.mp3';
+somCoracaoPV.src = audioCelular ? 'pv-batida-limpa.wav' : 'Coracao_CORACAO_PONTOS_DE_VIDAok.mp3';
 somCoracaoPV.volume = 1;
 let ganhoCoracaoPV;
 function tocarCoracaoPV() {
     if (!somCoracaoPV.paused || somCoracaoPV.muted || !somCoracaoPV.volume) return;
+    // No celular a batida já tem margem de pico. Evita amplificar e comprimir de novo.
+    if (audioCelular) {
+        tocarSom(somCoracaoPV);
+        return;
+    }
     try {
         if (!ganhoCoracaoPV) {
             const contexto = new (window.AudioContext || window.webkitAudioContext)();

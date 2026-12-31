@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/pv-batida-limpa": false,
       "codex/audio-celular-pv": false,
       "codex/triangulos-sv": false,
       "codex/pv-capsula": false,
