@@ -19,6 +19,6 @@ test('Arte do item não estoura a tela no celular nem no computador', () => {
     // Celular: ações em uma coluna.
     assert.match(css, /@media\(max-width:520px\)\{\.ai-image-generator\{padding:10px\}\.ai-image-actions\{grid-template-columns:1fr\}/);
     const html = ler('index.html');
-    assert.match(html, /central-mestre\.css\?v=arte-item-responsiva-1/);
+    assert.match(html, /central-mestre\.css\?v=painel-pv-3/);
     assert.match(html, /class="ai-image-generator gm-loot-ai"/);
 });
