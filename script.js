@@ -69,7 +69,9 @@ const COMM_LIMITE_ARQUIVO = 10 * 1024 * 1024;
 // ==========================================
 // GERENCIADOR DE ÁUDIO
 // ==========================================
-const audioTecla = new Audio('tecla.mp3');
+// A mixagem do celular mantém o volume e o mudo escolhidos pelo usuário.
+const audioCelular = window.matchMedia('(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 600px)').matches;
+const audioTecla = new Audio(audioCelular ? 'tecla-celular.mp3' : 'tecla.mp3');
 const audioClique = new Audio('clique.mp3');
 const audioBotaoFicha = new Audio('Button_da_ficha_Jogador.mp3');
 audioBotaoFicha.preload = 'auto';
@@ -2124,7 +2126,7 @@ const sonsSobrevivencia=['comer-fome.mp3','beber-sede.mp3','descansar-cansaco.mp
 });
 const somCoracaoPV = new Audio();
 somCoracaoPV.preload = 'none';
-somCoracaoPV.src = 'Coracao_CORACAO_PONTOS_DE_VIDAok.mp3';
+somCoracaoPV.src = audioCelular ? 'pv-batida-celular.mp3' : 'Coracao_CORACAO_PONTOS_DE_VIDAok.mp3';
 somCoracaoPV.volume = 1;
 let ganhoCoracaoPV;
 function tocarCoracaoPV() {
