@@ -2111,3 +2111,8 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
 #dashboard-mestre .gm-saude-ficha :is(.pv-cabecalho,.pv-controle,.pv-leitura,.pv-dupla,.gm-pv-status,.gm-saude-estados){box-sizing:border-box;max-width:100%;min-width:0}
 #dashboard-mestre .gm-saude-ficha .pv-dupla{width:100%}
 #dashboard-mestre .gm-saude-ficha :is(.pv-controle,.pv-leitura){margin-right:0}
+
+/* Painel PC: PV alinhado à esquerda igual aos outros itens, sem deslocamento. */
+#dashboard-mestre .gm-saude-ficha .pv-cabecalho{padding-left:58px!important}
+#dashboard-mestre .gm-saude-ficha :is(.pv-controle,.pv-leitura){margin-left:0!important;width:100%!important}
+#dashboard-mestre .gm-saude-ficha .pv-barra{width:100%!important}
