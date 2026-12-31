@@ -2105,3 +2105,9 @@ body .text-xl:not(i, svg) { font-size: 1.375rem; line-height: 1.3; }
     #dashboard-mestre .gm-dock-lever .gm-lever-slot { height: 43px; flex: none; }
     #dashboard-mestre .gm-dock-lever.is-active .gm-lever-knob { transform: translateY(14px); }
 }
+
+/* Cartão do personagem no Painel: nada sai do quadrado. */
+#dashboard-mestre #cards-mestre .gm-saude-ficha{box-sizing:border-box;max-width:calc(100% - 24px);overflow:hidden}
+#dashboard-mestre .gm-saude-ficha :is(.pv-cabecalho,.pv-controle,.pv-leitura,.pv-dupla,.gm-pv-status,.gm-saude-estados){box-sizing:border-box;max-width:100%;min-width:0}
+#dashboard-mestre .gm-saude-ficha .pv-dupla{width:100%}
+#dashboard-mestre .gm-saude-ficha :is(.pv-controle,.pv-leitura){margin-right:0}
