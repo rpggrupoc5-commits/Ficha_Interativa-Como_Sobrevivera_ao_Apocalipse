@@ -1001,14 +1001,99 @@
     filter:drop-shadow(0 1px 0 #120d09) drop-shadow(0 3px 2px rgba(0,0,0,.6));
     background-image:repeating-linear-gradient(108deg,transparent 0 19px,rgba(28,16,10,.72) 19px 20px,transparent 20px 43px),repeating-linear-gradient(28deg,transparent 0 31px,rgba(105,48,20,.55) 31px 33px,transparent 33px 63px),radial-gradient(circle at 18% 86%,rgba(255,92,20,.95) 0 7%,transparent 18%),radial-gradient(circle at 74% 80%,rgba(255,126,24,.92) 0 6%,transparent 16%),linear-gradient(180deg,#fff6e8 0%,#ddd4c8 18%,#92969a 39%,#f5e9d6 50%,#7b675a 63%,#e06a1f 82%,#ffb02e 93%,#7a2d12 100%);
 }
-.painel-personagens-texto{color:#2a1a0e;font-size:1.125rem;font-weight:700;line-height:1.35;margin:.35rem 0 0}
-.painel-personagens-conta{color:#3a2517;font-size:1rem;line-height:1.35;margin:.5rem 0 0;overflow-wrap:anywhere}
-.painel-personagens-conta strong{color:#1a110a}
 
-/* No LEVE, a textura de papel sai e o fundo do painel fica escuro. */
-html[data-desempenho="leve"] #dashboard-jogador .painel-personagens-texto{color:#f0dfc2}
-html[data-desempenho="leve"] #dashboard-jogador .painel-personagens-conta{color:#e6d3ae}
-html[data-desempenho="leve"] #dashboard-jogador .painel-personagens-conta strong{color:inherit}
+/* Painel de Personagens. O GIF continua na camada de fundo do sistema. */
+#dashboard-jogador .personagens-vidro {
+  border: 2px solid #b6c3cd66;
+  border-radius: 22px;
+  color: #fff;
+  background:
+    linear-gradient(119deg, #d4e8ff19, transparent 25%, #fff1 26%, transparent 40%),
+    linear-gradient(165deg, #080b0ee8, #050709f5);
+  box-shadow: inset 0 1px #fff5, inset 0 -1px #ffd8a344, 0 12px 32px #0009;
+}
+#dashboard-jogador .jogo-banner-painel img { border-radius: 14px; border-color: #ced6df59; }
+#dashboard-jogador .personagens-topo {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding: 18px clamp(12px,1.6vw,26px);
+  border-radius: 16px;
+  background: linear-gradient(167deg, #ffffff1f, transparent 45%), #080a0dbd;
+  box-shadow: inset 0 1px #fff5, inset 0 0 0 1px #ffffff21, 0 6px 14px #0005;
+}
+#dashboard-jogador .personagens-topo::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ff892e, #ffe1ae 10%, #fe853b 19%, #d2e0ee55 52%, transparent);
+}
+#dashboard-jogador .painel-personagens-texto {
+  margin: .35rem 0 0;
+  color: #fff7e9;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+#dashboard-jogador .painel-personagens-conta {
+  margin: .45rem 0 0;
+  color: #edf3fa;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+#dashboard-jogador .painel-personagens-conta strong { color: #ffd399; margin-right: .25em; }
+#dashboard-jogador .painel-personagens-conta strong::before {
+  content: "";
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #72ed98;
+  box-shadow: 0 0 6px #56ff9280;
+  margin: 0 8px 1px 1px;
+}
+#cards-jogador > p { color: #fff7e9; }
+#dashboard-jogador .personagens-acoes { display: flex; gap: 12px; }
+#dashboard-jogador .personagens-acoes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  border-radius: 12px;
+  min-height: 48px;
+  line-height: 1.2;
+  box-shadow: inset 0 2px #fff5, inset 0 -4px #0004, 0 3px 0 #030405, 0 5px 9px #0008;
+}
+#dashboard-jogador .personagens-acoes button :is(i, svg) { font-size: .85em; }
+#dashboard-jogador .personagens-acoes button:disabled {
+  background: #50555a !important;
+  color: #eee;
+  cursor: not-allowed;
+}
+#dashboard-jogador .personagens-acoes button:enabled:is(:hover,:focus-visible,:active) {
+  box-shadow: inset 0 2px #fff9, inset 0 0 14px #fff4, 0 0 12px #ffefce55;
+}
+#dashboard-jogador .personagens-acoes button:active:enabled { transform: translateY(2px); }
+@media (max-width: 900px) {
+  #dashboard-jogador .personagens-topo { grid-template-columns: minmax(0,1fr); }
+  #dashboard-jogador .painel-personagens-texto { font-size: 1rem; text-wrap: balance; }
+  #dashboard-jogador .personagens-acoes { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+  #dashboard-jogador .personagens-acoes button { padding-inline: 4px; font-size: clamp(1rem,4.9vw,1.25rem); }
+}
+html[data-desempenho="completo"] #dashboard-jogador .personagens-vidro {
+  background: linear-gradient(117deg, #ebf6ff12, transparent 32%, #c4e2ff0a 54%, transparent 56%), #0305088c;
+}
+/* Somente a faixa superior desfoca o cenário, nunca a grade rolável. */
+html[data-desempenho="completo"] #dashboard-jogador .personagens-topo {
+  backdrop-filter: blur(2px);
+  animation: personagens-entrada .32s ease-out;
+}
+@keyframes personagens-entrada {
+  from { opacity: .55; transform: translateY(6px); }
+}
 
 /* Chevron compacto de ajuda dentro do cabeçalho do catálogo */
 #area-ficha .abrigo-main .talentos-catalogo-cabecalho {
