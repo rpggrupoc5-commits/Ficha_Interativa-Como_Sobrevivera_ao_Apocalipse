@@ -15,10 +15,11 @@ const trecho = (texto, inicio, fim) => {
 
 // Executar as mesmas funções do módulo da ficha sem iniciar uma sessão no Firebase.
 function montar(celular=false){
-    const fila=[],respostas=[],pulsos=[];
+    const fila=[],respostas=[],pulsos=[],batidas=[];
     const c=vm.createContext({
         root:{querySelectorAll:()=>[0,1,2].map(i=>({reagir:()=>pulsos.push(i)}))},
-        bebidas,Audio:class {volume=1;muted=false},
+        bebidas,Audio:class {volume=1;muted=false;paused=true},
+        tocarSom(audio){batidas.push(audio.src);audio.paused=false;},
         window:{matchMedia:()=>({matches:celular}),FilaSonsTransicao:{enfileirar(id,audio){fila.push([id,audio.src,audio.volume])}}},
         setTimeout,clearTimeout,AbortController,
         usuario:{getIdToken:async()=>'TESTE PR181'},
@@ -29,12 +30,12 @@ function montar(celular=false){
         trecho(script,'const audioCelular =', 'const audioTecla =')+
         trecho(script,'const sonsSobrevivencia=', 'const sobrevivencia = criarSobrevivencia(')+
         trecho(mesa,'let ultimoPulso;', 'function enviar(acao')+
-        '({direto,tocarSobrevivencia,sonsSobrevivencia,somCoracaoPV})',c);
+        '({direto,tocarSobrevivencia,sonsSobrevivencia,somCoracaoPV,tocarCoracaoPV})',c);
     const acao=(id,acao='consumir',familia='refeicao')=>({id,acao,ficha:'TESTE PR181',origem:{s:{familia}}});
     function resposta(ok=true){
         respostas.push({ok,status:ok?200:409,json:async()=>ok?{mensagem:'Aplicada'}:{erro:'Recusada'}});
     }
-    return {...api,acao,resposta,fila,pulsos};
+    return {...api,acao,resposta,fila,pulsos,batidas};
 }
 
 test('TESTE PR181 · três ações, duplo clique e repetição pelo mesmo recibo',async()=>{
@@ -97,7 +98,7 @@ test('TESTE PR181 · a família distingue o energético do cochilo',async()=>{
 test('TESTE PR181 · mistura móvel só para batida e digitação, inclusive no login',()=>{
     for(const celular of [false,true]){
         const {somCoracaoPV,sonsSobrevivencia}=montar(celular);
-        assert.equal(somCoracaoPV.src,celular?'pv-batida-celular.mp3':'Coracao_CORACAO_PONTOS_DE_VIDAok.mp3');
+        assert.equal(somCoracaoPV.src,celular?'pv-batida-limpa.wav':'Coracao_CORACAO_PONTOS_DE_VIDAok.mp3');
         assert.deepEqual(Array.from(sonsSobrevivencia,a=>a.src),['comer-fome.mp3','beber-sede.mp3','descansar-cansaco.mp3']);
         for(const [fonte,nome] of [[script,'audioTecla'],[ler('login-bunker.js'),'somTecla']]){
             const audio=vm.runInNewContext(trecho(fonte,'const audioCelular =','const '+nome+' =')+
@@ -109,4 +110,23 @@ test('TESTE PR181 · mistura móvel só para batida e digitação, inclusive no 
         }
         assert.ok(ler(somCoracaoPV.src).length>0);
     }
+});
+
+test('TESTE PR181 · batida móvel direta, sem ganho extra, sobreposição ou som no mudo',()=>{
+    const {somCoracaoPV:som,tocarCoracaoPV:tocar,batidas}=montar(true);
+    som.muted=true; tocar();
+    som.muted=false; som.volume=0; tocar();
+    assert.equal(batidas.length,0);
+    som.volume=0.35; tocar(); tocar();
+    assert.deepEqual(batidas,['pv-batida-limpa.wav']);
+    assert.equal(som.volume,0.35);
+    som.paused=true; tocar();
+    assert.equal(batidas.length,2);
+    const wav=readFileSync(new URL('../'+som.src,import.meta.url));
+    assert.equal(wav.toString('ascii',0,4),'RIFF');
+    const inicio=wav.indexOf('data')+8;
+    let pico=0;
+    for(let i=inicio;i<wav.length;i+=2)pico=Math.max(pico,Math.abs(wav.readInt16LE(i)));
+    assert.ok(pico/32768>0.5 && pico/32768<0.57);
+    assert.equal(wav.readInt16LE(wav.length-2),0);
 });
