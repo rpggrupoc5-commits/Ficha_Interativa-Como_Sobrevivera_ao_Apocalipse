@@ -156,8 +156,11 @@
 }
 
 /* A área de toque da ajuda fica fora do rótulo da caixa de seleção. */
-:is(#area-ficha, #dashboard-mestre) :is(.pv-estados-saude, .gm-saude-estados) {
+#area-ficha .pv-estados-saude {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+#dashboard-mestre .gm-saude-estados .condicao-com-ajuda label {
+    min-width: 0; padding-inline: 2px; gap: 3px; font-size: 13px;
 }
 .condicao-com-ajuda { display: flex; align-items: stretch; min-width: 0; }
 :is(#area-ficha, #dashboard-mestre) .condicao-com-ajuda label { flex: 1; padding-inline: 3px; gap: 4px; }

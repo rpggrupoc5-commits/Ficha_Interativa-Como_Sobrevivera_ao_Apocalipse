@@ -176,7 +176,14 @@ html[data-desempenho="completo"] .pv-trilho {
 .pv-cabecalho > pv-coracao {
     position:absolute; left:1px; top:0; width:54px; height:54px; margin:0;
 }
-.pv-cabecalho + .pv-controle {width:auto;margin:-3px 0 2px 61px}
+/* Nos cartões, o coração ocupa seu próprio espaço na linha do título. */
+:is(.gm-saude-ficha,.previa-saude-ficha) > .pv-cabecalho {
+    padding-left:0; justify-content:center;
+}
+:is(.gm-saude-ficha,.previa-saude-ficha) .pv-cabecalho > pv-coracao {
+    position:relative; inset:auto; flex:none;
+}
+.pv-card .pv-cabecalho + .pv-controle {width:auto;margin:-3px 0 2px 61px}
 .pv-selo {
     --tinta:#94efa6;
     display:inline-block; color:var(--tinta); white-space:nowrap;
@@ -193,7 +200,7 @@ html[data-desempenho="completo"] .pv-trilho {
 #dashboard-mestre .gm-saude-ficha h4.pv-cabecalho {
     margin-bottom:0; font:600 16px/1.15 Oswald,sans-serif;
 }
-.pv-leitura {position:relative;display:block;height:34px;margin:1px 0 7px 61px}
+.pv-leitura {position:relative;display:block;height:34px;margin:1px 0 7px}
 .pv-leitura .pv-vidro {inset:5px}
 .hist .cartao .pv-leitura {margin:0;height:24px}
 .hist .cartao .pv-leitura .pv-vidro {inset:4px 0}
@@ -204,11 +211,12 @@ html[data-desempenho="completo"] .pv-trilho {
 .pv-card > .pv-cabecalho > pv-coracao {position:relative;left:0;margin:0 4px -27px 1px}
 @container (max-width:270px) {
     :is(.pv-card,.gm-saude-ficha,.previa-saude-ficha) > .pv-cabecalho {
-        padding-left:50px; font-size:14px; gap:3px;
+        font-size:14px; gap:3px;
     }
+    .pv-card > .pv-cabecalho {padding-left:50px}
     .pv-card > .pv-cabecalho > pv-coracao {margin-bottom:-15px}
     .pv-cabecalho > pv-coracao {width:42px;height:42px;top:5px}
-    .pv-cabecalho + :is(.pv-controle,.pv-leitura){margin-left:45px}
+    .pv-card .pv-cabecalho + .pv-controle {margin-left:45px}
     .pv-cabecalho .pv-selo {font-size:9px;padding:2px 3px}
     #dashboard-mestre .gm-saude-ficha h4.pv-cabecalho {font-size:14px;letter-spacing:0}
     .pv-selo[data-faixa=sem-dados]{max-width:59px}
