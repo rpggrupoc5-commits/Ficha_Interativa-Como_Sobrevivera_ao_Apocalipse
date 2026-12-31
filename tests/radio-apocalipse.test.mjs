@@ -132,3 +132,88 @@ test('vinheta em volume alto medido, sem trocar a voz aprovada', () => {
     assert.equal(createHash('sha256').update(bytes).digest('hex'),
         'b9279e82f13efee61d8c99a84528ecaafd546ca9cc0adc6ded6f78fb93f1ee57');
 });
+
+test('TESTE PR181 · ondas da ficha sem mutações de estilo por quadro, com pausa e retomada', async () => {
+    const js = ler('radio-apocalipse.js');
+    const quadros = new Map();
+    let modo, observar, visibilidade, id = 0, disco = 0, ondas = 0, estilos = 0;
+    const barras = [];
+    const criar = () => ({
+        style: {}, classList: { add() {} }, dataset: {}, setAttribute() {},
+        getBoundingClientRect: () => ({ width: 240, height: 34, left: 0 }),
+        append() {}, replaceChildren() {},
+        getContext: () => ({
+            clearRect() {}, beginPath() {}, rect() {}, fill() {},
+            drawImage() { ondas++; }
+        })
+    });
+    const palco = criar(), medidor = criar();
+    medidor.append = b => {
+        if (b.tag === 'span') {
+            Object.defineProperty(b.style, 'transform', { set() { estilos++; } });
+            barras.push(b);
+        }
+    };
+    const raiz = {
+        ...criar(), hasAttribute: chave => chave === 'data-jogador-apresentacao',
+        querySelectorAll: () => [],
+        querySelector: s => s === '.ra-palco' ? palco : s === '.ra-ondas' ? medidor : criar()
+    };
+    const env = vm.createContext({
+        acompanharDesempenho(fn) { modo = fn; fn(false); },
+        carregarArtes: async () => ({}),
+        palcoCanvas: (_, __, simples) => ({ simples, resize() {}, destruir() {}, desenhar() { disco++; } }),
+        window: { devicePixelRatio: 2 }, getComputedStyle: () => ({ backgroundColor: '#b1e97d' }),
+        document: {
+            hidden: false, createElement: tag => ({ ...criar(), tag }),
+            addEventListener(_, fn) { visibilidade = fn; }
+        },
+        requestAnimationFrame(fn) { quadros.set(++id, fn); return id; },
+        cancelAnimationFrame(n) { quadros.delete(n); },
+        IntersectionObserver: class { constructor(fn) { observar = fn; } observe() {} },
+        ResizeObserver: class { constructor(fn) { this.fn = fn; } observe() { this.fn(); } }
+    });
+    vm.runInContext(js.slice(js.indexOf('const ROTULOS =')).replace('export function', 'function'), env);
+    const painel = env.montarRadioApocalipse(raiz);
+    await new Promise(resolve => setImmediate(resolve));
+    const ver = (p, m) => observar([{target:palco, isIntersecting:p}, {target:medidor, isIntersecting:m}]);
+    const avancar = ms => {
+        assert.equal(quadros.size, 1);
+        const [chave, fn] = quadros.entries().next().value;
+        quadros.delete(chave);
+        fn(ms);
+    };
+    assert.equal(barras.length, 36);
+    painel.atualizar({estado:'tocando', nome:'TESTE PR181'});
+    assert.equal(quadros.size, 0);
+    ver(true, true);
+    const antes = ondas;
+    avancar(10); avancar(50);
+    assert.equal(ondas - antes, 36);
+    assert.equal(estilos, 0);
+    const total = disco;
+    ver(false, true);
+    avancar(100); avancar(140);
+    assert.equal(disco, total);
+    ver(false, false);
+    assert.equal(quadros.size, 0);
+    ver(true, true);
+    env.document.hidden = true;
+    visibilidade();
+    assert.equal(quadros.size, 0);
+    env.document.hidden = false;
+    visibilidade();
+    avancar(200);
+    painel.atualizar({estado:'pausa'});
+    assert.equal(quadros.size, 0);
+    modo(true);
+    painel.atualizar({estado:'tocando',modo:'fita'});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(quadros.size, 0);
+    assert.ok(disco > total);
+    modo(false);
+    await new Promise(resolve => setImmediate(resolve));
+    avancar(300);
+    painel.atualizar({estado:'desligada'});
+    assert.equal(quadros.size, 0);
+});
