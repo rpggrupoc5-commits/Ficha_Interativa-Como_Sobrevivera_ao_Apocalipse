@@ -9,13 +9,13 @@
    versao.json sem cache e recarrega uma vez se houver versão nova,
    limpando o shell antigo — nunca fica versão velha presa.
    Também mantém o aviso do alarme (notificação e clique focando o app). */
-var VERSAO = '2026.12.30-pv-coracao-som-3';
+var VERSAO = '2026.12.31-triangulos-sv-1';
 var CACHE = 'apocalipse-shell-' + VERSAO;
 var SHELL = [
   './',
   './index.html',
   './pv-coracao.css?v=pv-capsula-1',
-  './sobrevivencia.css?v=pv-capsula-1',
+  './sobrevivencia.css?v=triangulos-sv-1',
   './vidro-fume.css?v=ficha-luz-1',
   './resumo-regras.css?v=texto-preto-1',
   './fontes/apocalipse-display.css?v=prata-fogo-2',

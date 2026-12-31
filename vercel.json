@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/triangulos-sv": false,
       "codex/pv-capsula": false,
       "codex/pv-som-curto": false,
       "codex/pv-som": false,
