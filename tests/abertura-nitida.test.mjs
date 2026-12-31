@@ -24,6 +24,6 @@ test('brilho atras da arte, sem lavagem do canvas sobre ela', () => {
 test('versão da abertura e registro do service worker', () => {
   for (const f of ['index.html','atualizacao.js','sw.js','versao.json']) {
     const s = fs.readFileSync(new URL('../'+f, import.meta.url), 'utf8');
-    assert.match(s, f === 'atualizacao.js' ? /fila-sons-1/ : /2026\.12\.31-pv-batida-limpa-1/, f);
+    assert.match(s, f === 'atualizacao.js' ? /fila-sons-1/ : /2026\.12\.31-radio-ficha-1/, f);
   }
 });

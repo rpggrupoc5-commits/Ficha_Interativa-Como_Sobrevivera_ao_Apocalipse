@@ -171,6 +171,67 @@ function palcoCanvas(palco, artes, simples) {
 
 const ROTULOS = { tocando: 'No ar', carregando: 'Conectando', pausa: 'Pausada', desligada: 'Fora do ar' };
 
+// As 36 barras mantêm altura, espaçamento e brilho do CSS. Na ficha, o
+// navegador só recalcula os estilos ao redimensionar, nunca a cada quadro.
+function ondasDaFicha(ondas, barras) {
+    const tela = document.createElement('canvas');
+    const pincel = tela.getContext('2d');
+    const faixa = document.createElement('canvas');
+    const base = faixa.getContext('2d');
+    if (!pincel || !base) return null;
+    const margem = 10; // espaço para a sombra externa
+    ondas.style.position = 'relative';
+    tela.style.cssText = 'position:absolute;pointer-events:none;inset:-10px';
+    ondas.append(tela);
+    let recortes = [];
+
+    function dimensionar() {
+        const { width, height } = ondas.getBoundingClientRect();
+        if (!width || !height) return;
+        const estilo = getComputedStyle(barras[0]);
+        const cor = estilo.backgroundColor;
+        const dpr = window.devicePixelRatio || 1;
+        const passo = Math.ceil((width / barras.length + 2 * margem) * dpr);
+        faixa.width = passo * barras.length;
+        faixa.height = tela.height = Math.ceil((height + margem * 2) * dpr);
+        tela.width = Math.ceil((width + margem * 2) * dpr);
+        tela.style.width = width + margem * 2 + 'px';
+        tela.style.height = height + margem * 2 + 'px';
+        base.fillStyle = cor;
+        base.shadowColor = '#9ffa4525';
+        base.shadowBlur = 6 * dpr;
+        const caixa = ondas.getBoundingClientRect();
+        recortes = barras.map((barra, i) => {
+            const b = barra.getBoundingClientRect();
+            const h = height * parseFloat(barra.style.height) / 100 * dpr;
+            const x = i * passo;
+            base.beginPath();
+            const args = [x + margem * dpr, (faixa.height - h) / 2, b.width * dpr, h];
+            if (base.roundRect) base.roundRect(...args, 2 * dpr);
+            else base.rect(...args);
+            base.fill();
+            return { x, passo, destino: (b.left - caixa.left) * dpr };
+        });
+        for (const barra of barras) barra.style.visibility = 'hidden';
+    }
+
+    return {
+        dimensionar,
+        desenhar(t, tocando) {
+            pincel.clearRect(0, 0, tela.width, tela.height);
+            recortes.forEach(({ x, passo, destino }, i) => {
+                const h = tela.height * amplitude(t, i, tocando);
+                pincel.drawImage(faixa, x, 0, passo, faixa.height,
+                    destino, (tela.height - h) / 2, passo, h);
+            });
+        }
+    };
+}
+
+function amplitude(t, i, tocando) {
+    return tocando ? .65 + .43 * Math.sin(t * 6 + i * .64) * Math.cos(i * 4 - t * 5) : .06;
+}
+
 export function montarRadioApocalipse(raiz, { aoEscolher = null, rotuloOuvintes = null } = {}) {
     raiz.classList.add('radio-apocalipse');
     raiz.innerHTML =
@@ -198,14 +259,21 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null, rotuloOuvintes 
         return b;
     });
 
+    const jogador = raiz.hasAttribute('data-jogador-apresentacao');
+    const ondas = raiz.querySelector('.ra-ondas');
+    const medidor = jogador ? ondasDaFicha(ondas, barras) : null;
+    let palcoVisivel = !jogador, ondasVisiveis = !jogador;
     let modo = 'disco', estado = 'desligada', nome = '', ouvintes = 0;
-    let t = 0, entrada = 1, anterior = 0, raf = 0, cena = null, leve = false, visivel = true, montando = 0;
+    let t = 0, entrada = 1, anterior = 0, raf = 0, cena = null, leve = false, visivel = !jogador, montando = 0;
 
     function render() {
-        cena?.desenhar(modo === 'disco', t, 1 - (1 - Math.min(1, entrada / .92)) ** 3);
+        if (jogador && (!visivel || document.hidden)) return;
+        if (palcoVisivel) cena?.desenhar(modo === 'disco', t, jogador && leve ? 1 : 1 - (1 - Math.min(1, entrada / .92)) ** 3);
         const tocando = estado === 'tocando';
+        if (!ondasVisiveis) return;
+        if (medidor) return medidor.desenhar(t, tocando);
         barras.forEach((b, i) => {
-            b.style.transform = 'scaleY(' + (tocando ? .65 + .43 * Math.sin(t * 6 + i * .64) * Math.cos(i * 4 - t * 5) : .06) + ')';
+            b.style.transform = 'scaleY(' + amplitude(t, i, tocando) + ')';
         });
     }
     function passo(ms) {
@@ -220,7 +288,7 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null, rotuloOuvintes 
     }
     function agenda() {
         cancelAnimationFrame(raf); raf = 0; anterior = 0;
-        if (estado === 'tocando' && !document.hidden && visivel) raf = requestAnimationFrame(passo);
+        if (estado === 'tocando' && !document.hidden && visivel && !(jogador && leve)) raf = requestAnimationFrame(passo);
     }
     async function montarCena() {
         const atual = ++montando;
@@ -242,12 +310,29 @@ export function montarRadioApocalipse(raiz, { aoEscolher = null, rotuloOuvintes 
         void montarCena();
     });
     new ResizeObserver(() => { cena?.resize(); render(); }).observe(palco);
-    new IntersectionObserver(entradas => {
-        visivel = entradas.some(e => e.isIntersecting);
+    if (medidor) new ResizeObserver(() => {
+        medidor.dimensionar();
+        render();
+    }).observe(ondas);
+    const observador = new IntersectionObserver(entradas => {
+        if (jogador) {
+            for (const e of entradas) {
+                if (e.target === palco) palcoVisivel = e.isIntersecting;
+                if (e.target === ondas) ondasVisiveis = e.isIntersecting;
+            }
+            visivel = palcoVisivel || ondasVisiveis;
+        } else visivel = entradas.some(e => e.isIntersecting);
         if (visivel) render();
         agenda();
-    }).observe(raiz);
-    document.addEventListener('visibilitychange', agenda);
+    });
+    if (jogador) {
+        observador.observe(palco);
+        observador.observe(ondas);
+    } else observador.observe(raiz);
+    document.addEventListener('visibilitychange', () => {
+        if (jogador && !document.hidden) render();
+        agenda();
+    });
     botoes.forEach(b => b.addEventListener('click', () => aoEscolher?.(b.value)));
 
     return {
