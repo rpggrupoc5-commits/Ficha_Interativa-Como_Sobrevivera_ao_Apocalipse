@@ -34,7 +34,9 @@ function atualizarPinos() {
 }
 // Som de tecla em cada letra digitada (e-mail e senha), só no COMPLETO;
 // no LEVE cliques de interface são silenciosos, como no resto do sistema.
-const somTecla = new Audio('tecla.mp3'); somTecla.preload = 'auto'; somTecla.volume = .4;
+// A mixagem do celular mantém o volume e o mudo escolhidos pelo usuário.
+const audioCelular = window.matchMedia('(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 600px)').matches;
+const somTecla = new Audio(audioCelular ? 'tecla-celular.mp3' : 'tecla.mp3'); somTecla.preload = 'auto'; somTecla.volume = .4;
 let ultimoSomTecla = 0;
 function tocarTecla(evento) {
   if (document.documentElement.dataset.desempenho === 'leve') return;

@@ -46,7 +46,7 @@ test('layout horizontal PC, cadeado maior celular, sons tecla/cofre e erro repet
   assert.match(js, /classList\.remove\('login-erro-piscando'\)[\s\S]*void cadeado\.offsetWidth[\s\S]*classList\.add\('login-erro-piscando'\)/);
   assert.match(css, /login-erro-piscando[^}]*login-erro-piscar/);
   assert.match(html, /login-bunker\.css\?v=login-bunker-10/);
-  assert.match(html, /login-bunker\.js\?v=login-bunker-6/);
+  assert.match(html, /login-bunker\.js\?v=audio-celular-1/);
 });
 
 test('fonte original Apocalipse Display reutilizável, sem recorte', () => {

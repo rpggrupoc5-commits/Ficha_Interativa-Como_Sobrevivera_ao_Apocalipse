@@ -117,8 +117,8 @@ test('versao fila-sons-1 em todos os lugares (atualização automática)', () =>
   assert.equal(versao.versao, '2026.12.31-triangulos-sv-1');
   assert.match(index, /content="2026\.12\.31-triangulos-sv-1"/);
   assert.match(index, /fila-sons-transicao\.js\?v=fila-sons-1/);
-  assert.match(index, /script\.js\?v=pv-capsula-1/);
-  assert.match(index, /login-bunker\.js\?v=login-bunker-6/);
+  assert.match(index, /script\.js\?v=audio-celular-1/);
+  assert.match(index, /login-bunker\.js\?v=audio-celular-1/);
   assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-15/);
   assert.match(sw, /2026\.12\.31-triangulos-sv-1/);
   assert.match(sw, /fila-sons-transicao\.js\?v=fila-sons-1/);
