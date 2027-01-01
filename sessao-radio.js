@@ -6,9 +6,10 @@ const sessao = navigator.mediaSession;
 function controles(canal) {
     principal = canal;
     if (!sessao) return;
+    const comandos = canal?.aoVivo || canal;
     for (const acao of ['play', 'pause', 'stop']) {
         try {
-            sessao.setActionHandler(acao, !canal ? null : acao === 'play' ? canal.tocar : canal.pausar);
+            sessao.setActionHandler(acao, !comandos ? null : acao === 'play' ? comandos.tocar : comandos.pausar);
         } catch { /* Alguns aparelhos não oferecem todos os controles. */ }
     }
     if (window.MediaMetadata) {
@@ -17,7 +18,7 @@ function controles(canal) {
     sessao.playbackState = !canal ? 'none' : canal.audio.paused ? 'paused' : 'playing';
 }
 
-export function acompanharAudio(audio, { titulo, permitido, aoBloquear, fundo }) {
+export function acompanharAudio(audio, { titulo, permitido, aoBloquear, fundo, aoVivo }) {
     let pausado = false;
     let retomar = false;
     let tentativa, posicao = 0, emFundo = false;
@@ -34,10 +35,10 @@ export function acompanharAudio(audio, { titulo, permitido, aoBloquear, fundo })
         if (!audio.paused && permitido()) guardar();
     });
     audio.addEventListener('loadedmetadata', () => {
-        if (retomar && permitido()) restaurar();
+        if (!aoVivo && retomar && permitido()) restaurar();
     });
     const canal = {
-        audio, titulo, fundo,
+        audio, titulo, fundo, aoVivo,
         pausar() {
             clearTimeout(tentativa);
             pausado = true;
@@ -64,7 +65,7 @@ export function acompanharAudio(audio, { titulo, permitido, aoBloquear, fundo })
             emFundo = false;
             clearTimeout(tentativa);
             fundo?.(false);
-            if (retomar && !pausado && permitido()) {
+            if (!aoVivo && retomar && !pausado && permitido()) {
                 restaurar();
                 if (audio.paused) void canal.tocar();
                 else retomar = false;
@@ -88,7 +89,8 @@ export function acompanharAudio(audio, { titulo, permitido, aoBloquear, fundo })
     });
     audio.addEventListener('pause', () => {
         if (!ativos.has(canal) || !audio.paused) return;
-        if ((document.hidden || emFundo) && !pausado && permitido() && !audio.ended) {
+        // O player ao vivo gerencia as próprias tentativas, inclusive em segundo plano.
+        if (!aoVivo && (document.hidden || emFundo) && !pausado && permitido() && !audio.ended) {
             guardar();
             retomar = true;
             clearTimeout(tentativa);
@@ -99,7 +101,7 @@ export function acompanharAudio(audio, { titulo, permitido, aoBloquear, fundo })
         }
         if (principal === canal && sessao) sessao.playbackState = 'paused';
     });
-    audio.addEventListener('ended', liberar);
+    if (!aoVivo) audio.addEventListener('ended', liberar);
     return { liberar, pausado: () => pausado, tocar: canal.tocar, pausar: canal.pausar };
 }
 

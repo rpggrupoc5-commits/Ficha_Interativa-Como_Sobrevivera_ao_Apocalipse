@@ -8,9 +8,9 @@ const codigo = fonte.slice(fonte.indexOf('function criarReprodutorRadioAoVivo'),
 const A = { url: 'https://a.invalid/', nome: 'TESTE PR181 A' };
 const B = { url: 'https://b.invalid/', nome: 'TESTE PR181 B' };
 
-function montar(fetch) {
+function montar(fetch, Contexto) {
     const sons = [], prazos = new Map(), status = {}, liberar = {};
-    let pausado = false, agora = 1000, contar;
+    let agora = 1000, contar, midia;
     class Audio extends EventTarget {
         paused = true;
         constructor() { super(); sons.push(this); }
@@ -21,19 +21,20 @@ function montar(fetch) {
         load() {}
     }
     const criar = vm.runInNewContext(fonte.slice(fonte.indexOf('function validarEstacaoRadio'), fonte.indexOf('export function sinaisRadioAoVivo')) + codigo + '\ncriarReprodutorRadioAoVivo', {
-        fetch, AbortController, AbortSignal, URL, Audio, window: {}, Date: { now: () => agora }, definirPrioridade() {}, registrarEscuta() {},
-        acompanharAudio: audio => ({
-            liberar() { pausado = false; }, pausado: () => pausado,
-            pausar() { pausado = true; audio.pause(); }
-        }),
+        fetch, AbortController, AbortSignal, URL, Audio, window: { AudioContext: Contexto }, document: {hidden:false}, Date: { now: () => agora }, definirPrioridade() {}, registrarEscuta() {},
+        acompanharAudio: (audio, opcoes) => {
+            midia = opcoes.aoVivo;
+            return { liberar() {} };
+        },
         setInterval(fn) { contar = fn; },
         setTimeout(fn, ms) { prazos.set(fn, ms); return fn; },
         clearTimeout(fn) { prazos.delete(fn); }
     });
-    const player = criar({ status, liberar, entradaVolume: Object.assign(new EventTarget(), { value: 65 }) });
+    const player = criar({ status, liberar, entradaVolume: Object.assign(new EventTarget(), { value: Contexto ? 150 : 65 }),
+        botaoMudo: Contexto ? new EventTarget() : null });
     const [audio, vinheta] = sons;
     vinheta.src = 'local';
-    return { player, status, liberar, audio, vinheta, prazos, avancar(ms) { agora += ms; contar(); } };
+    return { player, status, liberar, audio, vinheta, sons, prazos, midia, avancar(ms) { agora += ms; contar(); } };
 }
 
 test('Volume inicial respeita o padrão de 65% e o zero salvo pelo jogador', () => {
@@ -57,7 +58,7 @@ test('Conexão pendente expira uma vez, tenta novamente e ignora resposta antiga
     assert.ok(prazos.has(prazo));
     prazo();
     assert.equal(audio.src, '');
-    assert.match(status.textContent, /não respondeu/);
+    assert.match(status.textContent, /Reconectando/);
     assert.equal(liberar.hidden, false);
     delete audio.play;
     liberar.onclick();
@@ -129,7 +130,7 @@ const proximo = () => new Promise(resolve => setImmediate(resolve));
 
 test('Endereço antigo recupera somente o mesmo UUID, sem alterar favorito nem entrar em ciclo', async () => {
     let consultas = 0;
-    const { player, audio, liberar } = montar(async caminho => {
+    const { player, audio, liberar, prazos } = montar(async caminho => {
         consultas++;
         assert.equal(caminho, '/api/radio-browser?id=' + original.id);
         return responder(atual);
@@ -138,8 +139,15 @@ test('Endereço antigo recupera somente o mesmo UUID, sem alterar favorito nem e
     assert.equal(consultas, 0);
     audio.emitir('error');
     await proximo();
+    const [[tentar, ms]] = prazos;
+    assert.equal(ms, 1800);
+    tentar();
     assert.equal(audio.src, atual.url);
     assert.equal(original.url, A.url);
+    audio.emitir('playing');
+    player.atualizar({ ...original, ouvintes: 3, animacao: 'fita' });
+    assert.equal(audio.src, atual.url);
+    assert.ok(player.ouvindo());
     audio.emitir('error');
     await proximo();
     assert.equal(consultas, 1);
@@ -201,7 +209,7 @@ test('API consulta apenas UUID válido e só devolve o stream seguro da estaçã
     assert.equal(res.dados.estacoes[0].url, atual.url);
 });
 
-test('Queda transitória reconecta uma vez com o mesmo endereço mesmo sem resposta do catálogo', async () => {
+test('Quedas seguidas na mesma URL têm três tentativas limitadas, mesmo sem catálogo', async () => {
     for (const [fetch, prazo] of [[async () => responder(original), 1800], [() => new Promise(() => {}), 5000], [async () => { throw Error(); }, 1800]]) {
         const { player, audio, prazos, liberar } = montar(fetch);
         player.atualizar(original);
@@ -212,8 +220,19 @@ test('Queda transitória reconecta uma vez com o mesmo endereço mesmo sem respo
         tentar();
         assert.equal(audio.src, original.url);
         audio.emitir('playing');
+        for (const atraso of [4000, 8000]) {
+            audio.emitir('ended');
+            audio.emitir('error');
+            assert.equal(prazos.size, 1);
+            const [[reabrir, ms]] = prazos;
+            assert.equal(ms, atraso);
+            reabrir();
+            assert.equal(audio.src, original.url);
+            audio.emitir('playing');
+        }
         audio.emitir('ended');
         assert.equal(prazos.size, 0);
+        assert.equal(player.podePausar(), false);
         assert.equal(liberar.hidden, false);
     }
 });
@@ -269,4 +288,86 @@ test('Somente 30 segundos de áudio avançando rearmam a recuperação automáti
     avancar(31000);
     audio.emitir('error');
     assert.deepEqual([...prazos.values()], [5000]);
+});
+
+test('pause externo com buffer não deixa No ar parado e não repete vinheta', async () => {
+    const { player, audio, status, vinheta, prazos } = montar(async () => responder(original));
+    let vinhetas = 0;
+    vinheta.play = async () => { vinhetas++; vinheta.paused = false; };
+    player.atualizar(original);
+    audio.emitir('playing');
+    await proximo();
+    vinheta.emitir('ended');
+    for (const atraso of [1800, 4000]) {
+        audio.pause();
+        await proximo();
+        assert.match(status.textContent, /Reconectando/);
+        const [[reabrir, ms]] = prazos;
+        assert.equal(ms, atraso);
+        reabrir();
+        audio.emitir('playing');
+        await proximo();
+        assert.equal(status.textContent, 'No ar');
+        assert.equal(audio.src, original.url);
+        assert.equal(vinhetas, 1);
+    }
+    audio.emitir('waiting');
+    const [expirar] = prazos.keys();
+    expirar();
+    const [[retomar, ms]] = prazos;
+    assert.equal(ms, 8000);
+    retomar();
+    audio.emitir('error');
+    assert.match(status.textContent, /fora do ar/);
+    assert.equal(prazos.size, 0);
+    player.atualizar(B);
+    audio.emitir('playing');
+    assert.equal(audio.src, B.url);
+    assert.ok(player.ouvindo());
+});
+
+test('pausa da interface e do aparelho cancelam tentativa, mesmo com erro tardio', async () => {
+    for (const usarMidia of [false, true]) {
+        const { player, audio, prazos, midia, status } = montar(async () => responder(original));
+        player.atualizar(original);
+        audio.emitir('playing');
+        audio.emitir('error');
+        await proximo();
+        const [tentar] = prazos.keys();
+        assert.equal(player.podePausar(), true);
+        if (usarMidia) midia.pausar();
+        else player.alternarEscuta();
+        tentar();
+        audio.emitir('error');
+        audio.emitir('ended');
+        assert.equal(prazos.size, 0);
+        assert.equal(player.podePausar(), false);
+        assert.ok(audio.paused);
+        assert.match(status.textContent, /Pausada/);
+        midia.tocar();
+        audio.emitir('playing');
+        assert.ok(player.ouvindo());
+    }
+});
+
+test('pausa só do reforço acima de 100% devolve som ao canal principal', () => {
+    const no = () => ({ connect() {}, disconnect() {} });
+    class Contexto extends EventTarget {
+        state = 'running';
+        createMediaElementSource() { return no(); }
+        createGain() { return { ...no(), gain: {} }; }
+        createDynamicsCompressor() { return { ...no(), threshold: {}, ratio: {} }; }
+    }
+    const { player, audio, sons, prazos } = montar(undefined, Contexto);
+    player.atualizar(original);
+    audio.emitir('playing');
+    const extra = sons[2];
+    extra.emitir('playing');
+    assert.ok(audio.muted);
+    assert.ok(!extra.muted);
+    extra.pause();
+    assert.ok(!audio.muted);
+    assert.ok(player.ouvindo());
+    assert.equal(extra.src, '');
+    assert.equal(prazos.size, 0);
 });
