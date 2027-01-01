@@ -179,6 +179,7 @@ function encerrarTransicaoAcesso() {
         audioVerificacaoAcesso.pause();
         audioVerificacaoAcesso.currentTime = 0;
         telaTransicao.hidden = true;
+        window.narracao?.entrada();
     };
     if (window.carregamentoRelogio) window.carregamentoRelogio.encerrar(fechar);
     else fechar();
@@ -246,6 +247,7 @@ document.getElementById('campos-login').addEventListener('submit', async (evento
         window.loginBunker?.definirEstado('aberto', 'Acesso liberado');
         await new Promise(resolver => setTimeout(resolver, document.documentElement.dataset.desempenho === 'leve' ? 900 : 1600));
         if (falhaAoCarregarSessao) return;
+        if (auth.currentUser) window.narracao?.login();
         window.__loginBunkerSegurando = false;
         mostrarTransicaoAcesso(transicaoSeguradaLogin || 'Verificando acesso…');
         transicaoSeguradaLogin = null;
@@ -254,6 +256,7 @@ document.getElementById('campos-login').addEventListener('submit', async (evento
             encerrarTransicaoAcesso();
         }
     } catch (error) {
+        window.narracao?.parar();
         console.error("Falha no login Firebase:", error);
         window.__loginBunkerSegurando = false;
         mensagemErro.innerText = `Erro no login (${error.code || "desconhecido"}): ${error.message}`;
@@ -2074,6 +2077,7 @@ const fecharAbaDaFicha = fichaAbertaPeloPainel();
 async function encerrarSessaoParaLogin(audio, fecharAba = false) {
     if (saindoParaLogin) return;
     saindoParaLogin = true;
+    window.narracao?.sair();
     // Som de sair na fila; a abertura do relógio desta tela fica sem som
     // (o som dela começa depois do recarregamento), p/ não embolar.
     window.__saindoParaLoginSemSomAbertura = true;
@@ -2221,6 +2225,7 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         usuarioAtual = user;
+        window.narracao?.sessao(emailEhDoMestre);
         // Inicialize uma vez após autenticar, antes de instalar os receptores.
         ambiente ??= criarSoundPads(publicarAmbiente, confirmarAmbiente, atualizarDestinosAmbiente, pararSomAmbiente, ajustarSomAmbiente);
         for (const som of sonsDaSessao) som.preload = 'auto';
@@ -2322,6 +2327,7 @@ onAuthStateChanged(auth, async (user) => {
         encerrarHistoricoMovimento = null;
 
         usuarioAtual = null;
+        window.narracao?.sair();
         aplicarVolumeSistema(false);
         if (ehConvite() && fichaSolicitada()) {
             mostrarTransicaoAcesso('Conectando como convidado…');
@@ -2642,6 +2648,7 @@ async function abrirRotaFicha(fichaId, veioDeConvite) {
             iniciarRecepcaoAmbiente(ficha, user);
             await carregarFicha(ficha.data());
             aplicarPermissoesNaTela();
+            window.narracao?.personagem(ficha.id);
             if (modoAcesso !== 'convidado-visualizar') configurarAutosave();
             if (permissao) {
                 mostrarBannerConvidado(`Acesso como <b>${permissao === 'editar' ? 'EDITOR' : 'VISUALIZADOR'}</b>.<br><span class="text-sm">Seu UID: ${uid}</span>`);
@@ -6029,6 +6036,7 @@ async function criarCardFicha(idFicha, ficha, modoMestre = false) {
     conteudo.append(acoes);
     card.append(nome);
     if (modoMestre) {
+        window.narracao?.cartao(nome, idFicha, ficha.nome);
         const editorSaude = criarEditorSaudeMestre(idFicha);
         const detalhesSaude = editorSaude.querySelector('.gm-saude-detalhes');
         detalhesSaude?.remove();
@@ -6548,6 +6556,7 @@ async function atualizarPainelMestre() { return carregarDashboardMestre(); }
 
 async function voltarAoPainel() {
     if (sessaoEditorItem && !await solicitarFechamentoEditorItem()) return;
+    window.narracao?.parar();
     const somSair = tocarSomTransicao(audioSairFicha);
     if (autosaveHabilitado) {
         salvarFicha({ silencioso: true, semAlerta: true }).finally(async () => {
@@ -9357,7 +9366,10 @@ function exibirVez(estado) {
     }
     const vez = JSON.stringify([rodada, estado.fila[0]]);
     if (ultimaVez !== vez) {
-        if (ultimaVez && atual) tocarSom(somLuz);
+        if (ultimaVez && atual) {
+            if (window.narracao?.chamaVez()) tocarSomTransicao(somLuz);
+            else tocarSom(somLuz);
+        }
         ultimaVez = vez;
         estacao.classList.remove('sintonizando');
         void estacao.offsetWidth;
@@ -9534,7 +9546,10 @@ function renderizarIniciativa() {
         : aguardando && !estado.fila.length
             ? 'Aguardando (' + aguardando + ') · Se iniciar agora, só quem já rolou terá vez. Os demais entram ao rolar, conforme a ordem.'
             : '';
-    if (commEhMestre()) exibirVez(estado);
+    if (commEhMestre()) {
+        exibirVez(estado);
+        window.narracao?.vez(combateArsenal.id, estado, id => nomesAtuais.get(id) || elencoIniciativa.find(f => f.id === id)?.nome);
+    }
     for (const nome of ['observador', 'esgueira']) {
         const seletor = campoIniciativa(nome);
         const anterior = seletor.value;
@@ -11856,6 +11871,7 @@ function configurarControlesDockMestre() {
 
 const radioCampanha = instalarRadioCampanha(document.getElementById('gm-radio-mestre'));
 const chaveVolumeSistema = 'gm-volume-sistema-v1';
+window.narracao?.canais({painel:audioEntrarPainel, ficha:audioEntrarFicha, vez:somLuz});
 const canaisVolumeSistema = [
     ['cliques', 'Cliques do painel', [somCliqueCentral]],
     ['luzes', 'Sinal da vez', [somLuz]],

@@ -1,0 +1,54 @@
+/* Controles isolados do formulário da ficha e da grade de ações. */
+.nv-botao, #nv-config button, #nv-aviso button {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    min-width:42px; min-height:42px; padding:6px 12px; cursor:pointer;
+    border:1px solid #968465; border-radius:12px;
+    color:#ffedc9; background:linear-gradient(#51473b,#201c19);
+    box-shadow:inset 0 1px #ffffff36, inset 0 -3px #0007, 0 3px 6px #0006;
+    font:600 16px/1.2 'Oswald',sans-serif;
+}
+.nv-botao:is(:hover,:focus-visible), #nv-config button:enabled:hover { filter:brightness(1.2); }
+.nv-botao:active, #nv-config button:active { transform:translateY(1px); }
+.login-conteudo > .nv-botao { margin-top:6px; width:100%; }
+#dashboard-jogador .nv-botao, #personalizar-aparencia > .nv-botao { margin:8px 0; }
+.nv-acoes { display:inline-flex; gap:4px; vertical-align:middle; }
+#cards-mestre h3 .nv-acoes { margin-inline-start:6px; }
+#area-ficha .abrigo-retrato > .nv-acoes {
+    position:absolute; right:6px; top:8px; z-index:3;
+}
+#area-ficha .abrigo-retrato:has(> .nv-acoes) .abrigo-nome { padding-right:56px; }
+#area-ficha .abrigo-retrato:has(.nv-ouvir) .abrigo-nome { padding-right:102px; }
+#cards-mestre h3 .nv-botao, #area-ficha .nv-botao {
+    padding:0; width:42px; height:42px; min-width:42px; border-radius:12px;
+}
+#nv-config, #nv-aviso {
+    background:linear-gradient(135deg,#24272b,#0d0f11 60%);
+    color:#fff4dc; border:1px solid #b49a73; border-radius:18px;
+    box-shadow:inset 0 1px #ffffff38,0 12px 35px #000a;
+    font:500 17px/1.35 'Barlow Condensed',sans-serif;
+}
+#nv-config { margin:auto; padding:18px; width:min(390px,94vw); max-height:90dvh; overflow:auto; }
+#nv-config::backdrop { background:#060809cb; }
+#nv-config :is(header,footer), #nv-config .nv-chave, #nv-aviso:not([hidden]) {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+#nv-config h2 { color:#ffd696; font:600 24px Oswald,sans-serif; text-transform:uppercase; }
+#nv-config label:not([hidden]) { display:block; margin:11px 0 3px; }
+#nv-config .nv-chave:not([hidden]) { display:flex; justify-content:start; min-height:36px; cursor:pointer; }
+#nv-config :is(input,select) { accent-color:#e89942; }
+#nv-config input[type=checkbox] { width:21px; height:21px; }
+#nv-config :is(input[type=text],select) {
+    width:100%; border:1px solid #938068; border-radius:8px;
+    padding:9px; background:#090c0f; color:white; font-size:17px;
+}
+#nv-config output { float:right; color:#ffd696; }
+#nv-config input[type=range] { display:block; width:100%; height:25px; }
+#nv-config :is(small,p) { color:#d6d8dc; overflow-wrap:anywhere; font-size:16px; }
+#nv-config [data-informe]:not(:empty) { margin-top:10px; color:#ffce8d; }
+#nv-config footer { margin-top:14px; }
+#nv-config footer button { flex:1; }
+#nv-config [data-ouvir] { background:linear-gradient(#19894b,#0a4828);color:white; }
+#nv-config .nv-sair, #nv-aviso .nv-sair { background:linear-gradient(#ad2924,#580708);color:white; }
+#nv-config button:disabled { background:#444; color:#ddd; cursor:default; }
+#nv-aviso { position:fixed; bottom:max(14px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:2147483646; max-width:94vw; width:max-content; padding:8px 14px; }
+#nv-config [hidden], #nv-aviso[hidden], #nv-aviso button[hidden] { display:none; }

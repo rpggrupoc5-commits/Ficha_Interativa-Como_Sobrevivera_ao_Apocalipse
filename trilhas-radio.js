@@ -339,7 +339,7 @@ function montarPlayer(painel, baixarAudio, { jogador = false, aoPreparar = () =>
     let ultimoVolumeAudivel = volume || Number(controleVolume.defaultValue);
     let mudo = false;
 
-    priorizar(audio);
+    priorizar(audio, AUDIO_SILENCIOSO);
     observarMidia(audio);
     observarMidia(video);
     const sessaoAudio = acompanharAudio(audio, {

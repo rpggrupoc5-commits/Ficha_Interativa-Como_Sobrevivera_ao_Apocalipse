@@ -65,7 +65,13 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
     // resume() também passa por suspended quando o navegador já permitiu áudio.
     // Espere uma vez por bloqueio, mesmo que várias faixas terminem de carregar.
     let espera, confirmado = false;
+    function informarAmbiente() {
+        const ativo = nivel > 0 && ctx?.state === 'running' &&
+            (saindo.size > 0 || [...ativos.values()].some(f => f.iniciada && f.volume && (!f.monitor || monitorAtivo)));
+        globalThis.narracao?.ambiente(ativos, ativo);
+    }
     function verificar() {
+        informarAmbiente();
         const bloqueado = ativos.size > 0 && ctx?.state !== 'running';
         if (bloqueado && !confirmado) {
             espera ??= setTimeout(() => {
@@ -119,15 +125,15 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
         const faixa = ativos.get(id);
         if (!faixa) return;
         ativos.delete(id);
-        verificar();
         faixa.pedido.abort();
         if (faixa.fonte) {
             const agora = ctx.currentTime;
-            faixa.fonte.onended = () => saindo.delete(faixa.fonte);
+            faixa.fonte.onended = () => { saindo.delete(faixa.fonte); informarAmbiente(); };
             saindo.add(faixa.fonte);
             faixa.ganho.gain.setTargetAtTime(0, agora, suave ? 0.135 : 0.01);
             faixa.fonte.stop(ctx.state !== 'running' || faixa.inicio > agora ? agora : agora + (suave ? 0.7 : modoLeve() ? 0 : 0.05));
         }
+        verificar();
         ajustar();
         atualizar();
     }
@@ -213,6 +219,7 @@ export function criarMixer(catalogo, atualizar, avisar, bloqueio = () => {}, inf
         ativos, remover, tocar, parar, liberar, limite,
         monitor(ligado) {
             monitorAtivo = ligado;
+            informarAmbiente();
             for (const f of ativos.values()) {
                 if (f.monitor) f.ganho?.gain.setTargetAtTime(ligado ? f.volume / 100 : 0, ctx.currentTime, 0.015);
             }
