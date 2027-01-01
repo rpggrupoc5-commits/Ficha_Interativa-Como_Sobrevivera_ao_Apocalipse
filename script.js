@@ -319,7 +319,7 @@ async function carregarModulosDaSessao() {
             biblioteca.src = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js';
             document.head.append(biblioteca);
         });
-        const modulos = await import('./modulos-sessao.js?v=radio-sinal-2');
+        const modulos = await import('./modulos-sessao.js?v=radio-conta-1');
         await icones;
         return modulos;
     } catch (erro) {
