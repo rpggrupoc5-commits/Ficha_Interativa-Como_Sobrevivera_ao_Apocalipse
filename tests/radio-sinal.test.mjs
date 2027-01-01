@@ -371,3 +371,24 @@ test('pausa só do reforço acima de 100% devolve som ao canal principal', () =>
     assert.equal(extra.src, '');
     assert.equal(prazos.size, 0);
 });
+
+test('Espera breve na mesma conexão preserva os segundos já ouvidos para rearmar as tentativas', async () => {
+    const { player, audio, prazos, avancar, status } = montar(async () => responder(original));
+    player.atualizar(original);
+    for (let i = 0; i < 5; i++) {
+        audio.currentTime = 0;
+        audio.emitir('playing');
+        audio.currentTime = 16;
+        avancar(16000);
+        audio.emitir('waiting');
+        avancar(2000);
+        audio.emitir('playing');
+        audio.currentTime = 32;
+        avancar(16000);
+        audio.emitir('ended');
+        await proximo();
+        assert.match(status.textContent, /Reconectando/);
+        const [[reabrir]] = prazos;
+        reabrir();
+    }
+});
