@@ -1,12 +1,14 @@
-import { painelHistoria } from './historia-painel.js?v=pv-capsula-1';
-import { confirmarHistoria } from './historia-transacao.js';
-import { dur } from './historia.js';
+import {aplicar,ler} from './perigos.js';
+import {barras,controle,escolhas,clima,opcoes} from './perigos-painel.js';
+import { painelHistoria } from './historia-painel.js?v=perigos-1';
+import { confirmarHistoria } from './historia-transacao.js?v=perigos-1';
+import { dur } from './historia.js?v=perigos-1';
 import { abrirItens,limparCartoes } from './cartao-sobrevivencia.js?v=icones-1';
 import { bebidas, formato } from './itens-sobrevivencia.js';
 import { collection, doc, query, where, getDocsFromServer, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
-import { igual, nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js';
+import { igual, nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js?v=perigos-1';
 import { acompanharDesempenho } from './desempenho.js';
-import { prepararAjudas } from './ajuda-interface.js?v=ajuda-barrinhas-1';
+import { prepararAjudas } from './ajuda-interface.js?v=perigos-1';
 
 // Um observador para todos os cartões, inclusive os recriados ao sincronizar a História.
 const visiveis = new Set();
@@ -31,6 +33,10 @@ document.addEventListener('visibilitychange', retomarIcones);
 window.addEventListener('pageshow', retomarIcones);
 acompanharDesempenho(retomarIcones);
 
+customElements.define('perigo-luz',class extends HTMLElement {
+    connectedCallback(){observarIcones.observe(this)}
+    disconnectedCallback(){observarIcones.unobserve(this);visiveis.delete(this)}
+});
 customElements.define('sv-luz', class extends HTMLElement {
     connectedCallback() {
         observarIcones.observe(this);
@@ -85,11 +91,12 @@ export function criarSobrevivencia({db, calcular, registrar, confirmar, tocarSob
         const anterior = config.ciclo;
         await runTransaction(db, async tx => {
             const c = (await tx.get(cfg)).data() || vazio;
-            if (anterior !== c.ciclo) throw Error('A mesa mudou. Tente de novo.');
+            if (anterior !== c.ciclo || !igual({...vazio,...c},config)) throw Error('A mesa mudou. Tente de novo.');
             const nova = {...c,...campos};
             if ('ativa' in campos) nova.ciclo = unico();
             tx.set(cfg,nova);
-            log(tx, 'ativa' in campos ? (nova.ativa?'Regra ligada':'Regra desligada') : 'Água suja • Dificuldade '+nova.dificuldade);
+            log(tx, 'perigosAtivos' in campos ? (nova.perigosAtivos?'Perigos ligados':'Perigos desligados') :
+                campos.clima ? 'Calor e frio · '+campos.clima.map(x=>x||'desligado').join(' / ') : 'ativa' in campos ? (nova.ativa?'Regra ligada':'Regra desligada') : 'Água suja • Dificuldade '+nova.dificuldade);
         });
     }
     function mostrarHistoria(pendentes){
@@ -327,7 +334,24 @@ function change(i,to){
  rafs[i]=requestAnimationFrame(frame);
 }
 
+    const quadro=document.createElement('div');
+    quadro.className='sv perigos-ficha';
     function exibirFicha(){
+        if(config.perigosAtivos && ficha){
+            const html=barras(ficha.perigos);
+            if(quadro._html!==html){
+                const anteriores=[...quadro.querySelectorAll('[role=meter]')].map(el=>Number(el.getAttribute('aria-valuenow')));
+                quadro.innerHTML=html;
+                quadro.querySelectorAll('[role=meter]').forEach((el,i)=>{
+                    if(quadro._id===ficha.id&&Number(el.getAttribute('aria-valuenow'))>anteriores[i])
+                        el.closest('.risco').classList.add('acendeu');
+                });
+                quadro._id=ficha.id;
+                quadro._html=html;
+                prepararAjudas(quadro);
+            }
+            if(!quadro.isConnected)$('.pv-card').append(quadro);
+        }else quadro.remove();
         const visivel = config.ativa && !!ficha;
         root.hidden=!visivel;
         if (!visivel) {
@@ -344,7 +368,7 @@ function change(i,to){
         if(mestre||pode(ficha,ficha.id,uid))prepararCartoes();
         const s=estado(ficha.sobrevivencia);
         if(!montada){
-            $('.pv-card').append(root);
+            if(quadro.isConnected)quadro.before(root);else $('.pv-card').append(root);
             prepararAjudas(root);
             observer.observe(root);
             montada=true;
@@ -481,23 +505,45 @@ function change(i,to){
             return '<button class="undo" data-ajuda="'+esc(p.id)+'">Liberar '+(p.acao==='ajudaSede'?'bebida':'comida')+' • '+esc(nome)+'</button>';
         }).join('');
         aba.textContent='História'+(pendentes?' •':'');
-        if(config.ativa)mostrarHistoria(pendentes);
+        if(config.ativa||config.perigosAtivos)mostrarHistoria(pendentes);
         else {
             ruler.classList.remove('hist');
             ruler.innerHTML='<div class="switchline"><b>Fome, sede e cansaço</b><button role="switch" aria-checked="false">Desligado</button></div><div class="summary">Desligado. Nenhuma penalidade de sobrevivência.</div>';
         }
+        if(!config.ativa&&!config.perigosAtivos)ruler.insertAdjacentHTML('beforeend',controle(config));
         for(const item of document.querySelectorAll('[data-sv-card]')) preencherCard(item);
         const widget=$('#relogio-widget');
         if(widget)widget.classList.toggle('sv-pedido',config.ativa && !!pendentes);
     }
     function preencherCard(el){
         const f=turma.find(x=>x.id===el.dataset.svCard);
-        el.hidden=!(config.ativa && f && painel);
-        const html=el.hidden?'':mini(f);
+        el.hidden=!((config.ativa||config.perigosAtivos) && f && painel);
+        const html=el.hidden?'':(config.ativa?mini(f):'')+(config.perigosAtivos?barras(f.perigos):'');
         if(el._resumoSV===html)return;
         el._resumoSV=html;
         el.innerHTML=html;
-        el.onclick=()=>ajustarFicha(el.dataset.svCard);
+        prepararAjudas(el);
+        el.onclick=e=>{if(e.target.closest('[data-ajuste]'))ajustarFicha(el.dataset.svCard)};
+    }
+    function tratar(f){
+        if(!f||!config.perigosAtivos)return;
+        const id=f.id, ref=doc(pasta,id);
+        ask(f.nome||'Perigos',escolhas(f.perigos),'Aplicar',async form=>{
+            const acao=form.get('acao');
+            const evento=doc(historico,'perigo-'+unico());
+            await runTransaction(db,async tx=>{
+                const [mesa,atual,recibo]=await Promise.all([tx.get(cfg),tx.get(ref),tx.get(evento)]);
+                if(recibo.exists())return;
+                const anterior=atual.data();
+                if(!mesa.data()?.perigosAtivos||!anterior||!igual(anterior.perigos,f.perigos))
+                    throw Error('Os perigos mudaram. Confira e tente novamente.');
+                const perigos=aplicar(anterior.perigos,acao);
+                gravar(tx,ref,anterior,{perigos});
+                const nome=opcoes.find(x=>x[0]===acao)[1];
+                tx.set(evento,{texto:anterior.nome+' · '+nome,autor:uid,quando:serverTimestamp(),
+                    ficha:id,antes:ler(anterior.perigos),depois:perigos});
+            });
+        });
     }
     function painelRelogio(){
         const nav=$('#relogio-modal .relogio-abas');
@@ -522,7 +568,11 @@ function change(i,to){
             b.disabled=true;
             try{
                 const d=b.dataset;
-                if(b.matches('[role=switch]'))await configurar({ativa:!config.ativa});
+                if(d.risco==='ligar')await configurar({perigosAtivos:!config.perigosAtivos});
+                else if(d.risco==='clima')ask('Clima da mesa',clima(config),'Aplicar',form=>
+                    configurar({clima:[form.get('clima0'),form.get('clima1')]}));
+                else if(d.risco==='tratar')tratar(turma[Number(d.indice)]);
+                else if(b.matches('[role=switch]'))await configurar({ativa:!config.ativa});
                 else if(d.op?.startsWith('ficha'))ajustarFicha(turma[Number(d.op.slice(5))].id);
                 else if(d.op&&d.op!=='agua')await ruler.acaoHistoria(d.op);
                 else if(d.ajuste)ajustarFicha(d.ajuste);
@@ -597,14 +647,14 @@ function change(i,to){
             const recebido={...vazio,...snap.data()};
             if(grupoAtivo && igual(config,recebido))return;
             config=recebido;
-            if(painel && config.ativa!==grupoAtivo){
+            if(painel && !!(config.ativa||config.perigosAtivos)!==grupoAtivo){
                 pararGrupo?.();
-                grupoAtivo=config.ativa;
+                grupoAtivo=!!(config.ativa||config.perigosAtivos);
                 turma=[];
                 if (grupoAtivo) pararGrupo=onSnapshot(pasta,lista=>{
                     const novas=lista.docs.map(foto);
                     const mudou=novas.length!==turma.length||novas.some((f,i)=>
-                        ['id','nome','pontosVidaAtual','pontosVidaMaximo','sobrevivencia'].some(k=>!igual(f[k],turma[i][k])));
+                        ['id','nome','pontosVidaAtual','pontosVidaMaximo','sobrevivencia','perigos'].some(k=>!igual(f[k],turma[i][k])));
                     if(mudou){
                         turma=novas;
                         atualizar();
@@ -612,7 +662,7 @@ function change(i,to){
                 },erro);
                 for(const p of fila)if(p.ciclo!==config.ciclo)resolver(p.id).catch(erro);
             }
-            if(anterior.ciclo!==config.ciclo){
+            if(anterior.ciclo!==config.ciclo||anterior.perigosAtivos!==config.perigosAtivos){
                 aviso=resumo='';
                 ouvirPedidos();
                 if(ficha)calcular();
@@ -624,10 +674,14 @@ function change(i,to){
     return {
         iniciar, sair,
         get ativa(){return config.ativa},
+        get perigosAtivos(){return !!config.perigosAtivos},
+        get perigos(){return ficha?.perigos},
         get dados(){return ficha?.sobrevivencia},
         receber(id,dados){
             const mudou=ficha?.id!==id || ficha.edicaoBloqueada!==dados.edicaoBloqueada || ficha.proprietarioUid!==dados.proprietarioUid;
+            const atualizarPerigos=config.perigosAtivos&&ficha?.id===id&&!igual(ficha.perigos,dados.perigos);
             ficha={...dados,id};
+            if(atualizarPerigos)calcular();
             if(mudou)ouvirPedidos();
             exibirFicha();
         },

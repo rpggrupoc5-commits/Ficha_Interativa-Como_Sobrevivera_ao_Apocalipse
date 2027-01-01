@@ -1,4 +1,4 @@
-/* Resumo das Regras — consulta rápida (livro SIGLAS-v8 + app). */
+/* Resumo das Regras — consulta rápida (livro SIGLAS-v10 + app). */
 (function () {
   'use strict';
   var CATEGORIAS = [
@@ -30,8 +30,8 @@
       ['Grid de batalha', 'Mapa tático em quadrados: 1 ponto de Movimentação anda 1 quadrado. Áreas como 9×9 são contadas nas casas do grid.', 'Mesa/grid do Mestre', 30],
       ['Correr', 'Corrida: só em combate e só começando na sua vez. Anda o dobro dos quadrados da Movimentação que sobrou: sobrou 6, corre 12; gastou 2 antes, corre 8. Correndo só ações defensivas (esquivar, defender, recarregar, pegar algo) e cada custo desconta quadrados: 12 − 1 − 2 = 9.', 'Ficha: botão Correr na aba Iniciativa', 31],
       ['Encerrar a corrida', 'Ao encerrar antes, os quadrados que sobraram voltam como metade em Movimentação, arredondando para baixo e nunca mais do que tinha antes de correr. Exemplo: sobraram 6 quadrados, voltam 3.', 'Ficha: botão Encerrar corrida', 31],
-      ['Talento Corrida', 'Custo 1, sem pré-requisito: +2 quadrados além do dobro. Exemplo: Movimentação 6 corre 12, com o talento corre 14. Continua sem poder atacar correndo.', 'Ficha: Catálogo de talentos', 88],
-      ['Talento Corrida Aprimorada', 'Custo 3. Pré-requisitos: Corrida, Atletismo, Defesa Aprimorada, Esquiva Aprimorada e treinamento na arma usada. Permite correr e atacar: o custo do ataque desconta quadrados e a chance tem −10%, já descontado na ficha.', 'Ficha: Catálogo de talentos e Arsenal', 88]
+      ['Talento Corrida', 'Custo 1, sem pré-requisito: +2 quadrados além do dobro. Exemplo: Movimentação 6 corre 12, com o talento corre 14. Continua sem poder atacar correndo.', 'Ficha: Catálogo de talentos', 90],
+      ['Talento Corrida Aprimorada', 'Custo 3. Pré-requisitos: Corrida, Atletismo, Defesa Aprimorada, Esquiva Aprimorada e treinamento na arma usada. Permite correr e atacar: o custo do ataque desconta quadrados e a chance tem −10%, já descontado na ficha.', 'Ficha: Catálogo de talentos e Arsenal', 90]
     ]},
     { nome: 'Ataque e dano', itens: [
       ['Atacar', 'Pague o custo em Movimentação da arma e role 1d100 até a AÇÃO%. Acertou, role o dano da arma. Exemplo: AÇÃO% 42, tirou 30: acertou.', 'Ficha: Arsenal, Rolar ataque', 57],
@@ -44,13 +44,13 @@
       ['Tiro de Cobertura', 'Talento: custo 2 + 1 munição, sem rolar acerto, exige arma carregada e treinamento na família. O inimigo tem −10% no próximo ataque contra o aliado protegido. Aliados diferentes acumulam até −20%.', 'Ficha: Arsenal', 62]
     ]},
     { nome: 'Esquiva, defesa e armaduras', itens: [
-      ['Esquiva', 'Custa 2 de Movimentação: role 1d100 até a Destreza atual em %. Exemplo: Destreza 14, esquiva com 14 ou menos. Pode reagir fora da sua vez, gastando do saldo da rodada.', 'Ficha: botão de Esquiva', 87],
-      ['Esquiva Aprimorada', 'Talento custo 2, pré-requisito Artes Marciais: a Esquiva passa a ser metade da AÇÃO% de Destreza. Exemplo: Destreza 14, AÇÃO% 42, esquiva 21%. Melhora só a Esquiva.', 'Ficha: Catálogo de talentos', 89],
+      ['Esquiva', 'Custa 2 de Movimentação: role 1d100 até a Destreza atual em %. Exemplo: Destreza 14, esquiva com 14 ou menos. Pode reagir fora da sua vez, gastando do saldo da rodada.', 'Ficha: botão de Esquiva', 89],
+      ['Esquiva Aprimorada', 'Talento custo 2, pré-requisito Artes Marciais: a Esquiva passa a ser metade da AÇÃO% de Destreza. Exemplo: Destreza 14, AÇÃO% 42, esquiva 21%. Melhora só a Esquiva.', 'Ficha: Catálogo de talentos', 91],
       ['Teste de Defesa', 'Custa 2 de Movimentação: role 1d100 até a Destreza atual em %. Se passar, o dano atinge primeiro os PP do item de proteção, depois os PV. Não é igual à Esquiva.', 'Ficha: Rolar Defesa', 66],
-      ['Defesa Aprimorada', 'Talento custo 2: o Teste de Defesa passa a ser metade da AÇÃO% de Destreza. Melhora só o Teste de Defesa, não remove penalidade de equipamento.', 'Ficha: Catálogo de talentos', 89],
+      ['Defesa Aprimorada', 'Talento custo 2: o Teste de Defesa passa a ser metade da AÇÃO% de Destreza. Melhora só o Teste de Defesa, não remove penalidade de equipamento.', 'Ficha: Catálogo de talentos', 91],
       ['Pontos de Proteção (PP)', 'São como PV temporários do item de proteção: o dano confirmado pelo Teste de Defesa gasta os PP antes dos PV do personagem.', 'Ficha: Equipamento', 66],
       ['Armaduras e EPIs', '17 itens com peso, PP, proteção e penalidades. Item maior penaliza mais; confira o cartão de cada item.', 'Ficha: Equipamento', 67],
-      ['Uso de Equipamentos e EPIs', 'Talento custo 2: um item maior de proteção perde 1 ponto de cada penalidade. Cada item maior adicional custa +1 Ponto de Talento.', 'Ficha: Catálogo de talentos', 89]
+      ['Uso de Equipamentos e EPIs', 'Talento custo 2: um item maior de proteção perde 1 ponto de cada penalidade. Cada item maior adicional custa +1 Ponto de Talento.', 'Ficha: Catálogo de talentos', 91]
     ]},
     { nome: 'Armas, munição e recarga', itens: [
       ['Escala de munições', '18 munições oficiais: o calibre define o dano base. Exemplos: .22 LR 1d4, 9 mm 1d6+1, .357 Magnum 1d10+1, calibre 12 3d6+1, .50 BMG 7d6+2.', 'Ficha: Arsenal e Mochila', 60],
@@ -66,25 +66,29 @@
     { nome: 'Saúde e sobrevivência', itens: [
       ['Ferimentos', 'Em Cuidado: −1 nos atributos e −1 de Movimento. Em Perigo: −3 nos atributos e −2 de Movimento. Força/Destreza alteradas mudam a AÇÃO% junto.', 'Ficha: PV e estado no topo', 74],
       ['Movimento zero', 'O Movimento pode cair a 0: a pessoa está consciente, mas não consegue se mover. Não existe mínimo de 1.', 'Ficha: saldo de Movimentação', 74],
+      ["Calor","Forte +10%, extremo +20%, mortal +35% a cada 4 h. Proteção reduz à metade. Fora do clima, cai no mesmo ritmo. Afeta Destreza e Percepção e dobra a perda de Sede. Até 49% sem penalidade. A partir de 50% −1 nos dois atributos. A partir de 75% −2 nos dois e −1 Movimento. Em 100% mantém o grau grave e perde 1 PV por hora no total, mesmo com vários perigos em 100%.","Relógio → História → Perigos",81],
+      ["Frio","Forte +10%, extremo +20%, mortal +35% a cada 4 h. Proteção reduz à metade. Fora do clima, cai no mesmo ritmo. Afeta Destreza e Força e dobra a perda de Cansaço. Até 49% sem penalidade. A partir de 50% −1 nos dois atributos. A partir de 75% −2 nos dois e −1 Movimento. Em 100% mantém o grau grave e perde 1 PV por hora no total, mesmo com vários perigos em 100%.","Relógio → História → Perigos",81],
+      ["Envenenado","Dose leve +30%, média +60%, forte +80%. Antídoto −50%. Descanso −10% a cada 4 h. Afeta Constituição e Destreza. Até 49% sem penalidade. A partir de 50% −1 nos dois atributos. A partir de 75% −2 nos dois e −1 Movimento. Em 100% mantém o grau grave e perde 1 PV por hora no total, mesmo com vários perigos em 100%.","Relógio → História → Perigos",82],
+      ["Doente","Começa em 20%, 50% ou 80%. Sem tratamento +10% a cada 8 h. Remédio −30%. Descanso com cuidado −10% a cada 4 h. Falha com água suja +20%. Afeta Força e Constituição. Até 49% sem penalidade. A partir de 50% −1 nos dois atributos. A partir de 75% −2 nos dois e −1 Movimento. Em 100% mantém o grau grave e perde 1 PV por hora no total, mesmo com vários perigos em 100%.","Relógio → História → Perigos",82],
       ['Envenenado e Doente', 'Estados leve e grave com penalidades oficiais da tabela do livro; podem existir ao mesmo tempo que ferimentos.', 'Ficha: condições de saúde', 75],
       ['Condições personalizadas', 'O Mestre pode criar condições próprias com bônus/penalidades por atributo; os efeitos somam na ficha.', 'Painel e ficha: condições', 76],
       ['Fome, Sede e Cansaço', 'Três barrinhas de 0 a 100% descem pelo tempo da história que o Mestre avança, nunca pelo tempo real. A cada 4 horas: Sede −15%, Fome −8% e Cansaço −10% para quem está acordado. Acima de 50% é Bem, sem penalidade; acima de 25% até 50% é Cuidado, −1; 25% ou menos é Perigo, −2. Fome pune Força/Constituição, Sede pune Destreza/Percepção e Cansaço pune Inteligência/Percepção/iniciativa. No zero a pessoa desmaia e perde 1 PV por hora no total; acorda só com todas as barrinhas acima de zero.', 'Ficha: barrinhas abaixo dos PV, botões COMER/BEBER/DESCANSAR', 77],
-      ['Comer, beber e descansar', 'Refeição +40% de Fome; lanche +15%. Cantil cheio +50% de Sede, em 5 goles de +10%. Cochilo de 2 horas +25% de Cansaço; dormir recupera +25% a cada 2 horas e 8 horas enche. Água suja recupera metade da limpa e pede teste de Constituição; falhando, Doente leve. Itens podem afetar várias barrinhas ao mesmo tempo, com benefícios e malefícios mostrados antes de confirmar.', 'Ficha: COMER/BEBER/DESCANSAR a partir da mochila', 77],
+      ['Comer, beber e descansar', 'Refeição +40% de Fome; lanche +15%. Cantil cheio +50% de Sede, em 5 goles de +10%. Cochilo de 2 horas +25% de Cansaço; dormir recupera +25% a cada 2 horas e 8 horas enche. Água suja recupera metade da limpa e pede teste de Constituição; falhando, Doente +20% com Perigos ligados ou Doente leve com Perigos desligados. Itens podem afetar várias barrinhas ao mesmo tempo, com benefícios e malefícios mostrados antes de confirmar.', 'Ficha: COMER/BEBER/DESCANSAR a partir da mochila', 77],
       ['Relógio do Apocalipse (História)', 'O Mestre avança o tempo da história em +15 min, +30 min, +1 h, +4 h, +8 h, +24 h ou tempo manual, com prévia antes de confirmar. O relógio mostra Dia, período e hora, tem contagens de cena, histórico, desfazer e reinícios separados de tempo e barrinhas. A regra começa desligada e o Mestre liga em Central → Relógio do Apocalipse → História. No papel, use a trilha de 24 horas e confira a cada 4 horas.', 'Central: Relógio do Apocalipse, aba História', 80],
       ['Itens de Sobrevivência', 'Cada item mostra família, benefícios, malefícios e o efeito exato em Fome, Sede e Cansaço antes de confirmar. Dá para consumir em porções proporcionais, por exemplo chocolate em 4 pedaços ou garrafa de 1 litro em 4 partes de 250 ml. Recipiente reutilizável não some ao esvaziar: fica vazio para encher de novo, sem misturar conteúdos diferentes. Dá para transferir de um recipiente maior para menores, como garrafão de 20 litros no cofre enchendo garrafas de 1 litro na mochila. Estimulantes como café, guaraná e energético rendem menos na repetição e item nenhum substitui o sono: consumível só recupera Cansaço até 75%.', 'Ficha: mochila, COMER/BEBER e transferências', 79],
-      ['Teste de Medicina', 'Inteligência + 1d20 contra a Dificuldade do procedimento na tabela. Talentoso em medicina tem Dificuldade menor.', 'Ficha: talentos de medicina', 104]
+      ['Teste de Medicina', 'Inteligência + 1d20 contra a Dificuldade do procedimento na tabela. Talentoso em medicina tem Dificuldade menor.', 'Ficha: talentos de medicina', 106]
     ]},
     { nome: 'Talentos', itens: [
-      ['Como funcionam os talentos', 'Quase qualquer personagem pode tentar quase tudo. Talento comum reduz a Dificuldade do teste em 5, sem sucesso automático. Cada talento diz onde o bônus se aplica e benefícios parecidos não acumulam sozinhos.', 'Ficha: Catálogo de talentos', 82],
-      ['Pontos de Talento', 'Iniciais por idade: 13–18 anos = 4, 19–49 = 6, 50+ = 8. Depois +2 por nível. Talentos custam 1, 2 ou 3 e os pontos podem ser guardados.', 'Ficha: saldo de Pontos de Talento', 82],
-      ['Aprender talento (Aprendiz)', 'Aprende-se com livro, mentor ou treino na história, um por vez, respeitando os pré-requisitos.', 'Ficha: Catálogo de talentos', 85],
-      ['Catálogo de talentos', '104 talentos por categoria, cada um com custo, onde se aplica, bônus e pré-requisito. Na ficha dá para buscar pela lupa.', 'Ficha: Catálogo de talentos', 89],
-      ['Inspiração Técnica e Tática', 'Gastam Movimentação (Técnica 2, Tática 3) e somam com o treinamento: exemplo 45% + 5% + 5% = 55%, até o teto de 100%.', 'Ficha: Arsenal e talentos', 89],
-      ['Criar talentos', 'Jogador e Mestre podem criar, modificar e substituir talentos juntos, mantendo custo e equilíbrio.', 'Ficha: talentos manuais', 106],
-      ['Editar a ficha', 'Talento aprendido nunca é esquecido na história, mas a ficha continua editável: jogador e Mestre podem remover talento colocado por engano, com os pontos devolvidos.', 'Ficha: botão Remover do talento', 89]
+      ['Como funcionam os talentos', 'Quase qualquer personagem pode tentar quase tudo. Talento comum reduz a Dificuldade do teste em 5, sem sucesso automático. Cada talento diz onde o bônus se aplica e benefícios parecidos não acumulam sozinhos.', 'Ficha: Catálogo de talentos', 84],
+      ['Pontos de Talento', 'Iniciais por idade: 13–18 anos = 4, 19–49 = 6, 50+ = 8. Depois +2 por nível. Talentos custam 1, 2 ou 3 e os pontos podem ser guardados.', 'Ficha: saldo de Pontos de Talento', 84],
+      ['Aprender talento (Aprendiz)', 'Aprende-se com livro, mentor ou treino na história, um por vez, respeitando os pré-requisitos.', 'Ficha: Catálogo de talentos', 87],
+      ['Catálogo de talentos', '104 talentos por categoria, cada um com custo, onde se aplica, bônus e pré-requisito. Na ficha dá para buscar pela lupa.', 'Ficha: Catálogo de talentos', 91],
+      ['Inspiração Técnica e Tática', 'Gastam Movimentação (Técnica 2, Tática 3) e somam com o treinamento: exemplo 45% + 5% + 5% = 55%, até o teto de 100%.', 'Ficha: Arsenal e talentos', 91],
+      ['Criar talentos', 'Jogador e Mestre podem criar, modificar e substituir talentos juntos, mantendo custo e equilíbrio.', 'Ficha: talentos manuais', 108],
+      ['Editar a ficha', 'Talento aprendido nunca é esquecido na história, mas a ficha continua editável: jogador e Mestre podem remover talento colocado por engano, com os pontos devolvidos.', 'Ficha: botão Remover do talento', 91]
     ]},
     { nome: 'Central do Mestre (app)', itens: [
-      ['Central do Mestre', 'Sistema oficial do jogo: fichas dos jogadores e PDMs, iniciativa, loot e cofre, rádio, dados e histórico. A automação aplica as regras deste resumo.', 'Painel do Mestre e ficha do jogador', 108],
+      ['Central do Mestre', 'Sistema oficial do jogo: fichas dos jogadores e PDMs, iniciativa, loot e cofre, rádio, dados e histórico. A automação aplica as regras deste resumo.', 'Painel do Mestre e ficha do jogador', 110],
       ['Novo turno fora de combate', 'Fora de combate, o Novo turno funciona normalmente. Durante o combate ele fica indisponível ao jogador, porque a Movimentação só volta na virada da rodada.', 'Ficha: aba Iniciativa', 35]
     ]},
     { nome: 'Como usar o Painel do Mestre', itens: [
@@ -144,7 +148,7 @@
     dlg.setAttribute('aria-labelledby', 'resumo-regras-titulo');
     var html = '<div class="rr-topo"><h2 id="resumo-regras-titulo">Resumo das Regras</h2>' +
       '<button type="button" class="rr-fechar" aria-label="Fechar resumo das regras">×</button></div>' +
-      '<p class="rr-aviso">Consulta rápida (livro SIGLAS-v8): regras do livro com a página, e guia passo a passo de como usar o Painel do Mestre e a Ficha do Jogador.</p>' +
+      '<p class="rr-aviso">Consulta rápida (livro SIGLAS-v10): regras do livro com a página, e guia passo a passo de como usar o Painel do Mestre e a Ficha do Jogador.</p>' +
       '<div class="rr-busca"><span class="rr-lupa" aria-hidden="true">🔍</span>' +
       '<input type="search" id="resumo-regras-busca" placeholder="Buscar regra pelo nome ou palavra…" aria-label="Buscar no resumo das regras">' +
       '<button type="button" class="rr-limpar" aria-label="Limpar busca" hidden>×</button></div>' +

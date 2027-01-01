@@ -71,7 +71,7 @@ test('TESTE PR181 · medalhas só acendem em tela no COMPLETO e param ao sair',(
     let Luz, observar, modo;
     const contexto=vm.createContext({
         document,window:new EventTarget(),matchMedia:()=>media,
-        customElements:{define(tag,classe){assert.equal(tag,'sv-luz');Luz=classe;}},
+        customElements:{define(tag,classe){if(tag==='perigo-luz')return;assert.equal(tag,'sv-luz');Luz=classe;}},
         HTMLElement:class {
             isConnected=true;
             toggleAttribute(k,v){assert.equal(k,'aceso');this.aceso=v;}

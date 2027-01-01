@@ -11,7 +11,8 @@ test('Emissoras do Mestre: Favoritos e Escolher estação compactos fechados', (
     for (const marca of ['data-vivo-procura', 'data-vivo-buscar', 'data-vivo-procura-status', 'data-vivo-estacoes'])
         assert.ok(escolher.includes(marca), marca);
     assert.doesNotMatch(painel, /data-vivo-(favoritos|escolher)[^>]*\bopen\b/);
-    assert.match(html, /volume-mestre-1/);
+    const versao = JSON.parse(ler('versao.json')).versao.slice(11);
+    assert.ok(versao && html.includes('radio-ao-vivo.css?v=' + versao));
 });
 test('abrir uma linha fecha a outra, Mestre e jogador, lista com rolagem interna', () => {
     const radio = ler('radio-ao-vivo.js');

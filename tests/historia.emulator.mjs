@@ -31,6 +31,19 @@ test('TESTE PR181 · relógio, repetição, falha, concorrência e restauração
     const carregar=async()=>({db,uid,cfg,pasta,historico,doc,runTransaction,getDocsFromServer,serverTimestamp,deleteField,
         gravar:(tx,ref,antes,patch)=>tx.update(ref,patch),config:await ler(cfg),
         turma:(await getDocsFromServer(pasta)).docs.map(x=>({...x.data(),id:x.id}))});
+    await assertFails(updateDoc(doc(jogador,alvo.path),{perigos:{v:[0,0,0,0]}}));
+    await assertFails(updateDoc(doc(jogador,cfg.path),{perigosAtivos:true}));
+    await updateDoc(cfg,{perigosAtivos:true,clima:['forte','']});
+    const ligados=await carregar();
+    const avanco=planejar(ligados.config,ligados.turma,{tipo:'avancar',min:240});
+    await confirmarHistoria(ligados,randomUUID(),avanco);
+    assert.equal((await ler(alvo)).perigos.v[0],10);
+    const atual=await carregar();
+    const registro=await ler(doc(historico,atual.config.ultimo));
+    const retornoPerigos=reverter(atual.config,atual.turma,{...registro,id:atual.config.ultimo});
+    await confirmarHistoria(atual,randomUUID(),retornoPerigos);
+    assert.deepEqual(await ler(alvo),f);
+    await setDoc(cfg,inicial);
     const base=await carregar();
     assert.ok(base.turma.every(x=>x.nome.startsWith('TESTE PR181')));
     const plano=planejar(base.config,base.turma,{tipo:'avancar',min:120});

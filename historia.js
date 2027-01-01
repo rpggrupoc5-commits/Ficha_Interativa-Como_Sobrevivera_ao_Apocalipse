@@ -1,4 +1,4 @@
-import {avancarMinutos,instante,periodo,estado,desfazer,igual} from './sobrevivencia.js';
+import {avancarMinutos,instante,periodo,estado,desfazer,igual} from './sobrevivencia.js?v=perigos-1';
 
 const pad=n=>String(n).padStart(2,'0');
 export const tempo=t=>pad(Math.floor(t/60)%24)+':'+pad(t%60);
@@ -61,7 +61,7 @@ export function planejar(c,fichas,op){
     for(const f of fichas){
         let depois;
         if(op.tipo==='avancar'){
-            const r=avancarMinutos(f,inicio,op.min);
+            const r=avancarMinutos(f,inicio,op.min,c);
             depois=r.alteracoes;
             const eventos=r.mudancas.map(x=>x.texto+' às '+tempo(x.t));
             if(depois.pontosVidaAtual!=null)eventos.push('−'+(Number(f.pontosVidaAtual)-depois.pontosVidaAtual)+' PV ('+f.pontosVidaAtual+' → '+depois.pontosVidaAtual+')');

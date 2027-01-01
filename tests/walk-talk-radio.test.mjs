@@ -13,7 +13,7 @@ test('Rádio é aba da ficha ao lado do Walk Talk, sem vitrola no topo', () => {
     const fichaCss = ler('ficha-abrigo.css');
     assert.match(fichaCss, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
     assert.match(html, /id="radio-jogador-overlay"[^>]*role="dialog"[^>]*hidden/);
-    assert.match(html, /radio-conta-1/);
+    assert.match(html, /perigos-1/);
 });
 test('overlay é a rádio própria do jogador: catálogo, favoritos, disco/fita', () => {
     const html = ler('index.html');
