@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const fonte = readFileSync(new URL('../sessao-radio.js', import.meta.url), 'utf8');
-function simular() {
+function simular(aoVivo) {
     const document = new EventTarget(), window = new EventTarget();
     const acoes = {};
     const mediaSession = { setActionHandler(acao, executar) { acoes[acao] = executar; } };
@@ -17,7 +17,7 @@ function simular() {
         async play() { this.paused = false; this.dispatchEvent(new Event('playing')); }
     });
     const sessao = ambiente.acompanharAudio(audio, {
-        titulo: () => 'TESTE PR181', permitido: () => true, aoBloquear: () => bloqueios++
+        aoVivo, titulo: () => 'TESTE PR181', permitido: () => true, aoBloquear: () => bloqueios++
     });
     audio.dispatchEvent(new Event('playing'));
     function ocultar(hidden) {
@@ -61,4 +61,23 @@ test('avisa quando o navegador recusa a retomada', async () => {
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(bloqueios(), 1);
     assert.equal(audio.currentTime, 37);
+});
+
+test('rádio ao vivo tem um único responsável pela retomada e recebe os controles nativos', async () => {
+    const chamadas = [];
+    const { audio, acoes, ocultar, sessao } = simular({
+        pausar: () => chamadas.push('pausa'), tocar: () => chamadas.push('tocar')
+    });
+    ocultar(true);
+    audio.pause();
+    await new Promise(resolve => setTimeout(resolve, 310));
+    ocultar(false);
+    assert.ok(audio.paused);
+    audio.dispatchEvent(new Event('ended'));
+    acoes.pause();
+    acoes.play();
+    acoes.stop();
+    assert.deepEqual(chamadas, ['pausa', 'tocar', 'pausa']);
+    sessao.liberar();
+    assert.equal(acoes.play, null);
 });

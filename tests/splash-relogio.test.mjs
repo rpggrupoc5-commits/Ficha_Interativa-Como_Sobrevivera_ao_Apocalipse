@@ -31,7 +31,7 @@ test('atalhos mantêm a identidade e a URL de abertura', () => {
 test('versão nova dispara a atualização automática (meta e versao.json juntos)', () => {
     const index = ler('index.html');
     const versao = JSON.parse(ler('versao.json'));
-    assert.equal(versao.versao, '2027.01.01-radio-arte-alta-1');
+    assert.equal(versao.versao, '2027.01.01-radio-retomada-1');
     assert.ok(index.includes(`<meta name="apocalipse-versao" content="${versao.versao}">`));
     assert.ok(index.includes('<link rel="manifest" href="manifest.webmanifest?v=icone-cheio-1">'));
 });

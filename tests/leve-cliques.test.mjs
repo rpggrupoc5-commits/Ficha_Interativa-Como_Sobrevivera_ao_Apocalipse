@@ -42,7 +42,7 @@ test('COMPLETO: botões das telas de rádio com clique padrão, sem duplicar', (
 });
 
 test('versões novas para sair do cache', () => {
-  for (const v of ['desempenho.css?v=desempenho-3','script.js?v=pv-batida-limpa-1'])
+  for (const v of ['desempenho.css?v=desempenho-3','script.js?v=radio-retomada-1'])
     assert.ok(index.includes(v), v);
   assert.ok(ler('modulos-sessao.js').includes("walkie.js?v=leve-cliques-1"));
   assert.ok(ler('modulos-sessao.js').includes("radio-campanha.js?v=leve-cliques-1"));
