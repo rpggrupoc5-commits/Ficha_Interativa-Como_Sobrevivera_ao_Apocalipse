@@ -11,7 +11,7 @@ test('escolher estação é recolhível compacto igual Favoritos', () => {
         assert.ok(escolher.includes(marca), marca);
     assert.doesNotMatch(overlay, /data-jogador-escolher[^>]*\bopen\b/);
     assert.match(overlay, /data-jogador-favoritos/);
-    assert.match(html, /perigos-1/);
+    assert.match(html, /historia-vidro-1/);
 });
 test('volume fica dentro do quadrado disco/fita, até 200% e salvo', () => {
     const html = ler('index.html');

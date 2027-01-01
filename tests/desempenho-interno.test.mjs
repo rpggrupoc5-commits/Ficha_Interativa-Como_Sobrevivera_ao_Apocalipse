@@ -103,7 +103,7 @@ test('os pré-carregamentos locais já fazem parte das importações estáticas'
     const raiz = new URL('../',import.meta.url);
     for (const [,src] of html.matchAll(/<script type="module" src="([^"]+)"/g))
         visitar(new URL(src,raiz));
-    assert.match(script, /await import\('\.\/modulos-sessao\.js\?v=perigos-1'\)/);
+    assert.match(script, /await import\('\.\/modulos-sessao\.js\?v=historia-vidro-1'\)/);
     visitar(new URL('modulos-sessao.js',raiz));
     const dicas = [...html.matchAll(/<link rel="modulepreload"[^>]*href="([^"]+)"/g)].map(m=>m[1]);
     assert.equal(new Set(dicas).size,dicas.length);

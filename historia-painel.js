@@ -1,9 +1,9 @@
-import {barras,controle} from './perigos-painel.js';
+import {barras,controle} from './perigos-painel.js?v=historia-vidro-1';
 import './pv-coracao.js?v=pv-capsula-1';
-import {estado,faixa,nomes,periodo,instante,minutos} from './sobrevivencia.js?v=perigos-1';
+import {estado,faixa,nomes,periodo,instante,minutos} from './sobrevivencia.js?v=historia-vidro-1';
 import {formato} from './itens-sobrevivencia.js';
-import {prepararAjudas} from './ajuda-interface.js?v=perigos-1';
-import {dia,tempo,data,dur,prazo,planejar,reverter} from './historia.js?v=perigos-1';
+import {prepararAjudas} from './ajuda-interface.js?v=historia-vidro-1';
+import {dia,tempo,data,dur,prazo,planejar,reverter} from './historia.js?v=historia-vidro-1';
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const pad=x=>String(x).padStart(2,'0');
 const tit=p=>esc(p.nome||'Personagem');
