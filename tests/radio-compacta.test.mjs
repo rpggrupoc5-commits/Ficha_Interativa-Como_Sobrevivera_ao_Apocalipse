@@ -20,7 +20,7 @@ test('volume fica dentro do quadrado disco/fita, até 200% e salvo', () => {
     const jogador = radio.slice(radio.indexOf('configurarRadioAoVivoJogador'));
     assert.match(jogador, /campo\('\[data-jogador-apresentacao\]'\)\.append\(campo\('\.radio-jogador-volume'\)\)/);
     assert.match(jogador, /radio-jogador-volume/);
-    assert.match(jogador, /localStorage\.setItem\(chaveVolume/);
+    assert.ok(jogador.includes("contaRadio.sessao?.alterar('volume', volume.valueAsNumber)"));
     assert.match(jogador, /botaoMudo: campo\('\[data-jogador-mudo\]'\)/);
     const css = ler('walk-talk-radio.css');
     assert.match(css, /\.radio-apocalipse>\.radio-jogador-volume\{grid-column:1\/-1/);

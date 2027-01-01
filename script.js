@@ -1,3 +1,4 @@
+import { contaRadio } from './radio-conta.js';
 import { editarPV, instalarBarraPV } from './pv-edicao.js?v=pv-capsula-1';
 import './pv-coracao.js?v=pv-capsula-1';
 import { familias as familiasSV, identificar as identificarSV } from './itens-sobrevivencia.js';
@@ -2212,6 +2213,7 @@ onAuthStateChanged(auth, async (user) => {
 
     if (user) {
         if (emailEhDoMestre && user.emailVerified !== true) {
+            contaRadio.entrar(null);
             usuarioAtual = null;
             document.getElementById('campos-login')?.classList.add('hidden');
             document.getElementById('aviso-verificacao-mestre')?.classList.remove('hidden');
@@ -2221,6 +2223,7 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         usuarioAtual = user;
+        contaRadio.entrar(user, { db, collection, doc, onSnapshot, runTransaction, mestre: emailEhDoMestre });
         // Inicialize uma vez após autenticar, antes de instalar os receptores.
         ambiente ??= criarSoundPads(publicarAmbiente, confirmarAmbiente, atualizarDestinosAmbiente, pararSomAmbiente, ajustarSomAmbiente);
         for (const som of sonsDaSessao) som.preload = 'auto';
@@ -2321,6 +2324,7 @@ onAuthStateChanged(auth, async (user) => {
         encerrarHistoricoMovimento?.();
         encerrarHistoricoMovimento = null;
 
+        contaRadio.entrar(null);
         usuarioAtual = null;
         aplicarVolumeSistema(false);
         if (ehConvite() && fichaSolicitada()) {
@@ -7897,25 +7901,6 @@ function ehRegistroFavoritoRadio(registro) {
     return registro.senderUid === 'MESTRE' && [GRUPO_FAVORITO_RADIO, GRUPO_FAVORITO_RADIO_REMOVIDO].includes(registro.grupoId);
 }
 
-async function salvarFavoritoRadio(estacao, marcar, migracao = false) {
-    if (!commEhMestre()) throw new Error('Apenas o Mestre pode salvar favoritos.');
-    const uid = usuarioAtual.uid;
-    const ativo = doc(db, 'comunicacoes', 'radio_favorito_' + uid + '_' + estacao.id);
-    const removido = doc(db, 'comunicacoes', 'radio_favorito_removido_' + uid + '_' + estacao.id);
-    await runTransaction(db, async tx => {
-        const [registro, exclusao] = await Promise.all([tx.get(ativo), tx.get(removido)]);
-        if (usuarioAtual?.uid !== uid) throw new Error('Conta desconectada.');
-        if (marcar && !registro.exists() && (!migracao || !exclusao.exists())) {
-            await commEnviarPara(uid, 'Mestre', JSON.stringify(estacao), GRUPO_FAVORITO_RADIO, tx, Date.now(), ativo.id, false);
-        } else if (!marcar) {
-            if (!exclusao.exists()) {
-                await commEnviarPara(uid, 'Mestre', estacao.id, GRUPO_FAVORITO_RADIO_REMOVIDO, tx, Date.now(), removido.id, false);
-            }
-            if (registro.exists()) tx.delete(ativo);
-        }
-    });
-}
-
 function iniciarComunicacaoMestre(abertura) {
     commLimparListeners();
     commMensagens = new Map();
@@ -7936,8 +7921,7 @@ function iniciarComunicacaoMestre(abertura) {
     const painelRadioAoVivo = document.getElementById('gm-painel-radio-ao-vivo');
     if (painelRadioAoVivo && !radioAoVivoMestre) {
         radioAoVivoMestre = configurarRadioAoVivoMestre(painelRadioAoVivo, {
-            publicar: publicarRadioAoVivo,
-            salvarFavorito: salvarFavoritoRadio
+            publicar: publicarRadioAoVivo
         });
     }
     if (!trilhaMestre) {

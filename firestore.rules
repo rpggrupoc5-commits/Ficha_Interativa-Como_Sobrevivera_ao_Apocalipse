@@ -441,6 +441,39 @@ service cloud.firestore {
       allow delete: if mestre();
     }
 
+    // Preferências privadas da Rádio ao vivo, inclusive quando o leitor é Mestre.
+    match /usuarios/{uid}/radio/{chave} {
+      function donoRadio() {
+        return logado() && request.auth.uid == uid;
+      }
+      function estacaoRadio(e) {
+        return e is map
+          && e.keys().hasOnly(['id', 'nome', 'url', 'pais', 'regiao', 'codec'])
+          && e.id is string && e.id.matches('[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}')
+          && e.nome is string && e.nome.size() > 0 && e.nome.size() <= 110
+          && e.url is string && e.url.size() <= 1200 && e.url.matches('https://.+')
+          && e.pais is string && e.pais.size() <= 55
+          && e.regiao is string && e.regiao.size() <= 55
+          && e.codec is string && e.codec.size() <= 10;
+      }
+      function valorRadio(v) {
+        return (chave == 'volume' && v is int && v >= 0 && v <= 200)
+          || (chave == 'mudo' && v is bool)
+          || (chave == 'animacao' && v in ['disco', 'fita'])
+          || (chave == 'ultima' && estacaoRadio(v))
+          || (chave.matches('fav-[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}')
+            && (v == null || (estacaoRadio(v) && chave == 'fav-' + v.id)));
+      }
+      allow read: if donoRadio();
+      allow create, update: if donoRadio()
+        && request.resource.data.keys().hasOnly(['valor', 'em'])
+        && request.resource.data.em is int && request.resource.data.em >= 0
+        && request.resource.data.em <= request.time.toMillis() + 300000
+        && (resource == null || request.resource.data.em > resource.data.em)
+        && valorRadio(request.resource.data.valor);
+      // Remoção de favorito grava valor nulo com data. Não há exclusão física.
+    }
+
     match /usuarios/{uid} {
       allow get: if mestre() || (logado() && request.auth.uid == uid);
       allow list: if mestre();

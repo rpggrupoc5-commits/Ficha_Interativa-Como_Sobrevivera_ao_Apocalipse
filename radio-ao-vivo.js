@@ -1,3 +1,4 @@
+import { contaRadio } from './radio-conta.js';
 import { proporcaoPV, valorNaBarra } from './pv-edicao.js';
 import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
@@ -226,10 +227,14 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         aplicarVolume();
     }
     entradaVolume.addEventListener('input', ajustarReforco);
-    botaoMudo?.addEventListener('click', () => {
-        mudo = !mudo;
-        botaoMudo.setAttribute('aria-pressed', String(mudo));
+    function definirMudo(valor) {
+        mudo = valor;
+        botaoMudo?.setAttribute('aria-pressed', String(mudo));
         aplicarVolume();
+    }
+    botaoMudo?.addEventListener('click', () => {
+        definirMudo(!mudo);
+        contaRadio.sessao?.alterar('mudo', mudo);
     });
     aplicarVolume();
 
@@ -515,6 +520,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         return Boolean(estacao) && !pausaPedida && !bloqueado && (!falhou || reconexao !== null);
     }
     return {
+        definirMudo,
         atualizar,
         podePausar,
         alternarEscuta() {
@@ -569,7 +575,7 @@ function compactarEmissoras(paineis) {
     }
 }
 
-export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }) {
+export function configurarRadioAoVivoMestre(painel, { publicar }) {
     const campo = seletor => painel.querySelector(seletor);
     const procura = campo('[data-vivo-procura]');
     const busca = campo('[data-vivo-buscar]');
@@ -578,18 +584,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
     const painelEscolher = campo('[data-vivo-escolher]');
     compactarEmissoras([painelFavoritos, painelEscolher]);
     const listaFavoritos = campo('[data-vivo-lista-favoritos]');
-    const chaveFavoritos = 'radio-ao-vivo-favoritos-v1';
-    let favoritos = new Map();
-    try {
-        const salvos = JSON.parse(localStorage.getItem(chaveFavoritos) || '[]');
-        favoritos = new Map(salvos.map(validarEstacaoRadio).filter(Boolean).map(item => [item.id, item]));
-    } catch {
-        // O catálogo continua disponível quando o navegador restringe o armazenamento.
-    }
-    const legado = [...favoritos.values()];
-    let migrandoFavoritos = false;
-    const favoritosPendentes = new Map();
-    let favoritosDoServidor = new Map(favoritos);
+    const favoritos = new Map();
     let paisResultados = '';
     const procuraStatus = campo('[data-vivo-procura-status]');
     const publico = campo('[data-vivo-publico]');
@@ -608,13 +603,9 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
     let localReproduzindo = false;
     let estadoLocal = 'desligada';
     let animacao = 'disco';
-    try {
-        const salva = localStorage.getItem('radio-apocalipse-animacao');
-        if (salva === 'disco' || salva === 'fita') animacao = salva;
-    } catch {}
     const apresentacao = montarRadioApocalipse(resumoNoAr, { aoEscolher: escolherAnimacao });
     resumoNoAr.append(campo('.radio-mestre-volume'));
-    montarVolumeRadio(volume, valorVolume, 'radio-mestre-volume', transmitir);
+    montarVolumeRadio(volume, valorVolume, transmitir);
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
         entradaVolume: volume, botaoMudo: campo('[data-vivo-monitor-mudo]'), avisarVolume: campo('[data-vivo-monitor-volume-ajuda]'),
@@ -638,17 +629,14 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
     let iniciado = false;
     let consulta;
     let estacaoLocal = null;
-    const chaveEscutaLocal = 'radio-ao-vivo-escuta-local';
+    const chaveEscutaLocal = () => contaRadio.sessao?.prefixo + 'escuta-local';
     let escutaSomenteMestre = null;
-    try {
-        escutaSomenteMestre = validarEstacaoRadio(JSON.parse(sessionStorage.getItem(chaveEscutaLocal)));
-    } catch {}
 
     function guardarEscutaLocal(estacao) {
         escutaSomenteMestre = estacao;
         try {
-            if (estacao) sessionStorage.setItem(chaveEscutaLocal, JSON.stringify(estacao));
-            else sessionStorage.removeItem(chaveEscutaLocal);
+            if (estacao) sessionStorage.setItem(chaveEscutaLocal(), JSON.stringify(estacao));
+            else sessionStorage.removeItem(chaveEscutaLocal());
         } catch {}
     }
 
@@ -656,7 +644,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         if (ocupado || (nova !== 'disco' && nova !== 'fita') || nova === animacao) return;
         const anterior = animacao;
         animacao = nova;
-        try { localStorage.setItem('radio-apocalipse-animacao', nova); } catch {}
+        contaRadio.sessao?.alterar('animacao', nova);
         atualizarControles();
         const ativa = transmissao.values().next().value;
         if (!ativa || !transmissao.size) return;
@@ -669,7 +657,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
                     [jogador.uid, { ...ativa, animacao: nova, ouvintes: ouvintes.length }]));
             } catch (erro) {
                 animacao = anterior;
-                try { localStorage.setItem('radio-apocalipse-animacao', anterior); } catch {}
+                contaRadio.sessao?.alterar('animacao', anterior);
                 throw erro;
             }
         }, 'Trocando a animação…', 'Animação enviada aos jogadores.');
@@ -737,13 +725,13 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             estrela.className = 'radio-vivo-estrela';
             estrela.dataset.estacaoId = item.id;
             function atualizarEstrela() {
-                const marcada = favoritos.has(item.id);
+                const marcada = favoritos.has(item.id.toLowerCase());
                 estrela.textContent = '☆';
                 estrela.setAttribute('aria-pressed', String(marcada));
                 estrela.setAttribute('aria-label', 'Favoritar ' + item.nome);
                 estrela.title = marcada ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
             }
-            estrela.onclick = () => alternarFavorito(item);
+            estrela.onclick = () => alternarFavoritoConta(item, favoritos);
             atualizarEstrela();
             const botao = document.createElement('button');
             botao.type = 'button';
@@ -774,6 +762,8 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             play.onclick = () => {
                 botao.click();
                 // O atalho controla apenas o monitor. Só Transmitir altera o Walk Talk.
+                if (estacaoLocal?.url !== item.url || !player.podePausar())
+                    contaRadio.sessao?.alterar('ultima', estacaoDaConta(item));
                 if (estacaoLocal?.url === item.url) player.alternarEscuta();
                 else {
                     guardarEscutaLocal(item);
@@ -783,61 +773,6 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             };
             linha.append(botao, play, estrela);
             destino.append(linha);
-        }
-    }
-
-    function atualizarFavoritosVisiveis() {
-        const atuais = new Map(favoritosDoServidor);
-        for (const [id, pendente] of favoritosPendentes) {
-            if (pendente.marcar) atuais.set(id, pendente.item);
-            else atuais.delete(id);
-        }
-        const mudou = atuais.size !== favoritos.size || [...atuais].some(([id, item]) =>
-            JSON.stringify(item) !== JSON.stringify(favoritos.get(id)));
-        favoritos = atuais;
-        if (!mudou) return;
-        for (const estrela of lista.querySelectorAll('.radio-vivo-estrela')) {
-            const marcada = favoritos.has(estrela.dataset.estacaoId);
-            estrela.setAttribute('aria-pressed', String(marcada));
-            estrela.title = marcada ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
-        }
-        if (painelFavoritos.open) {
-            if (listaFavoritos.contains(document.activeElement)) painelFavoritos.querySelector('summary').focus();
-            renderizarEstacoes(listaFavoritos);
-        }
-    }
-
-    async function alternarFavorito(item) {
-        const marcar = !favoritos.has(item.id);
-        if (!marcar) {
-            const aceitou = await confirmar('Remover “' + item.nome + '” dos favoritos?');
-            if (!aceitou || !favoritos.has(item.id)) return;
-        }
-        const existente = favoritosPendentes.get(item.id);
-        const pendente = existente || { item, marcar };
-        pendente.marcar = marcar;
-        favoritosPendentes.set(item.id, pendente);
-        atualizarFavoritosVisiveis();
-        if (existente) return;
-        try {
-            await new Promise(resolve => setTimeout(resolve, 0));
-            if (favoritosPendentes.get(item.id) !== pendente) return;
-            let enviado;
-            do {
-                enviado = pendente.marcar;
-                await salvarFavorito(item, enviado);
-                if (favoritosPendentes.get(item.id) !== pendente) return;
-                if (enviado) favoritosDoServidor.set(item.id, item);
-                else favoritosDoServidor.delete(item.id);
-            } while (enviado !== pendente.marcar);
-            procuraStatus.textContent = '';
-        } catch {
-            procuraStatus.textContent = 'Não foi possível salvar o favorito. Tente novamente.';
-        } finally {
-            if (favoritosPendentes.get(item.id) === pendente) {
-                favoritosPendentes.delete(item.id);
-                atualizarFavoritosVisiveis();
-            }
         }
     }
 
@@ -922,6 +857,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
                     transmissao = new Map(ouvintes.map(jogador => [jogador.uid, { ...proxima, animacao, ouvintes: ouvintes.length }]));
                 }
                 guardarEscutaLocal(ouvintes.length ? null : proxima);
+                contaRadio.sessao?.alterar('ultima', estacaoDaConta(proxima));
             } catch (erro) {
                 ouvirLocalmente(anterior);
                 throw erro;
@@ -939,34 +875,34 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             }
         }, 'Encerrando a rádio…', 'Rádio encerrada.');
     };
+    ligarPreferencias({ volume, player, favoritos, painelFavoritos, listaFavoritos, lista, renderizarEstacoes,
+        receber(k, valor) {
+            if (k === 'sair') {
+                estacao = estacaoLocal = escutaSomenteMestre = null;
+                animacao = 'disco';
+                monitor.hidden = true;
+                monitorNome.textContent = '';
+            } else if (k === 'conta') {
+                try { escutaSomenteMestre = validarEstacaoRadio(JSON.parse(sessionStorage.getItem(chaveEscutaLocal()))); } catch {}
+            } else if (k === 'animacao') animacao = valor;
+            else if (k === 'ultima') estacao = validarEstacaoRadio(valor);
+            atualizarControles();
+        }
+    });
     atualizarControles();
 
     return {
-        async sincronizarFavoritos(registros) {
-            const atuais = new Map();
+        sincronizarFavoritos(registros) {
+            // Importa as estrelas antigas do Mestre sem voltar a gravar no chat.
             for (const registro of registros) {
                 try {
-                    const item = validarEstacaoRadio(JSON.parse(registro.texto));
-                    if (item) atuais.set(item.id, item);
-                } catch {
-                    // Ignora registros inválidos.
-                }
-            }
-            favoritosDoServidor = atuais;
-            atualizarFavoritosVisiveis();
-            if (migrandoFavoritos || !legado.length) return;
-            migrandoFavoritos = true;
-            try {
-                for (const item of legado) await salvarFavorito(item, true, true);
-                legado.length = 0;
-                localStorage.removeItem(chaveFavoritos);
-            } catch {
-                procuraStatus.textContent = 'Alguns favoritos deste navegador ainda aguardam sincronização.';
-            } finally {
-                migrandoFavoritos = false;
+                    const item = estacaoDaConta(JSON.parse(registro.texto));
+                    if (item) contaRadio.sessao?.alterar('fav-' + item.id, item, true);
+                } catch {}
             }
         },
         abrir() {
+            void importarRadioLocal();
             player.ouvirComInteracao();
             if (iniciado) return;
             iniciado = true;
@@ -996,7 +932,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         atualizar(registros) {
             transmissao = sinaisRadioAoVivo(registros);
             const sinalAtivo = transmissao.values().next().value;
-            if (sinalAtivo?.animacao && !ocupado) animacao = sinalAtivo.animacao;
+            if (sinalAtivo?.animacao && !ocupado && !contaRadio.sessao?.dados.has('animacao')) animacao = sinalAtivo.animacao;
             if (!ocupado) {
                 const retomada = escutaSomenteMestre || transmissao.values().next().value || null;
                 if (retomada?.url !== estacaoLocal?.url) ouvirLocalmente(retomada);
@@ -1012,9 +948,6 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
             busca.disabled = false;
             transmissao = new Map();
             jogadores = [];
-            favoritosPendentes.clear();
-            favoritosDoServidor.clear();
-            atualizarFavoritosVisiveis();
             escolhidos.clear();
             listaJogadores.replaceChildren();
             guardarEscutaLocal(null);
@@ -1029,8 +962,7 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
 // Rádio própria do jogador: quase as mesmas funções da rádio do Mestre
 // (catálogo Radio Browser, favoritos, disco/fita girando, vinheta, volume),
 // mas é só dele — não transmite para ninguém — e só toca com a tela da
-// rádio aberta. Favoritos, animação, volume e última emissora ficam salvos
-// neste aparelho, para ele abrir o app e ouvir mesmo sem jogar.
+// rádio aberta. A conta guarda as preferências, mas só esta aba pode retomar a escuta.
 export function configurarRadioAoVivoJogador(painel) {
     const campo = seletor => painel.querySelector(seletor);
     const procura = campo('[data-jogador-procura]');
@@ -1048,25 +980,11 @@ export function configurarRadioAoVivoJogador(painel) {
     const valorVolume = campo('[data-jogador-volume-valor]');
     const monitor = campo('[data-jogador-monitor]');
     const monitorNome = campo('[data-jogador-monitor-nome]');
-    const chaveFavoritos = 'radio-jogador-favoritos-v1';
-    const chaveAnimacao = 'radio-jogador-animacao';
-    const chaveUltima = 'radio-jogador-ultima-estacao';
-    const chaveVolume = 'radio-jogador-volume';
-    let favoritos = new Map();
+    const chaveRetomada = () => contaRadio.sessao?.prefixo + 'retomar';
+    const favoritos = new Map();
     let animacao = 'disco';
     let selecionada = null;
     let retomarAoAbrir = false;
-    try {
-        const salvos = JSON.parse(localStorage.getItem(chaveFavoritos) || '[]');
-        favoritos = new Map(salvos.map(validarEstacaoRadio).filter(Boolean).map(item => [item.id, item]));
-        const salva = localStorage.getItem(chaveAnimacao);
-        if (salva === 'disco' || salva === 'fita') animacao = salva;
-        const ultima = JSON.parse(localStorage.getItem(chaveUltima) || 'null');
-        selecionada = validarEstacaoRadio(ultima?.estacao);
-        retomarAoAbrir = Boolean(selecionada && ultima?.tocando);
-    } catch {
-        // Sem armazenamento, a rádio continua funcionando nesta abertura.
-    }
     prepararPaises(procura.elements.pais);
     let estacoes = [];
     let paisResultados = '';
@@ -1079,7 +997,7 @@ export function configurarRadioAoVivoJogador(painel) {
         aoEscolher(nova) {
             if (nova !== 'disco' && nova !== 'fita') return;
             animacao = nova;
-            try { localStorage.setItem(chaveAnimacao, nova); } catch {}
+            contaRadio.sessao?.alterar('animacao', nova);
             atualizarControles();
         },
         rotuloOuvintes: estado => estado === 'tocando' || estado === 'carregando'
@@ -1088,7 +1006,7 @@ export function configurarRadioAoVivoJogador(painel) {
             : 'Escolha uma estação para ouvir'
     });
     campo('[data-jogador-apresentacao]').append(campo('.radio-jogador-volume'));
-    montarVolumeRadio(volume, valorVolume, chaveVolume, tocar);
+    montarVolumeRadio(volume, valorVolume, tocar);
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-jogador-monitor-status]'), liberar: campo('[data-jogador-monitor-liberar]'),
         entradaVolume: volume, botaoMudo: campo('[data-jogador-mudo]'),
@@ -1099,16 +1017,13 @@ export function configurarRadioAoVivoJogador(painel) {
         }
     });
 
-    function guardarUltima(estavaTocando) {
+    function guardarUltima(estavaTocando, registrar = true) {
         retomarAoAbrir = Boolean(selecionada && estavaTocando);
+        if (registrar && retomarAoAbrir) contaRadio.sessao?.alterar('ultima', estacaoDaConta(selecionada));
         try {
-            if (selecionada) localStorage.setItem(chaveUltima,
-                JSON.stringify({ estacao: selecionada, tocando: retomarAoAbrir }));
-            else localStorage.removeItem(chaveUltima);
+            if (retomarAoAbrir) sessionStorage.setItem(chaveRetomada(), selecionada.id);
+            else sessionStorage.removeItem(chaveRetomada());
         } catch {}
-    }
-    function guardarFavoritos() {
-        try { localStorage.setItem(chaveFavoritos, JSON.stringify([...favoritos.values()])); } catch {}
     }
     function atualizarPlay(controle) {
         const ouvindo = controle.dataset.estacaoId === tocando?.id && player.podePausar();
@@ -1144,11 +1059,12 @@ export function configurarRadioAoVivoJogador(painel) {
     }
     function pararRadio(lembrarRetomada) {
         if (!tocando) return;
+        lembrarRetomada = lembrarRetomada && selecionada?.id === tocando.id;
         tocando = null;
         estadoLocal = 'desligada';
         monitor.hidden = true;
         player.atualizar(null);
-        guardarUltima(lembrarRetomada);
+        guardarUltima(lembrarRetomada, false);
         atualizarControles();
     }
     function renderizarEstacoes(destino = lista) {
@@ -1166,28 +1082,13 @@ export function configurarRadioAoVivoJogador(painel) {
             estrela.className = 'radio-vivo-estrela';
             estrela.dataset.estacaoId = item.id;
             function atualizarEstrela() {
-                const marcada = favoritos.has(item.id);
+                const marcada = favoritos.has(item.id.toLowerCase());
                 estrela.textContent = marcada ? '★' : '☆';
                 estrela.setAttribute('aria-pressed', String(marcada));
                 estrela.setAttribute('aria-label', 'Favoritar ' + item.nome);
                 estrela.title = marcada ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
             }
-            estrela.onclick = async () => {
-                if (favoritos.has(item.id)) {
-                    const aceitou = await confirmar('Remover “' + item.nome + '” dos favoritos?');
-                    if (!aceitou) return;
-                    favoritos.delete(item.id);
-                } else favoritos.set(item.id, item);
-                guardarFavoritos();
-                atualizarEstrela();
-                for (const outra of painel.querySelectorAll('.radio-vivo-estrela'))
-                    if (outra.dataset.estacaoId === item.id && outra !== estrela) {
-                        const marcada = favoritos.has(item.id);
-                        outra.textContent = marcada ? '★' : '☆';
-                        outra.setAttribute('aria-pressed', String(marcada));
-                    }
-                if (painelFavoritos.open) renderizarEstacoes(listaFavoritos);
-            };
+            estrela.onclick = () => alternarFavoritoConta(item, favoritos);
             atualizarEstrela();
             const botao = document.createElement('button');
             botao.type = 'button';
@@ -1272,10 +1173,28 @@ export function configurarRadioAoVivoJogador(painel) {
         } else ouvir(selecionada);
     };
     parar.onclick = () => pararRadio(false);
+    ligarPreferencias({ volume, player, favoritos, painelFavoritos, listaFavoritos, lista, renderizarEstacoes,
+        jogador: true,
+        receber(k, valor) {
+            if (k === 'sair') {
+                tocando = selecionada = null;
+                retomarAoAbrir = false;
+                animacao = 'disco';
+                monitor.hidden = true;
+                monitorNome.textContent = '';
+            } else if (k === 'animacao') animacao = valor;
+            else if (k === 'ultima') {
+                selecionada = validarEstacaoRadio(valor);
+                try { retomarAoAbrir = sessionStorage.getItem(chaveRetomada()) === selecionada?.id; } catch {}
+            }
+            atualizarControles();
+        }
+    });
     atualizarControles();
 
     return {
         abrir() {
+            void importarRadioLocal();
             player.ouvirComInteracao();
             if (!iniciado) {
                 iniciado = true;
@@ -1295,13 +1214,7 @@ export function configurarRadioAoVivoJogador(painel) {
 
 // A mesma cápsula, curso e escala dos PV. Aqui o range continua sendo
 // o controle acessível e cada passo do arrasto já altera o áudio.
-function montarVolumeRadio(volume, valorVolume, chaveVolume, iniciar) {
-    try {
-        const salvo = localStorage.getItem(chaveVolume);
-        const volumeSalvo = salvo?.trim() ? Number(salvo) : NaN;
-        if (Number.isFinite(volumeSalvo) && volumeSalvo >= 0 && volumeSalvo <= 200)
-            volume.value = volumeSalvo;
-    } catch {}
+function montarVolumeRadio(volume, valorVolume, iniciar) {
 
     volume.after(iniciar.closest('.radio-vivo-acoes'));
     const barra = document.createElement('span');
@@ -1322,9 +1235,9 @@ function montarVolumeRadio(volume, valorVolume, chaveVolume, iniciar) {
         volume.setAttribute('aria-valuetext', valorVolume.value);
     }
     pintar();
-    volume.addEventListener('input', () => {
+    volume.addEventListener('input', evento => {
         pintar();
-        try { localStorage.setItem(chaveVolume, volume.value); } catch {}
+        if (evento.detail !== 'conta') contaRadio.sessao?.alterar('volume', volume.valueAsNumber);
     });
 
     let gesto;
@@ -1374,4 +1287,113 @@ function montarVolumeRadio(volume, valorVolume, chaveVolume, iniciar) {
     barra.onpointercancel = barra.onlostpointercapture = e => {
         if (gesto?.id === e.pointerId) terminar();
     };
+}
+
+function estacaoDaConta(candidata) {
+    const item = validarEstacaoRadio(candidata);
+    if (!item) return null;
+    const { id, nome, url, pais, regiao, codec } = item;
+    return { id: id.toLowerCase(), nome, url, pais, regiao, codec };
+}
+
+// As chaves antigas não identificavam o dono nem a data da preferência.
+async function importarRadioLocal() {
+    const conta = contaRadio.sessao;
+    if (!conta || conta.perguntou) return;
+    conta.perguntou = true;
+    try {
+        const marca = conta.prefixo + 'migracao';
+        if (localStorage.getItem(marca)) return;
+        const itens = new Map();
+        const ler = k => {
+            try { return JSON.parse(localStorage.getItem(k)); } catch { return null; }
+        };
+        const origens = ['radio-jogador-favoritos-v1', 'radio-jogador-animacao', 'radio-jogador-volume', 'radio-jogador-ultima-estacao'];
+        if (conta.mestre) origens.push('radio-ao-vivo-favoritos-v1', 'radio-apocalipse-animacao', 'radio-mestre-volume');
+        const anteriores = origens.map(k => localStorage.getItem(k));
+        for (const k of origens) {
+            const dado = ler(k);
+            if (Array.isArray(dado)) {
+                for (const candidato of dado) {
+                    const item = estacaoDaConta(candidato);
+                    if (item) itens.set('fav-' + item.id, item);
+                }
+            } else if (k.endsWith('volume') && Number.isInteger(dado) && dado >= 0 && dado <= 200) {
+                itens.set('volume', dado);
+            } else if (k.endsWith('animacao')) {
+                const modo = localStorage.getItem(k);
+                if (modo === 'disco' || modo === 'fita') itens.set('animacao', modo);
+            } else if (k.endsWith('estacao')) {
+                const ultima = estacaoDaConta(dado?.estacao);
+                if (ultima) itens.set('ultima', ultima);
+            }
+        }
+        if (!itens.size) return;
+        const aceitou = await confirmar('Importar os favoritos e ajustes antigos deste navegador para ' +
+            (conta.email || 'esta conta') + '? Confirme somente se forem seus. Os ajustes da conta têm prioridade.');
+        if (conta !== contaRadio.sessao) return;
+        if (!aceitou) { localStorage.setItem(marca, 'recusada'); return; }
+        // Outra aba pode ter concluído a importação enquanto o diálogo estava aberto.
+        if (origens.some((k, i) => localStorage.getItem(k) !== anteriores[i])) return;
+        for (const [k, valor] of itens) conta.alterar(k, valor, true);
+        for (const k of itens.keys()) {
+            if (!localStorage.getItem(conta.prefixo + k)) return;
+        }
+        localStorage.setItem(marca, 'importada');
+        for (const k of origens) localStorage.removeItem(k);
+    } catch { /* Se o navegador negar o armazenamento, preserve o legado. */ }
+}
+
+async function alternarFavoritoConta(item, favoritos) {
+    const conta = contaRadio.sessao;
+    if (!conta) return;
+    const marcado = favoritos.has(item.id.toLowerCase());
+    if (marcado && !await confirmar('Remover “' + item.nome + '” dos favoritos?')) return;
+    if (conta === contaRadio.sessao) conta.alterar('fav-' + item.id.toLowerCase(), marcado ? null : estacaoDaConta(item));
+}
+
+function ligarPreferencias({ volume, player, favoritos, painelFavoritos, listaFavoritos, lista,
+    renderizarEstacoes, receber, jogador = false }) {
+    let redesenho = false;
+    function estrelas() {
+        if (redesenho) return;
+        redesenho = true;
+        queueMicrotask(() => {
+            redesenho = false;
+            for (const estrela of lista.querySelectorAll('.radio-vivo-estrela')) {
+                const marcada = favoritos.has(estrela.dataset.estacaoId.toLowerCase());
+                estrela.setAttribute('aria-pressed', String(marcada));
+                estrela.title = marcada ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
+                if (jogador) estrela.textContent = marcada ? '★' : '☆';
+            }
+            listaFavoritos.replaceChildren();
+            if (painelFavoritos.open) renderizarEstacoes(listaFavoritos);
+        });
+    }
+    contaRadio.observar((k, valor) => {
+        if (k === 'sair') {
+            player.atualizar(null);
+            favoritos.clear();
+            estrelas();
+            player.definirMudo(false);
+            volume.value = volume.defaultValue;
+            volume.dispatchEvent(new Event('input'));
+        } else if (k.startsWith('fav-')) {
+            const item = estacaoDaConta(valor);
+            if (item && 'fav-' + item.id === k) favoritos.set(item.id, item);
+            else favoritos.delete(k.slice(4));
+            estrelas();
+            return;
+        } else if (k === 'volume') {
+            if (Number.isInteger(valor) && valor >= 0 && valor <= 200 && volume.valueAsNumber !== valor) {
+                volume.value = valor;
+                volume.dispatchEvent(new CustomEvent('input', { detail: 'conta' }));
+            }
+            return;
+        } else if (k === 'mudo') {
+            player.definirMudo(valor === true);
+            return;
+        }
+        receber(k, valor);
+    });
 }
