@@ -18,16 +18,15 @@ test('Painel de Personagens usa o título colorido aprovado',()=>{
   assert.match(index,/<h1 class="titulo-painel-personagens titulo-fonte-colorida">PAINEL DE PERSONAGENS<\/h1>/);
   assert.match(css,/\.titulo-painel-personagens\{[^}]*font-family:'Apocalipse Display'/);
 });
-test('Painel de Personagens clareia apenas os textos auxiliares no modo LEVE',()=>{
-  const leve = 'html[data-desempenho="leve"] #dashboard-jogador ';
-  assert.ok(css.includes(leve + '.painel-personagens-texto{color:#f0dfc2}'));
-  assert.ok(css.includes(leve + '.painel-personagens-conta{color:#e6d3ae}'));
-  assert.ok(css.includes(leve + '.painel-personagens-conta strong{color:inherit}'));
-  assert.match(css, /^\.painel-personagens-texto\{color:#2a1a0e/m);
-  assert.match(css, /^\.painel-personagens-conta\{color:#3a2517/m);
-  assert.match(css, /^\.painel-personagens-conta strong\{color:#1a110a/m);
-  assert.match(index,/class="painel-personagens-texto">Escolha um sobrevivente/);
-  assert.match(css,/\.painel-personagens-texto\{color:#f0dfc2/);
-  assert.match(css,/\.painel-personagens-conta\{color:#e6d3ae/);
-  assert.doesNotMatch(index,/Escolha um sobrevivente[^<]*<\/p>[\s\S]{0,200}text-\[#3a2517\]/);
+test('Painel de Personagens mantém contraste nos dois modos e o vidro só desfoca o topo no COMPLETO',()=>{
+  const painel = index.split('<section id="dashboard-jogador"')[1].split('</section>')[0];
+  assert.doesNotMatch(painel,/painel-papel/);
+  assert.match(painel,/class="personagens-vidro /);
+  assert.match(painel,/class="painel-personagens-texto">Escolha um sobrevivente/);
+  assert.match(painel,/id="painel-email-conta"/);
+  assert.match(css,/^#dashboard-jogador \.painel-personagens-texto\s*\{[^}]*color: #fff7e9/m);
+  assert.match(css,/^#dashboard-jogador \.painel-personagens-conta\s*\{[^}]*color: #edf3fa/m);
+  assert.match(css,/^#dashboard-jogador \.painel-personagens-conta strong \{ color: #ffd399/m);
+  assert.match(css,/html\[data-desempenho="completo"\] #dashboard-jogador \.personagens-topo \{[^}]*backdrop-filter: blur\(2px\)[^}]*animation: personagens-entrada/);
+  assert.doesNotMatch(css,/\.personagens-vidro\s*\{[^}]*backdrop-filter|personagens-entrada[^;]*infinite/);
 });

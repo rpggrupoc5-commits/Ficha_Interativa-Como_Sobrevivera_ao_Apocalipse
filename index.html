@@ -68,7 +68,7 @@
     <style>html,body{background:#111210;margin:0}#tela-abertura{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 42%,#2a1a0e 0%,#111210 62%);color:#f5ecd9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:16px;padding:20px 20px max(28px,7vh);box-sizing:border-box}.abertura-brilho{position:absolute;width:min(128vw,980px);aspect-ratio:1;left:50%;top:calc((100dvh - 190px)/2);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,116,26,.52) 0%,rgba(255,84,18,.30) 34%,rgba(255,110,30,.12) 56%,rgba(255,110,30,0) 72%);animation:abertura-fogo 1.5s ease-in-out infinite alternate;pointer-events:none}@keyframes abertura-fogo{from{opacity:.58;transform:translate(-50%,-50%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1.04)}}#abertura-arte{position:absolute;width:min(94vw,calc(100dvh - 240px));aspect-ratio:1;left:50%;top:calc((100dvh - 190px)/2);transform:translate(-50%,-50%);filter:brightness(1.05) contrast(1.07) saturate(1.14) drop-shadow(0 0 26px rgba(255,116,26,.48)) drop-shadow(0 10px 22px rgba(0,0,0,.55))}#abertura-canvas{position:absolute;inset:0}.abertura-status{position:relative;margin:0;font:600 1.05rem/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.abertura-barra{position:relative;width:min(72vw,420px);height:10px;overflow:hidden;border:1px solid #69755a;border-radius:5px;background:#10170e}.abertura-barra-preenchimento{height:100%;width:15%;background:linear-gradient(90deg,#53783d,#d0f19c)}</style>
     <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=fila-sons-1',{updateViaCache:'none'}).catch(function(){})}</script>
     <meta name="theme-color" content="#111210">
-    <meta name="apocalipse-versao" content="2026.12.31-painel-pv-3">
+    <meta name="apocalipse-versao" content="2026.12.31-vidro-personagens-1">
     <link rel="preload" as="style" href="utilitarios.css">
     <!-- Antecipar a descoberta das dependências sem executar módulos fora de ordem. -->
     <link rel="modulepreload" href="script.js?v=pv-batida-limpa-1">
@@ -2669,7 +2669,7 @@
     </style>
     <link rel="stylesheet" href="ataque-arsenal.css?v=dado-percentual-maior">
     <link rel="stylesheet" href="reposicoes-mesa.css?v=1">
-    <link rel="stylesheet" href="central-mestre.css?v=painel-pv-3">
+    <link rel="stylesheet" href="central-mestre.css?v=vidro-personagens-1">
     <link rel="stylesheet" href="radio-ao-vivo.css?v=volume-mestre-1">
     <style>
         #modal-item .item-editor { display: grid; gap: 14px; color: #21170f; }
@@ -2820,7 +2820,7 @@
         .iniciativa-movimento { display: block; }
         .iniciativa-tabela small { display: block; color: #e3cb9a; }
     </style>
-    <link rel="stylesheet" href="ficha-abrigo.css?v=rotulo-d100-1">
+    <link rel="stylesheet" href="ficha-abrigo.css?v=vidro-personagens-1">
     <link rel="stylesheet" href="combate-ficha.css?v=2">
     <link rel="stylesheet" href="acoes-avisos.css?v=ficha-luz-1">
     <link rel="stylesheet" href="estacao.css?v=237">
@@ -2979,9 +2979,9 @@
             </div>
         </section>
         <section id="dashboard-jogador" class="hidden max-w-[1500px] mx-auto px-3 py-8">
-            <div class="painel-papel p-4 md:p-8">
+            <div class="personagens-vidro p-4 md:p-8">
                 <div class="jogo-banner jogo-banner-painel"><img loading="lazy" src="marca/cabecalho-panoramico.jpg?v=a7bf38da735b" width="1740" height="544" alt="Como Sobreviver ao Apocalipse"></div>
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 border-b-2 border-[#3a2517] pb-4">
+                <div class="personagens-topo">
                     <div class="min-w-0">
                         <h1 class="titulo-painel-personagens titulo-fonte-colorida">PAINEL DE PERSONAGENS</h1>
                         <p class="painel-personagens-texto">Escolha um sobrevivente para abrir sua ficha.</p>
@@ -2989,9 +2989,9 @@
                             <strong>Conta conectada</strong> <span></span>
                         </p>
                     </div>
-                    <div class="flex flex-col md:flex-row gap-2 w-full md:w-auto">
-                        <button id="btn-recarregar-jogador" class="fonte-titulo text-xl px-5 py-2 rounded btn-azul w-full md:w-auto">RECARREGAR</button>
-                        <button id="btn-sair-jogador" class="fonte-titulo text-xl px-5 py-2 rounded btn-metal w-full md:w-auto">SAIR</button>
+                    <div class="personagens-acoes">
+                        <button id="btn-recarregar-jogador" class="fonte-titulo text-xl px-5 py-2 rounded btn-verde"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>RECARREGAR</button>
+                        <button id="btn-sair-jogador" class="fonte-titulo text-xl px-5 py-2 rounded btn-metal"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>SAIR</button>
                     </div>
                 </div>
                 <div id="cards-jogador" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"><p class="text-[#1a110a] text-lg fonte-papel font-bold">Carregando personagens...</p></div>
