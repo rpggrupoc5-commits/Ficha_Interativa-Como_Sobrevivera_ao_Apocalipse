@@ -1,7 +1,7 @@
 import { proporcaoPV, valorNaBarra } from './pv-edicao.js';
 import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
-import { acompanharAudio } from './sessao-radio.js?v=radio-volume-vidro-1';
+import { acompanharAudio } from './sessao-radio.js?v=radio-sinal-2';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-arte-alta-1';
 
@@ -77,7 +77,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     let tentativas = 0;
     let pausaPedida = false;
     let reconexao = null;
-    let inicioSinal = 0;
+    let inicioSinal = null;
     let ultimaPosicao = 0;
     let ultimoProgresso = 0;
     let contabilizada = false;
@@ -292,7 +292,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
                 ultimaPosicao = audio.currentTime;
                 ultimoProgresso = agora;
                 // Só um sinal estável repõe as tentativas. Um simples playing não basta.
-                if (ultimaPosicao - inicioSinal >= 30) tentativas = 0;
+                if (inicioSinal !== null && ultimaPosicao - inicioSinal >= 30) tentativas = 0;
             } else if (agora - ultimoProgresso >= 12000) {
                 sinalInterrompido();
             }
@@ -403,6 +403,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         falhou = false;
         sessao.liberar();
         revisao++;
+        inicioSinal = null;
         reproduzindo = false;
         aplicarVolume();
         desligarReforco();
@@ -457,7 +458,10 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     audio.addEventListener('playing', () => {
         if (!estacao || falhou || pausaPedida || audio.paused) return;
         cancelarEspera();
-        inicioSinal = ultimaPosicao = audio.currentTime;
+        // O Chrome repete playing ao sair de waiting, mesmo sem trocar de conexão.
+        // Preserve o progresso já ouvido até uma queda real ou troca de estação.
+        inicioSinal ??= audio.currentTime;
+        ultimaPosicao = audio.currentTime;
         ultimoMarcoMusica = ultimoProgresso = Date.now();
         reproduzindo = true;
         aplicarVolume();
@@ -485,6 +489,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         if (!estacao || pausaPedida || bloqueado || falhou) return;
         cancelarEspera();
         falhou = true;
+        inicioSinal = null;
         revisao++;
         pendente = reproduzindo = false;
         desligarReforco();
