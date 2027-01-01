@@ -1,5 +1,5 @@
-import {igual} from './sobrevivencia.js';
-import {relogio} from './historia.js';
+import {igual} from './sobrevivencia.js?v=perigos-1';
+import {relogio} from './historia.js?v=perigos-1';
 
 // A lista é conferida no servidor. A transação relê as fichas afetadas,
 // o relógio e o recibo antes da primeira gravação. Nunca reaplica uma prévia antiga.
