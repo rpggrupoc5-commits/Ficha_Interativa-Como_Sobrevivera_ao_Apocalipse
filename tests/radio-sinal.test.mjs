@@ -37,12 +37,14 @@ function montar(fetch, Contexto) {
     return { player, status, liberar, audio, vinheta, sons, prazos, midia, avancar(ms) { agora += ms; contar(); } };
 }
 
-test('Volume inicial respeita o padrão de 65% e o zero salvo pelo jogador', () => {
-    const trecho = fonte.slice(fonte.indexOf('const salvo = localStorage.getItem(chaveVolume)'), fonte.indexOf('} catch', fonte.indexOf('const salvo = localStorage.getItem(chaveVolume)')));
-    for (const [salvo, esperado] of [[null, 65], ['', 65], ['0', 0], ['120', 120], ['201', 65]]) {
-        const volume = { value: 65 };
-        vm.runInNewContext(trecho, { volume, chaveVolume: 'TESTE PR181', localStorage: { getItem: () => salvo } });
-        assert.equal(volume.value, esperado);
+test('Volume inicial respeita zero salvo e ignora valor fora do limite', () => {
+    const trecho = fonte.slice(fonte.indexOf('function ligarPreferencias'));
+    for (const [salvo, esperado] of [[null, 65], [0, 0], [120, 120], [201, 65]]) {
+        const volume = { valueAsNumber: 65, set value(n) { this.valueAsNumber = n; }, dispatchEvent() {} };
+        vm.runInNewContext(trecho + '\nligarPreferencias({volume})', {
+            volume, CustomEvent: class {}, contaRadio: { observar(fn) { fn('volume', salvo); } }
+        });
+        assert.equal(volume.valueAsNumber, esperado);
     }
 });
 

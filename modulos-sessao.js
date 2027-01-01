@@ -1,5 +1,5 @@
 // Somente dependências da ficha e da Central. O login não monta esses controles.
-import './walk-talk-radio.js?v=radio-sinal-2';
+import './walk-talk-radio.js?v=radio-conta-1';
 export { ALERTA, RESPOSTA, registroAlerta, novoAlerta, criarPainelAlertas, criarAlertaFicha } from './alertas.js';
 export { criarSoundPads, registroAmbiente, GRUPO_AMBIENTE, RECIBO } from './soundpads.js?v=desempenho-1';
 export { criarReferenciasDeImagem, aguardaImagem, confirmarImagens } from './imagens-itens.js?v=1';
@@ -26,13 +26,13 @@ export { instalarWalkie } from './walkie.js?v=leve-cliques-1';
 export { instalarRadioCampanha } from './radio-campanha.js?v=leve-cliques-1';
 export { criarRadioMestre } from './radio-mestre.js?v=volume-sistema';
 export { configurarCentralTrilhasMestre, configurarTrilhaJogador, ehRegistroDaTrilha, grupoTrilha, grupoConfirmacaoTrilha,
-    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=radio-sinal-2';
+    GRUPO_PLAYLIST, grupoTitulosPlaylist, ID_AUDIO, idLinkDeMidia, FORMATOS_AUDIO, MAX_ARQUIVO_PADRAO, TAMANHO_PARTE, formatoAudio, limiteArquivoTrilha } from './trilhas-radio.js?v=radio-conta-1';
 export { cartaoArquivoDrive, codificarArquivoDrive, lerArquivoDrive } from './links-drives.js?v=4';
 export { descreverLoot, imagemParaLoot, posicaoLivreCofre } from './loot-cofre.js?v=descricao-catalogo-v2';
 export { TEMAS_DADOS, TEMA_DADOS_PADRAO, normalizarTemaDados, TIPOS_DE_DADOS, normalizarPerfilDados, coresDaRolagem } from './temas-dados.js?v=acabamentos-1';
 export { gerarImagemApocalipse } from './gerador-imagem-ia.js?v=iluminacao-clara';
 export { consultarCotaImagem, criarPainelExtraImagem, tempoParaTentar } from './cota-imagem-ui.js?v=controles-ficha';
-export { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=radio-sinal-2';
+export { configurarRadioAoVivoMestre, ehSinalRadioAoVivo, GRUPO_RADIO_AO_VIVO, LIMITE_OUVINTES_RADIO, validarEstacaoRadio } from './radio-ao-vivo.js?v=radio-conta-1';
 
 export { criarSobrevivencia } from './sobrevivencia-mesa.js?v=pv-capsula-1';
 export { penalidades, penalidadeIniciativa } from './sobrevivencia.js';
