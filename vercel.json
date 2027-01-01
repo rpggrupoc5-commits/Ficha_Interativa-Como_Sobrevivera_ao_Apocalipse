@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/cartao-historia": false,
       "codex/vidro-personagens": false,
       "codex/pv-caixa-painel": false,
       "codex/radio-ficha-ondas": false,
