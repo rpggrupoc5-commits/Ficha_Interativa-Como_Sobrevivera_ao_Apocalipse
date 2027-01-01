@@ -4,37 +4,41 @@
 import { acompanharDesempenho } from './desempenho.js';
 
 const TAU = 2 * Math.PI;
-const arte = nome => new URL('./amostras/radio-3d-v1/' + nome, import.meta.url).href;
 
 let artesPromise = null;
-async function carregarImagem(nome) {
+async function carregarImagem(modulo) {
     // Uma de cada vez e com nova tentativa: no Moto G10/Brave, carregar e
     // decodificar três artes pesadas juntas deixava capa/carcaça vazias.
+    // As artes novas já vêm pré-recortadas em WebP de alta qualidade:
+    // capa 720x720, centro do disco 384x384 e fita 960x640.
     for (let tentativa = 0; tentativa < 2; tentativa++) {
-        const img = new Image();
-        img.decoding = 'async';
-        const carregou = new Promise(ok => {
-            img.onload = () => ok(true);
-            img.onerror = () => ok(false);
-        });
-        img.src = arte(nome) + (tentativa ? '?v=radio-apocalipse-7-r2' : '');
-        if (await carregou && img.naturalWidth) {
-            if (img.decode) {
-                try {
-                    await Promise.race([img.decode(),
-                        new Promise(ok => setTimeout(ok, 1500))]);
-                } catch { /* onload já provou a imagem */ }
+        try {
+            const { default: fonte } = await import(modulo);
+            const img = new Image();
+            img.decoding = 'async';
+            const carregou = new Promise(ok => {
+                img.onload = () => ok(true);
+                img.onerror = () => ok(false);
+            });
+            img.src = fonte;
+            if (await carregou && img.naturalWidth) {
+                if (img.decode) {
+                    try {
+                        await Promise.race([img.decode(),
+                            new Promise(ok => setTimeout(ok, 1500))]);
+                    } catch { /* onload já provou a imagem */ }
+                }
+                return img;
             }
-            return img;
-        }
+        } catch { /* nova tentativa abaixo; reserva pintada cobre a falta */ }
     }
     return null; // desenho de reserva cobre a falta, nunca caixa vazia
 }
 function carregarArtes() {
     artesPromise ??= (async () => {
-        const capa = await carregarImagem('capa.jpg');
-        const logo = await carregarImagem('logo.png');
-        const fita = await carregarImagem('fita.jpg');
+        const capa = await carregarImagem('./radio-arte-capa-alta.js?v=radio-arte-alta-1');
+        const logo = await carregarImagem('./radio-arte-logo-alta.js?v=radio-arte-alta-1');
+        const fita = await carregarImagem('./radio-arte-fita-alta.js?v=radio-arte-alta-1');
         return { capa, logo, fita };
     })();
     return artesPromise;
@@ -64,11 +68,10 @@ function palcoCanvas(palco, artes, simples) {
         escala = alvo / 1108;
     }
     ajustarResolucao();
-    // Recorte por fração da arte, direto da imagem (sem canvas intermediário).
-    function recorte(img, fx, fy, fw, fh, x, y, w, h) {
+    // Arte pré-recortada desenhada direto da imagem (sem canvas intermediário).
+    function desenharArte(img, x, y, w, h) {
         if (!img?.naturalWidth) return;
-        c.drawImage(img, fx * img.naturalWidth, fy * img.naturalHeight,
-            fw * img.naturalWidth, fh * img.naturalHeight, x, y, w, h);
+        c.drawImage(img, x, y, w, h);
     }
     function roda(img, x, y, r, a) {
         if (!img?.naturalWidth) return;
@@ -125,7 +128,7 @@ function palcoCanvas(palco, artes, simples) {
                 // no aparelho fraco, a capa continua bonita, nunca quadrado vazio.
                 c.fillStyle = '#17130f'; c.fillRect(70, 68, 560, 560);
                 roda(logo, 350, 348, 235, 0);
-                recorte(capa, 246 / 1344, 98 / 756, 562 / 1344, 562 / 756, 70, 68, 560, 560);
+                desenharArte(capa, 70, 68, 560, 560);
                 const g = c.createLinearGradient(606, 0, 632, 0);
                 g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
                 c.fillStyle = g; c.fillRect(606, 68, 26, 560);
@@ -148,7 +151,7 @@ function palcoCanvas(palco, artes, simples) {
                 for (const [px, py] of [[112, 66], [996, 66], [112, 630], [996, 630]]) {
                     c.beginPath(); c.arc(px, py, 16, 0, TAU); c.fill();
                 }
-                recorte(fita, 144 / 1152, 147 / 864, 864 / 1152, 576 / 864, 74, 28, 960, 640);
+                desenharArte(fita, 74, 28, 960, 640);
                 // Janela e carretéis vetoriais por cima: giram mesmo se a arte falhar.
                 c.fillStyle = 'rgba(12,10,9,.92)';
                 c.beginPath();

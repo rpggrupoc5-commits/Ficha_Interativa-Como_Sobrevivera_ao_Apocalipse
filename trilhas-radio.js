@@ -3,7 +3,7 @@ import { priorizar } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
 import { acompanharAudio } from './sessao-radio.js?v=237';
 import { criarReprodutorRadioAoVivo, sinaisRadioAoVivo } from './radio-ao-vivo.js?v=radio-textos-1';
-import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-textos-1';
+import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-arte-alta-1';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 import { configurarLinksDrives, enderecoGoogleMidia, localizarArquivoGoogle } from './links-drives.js?v=4';
 
