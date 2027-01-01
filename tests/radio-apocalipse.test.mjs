@@ -65,8 +65,29 @@ test('animação segue estado real e modo LEVE da conta', () => {
 });
 
 test('versão nova nos arquivos alterados', () => {
-    for (const arquivo of ['index.html', 'modulos-sessao.js', 'trilhas-radio.js', 'radio-ao-vivo.js'])
-        assert.match(ler(arquivo), /radio-textos-1/, arquivo);
+    for (const arquivo of ['index.html', 'trilhas-radio.js', 'radio-ao-vivo.js', 'radio-apocalipse.js'])
+        assert.match(ler(arquivo), /radio-arte-alta-1/, arquivo);
+    for (const arquivo of ['index.html', 'sw.js', 'versao.json'])
+        assert.match(ler(arquivo), /2027\.01\.01-radio-arte-alta-1/, arquivo);
+});
+
+test('artes pré-recortadas em WebP de alta qualidade, uma por vez', () => {
+    const componente = ler('radio-apocalipse.js');
+    assert.match(componente, /const capa = await carregarImagem\('\.\/radio-arte-capa-alta\.js\?v=radio-arte-alta-1'\);\s+const logo = await carregarImagem\('\.\/radio-arte-logo-alta\.js\?v=radio-arte-alta-1'\);\s+const fita = await carregarImagem\('\.\/radio-arte-fita-alta\.js\?v=radio-arte-alta-1'\);/);
+    assert.match(componente, /desenharArte\(capa, 70, 68, 560, 560\)/);
+    assert.match(componente, /desenharArte\(fita, 74, 28, 960, 640\)/);
+    for (const [arquivo, rotulo] of [
+        ['radio-arte-capa-alta.js', 'Capa 720x720'],
+        ['radio-arte-logo-alta.js', 'Centro do disco 384x384'],
+        ['radio-arte-fita-alta.js', 'Fita 960x640']]) {
+        const modulo = ler(arquivo);
+        assert.match(modulo, new RegExp(rotulo), arquivo);
+        assert.match(modulo, /data:image\/webp;base64,/, arquivo);
+        const base64 = [...modulo.matchAll(/'([A-Za-z0-9+/=]{40,})'/g)].map(m => m[1]).join('');
+        const bytes = Buffer.from(base64, 'base64');
+        assert.equal(bytes.subarray(0, 4).toString(), 'RIFF', arquivo);
+        assert.equal(bytes.subarray(8, 12).toString(), 'WEBP', arquivo);
+    }
 });
 
 test('palco celular: objeto ocupa a maior parte da largura, sem WebGL', () => {
@@ -75,12 +96,11 @@ test('palco celular: objeto ocupa a maior parte da largura, sem WebGL', () => {
     assert.match(css, /\.ra-palco canvas \{[^}]*position: absolute; inset: 0;/s);
     const componente = ler('radio-apocalipse.js');
     assert.doesNotMatch(componente, /vendor\/three|PerspectiveCamera|WebGLRenderer/i);
-    // Recortes por fração da arte, direto da imagem: sem canvas grande
+    // Artes pré-recortadas direto da imagem: sem canvas grande
     // pré-desenhado, que no Moto G10/Brave voltava vazio (só a logo aparecia).
-    assert.match(componente, /fx \* img\.naturalWidth/);
+    assert.match(componente, /c\.drawImage\(img, x, y, w, h\)/);
     assert.doesNotMatch(componente, /prepararArtes|createConicGradient/);
-    assert.match(componente, /recorte\(capa, 246 \/ 1344/);
-    assert.match(componente, /recorte\(fita, 144 \/ 1152/);
+    assert.doesNotMatch(componente, /246 \/ 1344|144 \/ 1152/);
     // Reserva pintada atrás da arte: capa/carcaça nunca ficam vazias.
     assert.match(componente, /c\.fillRect\(70, 68, 560, 560\);\s+roda\(logo, 350, 348, 235, 0\);/);
     assert.match(componente, /carretel\(354, 344, 56/);

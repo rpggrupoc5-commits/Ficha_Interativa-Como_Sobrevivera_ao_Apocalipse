@@ -42,6 +42,7 @@ test('rádio própria usa linha discreta e correta em cada estado', () => {
 test('volume continua dentro do card e versão nova sai do cache', () => {
     const radio = ler('radio-ao-vivo.js');
     assert.match(radio, /campo\('\[data-jogador-apresentacao\]'\)\.append\(campo\('\.radio-jogador-volume'\)\)/);
-    for (const arquivo of ['index.html', 'modulos-sessao.js', 'radio-ao-vivo.js', 'trilhas-radio.js', 'walk-talk-radio.js'])
+    for (const arquivo of ['index.html', 'modulos-sessao.js', 'trilhas-radio.js', 'walk-talk-radio.js'])
         assert.match(ler(arquivo), /radio-textos-1/, arquivo);
+    assert.match(radio, /radio-arte-alta-1/);
 });
