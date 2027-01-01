@@ -1,4 +1,4 @@
-import {avancarMinutos,instante,periodo,estado,desfazer,igual} from './sobrevivencia.js?v=perigos-1';
+import {avancarMinutos,instante,periodo,estado,desfazer,igual} from './sobrevivencia.js?v=historia-vidro-1';
 
 const pad=n=>String(n).padStart(2,'0');
 export const tempo=t=>pad(Math.floor(t/60)%24)+':'+pad(t%60);

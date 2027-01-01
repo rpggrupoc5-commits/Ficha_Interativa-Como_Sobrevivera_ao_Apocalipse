@@ -68,7 +68,7 @@ test('versão nova nos arquivos alterados', () => {
     for (const arquivo of ['index.html', 'trilhas-radio.js', 'radio-ao-vivo.js', 'radio-apocalipse.js'])
         assert.match(ler(arquivo), /radio-arte-alta-1/, arquivo);
     for (const arquivo of ['index.html', 'sw.js', 'versao.json'])
-        assert.match(ler(arquivo), /2027\.01\.01-perigos-1/, arquivo);
+        assert.match(ler(arquivo), /2027\.01\.01-historia-vidro-1/, arquivo);
 });
 
 test('artes pré-recortadas em WebP de alta qualidade, uma por vez', () => {

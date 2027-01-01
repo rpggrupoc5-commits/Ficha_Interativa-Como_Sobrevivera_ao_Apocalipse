@@ -320,7 +320,7 @@ async function carregarModulosDaSessao() {
             biblioteca.src = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js';
             document.head.append(biblioteca);
         });
-        const modulos = await import('./modulos-sessao.js?v=perigos-1');
+        const modulos = await import('./modulos-sessao.js?v=historia-vidro-1');
         await icones;
         return modulos;
     } catch (erro) {
@@ -4150,7 +4150,7 @@ async function lerCatalogoRegras(arquivo) {
     if (!resposta.ok) throw new Error('Catálogo indisponível');
     return resposta.json();
 }
-const catalogosDaFicha = Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=perigos-1'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
+const catalogosDaFicha = Promise.all([lerCatalogoRegras('./catalogo-talentos-central.json?v=historia-vidro-1'), lerCatalogoRegras('./catalogo-armaduras-central.json')])
     .then(([talentos, catalogoArmaduras]) => {
         talentosCatalogo = talentos.talentos;
         protecoesOficiais = catalogoArmaduras.itens;

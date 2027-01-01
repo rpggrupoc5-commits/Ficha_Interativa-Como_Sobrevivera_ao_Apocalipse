@@ -2,7 +2,7 @@ import { contaRadio } from './radio-conta.js';
 import { proporcaoPV, valorNaBarra } from './pv-edicao.js';
 import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
-import { acompanharAudio } from './sessao-radio.js?v=perigos-1';
+import { acompanharAudio } from './sessao-radio.js?v=historia-vidro-1';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-arte-alta-1';
 

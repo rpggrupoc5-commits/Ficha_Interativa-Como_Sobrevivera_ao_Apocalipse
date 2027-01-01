@@ -4,12 +4,12 @@ const cores=['#ff6829','#51cdff','#d687ff','#ffd159'];
 export function barras(p) {
     return '<div class="perigos">'+ler(p).v.map((n,i)=>{
         const texto=n.toLocaleString('pt-BR')+'%';
-        return `<div class="risco" style="--t:${cores[i]};--nivel:${n}%;--pulso:${n===100?1:n>=75?1.6:n>=50?2.3:4}s">
+        return `<div class="risco" data-grau="${grau(n)}" style="--t:${cores[i]};--nivel:${n}%;--pulso:${n===100?1:n>=75?1.6:n>=50?2.3:4}s">
             <span class="risco-nome">${tipos[i]}</span>
             <span data-ajuda-regra="${chaves[i]}"></span>
             <perigo-luz aria-hidden="true"><img loading="lazy" decoding="async" src="perigo-${chaves[i]}.webp" alt=""></perigo-luz>
             <span class="ampola" role="meter" aria-label="${tipos[i]}" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="100"><span></span></span>
-            <span class="risco-num">${texto}</span><span>${grau(n)}</span></div>`;
+            <span class="risco-num">${texto}</span><span class="risco-estado">${grau(n)}</span></div>`;
     }).join('')+'</div>';
 }
 export const opcoes=[
@@ -24,7 +24,7 @@ export function escolhas(p) {
         '<option value="'+id+'">'+(id in atual?(atual[id]?'Desligar ':'Ligar '):'')+nome+'</option>').join('')+'</select></label>';
 }
 export function controle(c){
-    return '<div class="switchline"><strong>Perigos</strong><button type="button" data-risco="ligar" role="switch" aria-checked="'+!!c.perigosAtivos+'">'+(c.perigosAtivos?'● Ligado':'Desligado')+'</button></div>'+
+    return '<div class="switchline chave-perigos"><strong>Perigos</strong><button type="button" data-risco="ligar" role="switch" aria-checked="'+!!c.perigosAtivos+'">'+(c.perigosAtivos?'● Ligado':'Desligado')+'</button></div>'+
         (c.perigosAtivos?'<button type="button" class="largo" data-risco="clima">Clima · '+[0,1].map(i=>tipos[i]+' '+(c.clima?.[i]||'desligado')).join(' · ')+'</button>':'');
 }
 export function clima(c){

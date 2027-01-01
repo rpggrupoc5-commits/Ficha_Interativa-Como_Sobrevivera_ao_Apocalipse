@@ -1,14 +1,14 @@
 import {aplicar,ler} from './perigos.js';
-import {barras,controle,escolhas,clima,opcoes} from './perigos-painel.js';
-import { painelHistoria } from './historia-painel.js?v=perigos-1';
-import { confirmarHistoria } from './historia-transacao.js?v=perigos-1';
-import { dur } from './historia.js?v=perigos-1';
+import {barras,controle,escolhas,clima,opcoes} from './perigos-painel.js?v=historia-vidro-1';
+import { painelHistoria } from './historia-painel.js?v=historia-vidro-1';
+import { confirmarHistoria } from './historia-transacao.js?v=historia-vidro-1';
+import { dur } from './historia.js?v=historia-vidro-1';
 import { abrirItens,limparCartoes } from './cartao-sobrevivencia.js?v=icones-1';
 import { bebidas, formato } from './itens-sobrevivencia.js';
 import { collection, doc, query, where, getDocsFromServer, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, deleteField, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
-import { igual, nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js?v=perigos-1';
+import { igual, nomes, estado, faixa, ajustar, recuperar, porcoes } from './sobrevivencia.js?v=historia-vidro-1';
 import { acompanharDesempenho } from './desempenho.js';
-import { prepararAjudas } from './ajuda-interface.js?v=perigos-1';
+import { prepararAjudas } from './ajuda-interface.js?v=historia-vidro-1';
 
 // Um observador para todos os cartões, inclusive os recriados ao sincronizar a História.
 const visiveis = new Set();
