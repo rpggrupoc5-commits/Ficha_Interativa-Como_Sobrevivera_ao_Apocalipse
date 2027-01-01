@@ -61,7 +61,7 @@ export function planejar(c,fichas,op){
     for(const f of fichas){
         let depois;
         if(op.tipo==='avancar'){
-            const r=avancarMinutos(f,inicio,op.min);
+            const r=avancarMinutos(f,inicio,op.min,c);
             depois=r.alteracoes;
             const eventos=r.mudancas.map(x=>x.texto+' às '+tempo(x.t));
             if(depois.pontosVidaAtual!=null)eventos.push('−'+(Number(f.pontosVidaAtual)-depois.pontosVidaAtual)+' PV ('+f.pontosVidaAtual+' → '+depois.pontosVidaAtual+')');

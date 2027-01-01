@@ -1,3 +1,4 @@
+import {condicoes as filtrarSaude, efeitos as efeitosPerigos} from './perigos.js';
 import { contaRadio } from './radio-conta.js';
 import { editarPV, instalarBarraPV } from './pv-edicao.js?v=pv-capsula-1';
 import './pv-coracao.js?v=pv-capsula-1';
@@ -1822,9 +1823,9 @@ function auditarCalculoSaude(antes, depois, campos) {
         SAUDE_BASE_IDS.includes(campo) || campo === 'talentos' || campo === 'talentosAdquiridos' || campo === 'protecoesEquipadas')) return [];
     const calcularDados = dados => calcularSaudeFicha({
         bases: dados, pvAtual: dados.pontosVidaAtual, pvMaximo: dados.pontosVidaMaximo,
-        condicoes: dados.condicoesSaude || [],
+        condicoes: filtrarSaude(dados.condicoesSaude,dados.perigos,sobrevivencia.perigosAtivos),
         esquivaAprimorada: possuiEsquivaAprimorada(dados.talentos || [], dados.talentosAdquiridos || []),
-        efeitosTalentos: [...efeitosPermanentesTalentos(dados.talentosAdquiridos || []), ...penalidades(dados.sobrevivencia, sobrevivencia.ativa)],
+        efeitosTalentos: [...efeitosPermanentesTalentos(dados.talentosAdquiridos || []), ...penalidades(dados.sobrevivencia, sobrevivencia.ativa), ...efeitosPerigos(dados.perigos,sobrevivencia.perigosAtivos)],
         efeitosEquipados: efeitosDasProtecoes(dados.protecoesEquipadas || {}, protecoesCatalogo, dados.talentosAdquiridos || [])
     });
     const anterior = calcularDados(antes);
@@ -1846,10 +1847,10 @@ function aplicarModificadoresSaude(estadoPV = atualizarIndicadorPontosVida()) {
         bases: Object.fromEntries(SAUDE_BASE_IDS.map(id => [id, obterValorBaseSaude(id)])),
         pvAtual: document.getElementById('pv-atual').value,
         pvMaximo: document.getElementById('pv-maximo').value,
-        condicoes: condicoesSaude,
+        condicoes: filtrarSaude(condicoesSaude,sobrevivencia.perigos,sobrevivencia.perigosAtivos),
         esquivaAprimorada: possuiEsquivaAprimorada(talentosAnteriores, talentosAdquiridos),
         defesaAprimorada: talentosAdquiridos.some(item => item.talentoId === TALENTO_DEFESA_APRIMORADA),
-        efeitosTalentos: [...efeitosPermanentesTalentos(talentosAdquiridos), ...penalidades(sobrevivencia.dados, sobrevivencia.ativa)],
+        efeitosTalentos: [...efeitosPermanentesTalentos(talentosAdquiridos), ...penalidades(sobrevivencia.dados, sobrevivencia.ativa), ...efeitosPerigos(sobrevivencia.perigos,sobrevivencia.perigosAtivos)],
         efeitosEquipados: efeitosDasProtecoes(protecoesEquipadas, protecoesCatalogo, talentosAdquiridos)
     }).atributos;
     ajustesSaudeAtuais = Object.fromEntries(Object.entries(calculosSaudeAtuais)
@@ -4169,7 +4170,7 @@ function calcularRegrasDaFicha(ficha) {
     const registros = migrarTalentosProtecao(ficha.talentosAdquiridos);
     return calcularSaudeFicha({
         bases: ficha, pvAtual: ficha.pontosVidaAtual, pvMaximo: ficha.pontosVidaMaximo,
-        condicoes: ficha.condicoesSaude || [], efeitosTalentos: [...efeitosPermanentesTalentos(registros), ...penalidades(ficha.sobrevivencia, sobrevivencia.ativa)],
+        condicoes: filtrarSaude(ficha.condicoesSaude,ficha.perigos,sobrevivencia.perigosAtivos), efeitosTalentos: [...efeitosPermanentesTalentos(registros), ...penalidades(ficha.sobrevivencia, sobrevivencia.ativa), ...efeitosPerigos(ficha.perigos,sobrevivencia.perigosAtivos)],
         efeitosEquipados: efeitosDasProtecoes(ficha.protecoesEquipadas || {}, protecoesCatalogo, registros),
         esquivaAprimorada: possuiEsquivaAprimorada(ficha.talentos || [], registros),
         defesaAprimorada: registros.some(item => item.talentoId === TALENTO_DEFESA_APRIMORADA)

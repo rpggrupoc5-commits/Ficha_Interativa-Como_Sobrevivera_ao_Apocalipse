@@ -23,10 +23,10 @@ export async function confirmarHistoria({db,doc,runTransaction,getDocsFromServer
             return {texto:mensagem(recibo.data())};
         }
         const atual=relogioAtual.data();
-        if(!atual?.ativa||!igual({ativa:false,hora:0,ciclo:'',ultimo:null,...atual},config))mudou();
+        if((!atual?.ativa&&!atual?.perigosAtivos)||!igual({ativa:false,hora:0,ciclo:'',ultimo:null,...atual},config))mudou();
         docs.forEach((snapshot,i)=>{
             const f=snapshot.data(),base=turma.find(x=>x.id===snapshot.id);
-            if(!f||!base||['nome','sobrevivencia','pontosVidaAtual'].some(k=>!igual(f[k],base[k])))mudou();
+            if(!f||!base||['nome','sobrevivencia','perigos','pontosVidaAtual'].some(k=>!igual(f[k],base[k])))mudou();
             for(const [k,v] of Object.entries(plano.copias[i].antes))if(!igual(f[k]??null,v))mudou();
         });
         docs.forEach((snapshot,i)=>{

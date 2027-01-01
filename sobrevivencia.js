@@ -1,3 +1,4 @@
+import {ler,passoPerigos,tipos} from './perigos.js';
 // Capítulo 8, pp. 77–78. Só o avanço explícito do Mestre mede tempo.
 export const nomes = ['Fome', 'Sede', 'Cansaço'];
 export const faixa = n => n === 0 ? 'Zero' : n <= 25 ? 'Perigo' : n <= 50 ? 'Cuidado' : 'Bem';
@@ -50,17 +51,29 @@ export function avancar(ficha,hora,horas){
 
 // A prévia e a gravação usam a mesma sequência de eventos, sem relógio real.
 // O intervalo é aberto no início e fechado no fim, inclusive à meia-noite.
-export function avancarMinutos(ficha,inicio,quantidade){
+export function avancarMinutos(ficha,inicio,quantidade,c={}){
+    const p=c.perigosAtivos?ler(ficha.perigos):null, basicas=c.ativa!==false;
     const fim=inicio+quantidade;
     if(!inteiro(inicio)||!inteiro(quantidade)||!quantidade||!inteiro(fim))throw Error('Passagem inválida.');
-    let s=estado(ficha.sobrevivencia),perda=0,t=inicio;
+    let s=estado(basicas?ficha.sobrevivencia:null),perda=0,t=inicio;
     const avisos=[],mudancas=[];
     let sono=minutos(s.sono,s.sonoMinutos),queda=s.desmaioMinutos||0;
     let estimulo=s.estimulo?minutos(s.estimulo.horas||0,s.estimuloMinutos):0;
     while(t<fim){
         // Quando todas as barras já zeraram, só resta contar as horas de desmaio.
         const estavel=!s.dormindo&&!s.estimulo&&s.v.every(n=>!n);
-        const passo=estavel?fim-t:Math.min(fim-t,240-t%240,s.dormindo?120-sono%120:Infinity);
+        let passo=estavel||!basicas?fim-t:Math.min(fim-t,240-t%240,s.dormindo?120-sono%120:Infinity);
+        const calor=p?.v[0]>=50, frio=p?.v[1]>=50;
+        if(p){
+            const anterior=[...p.v];
+            const r=passoPerigos(p,c.clima||[],s.dormindo,passo);
+            passo=r.dt;
+            perda+=r.perda;
+            p.v.forEach((n,i)=>{
+                if(n!==anterior[i])mudancas.push({t:t+passo,texto:tipos[i]+' '+anterior[i]+'% → '+n+'%'});
+            });
+            if(!basicas){t+=passo;continue}
+        }
         const antes=s.v.slice(),desmaiado=s.desmaiado;
         if(desmaiado){
             perda+=Math.floor(passo/60)+Math.floor((queda+passo%60)/60);
@@ -79,8 +92,8 @@ export function avancarMinutos(ficha,inicio,quantidade){
         }
         if(t%240===0){
             s.v[0]=Math.max(0,s.v[0]-8);
-            s.v[1]=Math.max(0,s.v[1]-15);
-            if(!s.dormindo)s.v[2]=Math.max(0,s.v[2]-10);
+            s.v[1]=Math.max(0,s.v[1]-(calor?30:15));
+            if(!s.dormindo)s.v[2]=Math.max(0,s.v[2]-(frio?20:10));
         }
         if(s.dormindo){
             sono+=passo;
@@ -102,12 +115,13 @@ export function avancarMinutos(ficha,inicio,quantidade){
         });
     }
     s.desmaioMinutos=queda;
-    const alteracoes={sobrevivencia:s};
+    const alteracoes=basicas?{sobrevivencia:s}:{};
+    if(p)alteracoes.perigos=p;
     if(perda){
         const pv=ficha.pontosVidaAtual;
         if(pv==null||String(pv).trim()===''||!Number.isFinite(Number(pv)))throw Error('Informe os PV de '+ficha.nome+' antes de avançar.');
         alteracoes.pontosVidaAtual=Math.max(0,Number(pv)-perda);
-        avisos.push('Desmaio • '+(Number(pv)-alteracoes.pontosVidaAtual)+' PV perdidos');
+        avisos.push((p?'História':'Desmaio')+' • '+(Number(pv)-alteracoes.pontosVidaAtual)+' PV perdidos');
     }
     return {alteracoes,avisos,mudancas};
 }

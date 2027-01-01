@@ -184,3 +184,15 @@ test('TESTE PR181 • água suja em quatro porções e cópia de registro em out
     assert.ok((await atender(db,{uid:'pr181b'},adulterado)).erro);
     assert.equal((await outro.get()).get('sobrevivencia.v')[1],16.25);
 });
+
+test('TESTE PR181 • água suja sem Central aplica 20% apenas uma vez',async()=>{
+    await cfg.update({perigosAtivos:true});
+    await ref.update({itensEquipamento:item('Cantil de água suja')});
+    const p=acao('gole',opcoes(await ler()).find(o=>o.acao==='gole'));
+    await atender(db,dono,p);
+    await atender(db,dono,p);
+    const f=await ler();
+    assert.deepEqual(f.perigos.v,[0,0,0,20]);
+    assert.equal(f.condicoesSaude,undefined);
+    assert.equal(f.itensEquipamento[0].dados.sv.ml,800);
+});

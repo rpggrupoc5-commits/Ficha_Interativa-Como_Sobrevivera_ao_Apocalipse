@@ -442,10 +442,10 @@ sv-luz[aceso][data-tipo="1"] .sv-pulso::after{
 
 /* A grade mantém o ::before de combate-ficha.css fora da linha de texto.
    O alvo de toque ocupa as folgas sem aumentar a altura das barras. */
-.sv :is(.legend, .linha) [data-ajuda-regra] {
+.sv :is(.legend, .linha, .risco) [data-ajuda-regra] {
     display:inline-flex; align-items:center; vertical-align:middle; flex:none;
 }
-:is(#area-ficha, #relogio-modal) .sv :is(.legend, .linha) [data-ajuda-regra] > button.ajuda-regra {
+:is(#area-ficha, #relogio-modal, #dashboard-mestre) .sv :is(.legend, .linha, .risco) [data-ajuda-regra] > button.ajuda-regra {
     display:inline-grid; place-items:center; flex:none;
     width:26px; min-width:0; height:34px; min-height:34px;
     padding:0; margin:-5px -1px; border:0; border-radius:4px;
@@ -454,3 +454,66 @@ sv-luz[aceso][data-tipo="1"] .sv-pulso::after{
 @container (max-width:335px) {
     .history .linha > strong [data-ajuda-regra] {margin-inline:-5px}
 }
+
+/* SIGLAS-v10 · o espaço do brilho pertence a cada coluna. */
+.sv .perigos {
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
+    padding:10px 3px;margin:8px 0;border-block:1px solid #fff2;
+    background:linear-gradient(110deg,#ffffff0a,transparent 35%),#0c0e0de0;
+    border-radius:12px;isolation:isolate;color:#fff8eb
+}
+.sv .risco {
+    display:grid;justify-items:center;align-items:center;gap:4px;min-width:0;
+    font:500 clamp(12px,5cqw,15px)/1.2 Oswald,sans-serif;text-align:center;
+}
+.risco-nome{display:grid;align-items:center;height:2.35em;overflow-wrap:anywhere;font-weight:600;line-height:1.12}
+.sv .risco-num{font-size:clamp(15px,6cqw,18px);font-variant-numeric:tabular-nums;color:var(--t)}
+.sv perigo-luz {
+    display:block;width:min(54px,92%);aspect-ratio:1;border-radius:50%;
+    position:relative;overflow:hidden;background:#221f1e;
+    box-shadow:0 2px 3px #000,0 0 5px color-mix(in srgb,var(--t) 45%,transparent)
+}
+.sv .risco perigo-luz img{
+    display:block;position:absolute;inset:-11%;width:122%;height:122%;max-width:none;
+    margin:0;object-fit:contain;border:none;border-radius:0
+}
+.sv perigo-luz:after {
+    content:"";position:absolute;inset:10%;border-radius:50%;border:1px solid var(--t);
+    box-shadow:0 0 5px var(--t),inset 0 0 6px var(--t);mix-blend-mode:screen;
+    opacity:.85
+}
+.sv .ampola{
+    position:relative;height:94px;width:26px;overflow:hidden;border-radius:14px;
+    background:linear-gradient(90deg,#090b0a,#343735 55%,#0f100f);
+    border:2px solid #938777;box-shadow:inset 0 0 5px black,0 0 0 2px #050604,0 2px 2px #000;
+    margin:5px 0
+}
+.sv .ampola>span{
+    position:absolute;inset:auto 0 0;height:var(--nivel);overflow:hidden;
+    background:linear-gradient(90deg,#0006,transparent 45%,#fff2 65%,#0007),var(--t);
+    box-shadow:inset 0 2px 2px #fff9
+}
+.sv .ampola:after{
+    content:"";position:absolute;inset:1px;border-radius:14px;
+    background:linear-gradient(90deg,transparent 6%,#fffa 15%,#fff2 26%,transparent 48%,transparent 83%,#fff5);
+    box-shadow:inset 0 2px 2px #fffa,inset 0 -3px 4px #0007
+}
+.sv .ampola>span:after,.sv .ampola>span:before{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(circle at 68% 32%,#fff 0,transparent 2px),radial-gradient(circle at 34% 72%,#fffc,transparent 1.7px);
+    background-size:100% 32px
+}
+.sv .ampola>span:before{inset:0 -60% auto;height:5px;border-radius:50%;background:#fff8;transform:rotate(-7deg)}
+.sv perigo-luz[aceso]:after{animation:perigo-pulso var(--pulso) ease-in-out infinite alternate}
+.sv perigo-luz[aceso]+.ampola>span:after{animation:perigo-bolhas 3s linear infinite}
+.sv perigo-luz[aceso]+.ampola>span:before{animation:perigo-onda 1.7s ease-in-out infinite alternate}
+@keyframes perigo-onda{to{transform:rotate(8deg) translateY(-2px)}}
+@keyframes perigo-bolhas{to{background-position:0 -32px}}
+@keyframes perigo-pulso{from{opacity:.48}to{opacity:1;filter:brightness(1.6)}}
+.sv.risco-hist{margin-bottom:14px}
+.sv .risco [data-ajuda-regra]{display:flex;justify-content:center}
+@container (min-width:305px){.risco-nome{font-size:14px;height:1.4em}}
+
+.sv[data-sv-card] perigo-luz{width:32px}
+.sv .risco.acendeu perigo-luz[aceso]+.ampola{animation:perigo-carga .85s ease-out}
+@keyframes perigo-carga{from{box-shadow:0 0 12px var(--t),inset 0 0 8px var(--t)}}

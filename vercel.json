@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/perigos-historia": false,
       "codex/retomada-radio": false,
       "codex/cartao-historia": false,
       "codex/vidro-personagens": false,

@@ -1,3 +1,4 @@
+import {barras,controle} from './perigos-painel.js';
 import './pv-coracao.js?v=pv-capsula-1';
 import {estado,faixa,nomes,periodo,instante,minutos} from './sobrevivencia.js';
 import {formato} from './itens-sobrevivencia.js';
@@ -26,13 +27,14 @@ export function painelHistoria(area,{config,turma,pendentes,resumo,salvar,ultimo
         if (icone.leitura) leituras.set(icone.leitura.id, icone.leitura);
     }
     area.classList.add('hist');
-area.innerHTML='<div class="linha"><strong>Fome <span data-ajuda-regra="fome"></span> · Sede <span data-ajuda-regra="sede"></span> · Cansaço <span data-ajuda-regra="cansaco"></span></strong>'+'<button role=switch aria-checked=true class=ativo>● Ligado</button>'+'</div><details id="ajuda"><summary>Como funciona</summary>'+ajuda+'</details>'+
+area.innerHTML='<div class="linha"><strong>Fome <span data-ajuda-regra="fome"></span> · Sede <span data-ajuda-regra="sede"></span> · Cansaço <span data-ajuda-regra="cansaco"></span></strong>'+'<button role=switch aria-checked="'+!!config.ativa+'" class="'+(config.ativa?'ativo':'')+'">'+(config.ativa?'● Ligado':'Desligado')+'</button></div>'+controle(config)+'<details id="ajuda"><summary>Como funciona</summary>'+ajuda+'</details>'+
 '<div class="visor"><div><small>TEMPO DA HISTÓRIA</small><strong>'+ico('sun')+' '+dia(hora)+' · '+periodo(hora)+'</strong></div><time>'+tempo(hora)+'</time></div>'+
 '<div class="grade">'+[15,30,60,240,480,1440].map(n=>btn('t'+n,'+ '+dur(n))).join('')+'</div>'+
 '<div class="manual"><label><input type="number" min="0" value="0" aria-label="Horas"> h</label><label><input type="number" min="0" max="59" value="0" aria-label="Minutos"> min</label>'+btn('manual','▶ Avançar','verde')+'</div>'+
 '<details id="cenas">'+rot('timer','Contagens de cena <b>' + cenas.length + ' / 5</b>')+cenas.map(({nome,min:t,status:s},i)=>btn('cena'+i,'<span>'+esc(nome)+'<small>'+esc(s)+'</small></span><strong>'+(t>=60?dur(t):pad(t)+':00')+'</strong>','cena c'+(s==='Ativa'?0:s==='Pausada'?1:2))).join('')+(cenas.length<5?btn('nova','＋ Nova contagem','largo'):'')+'</details>'+
-'<details id="ajustes">'+rot('adjust','Ajustar e reiniciar')+['Ajustar dia e hora','Reiniciar tempo da campanha','Reiniciar barras de um personagem','Reiniciar barras de todos'].map((s,i)=>btn('r'+i,s+'　›','largo')).join('')+'</details>'+
-'<div data-historia-resumo role=status class=alerta '+(resumo?'':'hidden')+'>'+esc(resumo)+'</div>'+'<div class="titulo">'+ico('team')+' Personagens <small>Toque para ajustar</small></div>'+pendentes+turma.map(card).join('')+(config.ultimo?btn('undo',ico('undo')+' Desfazer último avanço','largo'):'<button disabled class=largo>↶ Desfazer último avanço</button>')+dupla(btn('agua',ico('drop')+' Água suja<small>'+esc(config.dificuldade??'A definir')+'</small>'),btn('log',ico('book')+' Histórico'));
+'<details id="ajustes">'+rot('adjust','Ajustar e reiniciar')+['Ajustar dia e hora','Reiniciar tempo da campanha','Reiniciar barras de um personagem','Reiniciar barras de todos'].map((s,i)=>!config.ativa&&i>=2?'':btn('r'+i,s+'　›','largo')).join('')+'</details>'+
+'<div data-historia-resumo role=status class=alerta '+(resumo?'':'hidden')+'>'+esc(resumo)+'</div>'+'<div class="titulo">'+ico('team')+' Personagens <small>Toque para ajustar</small></div>'+pendentes+turma.map((p,i)=>(config.ativa?card(p,i):'')+(config.perigosAtivos?
+    '<section class="sv risco-hist">'+barras(p.perigos)+'<button type="button" class="largo" data-risco="tratar" data-indice="'+i+'">Ajustar perigos · '+tit(p)+'</button></section>':'')).join('')+(config.ultimo?btn('undo',ico('undo')+' Desfazer último avanço','largo'):'<button disabled class=largo>↶ Desfazer último avanço</button>')+dupla(btn('agua',ico('drop')+' Água suja<small>'+esc(config.dificuldade??'A definir')+'</small>'),btn('log',ico('book')+' Histórico'));
 
     prepararAjudas(area);
     area.querySelectorAll('.cartao pv-coracao').forEach((icone, i) => {

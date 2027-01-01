@@ -2,6 +2,10 @@ import { estadoPontosVida } from './regras-saude.js?v=iniciativa-rodadas';
 
 // Esquiva e Defesa já possuem ajuda própria na ficha.
 const regras = {
+    calor: ["Calor","Forte +10%, extremo +20%, mortal +35% a cada 4 h. Proteção reduz à metade. Fora do clima, cai no mesmo ritmo. Afeta Destreza e Percepção e dobra a perda de Sede. Até 49% sem penalidade. A partir de 50% −1 nos dois atributos. A partir de 75% −2 nos dois e −1 Movimento. Em 100% mantém o grau grave e perde 1 PV por hora no total, mesmo com vários perigos em 100%."],
+    frio: ["Frio","Forte +10%, extremo +20%, mortal +35% a cada 4 h. Proteção reduz à metade. Fora do clima, cai no mesmo ritmo. Afeta Destreza e Força e dobra a perda de Cansaço. Até 49% sem penalidade. A partir de 50% −1 nos dois atributos. A partir de 75% −2 nos dois e −1 Movimento. Em 100% mantém o grau grave e perde 1 PV por hora no total, mesmo com vários perigos em 100%."],
+    veneno: ["Envenenado","Dose leve +30%, média +60%, forte +80%. Antídoto −50%. Descanso −10% a cada 4 h. Afeta Constituição e Destreza. Até 49% sem penalidade. A partir de 50% −1 nos dois atributos. A partir de 75% −2 nos dois e −1 Movimento. Em 100% mantém o grau grave e perde 1 PV por hora no total, mesmo com vários perigos em 100%."],
+    doenca: ["Doente","Começa em 20%, 50% ou 80%. Sem tratamento +10% a cada 8 h. Remédio −30%. Descanso com cuidado −10% a cada 4 h. Falha com água suja +20%. Afeta Força e Constituição. Até 49% sem penalidade. A partir de 50% −1 nos dois atributos. A partir de 75% −2 nos dois e −1 Movimento. Em 100% mantém o grau grave e perde 1 PV por hora no total, mesmo com vários perigos em 100%."],
     reposicoes: ['Reposições de movimento', 'Abra para ver quando a Movimentação foi reposta. Limpar o histórico apaga os registros para toda a mesa e mantém os pontos de Movimentação.'],
     abertura: ['Abertura das fichas', 'Marque para exigir sua aprovação na tela inicial. Autorize as entradas em Pedidos. Desmarque para liberar a abertura.'],
     edicao: ['Edição das fichas', 'Bloquear todas deixa as fichas dos jogadores só para consulta. Desbloquear todas permite editar novamente.'],
