@@ -1,6 +1,6 @@
 import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
-import { acompanharAudio } from './sessao-radio.js?v=237';
+import { acompanharAudio } from './sessao-radio.js?v=radio-retomada-1';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-arte-alta-1';
 

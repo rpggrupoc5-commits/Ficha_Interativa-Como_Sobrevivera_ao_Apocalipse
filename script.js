@@ -318,7 +318,7 @@ async function carregarModulosDaSessao() {
             biblioteca.src = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js';
             document.head.append(biblioteca);
         });
-        const modulos = await import('./modulos-sessao.js?v=pv-capsula-1');
+        const modulos = await import('./modulos-sessao.js?v=radio-retomada-1');
         await icones;
         return modulos;
     } catch (erro) {

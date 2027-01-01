@@ -9,7 +9,7 @@ test('volume do Mestre dentro do card disco/fita igual ao jogador', () => {
     assert.match(mestre, /radio-vivo-volume radio-mestre-volume[\s\S]*?Seu volume[\s\S]*?data-vivo-monitor-volume-valor[\s\S]*?data-vivo-monitor-mudo[\s\S]*?data-vivo-monitor-volume min="0" max="200"[\s\S]*?Reforço indisponível/);
     assert.match(html, /radio-ao-vivo\.css\?v=volume-mestre-1/);
     const script = ler('modulos-sessao.js');
-    assert.match(script, /radio-ao-vivo\.js\?v=volume-mestre-1/);
+    assert.match(script, /radio-ao-vivo\.js\?v=radio-retomada-1/);
     const radio = ler('radio-ao-vivo.js');
     assert.match(radio, /montarRadioApocalipse\(resumoNoAr, \{ aoEscolher: escolherAnimacao \}\)/);
     assert.match(radio, /resumoNoAr\.append\(campo\('\.radio-mestre-volume'\)\)/);
