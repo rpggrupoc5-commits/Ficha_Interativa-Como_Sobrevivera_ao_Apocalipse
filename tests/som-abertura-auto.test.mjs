@@ -40,9 +40,9 @@ test('bloqueado tenta de novo com espera crescente; gesto tenta na hora', () => 
 });
 
 test('versao fila-sons-1 em todos os lugares (atualizacao automatica)', () => {
-  assert.equal(versao.versao, '2027.01.01-radio-retomada-1');
-  assert.match(index, /content="2027\.01\.01-radio-retomada-1"/);
-  assert.match(sw, /2027\.01\.01-radio-retomada-1/);
+  assert.equal(versao.versao, '2027.01.01-radio-volume-vidro-1');
+  assert.match(index, /content="2027\.01\.01-radio-volume-vidro-1"/);
+  assert.match(sw, /2027\.01\.01-radio-volume-vidro-1/);
   assert.match(sw, /carregamento-relogio\.js\?v=carregamento-relogio-15/);
   assert.match(index, /carregamento-relogio\.js\?v=carregamento-relogio-15/);
 });

@@ -1,6 +1,7 @@
+import { proporcaoPV, valorNaBarra } from './pv-edicao.js';
 import { definirPrioridade } from './prioridade-audio.js';
 import { confirmar } from './confirmar.js';
-import { acompanharAudio } from './sessao-radio.js?v=radio-retomada-1';
+import { acompanharAudio } from './sessao-radio.js?v=radio-volume-vidro-1';
 import { acompanharSomDasCaixas } from './caixas-mestre.js?v=desempenho';
 import { montarRadioApocalipse } from './radio-apocalipse.js?v=radio-arte-alta-1';
 
@@ -100,12 +101,13 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         permitido: () => Boolean(estacao) && !falhou && !pausaPedida,
         aoVivo: { pausar, tocar: retomarEscuta },
         fundo(oculto) {
-            // Em segundo plano, deixe o som com o player nativo, sem depender do AudioContext.
-            if (oculto) {
-                desligarReforco();
-                aplicarVolume();
-            } else if (reproduzindo && audio.paused) sinalInterrompido();
-            else if (!audio.paused) ajustarReforco();
+            // Ocultar a página não deve derrubar o ganho para 100% nem abrir outro stream.
+            if (oculto) return;
+            if (reproduzindo && audio.paused) sinalInterrompido();
+            else if (!audio.paused) {
+                if (reforco && contexto.state !== 'running') void contexto.resume().catch(aplicarVolume);
+                ajustarReforco();
+            }
         }
     });
 
@@ -137,7 +139,21 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
         // Durante a vinheta a estação abaixa para a voz do locutor aparecer.
         const fatorVinheta = vinhetaTocando ? 0.12 : 1;
         audio.volume = Math.min(1, volume) * fatorVinheta;
-        if (reforco?.ganho) reforco.ganho.gain.value = mudo || !reproduzindo ? 0 : volume * fatorVinheta;
+        if (reforco?.ganho) {
+            const ganho = reforco.ganho.gain;
+            const alvo = mudo || !amplificando ? 0 : volume * fatorVinheta;
+            // Se o sistema suspendeu o contexto, retome a partir do nível nativo.
+            // O arrasto, o mudo e a vinheta continuam respondendo imediatamente.
+            if (ganho.linearRampToValueAtTime) {
+                const agora = contexto.currentTime;
+                ganho.cancelScheduledValues(agora);
+                if (alvo && !reforco.ativo) {
+                    ganho.setValueAtTime(audio.volume, agora);
+                    ganho.linearRampToValueAtTime(alvo, agora + 0.12);
+                } else ganho.setValueAtTime(alvo, agora);
+            } else ganho.value = alvo;
+            reforco.ativo = amplificando;
+        }
         vinheta.muted = mudo || volume === 0;
         vinheta.volume = Math.min(1, volume);
         const audivel = reproduzindo && !mudo && volume > 0;
@@ -150,7 +166,7 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
     }
 
     function ajustarReforco() {
-        if (!botaoMudo || !estacao || falhou || audio.paused || document.hidden || Number(entradaVolume.value) <= 100) {
+        if (!botaoMudo || !estacao || falhou || audio.paused || Number(entradaVolume.value) <= 100) {
             desligarReforco();
         } else if (!reforco && !reforcoFalhou && Contexto) {
             const extra = new Audio();
@@ -172,7 +188,14 @@ export function criarReprodutorRadioAoVivo({ status, liberar, entradaVolume, avi
                 extra.addEventListener('error', falhar);
                 extra.addEventListener('ended', falhar);
                 // Se apenas o reforço parar, o sinal principal ainda avança, mas mudo.
-                extra.addEventListener('pause', () => { if (extra.paused) falhar(); });
+                extra.addEventListener('pause', () => {
+                    if (!extra.paused || reforco !== tentativa) return;
+                    // Uma suspensão do aparelho não invalida a emissora.
+                    if (document.hidden) {
+                        desligarReforco();
+                        aplicarVolume();
+                    } else falhar();
+                });
                 extra.addEventListener('waiting', () => {
                     if (tentativa.ganho) falhar();
                 });
@@ -585,9 +608,8 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
         if (salva === 'disco' || salva === 'fita') animacao = salva;
     } catch {}
     const apresentacao = montarRadioApocalipse(resumoNoAr, { aoEscolher: escolherAnimacao });
-    // Volume do Mestre dentro do quadrado do disco/fita, igual à ficha do
-    // jogador; porcentagem, Mudo, barra e aviso continuam os mesmos.
     resumoNoAr.append(campo('.radio-mestre-volume'));
+    montarVolumeRadio(volume, valorVolume, 'radio-mestre-volume', transmitir);
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-vivo-monitor-status]'), liberar: campo('[data-vivo-monitor-liberar]'),
         entradaVolume: volume, botaoMudo: campo('[data-vivo-monitor-mudo]'), avisarVolume: campo('[data-vivo-monitor-volume-ajuda]'),
@@ -857,9 +879,6 @@ export function configurarRadioAoVivoMestre(painel, { publicar, salvarFavorito }
     });
 
     publico.addEventListener('change', atualizarControles);
-    volume.addEventListener('input', () => {
-        valorVolume.value = volume.value + '%';
-    });
 
     function ouvirLocalmente(proxima) {
         estacaoLocal = proxima;
@@ -1040,14 +1059,9 @@ export function configurarRadioAoVivoJogador(painel) {
         const ultima = JSON.parse(localStorage.getItem(chaveUltima) || 'null');
         selecionada = validarEstacaoRadio(ultima?.estacao);
         retomarAoAbrir = Boolean(selecionada && ultima?.tocando);
-        const salvo = localStorage.getItem(chaveVolume);
-        const volumeSalvo = salvo?.trim() ? Number(salvo) : NaN;
-        if (Number.isFinite(volumeSalvo) && volumeSalvo >= 0 && volumeSalvo <= 200)
-            volume.value = volumeSalvo;
     } catch {
         // Sem armazenamento, a rádio continua funcionando nesta abertura.
     }
-    valorVolume.value = volume.value + '%';
     prepararPaises(procura.elements.pais);
     let estacoes = [];
     let paisResultados = '';
@@ -1068,9 +1082,8 @@ export function configurarRadioAoVivoJogador(painel) {
             : estado === 'pausa' ? 'Pausada neste aparelho'
             : 'Escolha uma estação para ouvir'
     });
-    // Volume dentro do quadrado do disco/fita (pedido do Campos), em linha
-    // inteira abaixo da animação; os controles continuam os mesmos.
     campo('[data-jogador-apresentacao]').append(campo('.radio-jogador-volume'));
+    montarVolumeRadio(volume, valorVolume, chaveVolume, tocar);
     const player = criarReprodutorRadioAoVivo({
         status: campo('[data-jogador-monitor-status]'), liberar: campo('[data-jogador-monitor-liberar]'),
         entradaVolume: volume, botaoMudo: campo('[data-jogador-mudo]'),
@@ -1244,10 +1257,6 @@ export function configurarRadioAoVivoJogador(painel) {
         iniciado = true;
         void buscar();
     });
-    volume.addEventListener('input', () => {
-        valorVolume.value = volume.value + '%';
-        try { localStorage.setItem(chaveVolume, volume.value); } catch {}
-    });
     tocar.onclick = () => {
         if (!selecionada) return;
         if (tocando?.url === selecionada.url) {
@@ -1276,5 +1285,88 @@ export function configurarRadioAoVivoJogador(painel) {
             // Voltou para a ficha: o som para na hora (estação e vinheta).
             pararRadio(player.ouvindo() || estadoLocal === 'carregando');
         }
+    };
+}
+
+// A mesma cápsula, curso e escala dos PV. Aqui o range continua sendo
+// o controle acessível e cada passo do arrasto já altera o áudio.
+function montarVolumeRadio(volume, valorVolume, chaveVolume, iniciar) {
+    try {
+        const salvo = localStorage.getItem(chaveVolume);
+        const volumeSalvo = salvo?.trim() ? Number(salvo) : NaN;
+        if (Number.isFinite(volumeSalvo) && volumeSalvo >= 0 && volumeSalvo <= 200)
+            volume.value = volumeSalvo;
+    } catch {}
+
+    volume.after(iniciar.closest('.radio-vivo-acoes'));
+    const barra = document.createElement('span');
+    barra.className = 'pv-trilho';
+    barra.innerHTML = `
+        <span class="pv-vidro"><span class="pv-liquido"></span></span>
+        <span class="pv-curso"><span class="pv-posicao"><span class="pv-lente"></span></span></span>`;
+    volume.before(barra);
+    barra.append(volume);
+    const curso = barra.querySelector('.pv-curso');
+    const liquido = barra.querySelector('.pv-liquido');
+    const posicao = barra.querySelector('.pv-posicao');
+    function pintar() {
+        const percentual = proporcaoPV(volume.value, volume.max) * 100;
+        liquido.style.transform = 'translateX(' + (percentual - 100) + '%)';
+        posicao.style.transform = 'translateX(' + percentual + '%)';
+        valorVolume.value = volume.value + '%';
+        volume.setAttribute('aria-valuetext', valorVolume.value);
+    }
+    pintar();
+    volume.addEventListener('input', () => {
+        pintar();
+        try { localStorage.setItem(chaveVolume, volume.value); } catch {}
+    });
+
+    let gesto;
+    function mover(e) {
+        if (gesto?.id !== e.pointerId) return;
+        if (!gesto.horizontal) {
+            const dx = Math.abs(e.clientX - gesto.x), dy = Math.abs(e.clientY - gesto.y);
+            if (Math.max(dx, dy) < 6) return;
+            if (dy >= dx) return terminar();
+            gesto.horizontal = true;
+        }
+        const { left, right, width } = gesto.rect;
+        const x = e.clientX <= left || e.clientX >= right ? e.clientX : e.clientX - gesto.desvio;
+        const n = valorNaBarra((x - left) / width, volume.max);
+        if (n === volume.valueAsNumber) return;
+        volume.value = n;
+        volume.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function terminar() {
+        const { id, inicio } = gesto;
+        gesto = null;
+        barra.classList.remove('pv-ajustando');
+        if (barra.hasPointerCapture(id)) barra.releasePointerCapture(id);
+        if (inicio !== volume.value) volume.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    barra.onpointerdown = e => {
+        if (!e.isPrimary || e.button || gesto || volume.disabled) return;
+        const rect = curso.getBoundingClientRect();
+        const centro = rect.left + rect.width * proporcaoPV(volume.value, volume.max);
+        const desvio = Math.abs(e.clientX - centro) <= 18 ? e.clientX - centro : 0;
+        gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, inicio: volume.value,
+            rect, desvio, horizontal: e.pointerType === 'mouse' };
+        barra.setPointerCapture(e.pointerId);
+        barra.classList.add('pv-ajustando');
+        if (gesto.horizontal) {
+            volume.focus({ preventScroll: true });
+            mover(e);
+        }
+    };
+    barra.onpointermove = mover;
+    barra.onpointerup = e => {
+        if (gesto?.id !== e.pointerId) return;
+        if (!gesto.horizontal && Math.abs(e.clientY - gesto.y) < 6) gesto.horizontal = true;
+        mover(e);
+        if (gesto) terminar();
+    };
+    barra.onpointercancel = barra.onlostpointercapture = e => {
+        if (gesto?.id === e.pointerId) terminar();
     };
 }
