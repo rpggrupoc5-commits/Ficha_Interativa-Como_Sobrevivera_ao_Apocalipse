@@ -5178,7 +5178,10 @@ async function salvarFicha(opcoes = {}) {
             const versao = versaoFichaRemota;
             getDocFromServer(doc(db, 'fichas', fichaEmEdicao)).then(snapshot => {
                 if (fichaAtualId !== fichaEmEdicao || usuarioAtual !== autor || versao !== versaoFichaRemota) return;
-                if (snapshot.exists()) fichaRemotaAoVivo = snapshot.data();
+                if (snapshot.exists()) {
+                    fichaRemotaAoVivo = dadosDaFicha(snapshot.data());
+                    sobrevivencia.receber(fichaEmEdicao, fichaRemotaAoVivo);
+                }
                 sincronizarEdicaoFicha();
             }).catch(erro => console.warn('Não foi possível conferir as alterações da ficha:', erro));
         }
@@ -5307,7 +5310,14 @@ function sincronizarEdicaoFicha() {
     }
 }
 
+// Na cópia de leitura, ignore posições vazias antes dos avisos e dos cartões.
+function dadosDaFicha(dados) {
+    if (!Array.isArray(dados?.itensEquipamento) || !dados.itensEquipamento.includes(null)) return dados;
+    return {...dados, itensEquipamento:dados.itensEquipamento.filter(item=>item != null)};
+}
+
 async function carregarFicha(d) {
+    d = dadosDaFicha(d);
     if (!usuarioAtual || !fichaAtualId) return;
     sobrevivencia.receber(fichaAtualId, d);
     pararListenerLoot?.();
@@ -5426,12 +5436,17 @@ async function carregarFicha(d) {
         }
         sincronizarEdicaoFicha();
     }, erro => console.warn('Falha ao acompanhar as imagens da ficha:', erro));
-    const cofre = ficha => (ficha.itensEquipamento || []).filter(item => item.posicao?.startsWith('COFRE:'));
+    const cofre = ficha => Array.isArray(ficha.itensEquipamento)
+        ? ficha.itensEquipamento.filter(item => item?.posicao?.startsWith?.('COFRE:')) : [];
     let anteriores = cofre(d);
-    pararListenerLoot = onSnapshot(fichaRef, snapshot => {
+    const pararFicha = onSnapshot(fichaRef, snapshot => {
         if (fichaAtualId !== fichaId || usuarioAtual !== autor) return;
-        const dados = snapshot.data();
+        const dados = dadosDaFicha(snapshot.data());
         if (!dados) return;
+        // O estado da ficha não depende dos avisos de entrega no cofre.
+        fichaRemotaAoVivo = dados;
+        versaoFichaRemota++;
+        sobrevivencia.receber(fichaId, dados);
         const itens = cofre(dados);
         if (!snapshot.metadata.hasPendingWrites && !commEhMestre()) {
             const novos = itens.filter(item => !anteriores.some(antigo => item.entregaLootId
@@ -5439,9 +5454,6 @@ async function carregarFicha(d) {
             if (novos.length) avisar('equipamento', 'cofre', novos);
         }
         anteriores = itens;
-        sobrevivencia.receber(fichaId, dados);
-        fichaRemotaAoVivo = dados;
-        versaoFichaRemota++;
         fichaBloqueada = modoAcesso !== 'mestre' && dados.edicaoBloqueada === true;
         const area = document.getElementById('area-ficha');
         area.classList.toggle('ficha-edicao-bloqueada', fichaBloqueada);
@@ -5473,6 +5485,37 @@ async function carregarFicha(d) {
             revalidarEntradaFicha();
         } else console.error('Falha ao acompanhar a ficha:', erro);
     });
+    // Uma conferência na retomada, sem polling. Um snapshot mais novo sempre vence.
+    let retomada, revisaoRetomada = 0;
+    const retomarPerigos = () => {
+        const revisao = ++revisaoRetomada;
+        clearTimeout(retomada);
+        if (document.hidden || !sobrevivencia.perigosAtivos) return;
+        retomada = setTimeout(async () => {
+            const versao = versaoFichaRemota;
+            try {
+                const snap = await getDocFromServer(fichaRef);
+                if (revisao !== revisaoRetomada || pararListenerLoot !== encerrar || versao !== versaoFichaRemota ||
+                    fichaAtualId !== fichaId || usuarioAtual !== autor || !snap.exists()) return;
+                const dados = dadosDaFicha(snap.data());
+                if (!mesmaInformacao(sobrevivencia.perigos, dados.perigos))
+                    sobrevivencia.receber(fichaId, dados);
+            } catch (erro) {
+                console.warn('Aguardando a sincronização dos perigos.', erro.code);
+            }
+        }, 150);
+    };
+    const encerrar = () => {
+        pararFicha();
+        clearTimeout(retomada);
+        window.removeEventListener('online', retomarPerigos);
+        window.removeEventListener('pageshow', retomarPerigos);
+        document.removeEventListener('visibilitychange', retomarPerigos);
+    };
+    pararListenerLoot = encerrar;
+    window.addEventListener('online', retomarPerigos);
+    window.addEventListener('pageshow', retomarPerigos);
+    document.addEventListener('visibilitychange', retomarPerigos);
 }
 
 async function registrarContaJogador(user) {

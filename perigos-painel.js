@@ -17,11 +17,13 @@ export const opcoes=[
     ['antidoto','Antídoto −50%'],['doenca20','Doença em 20%'],['doenca50','Doença em 50%'],['doenca80','Doença em 80%'],
     ['remedio','Remédio −30%'],['proteger0','Proteção contra calor'],['proteger1','Proteção contra frio'],['cuidado','Descanso com cuidado']
 ];
+export const resets=['Calor','Frio','Envenenamento','Doente'].map(nome=>'Resetar '+nome);
 export function escolhas(p) {
     const dados=ler(p);
     const atual={proteger0:dados.protegido[0],proteger1:dados.protegido[1],cuidado:dados.cuidado};
     return '<label>Ação<select required name="acao"><option value="">Escolha uma ação</option>'+opcoes.map(([id,nome])=>
-        '<option value="'+id+'">'+(id in atual?(atual[id]?'Desligar ':'Ligar '):'')+nome+'</option>').join('')+'</select></label>';
+        '<option value="'+id+'">'+(id in atual?(atual[id]?'Desligar ':'Ligar '):'')+nome+'</option>').join('')+'</select></label>'+
+        resets.map((nome,i)=>'<button type="button" class="btn-cinza" data-reset-perigo="'+i+'"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> '+nome+'</button>').join('');
 }
 export function controle(c){
     return '<div class="switchline chave-perigos"><strong>Perigos</strong><button type="button" data-risco="ligar" role="switch" aria-checked="'+!!c.perigosAtivos+'">'+(c.perigosAtivos?'● Ligado':'Desligado')+'</button></div>'+
