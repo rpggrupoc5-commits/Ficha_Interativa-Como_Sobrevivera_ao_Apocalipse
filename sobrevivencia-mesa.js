@@ -1,5 +1,5 @@
-import {aplicar,ler} from './perigos.js?v=perigos-sync-1';
-import {barras,controle,escolhas,clima,opcoes,resets} from './perigos-painel.js?v=perigos-sync-1';
+import {aplicar,ler} from './perigos.js?v=ajustar-perigo-1';
+import {barras,controle,escolhas,clima,opcoes,resets} from './perigos-painel.js?v=ajustar-perigo-1';
 import { painelHistoria } from './historia-painel.js?v=historia-vidro-1';
 import { confirmarHistoria } from './historia-transacao.js?v=historia-vidro-1';
 import { dur } from './historia.js?v=historia-vidro-1';
