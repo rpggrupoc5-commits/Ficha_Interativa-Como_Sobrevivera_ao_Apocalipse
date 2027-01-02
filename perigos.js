@@ -15,7 +15,12 @@ const mudar=(p,i,n)=>{
 };
 export function aplicar(dados,acao) {
     const p=ler(dados);
-    if(['dose30','dose60','dose80'].includes(acao)||acao==='antidoto'){
+    if(/^reset[0-3]$/.test(acao)){
+        const i=Number(acao.at(-1));
+        mudar(p,i,0);
+        if(i>=2)p.definidos[i-2]=true;
+        if(i===3)p.descanso=0;
+    }else if(['dose30','dose60','dose80'].includes(acao)||acao==='antidoto'){
         p.definidos[0]=true;
         mudar(p,2,p.v[2]+(acao==='antidoto'?-50:Number(acao.slice(4))));
     }else if(['doenca20','doenca50','doenca80','agua','remedio'].includes(acao)){

@@ -1,5 +1,5 @@
-import {aplicar,ler} from './perigos.js';
-import {barras,controle,escolhas,clima,opcoes} from './perigos-painel.js?v=historia-vidro-1';
+import {aplicar,ler} from './perigos.js?v=perigos-sync-1';
+import {barras,controle,escolhas,clima,opcoes,resets} from './perigos-painel.js?v=perigos-sync-1';
 import { painelHistoria } from './historia-painel.js?v=historia-vidro-1';
 import { confirmarHistoria } from './historia-transacao.js?v=historia-vidro-1';
 import { dur } from './historia.js?v=historia-vidro-1';
@@ -528,8 +528,7 @@ function change(i,to){
     function tratar(f){
         if(!f||!config.perigosAtivos)return;
         const id=f.id, ref=doc(pasta,id);
-        ask(f.nome||'Perigos',escolhas(f.perigos),'Aplicar',async form=>{
-            const acao=form.get('acao');
+        async function salvar(acao,nome){
             const evento=doc(historico,'perigo-'+unico());
             await runTransaction(db,async tx=>{
                 const [mesa,atual,recibo]=await Promise.all([tx.get(cfg),tx.get(ref),tx.get(evento)]);
@@ -539,11 +538,22 @@ function change(i,to){
                     throw Error('Os perigos mudaram. Confira e tente novamente.');
                 const perigos=aplicar(anterior.perigos,acao);
                 gravar(tx,ref,anterior,{perigos});
-                const nome=opcoes.find(x=>x[0]===acao)[1];
                 tx.set(evento,{texto:anterior.nome+' · '+nome,autor:uid,quando:serverTimestamp(),
                     ficha:id,antes:ler(anterior.perigos),depois:perigos});
             });
+        }
+        ask(f.nome||'Perigos',escolhas(f.perigos),'Aplicar',form=>{
+            const acao=form.get('acao');
+            return salvar(acao,opcoes.find(x=>x[0]===acao)[1]);
         });
+        for(const botao of box.querySelectorAll('[data-reset-perigo]')){
+            botao.onclick=()=>{
+                const i=Number(botao.dataset.resetPerigo);
+                ask(resets[i]+'?', '<p>'+esc(f.nome)+' · '+ler(f.perigos).v[i]+
+                    '% → 0% (Normal). As outras categorias permanecem iguais.</p>',
+                    'Confirmar',()=>salvar('reset'+i,resets[i]));
+            };
+        }
     }
     function painelRelogio(){
         const nav=$('#relogio-modal .relogio-abas');

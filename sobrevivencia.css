@@ -34,6 +34,7 @@
 .sv-box label:has(:checked){border-color:#bee99c;background:#52694150}
 .sv-box small{display:block;font:13px/1.4 Arial,sans-serif;color:#ffdfa6}
 .sv-box b{margin-left:auto;color:#bcf99c}
+.sv-box [data-reset-perigo]{display:block;width:100%;margin-top:8px;white-space:normal}
 .sv-box footer{display:flex;gap:10px;margin-top:15px}
 .sv-box input{accent-color:#8bd956}
 .sv-box h3{font:600 22px Oswald,sans-serif;margin-bottom:5px}
