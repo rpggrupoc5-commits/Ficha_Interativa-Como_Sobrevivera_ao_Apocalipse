@@ -1,4 +1,4 @@
-// SIGLAS-v10, pp. 81–82. Todos os contadores são minutos de história.
+// SIGLAS-v27, pp. 85–87. Todos os contadores são minutos de história.
 export const tipos = ['Calor','Frio','Envenenado','Doente'];
 export const niveis = {forte:10, extremo:20, mortal:35};
 export const grau = v => v===100?'Crítico':v>=75?'Grave':v>=50?'Leve':'Normal';

@@ -12,7 +12,7 @@
       "onde_se_aplica": "Ataques com pistolas e revólveres (AÇÃO% de Destreza)",
       "bonus": "Usa a AÇÃO% normal, sem a penalidade de -10% de quem não tem treinamento. Não altera dano, tiros nem custo de Movimentação.",
       "pre_requisito": null,
-      "pagina_livro": 91,
+      "pagina_livro": 96,
       "resumo": "Ataques com a arma usam AÇÃO% normal, sem a penalidade de -10%."
     },
     {
@@ -23,7 +23,7 @@
       "onde_se_aplica": "Ataques com submetralhadoras (AÇÃO% de Destreza)",
       "bonus": "Usa a AÇÃO% normal, sem a penalidade de -10% sem treinamento. Para distribuir tiros entre alvos, precisa também de Rajada Fixa.",
       "pre_requisito": null,
-      "pagina_livro": 91,
+      "pagina_livro": 96,
       "resumo": "Ataques com a arma usam AÇÃO% normal, sem a penalidade de -10%."
     },
     {
@@ -34,7 +34,7 @@
       "onde_se_aplica": "Ataques com espingardas semiautomáticas e automáticas (AÇÃO% de Destreza)",
       "bonus": "Usa a AÇÃO% normal, sem a penalidade de -15% sem treinamento.",
       "pre_requisito": null,
-      "pagina_livro": 91,
+      "pagina_livro": 96,
       "resumo": "Ataques com a arma usam AÇÃO% normal, sem a penalidade de -15%."
     },
     {
@@ -45,7 +45,7 @@
       "onde_se_aplica": "Ataques com carabinas e rifles de caça (AÇÃO% de Destreza)",
       "bonus": "Usa a AÇÃO% normal, sem a penalidade de -10% sem treinamento.",
       "pre_requisito": null,
-      "pagina_livro": 91,
+      "pagina_livro": 96,
       "resumo": "Ataques com a arma usam AÇÃO% normal, sem a penalidade de -10%."
     },
     {
@@ -56,7 +56,7 @@
       "onde_se_aplica": "Ataques com rifles de precisão (AÇÃO% de Destreza)",
       "bonus": "Usa a AÇÃO% normal, sem a penalidade de -20% sem treinamento.",
       "pre_requisito": null,
-      "pagina_livro": 91,
+      "pagina_livro": 96,
       "resumo": "Ataques com a arma usam AÇÃO% normal, sem a penalidade de -20%."
     },
     {
@@ -67,7 +67,7 @@
       "onde_se_aplica": "Ataques com fuzis semiautomáticos e automáticos (AÇÃO% de Destreza)",
       "bonus": "Usa a AÇÃO% normal, sem a penalidade de -15% sem treinamento.",
       "pre_requisito": null,
-      "pagina_livro": 91,
+      "pagina_livro": 96,
       "resumo": "Ataques com a arma usam AÇÃO% normal, sem a penalidade de -15%."
     },
     {
@@ -78,7 +78,7 @@
       "onde_se_aplica": "Ataques com metralhadoras automáticas (AÇÃO% de Destreza)",
       "bonus": "Usa a AÇÃO% normal, sem a penalidade de -20% sem treinamento. Para distribuir tiros entre alvos, precisa também de Rajada Fixa.",
       "pre_requisito": null,
-      "pagina_livro": 91,
+      "pagina_livro": 96,
       "resumo": "Ataques com a arma usam AÇÃO% normal, sem a penalidade de -20%."
     },
     {
@@ -89,7 +89,7 @@
       "onde_se_aplica": "Ataques com lança-granadas (AÇÃO% de Destreza)",
       "bonus": "Usa a AÇÃO% normal, sem a penalidade de -20% sem treinamento.",
       "pre_requisito": null,
-      "pagina_livro": 92,
+      "pagina_livro": 97,
       "resumo": "Ataques com a arma usam AÇÃO% normal, sem a penalidade de -20%."
     },
     {
@@ -100,7 +100,7 @@
       "onde_se_aplica": "Ataques com lança-mísseis (AÇÃO% de Destreza)",
       "bonus": "Usa a AÇÃO% normal, sem a penalidade de -25% sem treinamento.",
       "pre_requisito": null,
-      "pagina_livro": 92,
+      "pagina_livro": 97,
       "resumo": "Ataques com a arma usam AÇÃO% normal, sem a penalidade de -25%."
     },
     {
@@ -111,7 +111,7 @@
       "onde_se_aplica": "Submetralhadoras, espingardas automáticas, fuzis automáticos e metralhadoras",
       "bonus": "Permite distribuir os tiros da rajada entre múltiplos alvos, respeitando o custo de Movimentação e as regras da arma.",
       "pre_requisito": "Talento da categoria da arma",
-      "pagina_livro": 92,
+      "pagina_livro": 97,
       "resumo": "Divide tiros da rajada entre alvos conforme a arma e o custo de Movimento."
     },
     {
@@ -122,7 +122,7 @@
       "onde_se_aplica": "Combate com arma de fogo, para proteger um aliado",
       "bonus": "Gaste 2 Pontos de Movimentação e 1 munição com uma arma carregada cuja família você domina. O próximo ataque do inimigo pressionado contra um aliado sofre -10% na AÇÃO%. Coberturas de personagens diferentes acumulam até -20% e expiram após esse ataque ou ao fim do combate.",
       "pre_requisito": "Talento em uma arma de fogo",
-      "pagina_livro": 92,
+      "pagina_livro": 97,
       "resumo": "2 de Movimento + 1 munição: −10% no próximo ataque contra aliado (até −20%)."
     },
     {
@@ -133,7 +133,7 @@
       "onde_se_aplica": "Testes de Destreza em corredores, escadas, veículos e espaços apertados",
       "bonus": "Reduz em 5 a Dificuldade para se mover, se posicionar e lutar em ambiente fechado.",
       "pre_requisito": null,
-      "pagina_livro": 92,
+      "pagina_livro": 97,
       "resumo": "−5 na Dificuldade para se mover, se posicionar e lutar em ambiente fechado."
     },
     {
@@ -144,7 +144,7 @@
       "onde_se_aplica": "Ataques com armas e objetos arremessados (AÇÃO%)",
       "bonus": "Recebe +5% nos ataques de arremesso. Sem este talento, esses ataques sofrem -10%.",
       "pre_requisito": null,
-      "pagina_livro": 92,
+      "pagina_livro": 97,
       "resumo": "Arremessos: +5% no ataque. Sem o talento, −10%."
     },
     {
@@ -155,7 +155,7 @@
       "onde_se_aplica": "Testes de Inteligência com explosivos",
       "bonus": "Reduz em 5 a Dificuldade para preparar, posicionar e desarmar explosivos com segurança.",
       "pre_requisito": "Demolição",
-      "pagina_livro": 92,
+      "pagina_livro": 97,
       "resumo": "−5 na Dificuldade para preparar, posicionar e desarmar explosivos com segurança."
     },
     {
@@ -166,7 +166,7 @@
       "onde_se_aplica": "Ataques desarmados, como boxe, muay thai, karatê ou capoeira",
       "bonus": "Os ataques desarmados passam a causar 1d4 de dano.",
       "pre_requisito": null,
-      "pagina_livro": 93,
+      "pagina_livro": 98,
       "resumo": "Ataques desarmados causam 1d4 de dano."
     },
     {
@@ -177,7 +177,7 @@
       "onde_se_aplica": "Tentativas de esquiva em combate (teste em 1d100)",
       "bonus": "Sem o talento, a chance parte da Destreza atual em %. Com o talento, parte da metade da AÇÃO% atual de Destreza. Ajustes diretos de Esquiva entram depois, respeitando 0% a 100%. Cada tentativa custa 2 Pontos de Movimentação, dê certo ou não.",
       "pre_requisito": "Artes Marciais",
-      "pagina_livro": 93,
+      "pagina_livro": 98,
       "resumo": "Esquiva: ½ da AÇÃO% de Destreza, depois ajustes (0–100%). Custa 2 de Movimento."
     },
     {
@@ -188,7 +188,7 @@
       "onde_se_aplica": "Ataques desarmados (AÇÃO% de Força ou Destreza)",
       "bonus": "Recebe +5% nos ataques desarmados. Sem este talento, ataques desarmados sofrem -10%.",
       "pre_requisito": null,
-      "pagina_livro": 93,
+      "pagina_livro": 98,
       "resumo": "Ataques desarmados: +5%. Sem o talento, −10%."
     },
     {
@@ -199,7 +199,7 @@
       "onde_se_aplica": "Ataques com facas, machados, espadas e armas de contato (AÇÃO%)",
       "bonus": "Recebe +5% nos ataques com armas brancas. Sem este talento, esses ataques sofrem -10%.",
       "pre_requisito": null,
-      "pagina_livro": 93,
+      "pagina_livro": 98,
       "resumo": "Ataques com armas brancas: +5%. Sem o talento, −10%."
     },
     {
@@ -210,7 +210,7 @@
       "onde_se_aplica": "Teste de Defesa (1d100)",
       "bonus": "A chance de Defesa passa a ser metade da AÇÃO% atual de Destreza. Cada tentativa custa 2 Pontos de Movimentação, dê certo ou não. Não altera Esquiva nem penalidades de equipamento.",
       "pre_requisito": null,
-      "pagina_livro": 93,
+      "pagina_livro": 98,
       "resumo": "Defesa: metade da AÇÃO% de Destreza. Cada tentativa custa 2 de Movimento."
     },
     {
@@ -221,7 +221,7 @@
       "onde_se_aplica": "Testes de Destreza de saltos, rolamentos e aterrissagens",
       "bonus": "Reduz em 5 a Dificuldade dos testes acrobáticos.",
       "pre_requisito": null,
-      "pagina_livro": 94,
+      "pagina_livro": 99,
       "resumo": "−5 na Dificuldade dos testes acrobáticos."
     },
     {
@@ -232,7 +232,7 @@
       "onde_se_aplica": "Testes de Força ou Destreza de escalada em montanhas, paredões e superfícies difíceis",
       "bonus": "Reduz em 5 a Dificuldade dos testes de escalada.",
       "pre_requisito": null,
-      "pagina_livro": 94,
+      "pagina_livro": 99,
       "resumo": "−5 na Dificuldade dos testes de escalada."
     },
     {
@@ -243,7 +243,7 @@
       "onde_se_aplica": "Testes de Força ou Constituição de corrida, salto e natação",
       "bonus": "Reduz em 5 a Dificuldade das atividades atléticas.",
       "pre_requisito": null,
-      "pagina_livro": 94,
+      "pagina_livro": 99,
       "resumo": "−5 na Dificuldade das atividades atléticas."
     },
     {
@@ -254,7 +254,7 @@
       "onde_se_aplica": "Testes de Força ou Destreza para escalar muros e edifícios",
       "bonus": "Reduz em 5 a Dificuldade de escalar construções urbanas.",
       "pre_requisito": null,
-      "pagina_livro": 94,
+      "pagina_livro": 99,
       "resumo": "−5 na Dificuldade de escalar construções urbanas."
     },
     {
@@ -265,7 +265,7 @@
       "onde_se_aplica": "Testes de Destreza para se mover sem ser percebido",
       "bonus": "Reduz em 5 a Dificuldade de se deslocar silenciosamente.",
       "pre_requisito": null,
-      "pagina_livro": 94,
+      "pagina_livro": 99,
       "resumo": "−5 na Dificuldade de se deslocar silenciosamente."
     },
     {
@@ -276,7 +276,7 @@
       "onde_se_aplica": "Testes de Destreza para se misturar ao ambiente e esconder equipamentos",
       "bonus": "Reduz em 5 a Dificuldade de se camuflar ou ocultar equipamentos.",
       "pre_requisito": null,
-      "pagina_livro": 94,
+      "pagina_livro": 99,
       "resumo": "−5 na Dificuldade de se camuflar ou ocultar equipamentos."
     },
     {
@@ -287,7 +287,7 @@
       "onde_se_aplica": "Testes de Inteligência ou Destreza para ocultar objetos e preparar esconderijos",
       "bonus": "Reduz em 5 a Dificuldade de esconder suprimentos e preparar locais discretos.",
       "pre_requisito": null,
-      "pagina_livro": 94,
+      "pagina_livro": 99,
       "resumo": "−5 na Dificuldade de esconder suprimentos e preparar locais discretos."
     },
     {
@@ -298,7 +298,7 @@
       "onde_se_aplica": "Testes de Constituição ou Destreza na água",
       "bonus": "Reduz em 5 a Dificuldade de nadar, mergulhar e se movimentar debaixo d'água.",
       "pre_requisito": null,
-      "pagina_livro": 94,
+      "pagina_livro": 99,
       "resumo": "−5 na Dificuldade de nadar, mergulhar e se movimentar debaixo d'água."
     },
     {
@@ -309,7 +309,7 @@
       "onde_se_aplica": "Testes de Percepção para reconhecer direções e caminhos",
       "bonus": "Reduz em 5 a Dificuldade de se orientar e evitar ficar perdido.",
       "pre_requisito": null,
-      "pagina_livro": 95,
+      "pagina_livro": 100,
       "resumo": "−5 na Dificuldade de se orientar e evitar ficar perdido."
     },
     {
@@ -320,7 +320,7 @@
       "onde_se_aplica": "Testes de Inteligência ou Percepção com mapas e terreno",
       "bonus": "Reduz em 5 a Dificuldade de interpretar mapas, traçar rotas e reconhecer o terreno.",
       "pre_requisito": null,
-      "pagina_livro": 95,
+      "pagina_livro": 100,
       "resumo": "−5 na Dificuldade de interpretar mapas, traçar rotas e reconhecer o terreno."
     },
     {
@@ -331,7 +331,7 @@
       "onde_se_aplica": "Testes de Percepção para notar detalhes",
       "bonus": "Reduz em 5 a Dificuldade de identificar movimentos, objetos escondidos e situações suspeitas.",
       "pre_requisito": null,
-      "pagina_livro": 95,
+      "pagina_livro": 100,
       "resumo": "−5 na Dificuldade de identificar movimentos, objetos escondidos e situações suspeitas."
     },
     {
@@ -342,7 +342,7 @@
       "onde_se_aplica": "Testes de Percepção durante guardas e vigias",
       "bonus": "Reduz em 5 a Dificuldade de identificar invasores, movimentos suspeitos e sinais de perigo.",
       "pre_requisito": null,
-      "pagina_livro": 95,
+      "pagina_livro": 100,
       "resumo": "−5 na Dificuldade de identificar invasores, movimentos suspeitos e sinais de perigo."
     },
     {
@@ -353,7 +353,7 @@
       "onde_se_aplica": "Testes de Percepção para seguir rastros",
       "bonus": "Reduz em 5 a Dificuldade de localizar e acompanhar rastros de pessoas ou animais.",
       "pre_requisito": null,
-      "pagina_livro": 95,
+      "pagina_livro": 100,
       "resumo": "−5 na Dificuldade de localizar e acompanhar rastros de pessoas ou animais."
     },
     {
@@ -364,7 +364,7 @@
       "onde_se_aplica": "Testes de Inteligência ou Percepção em cenas e pistas",
       "bonus": "Reduz em 5 a Dificuldade de analisar pistas, evidências e acontecimentos.",
       "pre_requisito": null,
-      "pagina_livro": 95,
+      "pagina_livro": 100,
       "resumo": "−5 na Dificuldade de analisar pistas, evidências e acontecimentos."
     },
     {
@@ -375,7 +375,7 @@
       "onde_se_aplica": "Testes de Constituição contra cansaço prolongado",
       "bonus": "Reduz em 5 a Dificuldade de resistir ao esforço físico contínuo.",
       "pre_requisito": null,
-      "pagina_livro": 95,
+      "pagina_livro": 100,
       "resumo": "−5 na Dificuldade de resistir ao esforço físico contínuo."
     },
     {
@@ -386,7 +386,7 @@
       "onde_se_aplica": "Testes de Força, Destreza ou Percepção em busca e salvamento",
       "bonus": "Reduz em 5 a Dificuldade das operações de resgate.",
       "pre_requisito": null,
-      "pagina_livro": 95,
+      "pagina_livro": 100,
       "resumo": "−5 na Dificuldade das operações de resgate."
     },
     {
@@ -397,7 +397,7 @@
       "onde_se_aplica": "Testes de Inteligência ou Percepção em ambientes naturais hostis",
       "bonus": "Reduz em 5 a Dificuldade de encontrar água, alimento e abrigo e reconhecer riscos naturais.",
       "pre_requisito": null,
-      "pagina_livro": 96,
+      "pagina_livro": 101,
       "resumo": "−5 na Dificuldade de encontrar água, alimento e abrigo e reconhecer riscos naturais."
     },
     {
@@ -408,7 +408,7 @@
       "onde_se_aplica": "Testes de Inteligência ou Percepção em cidades abandonadas",
       "bonus": "Reduz em 5 a Dificuldade de localizar suprimentos, abrigos e reconhecer perigos urbanos.",
       "pre_requisito": null,
-      "pagina_livro": 96,
+      "pagina_livro": 101,
       "resumo": "−5 na Dificuldade de localizar suprimentos, abrigos e reconhecer perigos urbanos."
     },
     {
@@ -419,7 +419,7 @@
       "onde_se_aplica": "Testes de Percepção para localizar animais",
       "bonus": "Reduz em 5 a Dificuldade de reconhecer rastros de caça e encontrar locais favoráveis.",
       "pre_requisito": null,
-      "pagina_livro": 96,
+      "pagina_livro": 101,
       "resumo": "−5 na Dificuldade de reconhecer rastros de caça e encontrar locais favoráveis."
     },
     {
@@ -430,7 +430,7 @@
       "onde_se_aplica": "Testes relacionados à pesca e a recursos aquáticos",
       "bonus": "Reduz em 5 a Dificuldade de pescar e localizar bons pontos de pesca.",
       "pre_requisito": null,
-      "pagina_livro": 96,
+      "pagina_livro": 101,
       "resumo": "−5 na Dificuldade de pescar e localizar bons pontos de pesca."
     },
     {
@@ -441,7 +441,7 @@
       "onde_se_aplica": "Testes de cultivo de alimentos vegetais",
       "bonus": "Reduz em 5 a Dificuldade de plantar, irrigar, conservar e aproveitar terrenos agrícolas.",
       "pre_requisito": null,
-      "pagina_livro": 96,
+      "pagina_livro": 101,
       "resumo": "−5 na Dificuldade de plantar, irrigar, conservar e aproveitar terrenos agrícolas."
     },
     {
@@ -452,7 +452,7 @@
       "onde_se_aplica": "Testes para preparar comida com os ingredientes disponíveis",
       "bonus": "Reduz em 5 a Dificuldade de cozinhar para poucas ou várias pessoas aproveitando o que houver.",
       "pre_requisito": null,
-      "pagina_livro": 96,
+      "pagina_livro": 101,
       "resumo": "−5 na Dificuldade de cozinhar para poucas ou várias pessoas aproveitando o que houver."
     },
     {
@@ -463,7 +463,7 @@
       "onde_se_aplica": "Testes para acender e manter fogo com materiais improvisados",
       "bonus": "Reduz em 5 a Dificuldade, mesmo com vento ou umidade.",
       "pre_requisito": null,
-      "pagina_livro": 96,
+      "pagina_livro": 101,
       "resumo": "−5 na Dificuldade de fazer fogo mesmo com vento ou umidade."
     },
     {
@@ -474,7 +474,7 @@
       "onde_se_aplica": "Testes de Inteligência para tornar água suspeita potável",
       "bonus": "Reduz em 5 a Dificuldade usando fervura, filtros e produtos disponíveis.",
       "pre_requisito": null,
-      "pagina_livro": 96,
+      "pagina_livro": 101,
       "resumo": "−5 na Dificuldade de purificar água por fervura, filtros ou produtos."
     },
     {
@@ -485,7 +485,7 @@
       "onde_se_aplica": "Testes para conservar comida por mais tempo",
       "bonus": "Reduz em 5 a Dificuldade de salgar, defumar, secar e armazenar alimentos.",
       "pre_requisito": "Cozinhar ou Agricultura",
-      "pagina_livro": 97,
+      "pagina_livro": 102,
       "resumo": "−5 na Dificuldade de salgar, defumar, secar e armazenar alimentos."
     },
     {
@@ -496,7 +496,7 @@
       "onde_se_aplica": "Testes para montar abrigo temporário",
       "bonus": "Reduz em 5 a Dificuldade de construir abrigo contra chuva, vento e frio com materiais do local.",
       "pre_requisito": null,
-      "pagina_livro": 97,
+      "pagina_livro": 102,
       "resumo": "−5 na Dificuldade de construir abrigo contra chuva, vento e frio com materiais do local."
     },
     {
@@ -507,7 +507,7 @@
       "onde_se_aplica": "Testes de Percepção sobre o tempo",
       "bonus": "Reduz em 5 a Dificuldade de prever tempestade, enchente, calor extremo e mudanças de tempo.",
       "pre_requisito": null,
-      "pagina_livro": 97,
+      "pagina_livro": 102,
       "resumo": "−5 na Dificuldade de prever tempestade, enchente, calor extremo e mudanças de tempo."
     },
     {
@@ -518,7 +518,7 @@
       "onde_se_aplica": "Testes para montar armadilhas de captura e alarme",
       "bonus": "Reduz em 5 a Dificuldade de preparar armadilhas em trilhas e acessos ao abrigo.",
       "pre_requisito": "Caça",
-      "pagina_livro": 97,
+      "pagina_livro": 102,
       "resumo": "−5 na Dificuldade de preparar armadilhas em trilhas e acessos ao abrigo."
     },
     {
@@ -529,7 +529,7 @@
       "onde_se_aplica": "Testes de Percepção ou Inteligência em ruínas e veículos abandonados",
       "bonus": "Reduz em 5 a Dificuldade de encontrar peças, ferramentas e materiais úteis.",
       "pre_requisito": null,
-      "pagina_livro": 97,
+      "pagina_livro": 102,
       "resumo": "−5 na Dificuldade de encontrar peças, ferramentas e materiais úteis."
     },
     {
@@ -540,7 +540,7 @@
       "onde_se_aplica": "Testes para achar itens guardados e organizar carga",
       "bonus": "Reduz em 5 a Dificuldade de encontrar rapidamente um item e distribuir peso e suprimentos.",
       "pre_requisito": null,
-      "pagina_livro": 97,
+      "pagina_livro": 102,
       "resumo": "−5 na Dificuldade de encontrar rapidamente um item e distribuir peso e suprimentos."
     },
     {
@@ -551,7 +551,7 @@
       "onde_se_aplica": "Testes de Inteligência de atendimento imediato",
       "bonus": "Reduz em 5 a Dificuldade de curativos, imobilizações simples e estabilizar um ferido. Não substitui os Talentos de Medicina.",
       "pre_requisito": null,
-      "pagina_livro": 97,
+      "pagina_livro": 102,
       "resumo": "−5 na Dificuldade de curativos, imobilizações simples e estabilização."
     },
     {
@@ -562,7 +562,7 @@
       "onde_se_aplica": "Testes de Medicina (Inteligência + 1d20) da tabela de procedimentos",
       "bonus": "Usa a coluna Estudante de Medicina da tabela, com dificuldades menores que as de quem não tem talento.",
       "pre_requisito": "Idade mínima de 24 anos",
-      "pagina_livro": 98,
+      "pagina_livro": 103,
       "resumo": "Usa a coluna Estudante de Medicina para reduzir a Dificuldade."
     },
     {
@@ -573,7 +573,7 @@
       "onde_se_aplica": "Testes de Medicina (Inteligência + 1d20) da tabela de procedimentos",
       "bonus": "Usa a coluna Médico Formado da tabela, as menores dificuldades, inclusive em cirurgias.",
       "pre_requisito": "Estudante de Medicina e idade mínima de 30 anos",
-      "pagina_livro": 98,
+      "pagina_livro": 103,
       "resumo": "Usa a coluna Médico Formado, de menor Dificuldade, até em cirurgias."
     },
     {
@@ -584,7 +584,7 @@
       "onde_se_aplica": "Testes de Inteligência sobre medicamentos",
       "bonus": "Reduz em 5 a Dificuldade de identificar remédios, efeitos e utilizações.",
       "pre_requisito": null,
-      "pagina_livro": 98,
+      "pagina_livro": 103,
       "resumo": "−5 na Dificuldade de identificar remédios, efeitos e utilizações."
     },
     {
@@ -595,7 +595,7 @@
       "onde_se_aplica": "Testes de Inteligência sobre venenos e contaminação",
       "bonus": "Reduz em 5 a Dificuldade de identificar venenos e o tratamento de um personagem Envenenado.",
       "pre_requisito": "Farmacologia ou Botânica",
-      "pagina_livro": 98,
+      "pagina_livro": 103,
       "resumo": "−5 na Dificuldade de identificar venenos e o tratamento de um personagem Envenenado."
     },
     {
@@ -606,7 +606,7 @@
       "onde_se_aplica": "Testes de recuperação de ferimentos e condições do corpo",
       "bonus": "Reduz em 5 a Dificuldade de ajudar na recuperação de torções, ferimentos e limitações físicas.",
       "pre_requisito": "Primeiros Socorros ou Estudante de Medicina",
-      "pagina_livro": 98,
+      "pagina_livro": 103,
       "resumo": "−5 na Dificuldade de ajudar na recuperação de lesões e limitações físicas."
     },
     {
@@ -617,7 +617,7 @@
       "onde_se_aplica": "Testes de Carisma ou Vontade em crises emocionais",
       "bonus": "Reduz em 5 a Dificuldade de acalmar pânico, luto e crises de sobreviventes.",
       "pre_requisito": null,
-      "pagina_livro": 98,
+      "pagina_livro": 103,
       "resumo": "−5 na Dificuldade de acalmar pânico, luto e crises de sobreviventes."
     },
     {
@@ -628,7 +628,7 @@
       "onde_se_aplica": "Testes de Inteligência com motores, veículos e equipamentos mecânicos",
       "bonus": "Reduz em 5 a Dificuldade de diagnosticar defeitos e fazer reparos mecânicos.",
       "pre_requisito": null,
-      "pagina_livro": 99,
+      "pagina_livro": 104,
       "resumo": "−5 na Dificuldade de diagnosticar defeitos e fazer reparos mecânicos."
     },
     {
@@ -639,7 +639,7 @@
       "onde_se_aplica": "Testes de Inteligência com instalações e equipamentos elétricos",
       "bonus": "Reduz em 5 a Dificuldade de identificar defeitos e reparar circuitos.",
       "pre_requisito": null,
-      "pagina_livro": 99,
+      "pagina_livro": 104,
       "resumo": "−5 na Dificuldade de identificar defeitos e reparar circuitos."
     },
     {
@@ -650,7 +650,7 @@
       "onde_se_aplica": "Testes de Inteligência com estruturas e sistemas técnicos",
       "bonus": "Reduz em 5 a Dificuldade de avaliar, planejar e reparar estruturas e equipamentos.",
       "pre_requisito": null,
-      "pagina_livro": 99,
+      "pagina_livro": 104,
       "resumo": "−5 na Dificuldade de avaliar, planejar e reparar estruturas e equipamentos."
     },
     {
@@ -661,7 +661,7 @@
       "onde_se_aplica": "Testes de Inteligência com tubulações, bombas e reservatórios",
       "bonus": "Reduz em 5 a Dificuldade de reparar sistemas de água.",
       "pre_requisito": null,
-      "pagina_livro": 99,
+      "pagina_livro": 104,
       "resumo": "−5 na Dificuldade de reparar sistemas de água."
     },
     {
@@ -672,7 +672,7 @@
       "onde_se_aplica": "Testes de Inteligência com computadores e sistemas digitais",
       "bonus": "Reduz em 5 a Dificuldade de operar, configurar e resolver problemas em computadores.",
       "pre_requisito": null,
-      "pagina_livro": 99,
+      "pagina_livro": 104,
       "resumo": "−5 na Dificuldade de operar, configurar e resolver problemas em computadores."
     },
     {
@@ -683,7 +683,7 @@
       "onde_se_aplica": "Testes de Inteligência com madeira",
       "bonus": "Reduz em 5 a Dificuldade de fabricar objetos, reparar móveis e construir estruturas simples.",
       "pre_requisito": null,
-      "pagina_livro": 99,
+      "pagina_livro": 104,
       "resumo": "−5 na Dificuldade de fabricar objetos, reparar móveis e construir estruturas simples."
     },
     {
@@ -694,7 +694,7 @@
       "onde_se_aplica": "Testes de Inteligência com metais",
       "bonus": "Reduz em 5 a Dificuldade de fabricar e reparar ferramentas, peças e objetos de metal.",
       "pre_requisito": null,
-      "pagina_livro": 99,
+      "pagina_livro": 104,
       "resumo": "−5 na Dificuldade de fabricar e reparar ferramentas, peças e objetos de metal."
     },
     {
@@ -705,7 +705,7 @@
       "onde_se_aplica": "Testes de Inteligência ou Destreza com ferramentas manuais",
       "bonus": "Reduz em 5 a Dificuldade de usar, conservar, reparar e fabricar ferramentas simples.",
       "pre_requisito": null,
-      "pagina_livro": 100,
+      "pagina_livro": 105,
       "resumo": "−5 na Dificuldade de usar, conservar, reparar e fabricar ferramentas simples."
     },
     {
@@ -716,7 +716,7 @@
       "onde_se_aplica": "Testes de Destreza com fechaduras e mecanismos de segurança",
       "bonus": "Reduz em 5 a Dificuldade de abrir fechaduras, portas e travas.",
       "pre_requisito": null,
-      "pagina_livro": 100,
+      "pagina_livro": 105,
       "resumo": "−5 na Dificuldade de abrir fechaduras, portas e travas."
     },
     {
@@ -727,7 +727,7 @@
       "onde_se_aplica": "Testes de Inteligência sobre estruturas danificadas",
       "bonus": "Reduz em 5 a Dificuldade de avaliar estabilidade, pontos de fragilidade e risco de desabamento. Não é o talento de usar explosivos.",
       "pre_requisito": null,
-      "pagina_livro": 100,
+      "pagina_livro": 105,
       "resumo": "−5 na Dificuldade de avaliar estabilidade, fragilidade e risco de queda."
     },
     {
@@ -738,7 +738,7 @@
       "onde_se_aplica": "Testes de Inteligência com substâncias químicas",
       "bonus": "Reduz em 5 a Dificuldade de reconhecer, misturar e manipular substâncias, podendo criar remédios simples e produtos úteis.",
       "pre_requisito": "Farmacologia",
-      "pagina_livro": 100,
+      "pagina_livro": 105,
       "resumo": "−5 na Dificuldade de identificar, misturar e manipular substâncias."
     },
     {
@@ -749,7 +749,7 @@
       "onde_se_aplica": "Testes de soldagem e reparo metálico",
       "bonus": "Reduz em 5 a Dificuldade de soldar, reforçar e reparar peças e estruturas de metal.",
       "pre_requisito": "Ferraria ou Mecânica",
-      "pagina_livro": 100,
+      "pagina_livro": 105,
       "resumo": "−5 na Dificuldade de soldar, reforçar e reparar peças e estruturas de metal."
     },
     {
@@ -760,7 +760,7 @@
       "onde_se_aplica": "Testes de reparo em tecido e couro",
       "bonus": "Reduz em 5 a Dificuldade de consertar roupas, mochilas, barracas e equipamentos.",
       "pre_requisito": null,
-      "pagina_livro": 100,
+      "pagina_livro": 105,
       "resumo": "−5 na Dificuldade de consertar roupas, mochilas, barracas e equipamentos."
     },
     {
@@ -771,7 +771,7 @@
       "onde_se_aplica": "Testes de Inteligência ou Destreza para produzir munição artesanal",
       "bonus": "Reduz em 5 a Dificuldade de reaproveitar estojos e fabricar munição. O Mestre define materiais, quantidade e qualidade.",
       "pre_requisito": "Ferraria ou Química",
-      "pagina_livro": 100,
+      "pagina_livro": 105,
       "resumo": "−5 na Dificuldade de reutilizar estojos e fabricar munição."
     },
     {
@@ -782,7 +782,7 @@
       "onde_se_aplica": "Testes de Inteligência com painéis solares e baterias",
       "bonus": "Reduz em 5 a Dificuldade de instalar e manter sistemas simples de energia.",
       "pre_requisito": "Eletricista",
-      "pagina_livro": 101,
+      "pagina_livro": 106,
       "resumo": "−5 na Dificuldade de instalar e manter sistemas simples de energia."
     },
     {
@@ -793,7 +793,7 @@
       "onde_se_aplica": "Testes com rádios, antenas e códigos de comunicação",
       "bonus": "Reduz em 5 a Dificuldade de operar, ajustar e reparar equipamentos de comunicação.",
       "pre_requisito": null,
-      "pagina_livro": 101,
+      "pagina_livro": 106,
       "resumo": "−5 na Dificuldade de operar, ajustar e reparar equipamentos de comunicação."
     },
     {
@@ -804,7 +804,7 @@
       "onde_se_aplica": "Testes de Destreza ou Inteligência com drones",
       "bonus": "Reduz em 5 a Dificuldade de pilotar drones de reconhecimento e interpretar suas câmeras.",
       "pre_requisito": null,
-      "pagina_livro": 101,
+      "pagina_livro": 106,
       "resumo": "−5 na Dificuldade de pilotar drones de reconhecimento e interpretar suas câmeras."
     },
     {
@@ -815,7 +815,7 @@
       "onde_se_aplica": "Testes de Inteligência de manutenção preventiva",
       "bonus": "Reduz em 5 a Dificuldade de conservar equipamentos e identificar desgastes antes da quebra.",
       "pre_requisito": null,
-      "pagina_livro": 101,
+      "pagina_livro": 106,
       "resumo": "−5 na Dificuldade de conservar equipamentos e identificar desgastes antes da quebra."
     },
     {
@@ -826,7 +826,7 @@
       "onde_se_aplica": "Testes de Destreza ao dirigir em condições difíceis",
       "bonus": "Reduz em 5 a Dificuldade de manobras evasivas, derrapagens e controle do veículo.",
       "pre_requisito": null,
-      "pagina_livro": 101,
+      "pagina_livro": 106,
       "resumo": "−5 na Dificuldade de manobras evasivas, derrapagens e controle do veículo."
     },
     {
@@ -837,7 +837,7 @@
       "onde_se_aplica": "Testes de orientação e condução de embarcações",
       "bonus": "Reduz em 5 a Dificuldade de se orientar em rios e mares e conduzir embarcações.",
       "pre_requisito": null,
-      "pagina_livro": 101,
+      "pagina_livro": 106,
       "resumo": "−5 na Dificuldade de se orientar em rios e mares e conduzir embarcações."
     },
     {
@@ -848,7 +848,7 @@
       "onde_se_aplica": "Testes de Destreza para pilotar aeronaves",
       "bonus": "Reduz em 5 a Dificuldade de pilotagem. Sem este talento, o teste já nasce com Dificuldade 40 ou mais.",
       "pre_requisito": null,
-      "pagina_livro": 101,
+      "pagina_livro": 106,
       "resumo": "−5 na Dificuldade de pilotar. Sem o talento, começa em 40 ou mais."
     },
     {
@@ -859,7 +859,7 @@
       "onde_se_aplica": "Testes de Inteligência sobre plantas",
       "bonus": "Reduz em 5 a Dificuldade de identificar plantas comestíveis, medicinais ou venenosas.",
       "pre_requisito": null,
-      "pagina_livro": 102,
+      "pagina_livro": 107,
       "resumo": "−5 na Dificuldade de identificar plantas comestíveis, medicinais ou venenosas."
     },
     {
@@ -870,7 +870,7 @@
       "onde_se_aplica": "Testes de Inteligência sobre rochas, minerais e solos",
       "bonus": "Reduz em 5 a Dificuldade de avaliar terrenos e reconhecer riscos geológicos.",
       "pre_requisito": null,
-      "pagina_livro": 102,
+      "pagina_livro": 107,
       "resumo": "−5 na Dificuldade de avaliar terrenos e reconhecer riscos geológicos."
     },
     {
@@ -881,7 +881,7 @@
       "onde_se_aplica": "Testes de Inteligência sobre espécies animais",
       "bonus": "Reduz em 5 a Dificuldade de identificar animais, hábitos e características.",
       "pre_requisito": null,
-      "pagina_livro": 102,
+      "pagina_livro": 107,
       "resumo": "−5 na Dificuldade de identificar animais, hábitos e características."
     },
     {
@@ -892,7 +892,7 @@
       "onde_se_aplica": "Testes de Carisma em trocas comerciais",
       "bonus": "Reduz em 5 a Dificuldade de negociar preços, mercadorias e serviços.",
       "pre_requisito": null,
-      "pagina_livro": 102,
+      "pagina_livro": 107,
       "resumo": "−5 na Dificuldade de negociar preços, mercadorias e serviços."
     },
     {
@@ -903,7 +903,7 @@
       "onde_se_aplica": "Testes de Carisma em acordos e conflitos",
       "bonus": "Reduz em 5 a Dificuldade de negociar acordos, evitar confrontos e conquistar confiança.",
       "pre_requisito": null,
-      "pagina_livro": 102,
+      "pagina_livro": 107,
       "resumo": "−5 na Dificuldade de negociar acordos, evitar confrontos e conquistar confiança."
     },
     {
@@ -914,7 +914,7 @@
       "onde_se_aplica": "Testes de Carisma ou Percepção em conversas investigativas",
       "bonus": "Reduz em 5 a Dificuldade de obter informações e identificar contradições.",
       "pre_requisito": null,
-      "pagina_livro": 102,
+      "pagina_livro": 107,
       "resumo": "−5 na Dificuldade de obter informações e identificar contradições."
     },
     {
@@ -925,7 +925,7 @@
       "onde_se_aplica": "Testes de Carisma para organizar um grupo sob pressão",
       "bonus": "Reduz em 5 a Dificuldade de dividir tarefas, manter o grupo unido e agindo junto.",
       "pre_requisito": null,
-      "pagina_livro": 102,
+      "pagina_livro": 107,
       "resumo": "−5 na Dificuldade de dividir tarefas, manter o grupo unido e agindo junto."
     },
     {
@@ -936,7 +936,7 @@
       "onde_se_aplica": "Testes de Carisma ou Força para fazer alguém recuar",
       "bonus": "Reduz em 5 a Dificuldade de assustar ou afastar uma ameaça sem lutar.",
       "pre_requisito": null,
-      "pagina_livro": 103,
+      "pagina_livro": 108,
       "resumo": "−5 na Dificuldade de assustar ou afastar uma ameaça sem lutar."
     },
     {
@@ -947,7 +947,7 @@
       "onde_se_aplica": "Testes de Carisma ou Destreza para esconder a identidade",
       "bonus": "Reduz em 5 a Dificuldade de se passar por outra pessoa.",
       "pre_requisito": null,
-      "pagina_livro": 103,
+      "pagina_livro": 108,
       "resumo": "−5 na Dificuldade de se passar por outra pessoa."
     },
     {
@@ -958,7 +958,7 @@
       "onde_se_aplica": "Testes de Percepção sobre intenções e comportamento",
       "bonus": "Reduz em 5 a Dificuldade de perceber mentiras, medo e intenções escondidas.",
       "pre_requisito": null,
-      "pagina_livro": 103,
+      "pagina_livro": 108,
       "resumo": "−5 na Dificuldade de perceber mentiras, medo e intenções escondidas."
     },
     {
@@ -969,7 +969,7 @@
       "onde_se_aplica": "Comunicação em outro idioma ou linguagem de sinais",
       "bonus": "Permite se comunicar no idioma escolhido com o Mestre. Pode ser adquirido de novo para outro idioma.",
       "pre_requisito": null,
-      "pagina_livro": 103,
+      "pagina_livro": 108,
       "resumo": "Permite usar o idioma combinado com o Mestre. Repetível para outro idioma."
     },
     {
@@ -980,7 +980,7 @@
       "onde_se_aplica": "Ensinar a um aliado um talento que o personagem possui",
       "bonus": "Reduz em 5 a Dificuldade dos testes envolvidos no aprendizado do aliado com mentor.",
       "pre_requisito": "Possuir o talento que será ensinado",
-      "pagina_livro": 103,
+      "pagina_livro": 108,
       "resumo": "−5 na Dificuldade dos testes envolvidos no aprendizado do aliado com mentor."
     },
     {
@@ -991,7 +991,7 @@
       "onde_se_aplica": "Teste de perícia de um aliado próximo",
       "bonus": "Gastando 2 Pontos de Movimentação, reduz em 5 a Dificuldade de um teste de perícia do aliado inspirado.",
       "pre_requisito": null,
-      "pagina_livro": 103,
+      "pagina_livro": 108,
       "resumo": "2 de Movimento: −5 na Dificuldade de um teste de perícia do aliado."
     },
     {
@@ -1002,7 +1002,7 @@
       "onde_se_aplica": "Ataque de um aliado próximo",
       "bonus": "Gastando 3 Pontos de Movimentação, concede +5% na AÇÃO% de um ataque do aliado inspirado.",
       "pre_requisito": null,
-      "pagina_livro": 103,
+      "pagina_livro": 108,
       "resumo": "3 de Movimento: +5% na AÇÃO% de um ataque do aliado."
     },
     {
@@ -1013,7 +1013,7 @@
       "onde_se_aplica": "Testes para domesticar e cuidar de animais",
       "bonus": "Reduz em 5 a Dificuldade de adaptar animais à convivência humana e cuidar deles.",
       "pre_requisito": null,
-      "pagina_livro": 104,
+      "pagina_livro": 109,
       "resumo": "−5 na Dificuldade de adaptar animais à convivência humana e cuidar deles."
     },
     {
@@ -1024,7 +1024,7 @@
       "onde_se_aplica": "Testes para treinar, acalmar e dar comandos a animais",
       "bonus": "Soma +5 à redução de Dificuldade de Domesticação, totalizando -10 quando os dois talentos se aplicam.",
       "pre_requisito": "Domesticação",
-      "pagina_livro": 104,
+      "pagina_livro": 109,
       "resumo": "Com Domesticação, mais 5 de redução na Dificuldade (−10 ao todo)."
     },
     {
@@ -1035,7 +1035,7 @@
       "onde_se_aplica": "Testes de Inteligência sobre saúde animal",
       "bonus": "Reduz em 5 a Dificuldade de diagnosticar e tratar doenças e ferimentos de animais.",
       "pre_requisito": null,
-      "pagina_livro": 104,
+      "pagina_livro": 109,
       "resumo": "−5 na Dificuldade de diagnosticar e tratar doenças e ferimentos de animais."
     },
     {
@@ -1046,7 +1046,7 @@
       "onde_se_aplica": "Testes para montar e conduzir animais de montaria ou carga",
       "bonus": "Reduz em 5 a Dificuldade de montar, conduzir e cuidar desses animais.",
       "pre_requisito": "Domesticação",
-      "pagina_livro": 104,
+      "pagina_livro": 109,
       "resumo": "−5 na Dificuldade ao montar, conduzir e cuidar de animais de montaria ou carga."
     },
     {
@@ -1057,7 +1057,7 @@
       "onde_se_aplica": "Testes com colmeias, mel e cera",
       "bonus": "Reduz em 5 a Dificuldade de cuidar de colmeias e coletar mel e cera sem destruir a colônia.",
       "pre_requisito": null,
-      "pagina_livro": 104,
+      "pagina_livro": 109,
       "resumo": "−5 na Dificuldade de cuidar de colmeias e coletar mel e cera sem destruir a colônia."
     },
     {
@@ -1068,7 +1068,7 @@
       "onde_se_aplica": "Testes de criação de animais de pequeno porte",
       "bonus": "Reduz em 5 a Dificuldade de controlar alimentação, reprodução e saúde do rebanho.",
       "pre_requisito": "Domesticação",
-      "pagina_livro": 104,
+      "pagina_livro": 109,
       "resumo": "−5 na Dificuldade de controlar alimentação, reprodução e saúde do rebanho."
     },
     {
@@ -1079,7 +1079,7 @@
       "onde_se_aplica": "Testes de Inteligência ou Vontade de organização e disciplina militar",
       "bonus": "Reduz em 5 a Dificuldade de organizar grupos e procedimentos de segurança. Não substitui talentos de armas de fogo.",
       "pre_requisito": null,
-      "pagina_livro": 105,
+      "pagina_livro": 110,
       "resumo": "−5 na Dificuldade de organizar grupos e procedimentos de segurança."
     },
     {
@@ -1090,7 +1090,7 @@
       "onde_se_aplica": "Um atributo à escolha do jogador",
       "bonus": "Aumenta o atributo escolhido em +1 de forma permanente. Se for Força ou Destreza, a AÇÃO% também sobe (+3%). No máximo 1 compra a cada 2 níveis.",
       "pre_requisito": null,
-      "pagina_livro": 105,
+      "pagina_livro": 110,
       "resumo": "+1 permanente no atributo. Força ou Destreza: +3% na AÇÃO%. 1 a cada 2 níveis."
     },
     {
@@ -1101,7 +1101,7 @@
       "onde_se_aplica": "Pontos de Movimentação por turno",
       "bonus": "Concede +1 Ponto de Movimentação por turno. Pode ser adquirido no máximo 5 vezes, 1 compra a cada 2 níveis.",
       "pre_requisito": null,
-      "pagina_livro": 105,
+      "pagina_livro": 110,
       "resumo": "+1 de Movimento por turno. Até 5 compras, 1 a cada 2 níveis."
     },
     {
@@ -1112,7 +1112,7 @@
       "onde_se_aplica": "Pontos de Vida máximos",
       "bonus": "Quando o personagem passar de nível, joga +1d6 de Pontos de Vida extras. No máximo 1 compra a cada 2 níveis.",
       "pre_requisito": null,
-      "pagina_livro": 105,
+      "pagina_livro": 110,
       "resumo": "+1d6 de Vida ao subir de nível. Até 1 compra a cada 2 níveis."
     },
     {
@@ -1123,7 +1123,7 @@
       "onde_se_aplica": "Um item maior de proteção escolhido: Colete Leve, Colete Médio, Colete Pesado, Escudo Improvisado, Escudo Balístico, Roupa de Bombeiro, Macacão Químico ou Jaqueta Reforçada",
       "bonus": "Remove 1 ponto de cada penalidade do item escolhido. Ex.: DES -1 e Movimento -1 ficam sem penalidade; DES -2 e Movimento -2 ficam DES -1 e Movimento -1. Cada item maior adicional na árvore custa +1 Ponto de Talento. Itens menores, como capacete, botas e luvas, não entram na árvore. Não aumenta a chance de Esquiva/Defesa.",
       "pre_requisito": null,
-      "pagina_livro": 93,
+      "pagina_livro": 98,
       "resumo": "Reduz cada penalidade do item maior em 1. Cada item adicional custa +1 ponto."
     },
     {
@@ -1134,7 +1134,7 @@
       "onde_se_aplica": "Quadrados ao correr em combate",
       "bonus": "Ao correr, ganha +2 quadrados além do dobro da Movimentação restante. Ex.: Movimentação 6 correndo vira 12 + 2 = 14 quadrados. Correndo, só ações defensivas ou não ofensivas (esquivar, Teste de Defesa, recarregar, pular, pegar algo), e o custo de Movimentação de cada ação subtrai dos quadrados da corrida.",
       "pre_requisito": null,
-      "pagina_livro": 90,
+      "pagina_livro": 95,
       "resumo": "Ao correr, +2 quadrados além do dobro da Movimentação restante."
     },
     {
@@ -1145,7 +1145,7 @@
       "onde_se_aplica": "Ataques feitos correndo",
       "bonus": "Permite correr e atacar. O custo de Movimentação do ataque subtrai dos quadrados da corrida e o ataque correndo sofre -10% na AÇÃO%. Exige treinamento/perícia na arma usada em cada ataque correndo.",
       "pre_requisito": "Corrida e Atletismo e Defesa Aprimorada e Esquiva Aprimorada e treinamento/perícia na arma usada",
-      "pagina_livro": 90,
+      "pagina_livro": 95,
       "resumo": "Ataque correndo: −10% na AÇÃO%. Desconte o custo em quadrados."
     }
   ]
