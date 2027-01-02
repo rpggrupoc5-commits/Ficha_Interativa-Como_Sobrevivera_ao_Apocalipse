@@ -44,7 +44,7 @@ test('widget no topo da Central sem quebrar Alertar/Sair', () => {
   assert.match(cabecalho, /id="btn-sair-mestre"/);
   assert.doesNotMatch(cabecalho, /relogio-widget-dica|analógico · toque/);
   assert.match(cabecalho, /aria-label="Ver relógio, cronômetro e alarme"/);
-  assert.match(index, /relogio-widget\.js\?v=desempenho-1/);
+  assert.match(index, /relogio-widget\.js\?v=historia-vidro-2/);
   assert.match(index, /#dashboard-mestre #relogio-widget canvas \{ width: 112px/);
   assert.match(index, /@media \(min-width: 768px\)[\s\S]*#relogio-widget canvas \{ width: clamp\(144px, 14vw, 184px\)/);
   assert.match(index, /@media \(min-width: 1600px\)[\s\S]*#relogio-widget canvas \{ width: 192px/);

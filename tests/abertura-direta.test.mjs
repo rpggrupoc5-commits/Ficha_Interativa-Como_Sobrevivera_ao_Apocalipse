@@ -25,7 +25,7 @@ test('primeira pintura é a animação: crítico inline, externos não bloqueiam
 
 test('service worker guarda shell e serve página na hora', () => {
   assert.match(sw, /apocalipse-shell-/);
-  assert.match(sw, /2027\.01\.01-historia-vidro-1/);
+  assert.match(sw, /2027\.01\.01-historia-vidro-2/);
   assert.match(sw, /carregamento-relogio\.js\?v=carregamento-relogio-15/);
   assert.match(sw, /verificacao_de_acesso\.mp3/);
   assert.match(sw, /mode === 'navigate'/);

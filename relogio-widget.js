@@ -2839,31 +2839,28 @@
       ctx.shadowBlur = raio * 0.012; ctx.shadowOffsetY = raio * 0.015;
       ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     }
-    var artesEscaladas = {};
-    function arteEscalada(arte, lado) {
-      var chave = modo + ':' + lado;
-      var pronta = artesEscaladas[chave];
-      if (pronta && pronta._fonte === arte) return pronta;
+    // Uma cópia por mostrador. O gesto de pinça pode passar por centenas de escalas.
+    var artesEscaladas = new WeakMap();
+    function arteEscalada(canvas, arte, lado) {
+      var pronta = artesEscaladas.get(canvas);
+      if (pronta && pronta.width === lado && pronta._fonte === arte) return pronta;
       pronta = document.createElement('canvas');
       pronta.width = lado; pronta.height = lado; pronta._fonte = arte;
       var pctx = pronta.getContext('2d');
       pctx.imageSmoothingEnabled = true;
       pctx.imageSmoothingQuality = 'high';
       pctx.drawImage(arte, 0, 0, lado, lado);
-      artesEscaladas[chave] = pronta;
+      artesEscaladas.set(canvas, pronta);
       return pronta;
     }
+    var zoomVisual = window.visualViewport ? window.visualViewport.scale : 1;
     function desenharEm(canvas, agora, grande) {
       if (!canvas) return;
-      /* Nitidez (relogio-aba-1): a arte grande tem 640px, mas o canvas
-         era limitado a DPR 1 no LEVE e 2 no COMPLETO e ainda reutilizava
-         um tamanho CSS em cache. Em tela/escala do Windows isso ampliava
-         um bitmap menor e borrava nome e números. Agora mede o tamanho
-         real e desenha com supersampling mínimo de 2x (até 3x), também
-         no LEVE; a arte escalada fica em cache para não pesar. */
+      // A pinça altera a escala visual sem mudar o DPR nem a largura CSS.
+      // Preserve o supersampling original e limite a memória no zoom extremo.
       var escala = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
       var ladoCss = canvas._ladoCss || (canvas._ladoCss = canvas.clientWidth || 112);
-      var lado = Math.max(96, Math.round(ladoCss * escala));
+      var lado = Math.max(96, Math.min(2048, Math.round(ladoCss * escala * zoomVisual)));
       if (canvas.width !== lado || canvas.height !== lado) {
         canvas.width = lado; canvas.height = lado;
       }
@@ -2873,7 +2870,7 @@
       var cx = lado / 2, cy = lado / 2, raio = lado * 0.395; /* nome inteiro também no topo */
       ctx.clearRect(0, 0, lado, lado);
       var arte = artes[modo + 'Grande']; /* topo usa arte completa com nome */
-      if (arte && arte.complete && arte.naturalWidth) ctx.drawImage(arteEscalada(arte, lado), 0, 0);
+      if (arte && arte.complete && arte.naturalWidth) ctx.drawImage(arteEscalada(canvas, arte, lado), 0, 0);
       else { ctx.beginPath(); ctx.arc(cx, cy, raio * 0.98, 0, 7); ctx.fillStyle = '#e8b400'; ctx.fill(); }
       if (modo === 'digital') {
         var t = textoDigital(agora);
@@ -2969,7 +2966,9 @@
       if (noCampoDeVisao) desenharEm(canvasPequeno, agora);
       if (!modal.hidden) {
         desenharEm(canvasGrande, agora, true);
-        horaGrande.textContent = textoHora(agora);
+        // Substituir o texto a cada quadro invalida o estilo da História inteira.
+        var hora = textoHora(agora);
+        if (horaGrande.textContent !== hora) horaGrande.textContent = hora;
       }
       var rotulo = 'Ver relógio, cronômetro e alarme. Hora do aparelho: ' + textoHora(agora);
       if (caixa._rotulo !== rotulo) { caixa._rotulo = rotulo; caixa.setAttribute('aria-label', rotulo); }
@@ -3352,6 +3351,18 @@
       } else {
         requestAnimationFrame(quadro);
       }
+    }
+    if (window.visualViewport) {
+      var ajusteZoom;
+      window.visualViewport.addEventListener('resize', function () {
+        clearTimeout(ajusteZoom);
+        ajusteZoom = setTimeout(function () {
+          var escala = window.visualViewport.scale;
+          if (!escala || escala === zoomVisual) return;
+          zoomVisual = escala;
+          if (!document.hidden) desenharTodos(new Date());
+        }, 100);
+      });
     }
     function medirCanvas(canvas) {
       if (canvas && canvas.clientWidth) canvas._ladoCss = canvas.clientWidth;
