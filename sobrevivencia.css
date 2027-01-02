@@ -309,6 +309,11 @@ dialog.sv-itens{contain:layout paint style;isolation:isolate;background-color:tr
 img[src^="sobrevivencia-0.webp"]{filter:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cfilter%20id%3D%22l%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeColorMatrix%20values%3D%220.504%201.728%200.168%200%20-0.648%200.17639999999999997%200.6048%200.058800000000000005%200%20-0.2268%200.029400000000000003%200.1008%200.009800000000000001%200%20-0.03780000000000001%200%200%200%201%200%22%20result%3D%22luz%22%2F%3E%3CfeGaussianBlur%20stdDeviation%3D%221.35%22%20result%3D%22halo%22%2F%3E%3CfeComposite%20in%3D%22luz%22%20in2%3D%22halo%22%20operator%3D%22arithmetic%22%20k2%3D%220.82%22%20k3%3D%221.35%22%20result%3D%22brilho%22%2F%3E%3CfeComposite%20in%3D%22brilho%22%20in2%3D%22SourceGraphic%22%20operator%3D%22arithmetic%22%20k2%3D%221%22%20k3%3D%220.83%22%2F%3E%3CfeComposite%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%2F%3E%3C%2Ffilter%3E%3C%2Fsvg%3E#l") drop-shadow(0 0 2px #ff821699)}
 img[src^="sobrevivencia-1.webp"]{filter:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cfilter%20id%3D%22l%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeColorMatrix%20values%3D%220.012599999999999998%200.043199999999999995%200.004200000000000001%200%20-0.0162%200.3465%201.188%200.1155%200%20-0.4455%200.4935%201.692%200.16450000000000004%200%20-0.6345000000000001%200%200%200%201%200%22%20result%3D%22luz%22%2F%3E%3CfeGaussianBlur%20stdDeviation%3D%221.35%22%20result%3D%22halo%22%2F%3E%3CfeComposite%20in%3D%22luz%22%20in2%3D%22halo%22%20operator%3D%22arithmetic%22%20k2%3D%220.82%22%20k3%3D%221.35%22%20result%3D%22brilho%22%2F%3E%3CfeComposite%20in%3D%22brilho%22%20in2%3D%22SourceGraphic%22%20operator%3D%22arithmetic%22%20k2%3D%221%22%20k3%3D%220.83%22%2F%3E%3CfeComposite%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%2F%3E%3C%2Ffilter%3E%3C%2Fsvg%3E#l") drop-shadow(0 0 2px #0edbff99)}
 img[src^="sobrevivencia-2.webp"]{filter:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cfilter%20id%3D%22l%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeColorMatrix%20values%3D%220.3276%201.1232%200.10920000000000002%200%20-0.4212%200.1155%200.396%200.038500000000000006%200%20-0.14850000000000002%200.546%201.8719999999999999%200.18200000000000002%200%20-0.7020000000000001%200%200%200%201%200%22%20result%3D%22luz%22%2F%3E%3CfeGaussianBlur%20stdDeviation%3D%221.35%22%20result%3D%22halo%22%2F%3E%3CfeComposite%20in%3D%22luz%22%20in2%3D%22halo%22%20operator%3D%22arithmetic%22%20k2%3D%220.82%22%20k3%3D%221.35%22%20result%3D%22brilho%22%2F%3E%3CfeComposite%20in%3D%22brilho%22%20in2%3D%22SourceGraphic%22%20operator%3D%22arithmetic%22%20k2%3D%221%22%20k3%3D%220.83%22%2F%3E%3CfeComposite%20in2%3D%22SourceAlpha%22%20operator%3D%22in%22%2F%3E%3C%2Ffilter%3E%3C%2Fsvg%3E#l") drop-shadow(0 0 2px #bb56ff99)}
+/* A luz se mistura só com o próprio medalhão. No zoom, a máscara
+   acompanha o raio do vidro, sem cortar a sombra externa. */
+sv-luz,.sv perigo-luz,.sv .tube,.sv .ampola{isolation:isolate}
+sv-luz[aceso] :is(.sv-lente,.sv-pulso){clip-path:circle(50%)}
+.sv .ampola>span{contain:paint}
 /* Iluminação interna. Os WebP e os filtros de metal permanecem intactos. */
 sv-luz{position:relative;display:block;flex:none;pointer-events:none;--luz:#ff7918;--ritmo:3.8s;--pico:.80}
 sv-luz img{display:block}
@@ -497,21 +502,24 @@ sv-luz[aceso][data-tipo="1"] .sv-pulso::after{
     background:linear-gradient(155deg,#ffffff10,transparent 37%),linear-gradient(#262522,#121516 69%);
     box-shadow:inset 0 1px #fff2,0 3px 6px #0005;display:flex;flex-direction:column
 }
+/* Em coluna, o flex:1 dos botões dividiria a altura da ficha entre
+   a leitura e o tratamento. Cada um precisa da sua altura natural. */
 .history .ficha-historia .cartao{
-    background:transparent;box-shadow:none;border:0;padding:0 0 6px;margin:0;width:100%;text-align:left;color:#fcf3dc;display:block
+    flex:1 0 auto;display:flex;flex-direction:column;
+    background:transparent;box-shadow:none;border:0;padding:0;margin:0;width:100%;text-align:left;color:#fcf3dc
 }
 .history .ficha-historia button.cartao:hover{background:#ffffff08}
 .history .ficha-historia .linha{align-items:flex-start;gap:4px}
 .history .cartao .linha strong{font-size:19px;color:#ffe1ab}
 .history .cartao .linha b{color:#fff1e2;flex:none;max-width:60%}
 .history .cartao .linha strong{min-width:0}
-.history .cond{color:#c6e4c9;margin:2px 0 6px}
-.history .trio{border-color:var(--linha);gap:6px}
+.history .cond{color:#c6e4c9;margin:2px 0 8px}
+.history .trio{border-color:var(--linha);gap:6px;padding:8px;margin-top:auto}
 .history .trio span,.history .trio small{font:500 14px/1.25 Oswald;color:#ede2cf}
 .history .trio .num{font-size:clamp(15px,6.7cqi,20px);line-height:1.2}
 .history .trio i{border:1px solid #ffffff2b;box-shadow:inset 0 2px #ffffff42}
-.history .ficha-historia .perigos{background:none;border-radius:0;border-bottom:0;padding:9px 0 10px;margin:auto 0 0}
-.history .ficha-historia [data-risco=tratar]{width:100%;margin:0;min-height:42px;font-size:15px}
+.history .ficha-historia .perigos{background:none;border-radius:0;border-bottom:0;padding:9px 0 10px;margin:0}
+.history .ficha-historia [data-risco=tratar]{flex:none;width:100%;margin:0;min-height:42px;font-size:15px}
 @media(min-width:900px){
     #relogio-modal .relogio-painel:has(.history.hist:not([hidden])){
         height:min(960px,calc(100dvh - 28px));padding:14px;overflow:hidden;
@@ -531,7 +539,8 @@ sv-luz[aceso][data-tipo="1"] .sv-pulso::after{
         scrollbar-color:#9d8258 transparent;padding:0 7px 6px
     }
     .history .comandos-historia{grid-row:3;grid-column:1}
-    .history .elenco-historia{grid-column:2;grid-row:1/-1;padding-top:0}
+    /* Só a lista rola. Evite repintar o vidro e os medalhões a cada passo. */
+    .history .elenco-historia{grid-column:2;grid-row:1/-1;padding-top:0;will-change:scroll-position}
     .history .titulo{border:0;padding-right:50px;min-height:50px}
     .history .grade-personagens{grid-template-columns:repeat(auto-fill,minmax(min(100%,276px),1fr))}
     @container (max-width:574px){.history .grade-personagens{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -613,10 +622,10 @@ sv-luz[aceso][data-tipo="1"] .sv-pulso::after{
 }
 .sv .ampola>span:before{inset:0 -60% auto;height:5px;border-radius:50%;background:#fff8;transform:rotate(-7deg)}
 .sv perigo-luz[aceso]:after{animation:perigo-pulso var(--pulso) ease-in-out infinite alternate}
-.sv perigo-luz[aceso]+.ampola>span:after{animation:perigo-bolhas 3s linear infinite}
-.sv perigo-luz[aceso]+.ampola>span:before{animation:perigo-onda 1.7s ease-in-out infinite alternate}
+.sv perigo-luz[aceso]+.ampola:not([aria-valuenow="0"])>span:after{bottom:-32px;animation:perigo-bolhas 3s linear infinite}
+.sv perigo-luz[aceso]+.ampola:not([aria-valuenow="0"])>span:before{animation:perigo-onda 1.7s ease-in-out infinite alternate}
 @keyframes perigo-onda{to{transform:rotate(8deg) translateY(-2px)}}
-@keyframes perigo-bolhas{to{background-position:0 -32px}}
+@keyframes perigo-bolhas{to{transform:translateY(-32px)}}
 @keyframes perigo-pulso{from{opacity:.68}to{opacity:1;filter:brightness(1.6)}}
 .sv[data-sv-card] perigo-luz{width:min(44px,78%)}
 .sv .risco.acendeu perigo-luz[aceso]+.ampola{animation:perigo-carga .85s ease-out}
