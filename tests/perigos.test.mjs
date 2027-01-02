@@ -57,3 +57,12 @@ test('TESTE PR181 · perigos simultâneos, PV só após hora completa e desfazer
     assert.deepEqual(voltar(depois).copias[0].depois.perigos,perigos);
     assert.throws(()=>voltar({...depois,pontosVidaAtual:21}),/mudou/);
 });
+import {escolhas} from '../perigos-painel.js';
+test('TESTE PR181 · Ajustar perigo com categorias e penalidades',()=>{
+    const html=escolhas({v:[60,80,30,50]});
+    for(const categoria of ['ENVENENAMENTO','DOENÇA','CURA','PROTEÇÃO E DESCANSO'])assert.match(html,new RegExp('label="'+categoria+'"'));
+    assert.match(html,/Veneno médio \+60% · Envenenado 30% → 90% · Grave: −2 em Constituição e Destreza, −1 Movimento/);
+    assert.match(html,/Antídoto −50% · Envenenado 30% → 0% · Normal: sem penalidade/);
+    assert.match(html,/Remédio −30% · Doente 50% → 20% · Normal: sem penalidade/);
+    assert.match(html,/Resetar Calor/);
+});

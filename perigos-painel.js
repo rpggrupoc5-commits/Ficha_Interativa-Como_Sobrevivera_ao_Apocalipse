@@ -1,4 +1,4 @@
-import {tipos,ler,grau,niveis} from './perigos.js';
+import {tipos,ler,grau,niveis,aplicar} from './perigos.js';
 export const chaves=['calor','frio','veneno','doenca'];
 const cores=['#ff6829','#51cdff','#d687ff','#ffd159'];
 export function barras(p) {
@@ -18,11 +18,35 @@ export const opcoes=[
     ['remedio','Remédio −30%'],['proteger0','Proteção contra calor'],['proteger1','Proteção contra frio'],['cuidado','Descanso com cuidado']
 ];
 export const resets=['Calor','Frio','Envenenamento','Doente'].map(nome=>'Resetar '+nome);
+const atributos=['Destreza e Percepção','Destreza e Força','Constituição e Destreza','Força e Constituição'];
+const extras=['Sede cai em dobro','Cansaço cai em dobro','',''];
+function penalidade(i,n){
+    if(n<50)return 'sem penalidade';
+    if(n<75)return '−1 em '+atributos[i]+(extras[i]?'; '+extras[i]:'');
+    return '−2 em '+atributos[i]+', −1 Movimento'+(extras[i]?'; '+extras[i]:'')+(n===100?'; −1 PV/hora no total':'');
+}
+const categorias=[
+    ['ENVENENAMENTO',['dose30','dose60','dose80']],
+    ['DOENÇA',['doenca20','doenca50','doenca80']],
+    ['CURA',['antidoto','remedio']],
+    ['PROTEÇÃO E DESCANSO',['proteger0','proteger1','cuidado']]
+];
+const indice={dose30:2,dose60:2,dose80:2,antidoto:2,doenca20:3,doenca50:3,doenca80:3,remedio:3,proteger0:0,proteger1:1,cuidado:3};
 export function escolhas(p) {
     const dados=ler(p);
     const atual={proteger0:dados.protegido[0],proteger1:dados.protegido[1],cuidado:dados.cuidado};
-    return '<label>Ação<select required name="acao"><option value="">Escolha uma ação</option>'+opcoes.map(([id,nome])=>
-        '<option value="'+id+'">'+(id in atual?(atual[id]?'Desligar ':'Ligar '):'')+nome+'</option>').join('')+'</select></label>'+
+    const rotulo=([id,nome])=>{
+        const i=indice[id],antes=dados.v[i],depois=aplicar(dados,id).v[i];
+        let efeito;
+        if(id==='proteger0'||id==='proteger1')efeito=(atual[id]?'desliga':'liga')+' a proteção: subida do '+tipos[i]+' '+(atual[id]?'volta ao ritmo cheio':'cai pela metade');
+        else if(id==='cuidado')efeito=(atual[id]?'desliga':'liga')+' o cuidado: '+(atual[id]?'Doente volta a subir +10% a cada 8 h':'Doente cai −10% a cada 4 h de descanso');
+        else efeito=tipos[i]+' '+antes+'% → '+depois+'%';
+        return '<option value="'+id+'">'+(id in atual?(atual[id]?'Desligar ':'Ligar '):'')+nome+' · '+efeito+' · '+grau(depois)+': '+penalidade(i,depois)+'</option>';
+    };
+    const porId=Object.fromEntries(opcoes);
+    return '<label>Ação<select required name="acao"><option value="">Escolha uma ação</option>'+
+        categorias.map(([categoria,ids])=>'<optgroup label="'+categoria+'">'+ids.map(id=>rotulo([id,porId[id]])).join('')+'</optgroup>').join('')+
+        '</select></label>'+
         resets.map((nome,i)=>'<button type="button" class="btn-cinza" data-reset-perigo="'+i+'"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> '+nome+'</button>').join('');
 }
 export function controle(c){
